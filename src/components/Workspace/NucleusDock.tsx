@@ -2,7 +2,7 @@
 
 
 import { useTranslation } from '@/context/I18nContext';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useNucleusSession } from '@/context/NucleusSessionProvider';
 import { NucleusOrb } from './NucleusOrb';
 import Check from '@mui/icons-material/Check';
@@ -23,14 +23,14 @@ export function NucleusDock({ onOpenVoiceModal }: { onOpenVoiceModal?: () => voi
   const { t } = useTranslation();
   const { status, listening, turns, draft, draftResult, confirmDraft, cancelDraft, disconnect, getLevels } = useNucleusSession();
   const [collapsed, setCollapsed] = useState(false);
-  const previousDraft = useRef<string | null>(null);
+  const [previousDraft, setPreviousDraft] = useState<string | null>(null);
 
   // Automatically expand if an action draft arrives requiring user confirmation
-  useEffect(() => {
-    const key = draft ? draft.action.name : null;
-    if (key && key !== previousDraft.current) setCollapsed(false);
-    previousDraft.current = key;
-  }, [draft]);
+  const draftKey = draft ? draft.action.name : null;
+  if (draftKey !== previousDraft) {
+    setPreviousDraft(draftKey);
+    if (draftKey) setCollapsed(false);
+  }
 
   if (status !== 'live' && status !== 'connecting') return null;
 

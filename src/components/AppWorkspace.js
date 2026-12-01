@@ -153,6 +153,8 @@ const AppContent = () => {
     const segment = pathname.replace(/^\//, '').split('/')[0].toLowerCase();
     const mapped = ROUTE_MODULE_MAP[segment];
     if (mapped) {
+      // The address bar is the external source here (back/forward, router.push); it also has to see ownPathRef.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActiveTab(mapped.tab);
       setActiveDomain(mapped.domain);
       setActiveSubFeature(mapped.sub);

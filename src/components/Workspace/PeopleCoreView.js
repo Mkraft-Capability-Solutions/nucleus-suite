@@ -44,28 +44,32 @@ const PeopleCoreView = ({ onNavigate, onSelectConsole, activeSubFeature }) => {
         return 'directory';
     });
 
-    useEffect(() => {
-        if (!activeSubFeature) return;
-        if (activeSubFeature === 'legal_entity' || activeSubFeature === 'entities') {
-            setActiveSection('entities');
-        } else if (activeSubFeature === 'location_master' || activeSubFeature === 'locations') {
-            setActiveSection('locations');
-        } else if (activeSubFeature === 'position_register' || activeSubFeature === 'positions' || activeSubFeature === 'sanctioned_strength') {
-            setActiveSection('positions');
-        } else if (activeSubFeature === 'document_vault' || activeSubFeature === 'documents') {
-            setActiveSection('documents');
-        } else if (activeSubFeature === 'orgchart' || activeSubFeature === 'org_chart') {
-            setActiveSection('orgchart');
-        } else if (activeSubFeature === 'person_record') {
-            setActiveSection('directory'); // Dedicated Employee Record Screen
-        } else if (activeSubFeature === 'core_people' || activeSubFeature === 'people_core') {
-            setActiveSection('directory'); // Employee Directory is the first and default tab
-        } else if (activeSubFeature === 'directory' || activeSubFeature === 'assignment_admin') {
-            setActiveSection('directory');
-        } else if (activeSubFeature === 'star_employees') {
-            setActiveSection('star_employees');
+    // Follow the sub-feature chosen in the navigation (state adjusted while rendering, not in an effect).
+    const [syncedSubFeature, setSyncedSubFeature] = useState(null);
+    if (activeSubFeature !== syncedSubFeature) {
+        setSyncedSubFeature(activeSubFeature);
+        if (activeSubFeature) {
+            if (activeSubFeature === 'legal_entity' || activeSubFeature === 'entities') {
+                setActiveSection('entities');
+            } else if (activeSubFeature === 'location_master' || activeSubFeature === 'locations') {
+                setActiveSection('locations');
+            } else if (activeSubFeature === 'position_register' || activeSubFeature === 'positions' || activeSubFeature === 'sanctioned_strength') {
+                setActiveSection('positions');
+            } else if (activeSubFeature === 'document_vault' || activeSubFeature === 'documents') {
+                setActiveSection('documents');
+            } else if (activeSubFeature === 'orgchart' || activeSubFeature === 'org_chart') {
+                setActiveSection('orgchart');
+            } else if (activeSubFeature === 'person_record') {
+                setActiveSection('directory'); // Dedicated Employee Record Screen
+            } else if (activeSubFeature === 'core_people' || activeSubFeature === 'people_core') {
+                setActiveSection('directory'); // Employee Directory is the first and default tab
+            } else if (activeSubFeature === 'directory' || activeSubFeature === 'assignment_admin') {
+                setActiveSection('directory');
+            } else if (activeSubFeature === 'star_employees') {
+                setActiveSection('star_employees');
+            }
         }
-    }, [activeSubFeature]);
+    }
     const [searchQuery, setSearchQuery] = useState('');
     const [reassignTarget, setReassignTarget] = useState(null);
     const [selectedNewManager, setSelectedNewManager] = useState('');

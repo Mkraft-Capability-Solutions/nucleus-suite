@@ -33,6 +33,7 @@ function clearanceRow(overrides: Partial<ClearanceBoardRow>): ClearanceBoardRow 
     recovery_amount_minor: null,
     waive_reason: null,
     recovery_description: null,
+    case_status: null,
     ...overrides,
   };
 }
