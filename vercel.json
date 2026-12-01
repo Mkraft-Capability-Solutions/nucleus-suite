@@ -3,6 +3,7 @@
   "framework": "nextjs",
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
+  "regions": ["bom1"],
   "env": {
     "APP_DATA_MODE": "database"
   },
@@ -10,6 +11,9 @@
     "env": {
       "APP_DATA_MODE": "database"
     }
+  },
+  "functions": {
+    "src/app/api/**/*": { "maxDuration": 60 }
   },
   "git": {
     "deploymentEnabled": {
