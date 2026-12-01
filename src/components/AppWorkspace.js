@@ -6,7 +6,6 @@ import { readData } from '@/services/workspace-data.mjs';
 import { getNavigationDomains } from '@/lib/workspace-navigation';
 import { useKeyboardShortcut } from '@/hooks/useKeyboardShortcut';
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, MessageSquare } from 'lucide-react';
 import LeftDock from '@/components/Workspace/LeftDock';
 import TopNav from '@/components/Workspace/TopNav';
 import TopBar from '@/modules/shell/TopBar';
@@ -16,6 +15,9 @@ import { navTarget } from '@/modules/shell/navigation';
 import { useUiMode } from '@/context/UiModeContext';
 import { redesignedModuleForTab } from '@/lib/ui-mode';
 import RightSubNav from '@/components/Workspace/RightSubNav';
+import Breadcrumb from '@/components/Workspace/Breadcrumb';
+import AlertBanner from '@/components/Workspace/AlertBanner';
+import AttendanceFAB from '@/components/Workspace/AttendanceFAB';
 import MainWorkspace from '@/components/Workspace/MainWorkspace';
 import ModuleNotEnabled from '@/components/Entitlements/ModuleNotEnabled';
 import { entitlementForNavItem, entitlementForTab } from '@/lib/entitlements/routes';
@@ -86,7 +88,8 @@ const AppContent = () => {
   const { user, isLoading, isModuleAllowed, isEntitled, tenantAccess } = useAuth();
   // Redesigned shell (top bar, navigation, floating buttons): Redesigned mode only.
   const { isRedesigned } = useUiMode();
-  const shellRedesigned = isRedesigned('shell');
+  // Pulse is the only shell; the redesigned shell from v2 stays switched off.
+  const shellRedesigned = false;
   const pathname = usePathname();
   const router = useRouter();
   const workspaceRef = useRef(null);
@@ -123,6 +126,16 @@ const AppContent = () => {
   const [showCatalog, setShowCatalog] = useState(false);
   const [isRightNavOpen, setIsRightNavOpen] = useState(() => window.matchMedia('(min-width: 961px)').matches);
   const [searchQuery, setSearchQuery] = useState('');
+  // Active company chosen in the header switcher (server-validated); passed to the assistant as context.
+  const [activeCompanyId, setActiveCompanyId] = useState(null);
+  useEffect(() => {
+    const onEntity = (event) => {
+      const selection = event?.detail?.selection;
+      setActiveCompanyId(selection && typeof selection === 'object' && selection.companyId ? selection.companyId : null);
+    };
+    window.addEventListener('nucleus:active-entity-changed', onEntity);
+    return () => window.removeEventListener('nucleus:active-entity-changed', onEntity);
+  }, []);
 
   // MultipliersKraft Active Console ('S1' through 'S10')
   const [activeConsole, setActiveConsole] = useState(
@@ -140,6 +153,8 @@ const AppContent = () => {
     const segment = pathname.replace(/^\//, '').split('/')[0].toLowerCase();
     const mapped = ROUTE_MODULE_MAP[segment];
     if (mapped) {
+      // The address bar is the external source here (back/forward, router.push); it also has to see ownPathRef.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setActiveTab(mapped.tab);
       setActiveDomain(mapped.domain);
       setActiveSubFeature(mapped.sub);
@@ -521,24 +536,10 @@ const AppContent = () => {
   const blockedKey = [entitlementForTab(activeTab), navTargetTab === activeTab ? entitlementForNavItem(activeSubFeature) : null]
     .find((key) => key && !isEntitled(key)) ?? null;
 
+  
   return (
-    <div ref={workspaceRef} className={styles.mainContainer} data-workspace-module={activeTab} data-workspace-console={activeConsole} data-shell={shellRedesigned ? 'redesigned' : 'classic'}>
-      {!shellRedesigned && <div className={styles.demoNotice} role="note">{readData("components.AppWorkspace", "demoNotice")}</div>}
-      {/* 1. Left navigation: in Redesigned mode a rail of areas (the area's screens are in the content card below) */}
-      {shellRedesigned ? (
-        <SideRail activeDomain={activeDomain} onSelectDomain={handleSelectDomain} onOpenModules={() => setIsModulesOpen(true)} />
-      ) : (
-        <LeftDock
-          activeDomain={activeDomain}
-          activeTab={activeTab}
-          onSelectDomain={handleSelectDomain}
-          onToggleCatalog={handleToggleCatalog}
-          showCatalog={showCatalog}
-        />
-      )}
-
-      {/* Main Content Area */}
-      <div className={styles.mainColumn}>
+    <div ref={workspaceRef} className={styles.mainContainer} data-workspace-module={activeTab} data-workspace-console={activeConsole}>
+      {/* Pulse frame: sticky header / (left rail | page | right rail) / sticky footer */}
         {/* 2. Clean Top Header: Global Search, Theme, Quick Actions, Profile, Modules Launcher, Console Switcher & Sub-Nav Toggle */}
         {shellRedesigned ? (
           <TopBar
@@ -577,31 +578,45 @@ const AppContent = () => {
           isModulesOpen={isModulesOpen}
           activeConsole={activeConsole}
           onSelectConsole={handleSelectConsole}
+          onToggleMessages={canUseTeamMessages ? () => toggleDrawer('chat') : undefined}
+          isMessagesOpen={isChatPanelOpen}
         />
         )}
 
         {/* 3. Center Workspace + Contextual Right Sub-Navigation */}
         <div className={styles.bodyLayout}>
-          {/* Redesigned: the selected area's screens, inside the rounded content card */}
-          {shellRedesigned && !isSingleScreen && isRightNavOpen && (
-              <SidePanel
-                activeDomain={activeDomain}
-                activeItem={activeSubFeature}
-                onOpenItem={(id) => { openNavItem(id); if (window.matchMedia('(max-width: 1023px)').matches) setIsRightNavOpen(false); }}
-                onCollapse={() => setIsRightNavOpen(false)}
-              />
-            )}
+        {/* 1. Sleek Left Vertical Icon Dock (Side Nav - Always Present) */}
+        <LeftDock
+          activeDomain={activeDomain}
+          activeTab={activeTab}
+          onSelectDomain={handleSelectDomain}
+          onToggleCatalog={handleToggleCatalog}
+          showCatalog={showCatalog}
+        />
           {/* Center Workspace (Feature Catalog Grid OR Interactive Module View) */}
+          {/* Contextual sub-navigation (placed beside the left rail) (Contextual submodules & consoles) */}
+          <RightSubNav
+            key={activeDomain}
+            activeDomain={activeDomain}
+            activeSubFeature={activeSubFeature}
+            onSelectSubFeature={(id) => handleSelectSubFeature(id)}
+            isOpen
+          />
+
           <main
             className={styles.workspaceZone}
             id="main-content"
             role="main"
             aria-label={readData("components.AppWorkspace", "attribute_6")}
             data-fit={fitsViewport && !blockedKey ? 'true' : undefined}
-            style={{
-              padding: isDashboard ? 'clamp(1rem, 3vw, 1.25rem) clamp(1rem, 3vw, 2rem) 5rem' : `clamp(1rem, 3vw, 1.5rem) clamp(1rem, 3vw, 2rem) ${fitsViewport ? '1rem' : '5rem'}`
-            }}
           >
+            <AlertBanner />
+            <Breadcrumb
+              activeDomain={activeDomain}
+              activeSubFeature={activeSubFeature}
+              onHome={() => handleSelectDomain('dashboard')}
+              onDomain={(domainId) => handleSelectDomain(domainId)}
+            />
             {/* Warnings and alerts on the person's own record and their team's, after signing in */}
             <FlagNotices />
             {blockedKey ? (
@@ -637,18 +652,12 @@ const AppContent = () => {
             )}
           </main>
 
-          {/* Contextual Right Sub-Navigation Panel (Classic mode; Redesigned uses the left side panel) */}
-          {!shellRedesigned && (
-            <RightSubNav
-              activeDomain={activeDomain}
-              activeSubFeature={activeSubFeature}
-              onSelectSubFeature={(id) => { handleSelectSubFeature(id); if (window.matchMedia('(max-width: 960px)').matches) setIsRightNavOpen(false); }}
-              isOpen={isRightNavOpen}
-              onClose={() => setIsRightNavOpen(false)}
-            />
-          )}
         </div>
-      </div>
+
+        <footer className={styles.pulseFooter} role="contentinfo">
+          <span className={styles.pulseFooterStatus}><i aria-hidden="true" />{t("components.AppWorkspace.text_footer_connected", "Connected · live transactions")}</span>
+          <span>{t("components.AppWorkspace.text_footer_engine", "Enterprise production · Neon PostgreSQL DB engine")}</span>
+        </footer>
 
       {/* Dual-Pane Navigation Modal (Modules on Left, Sub-modules on Right) */}
       <DualPaneNav
@@ -665,34 +674,8 @@ const AppContent = () => {
         }}
       />
 
-      {/* Floating Action Buttons Stack (Stacked vertically, never overlapping, only 1 window open at a time) */}
-      {/* In the redesigned shell the assistant and messages live in the top bar, not over the content. */}
-      {!shellRedesigned && (canUseAIAssistant || canUseTeamMessages) && <div className={styles.fabStack} role="toolbar" aria-label={readData("components.AppWorkspace", "attribute_7")}>
-        {/* 1. Ask AI Assistant */}
-        {canUseAIAssistant && <button
-          className={`${styles.fabBtn} ${styles.aiFab} ${isCopilotOpen ? styles.fabActive : ''}`}
-          onClick={() => setIsCopilotOpen(prev => !prev)}
-          title={t("components.AppWorkspace.title_open_nucleus_neural_intelligence_voice_p", "Open Nucleus Neural Intelligence (Voice & Policy Intelligence)")}
-          aria-label={t("components.AppWorkspace.aria-label_open_nucleus_neural_intelligence", "Open Nucleus Neural Intelligence")}
-          aria-expanded={isCopilotOpen}
-        >
-          <Sparkles size={17} />
-          <span className={styles.fabLabel}>{t("components.AppWorkspace.text_nucleus_assistance", "Nucleus Assistance")}</span>
-        </button>}
-
-        {/* 2. Team Messages */}
-        {canUseTeamMessages && <button
-          className={`${styles.fabBtn} ${styles.messagesFab} ${isChatPanelOpen ? styles.fabActive : ''}`}
-          onClick={() => toggleDrawer('chat')}
-          title={isChatPanelOpen ? readData("components.AppWorkspace", "display_14") : readData("components.AppWorkspace", "display_15")}
-          aria-label={isChatPanelOpen ? readData("components.AppWorkspace", "display_16") : readData("components.AppWorkspace", "display_17")}
-          aria-expanded={isChatPanelOpen}
-        >
-          <MessageSquare size={17} />
-          <span className={styles.fabLabel}>{isChatPanelOpen ? readData("components.AppWorkspace", "display_18") : readData("components.AppWorkspace", "display_19")}</span>
-          <span className={styles.messageBadge}>{readData("components.AppWorkspace", "copy_20")}</span>
-        </button>}
-      </div>}
+      {/* Single punch control (real attendance API) */}
+      <AttendanceFAB />
 
       {/* Floating Overlay Layer for Chat */}
       {isChatPanelOpen && (
@@ -712,10 +695,12 @@ const AppContent = () => {
       )}
 
       {/* Revolutionary Multimodal Neural HUD */}
-      {!shellRedesigned && <QuantumCopilot
+      {canUseAIAssistant && <QuantumCopilot
         isOpen={isCopilotOpen}
         onClose={() => setIsCopilotOpen(false)}
         shortcutEnabled={!shellRedesigned}
+        activeCompanyId={activeCompanyId}
+        activeSub={activeSubFeature}
         activeDomain={activeDomain}
         activeTab={activeTab}
         onNavigate={(tab, domain, sub) => {

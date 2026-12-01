@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, CalendarClock, FolderOpen, GitBranch, Pencil, Printer } from "lucide-react";
 import CareerHistory, { fetchCareer, formatDay } from "@/components/People/CareerHistory";
+import EmploymentTimeline from "@/components/People/EmploymentTimeline";
 import { durationLabel, MOVEMENT_LABELS } from "@/lib/career";
 import { launchAction } from "@/lib/action-launcher";
 import { currencyDigits, formatMoney } from "@/lib/currencies";
@@ -16,6 +17,8 @@ import {
 import { DocumentsTable } from "../sections/Registers";
 import type { PersonRow } from "../sections/Directory";
 import styles from "./EmployeeProfile.module.css";
+import EmployeeMasterTabs from "./EmployeeMasterTabs";
+import { PEOPLE_CHANGED_EVENT } from "./master-data";
 
 const SECTIONS = [
   { id: "summary", label: "Summary" },
@@ -24,6 +27,9 @@ const SECTIONS = [
   { id: "personal", label: "Personal" },
   { id: "contact", label: "Contact" },
   { id: "statutory", label: "Statutory & bank" },
+  { id: "currency", label: "Compensation & currency" },
+  { id: "visa", label: "Visa & expatriate" },
+  { id: "custom", label: "Custom attributes" },
   { id: "family", label: "Dependants" },
   { id: "documents", label: "Documents" },
   { id: "activity", label: "Activity" },
@@ -49,6 +55,14 @@ export default function EmployeeProfile({ person, organisation, canEdit, showCar
   const status = STATUS_LABELS[person.status];
   const sections = SECTIONS.filter((item) => showCareer || item.id !== "career");
   const meta = (record.data?.metadata ?? {}) as Record<string, unknown>;
+  const refreshRecord = record.mutate;
+  useEffect(() => {
+    const onChanged = (event: Event) => {
+      if ((event as CustomEvent<{ employeeId?: string }>).detail?.employeeId === recordId) void refreshRecord();
+    };
+    window.addEventListener(PEOPLE_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(PEOPLE_CHANGED_EVENT, onChanged);
+  }, [recordId, refreshRecord]);
 
   async function print() {
     const career = recordId && showCareer ? await fetchCareer(recordId) : null;
@@ -130,9 +144,11 @@ export default function EmployeeProfile({ person, organisation, canEdit, showCar
               {section === "summary" && <Summary person={person} record={record.data!} meta={meta} />}
               {section === "job" && <Job person={person} record={record.data!} meta={meta} onOpenManager={onOpenManager} />}
               {section === "career" && <Panel title="Career history" subtitle="Every position held across the group's companies"><CareerHistory employeeRef={person.id} /></Panel>}
+              {section === "career" && <Panel title="Movements across the group" subtitle="Transfers, promotions and deputations, with tenure in each role"><EmploymentTimeline employeeId={person.id} /></Panel>}
               {section === "personal" && <Personal meta={meta} />}
               {section === "contact" && <Contact employeeId={person.id} meta={meta} />}
               {section === "statutory" && <Statutory employeeId={person.id} />}
+              {(section === "currency" || section === "visa" || section === "custom") && <EmployeeMasterTabs employeeId={person.id} tab={section} canEdit={canEdit} />}
               {section === "family" && <Family employeeId={person.id} meta={meta} />}
               {section === "documents" && <EmployeeDocuments employeeId={person.id} code={person.employee_code} />}
               {section === "activity" && <Activity employeeId={person.id} />}

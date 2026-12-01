@@ -18,6 +18,8 @@ export const PREFERENCE_SCHEMAS = {
   /** Areas on the redesigned side menu, in order (src/modules/shell/SideNav.tsx); the rest sit under More. */
   rail_items: z.array(z.enum(["dashboard", "core_hr", "talent", "payroll_finance", "workforce_ops", "analytics_ai", "platform"])).min(1).max(6)
     .refine((ids) => new Set(ids).size === ids.length, "Each area may appear once."),
+  /** The company the workspace is scoped to, or every company of the group (src/server/organization/active-entity.ts). */
+  active_entity: z.union([z.literal("ALL_GROUP_ENTITIES"), z.object({ companyId: z.string().uuid() }).strict()]),
 } as const;
 
 export type PreferenceKey = keyof typeof PREFERENCE_SCHEMAS;

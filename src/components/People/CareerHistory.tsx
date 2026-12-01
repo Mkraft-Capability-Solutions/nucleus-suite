@@ -73,6 +73,16 @@ export default function CareerHistory({ employeeRef }: { employeeRef: string | n
 
   const reload = useCallback(() => { setForm(null); setVersion((value) => value + 1); }, []);
 
+  // A movement recorded elsewhere (Transfer or promote) changes the history: reload it.
+  useEffect(() => {
+    const onChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ employeeId?: string }>).detail;
+      if (!detail?.employeeId || detail.employeeId === employeeRef) setVersion((value) => value + 1);
+    };
+    window.addEventListener("nucleus:people-changed", onChanged);
+    return () => window.removeEventListener("nucleus:people-changed", onChanged);
+  }, [employeeRef]);
+
   if (!employeeRef) return <p className={styles.notice}>This employee has not been saved to the organisation&apos;s records yet, so there is no history to show.</p>;
   if (load.state === "loading") return <p className={styles.notice} role="status">Loading career history…</p>;
   if (load.state === "missing") return <p className={styles.notice}>This employee has not been saved to the organisation&apos;s records yet, so there is no history to show.</p>;

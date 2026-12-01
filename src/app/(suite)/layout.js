@@ -1,10 +1,8 @@
 import './globals.css';
+import { Inter } from 'next/font/google';
 import {t} from '@/lib/i18n';
 import {loadInterfaceMessages} from '@/services/localization';
 import { appearanceBootstrap, appearances } from '@/lib/appearance';
-import { uiModeBootstrap } from '@/lib/ui-mode';
-import { accentBootstrap } from '@/lib/accent';
-import { uiFont } from '@/styles/fonts';
 
 export const metadata = {
   title: t('metadata','title'),
@@ -21,15 +19,13 @@ export const metadata = {
 
 import { Providers } from '@/components/Providers';
 
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+
 export default async function RootLayout({ children }) {
   const {locale,messages}=await loadInterfaceMessages();
   return (
-    <html lang={locale} data-theme="light" data-appearance="light" data-ui-mode="classic" data-accent="indigo" className={uiFont.variable} style={appearances[0].tokens} suppressHydrationWarning>
-      <head>
-        <script id="nucleus-appearance" dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} />
-        <script id="nucleus-ui-mode" dangerouslySetInnerHTML={{ __html: uiModeBootstrap }} />
-        <script id="nucleus-accent" dangerouslySetInnerHTML={{ __html: accentBootstrap }} />
-      </head>
+    <html lang={locale} className={inter.variable} data-theme={appearances[0].mode} data-appearance={appearances[0].id} style={appearances[0].tokens} suppressHydrationWarning>
+      <head><script id="nucleus-appearance" dangerouslySetInnerHTML={{ __html: appearanceBootstrap }} /></head>
       <body suppressHydrationWarning={true}>
         <Providers locale={locale} messages={messages}>{children}</Providers>
       </body>

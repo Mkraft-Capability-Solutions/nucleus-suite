@@ -1,33 +1,59 @@
-import { NextResponse } from "next/server";
+import { z } from "zod";
 import { sqlClient } from "@/lib/db";
-import { enforce, requireAccess, tenantTx } from "@/server/platform/access";
-import { fail, HttpError, requestIdFrom } from "@/server/platform/http";
+import { enforce, requireAccess, tenantTx, type Access } from "@/server/platform/access";
+import { fail, HttpError, ok, rejectCrossOrigin, requestIdFrom } from "@/server/platform/http";
 
 export const dynamic = "force-dynamic";
 
-const MAX_PHOTO_LENGTH = 2_000_000; // data URL characters (~1.5 MB image)
-
 /**
- * Profile photos, inside the active organisation only. GET reads the caller's own employee photo,
- * or another employee's with employee.read; POST changes only the caller's own photo.
+ * Employee profile photos, tenant scoped.
+ * GET  ?employeeId=<uuid|code>  — the caller's own photo when omitted; another employee's needs employee.read.
+ * POST { photoDataUrl | photoUrl, employeeId? } — own photo, or another employee's with employee.write.
+ * Accepted images: PNG, JPEG or WebP data URLs up to 512 KB, or an https URL.
  */
+
+const MAX_DATA_URL_BYTES = 512 * 1024;
+const DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+const postSchema = z.object({
+  employeeId: z.string().trim().min(1).max(64).optional(),
+  photoDataUrl: z.string().max(MAX_DATA_URL_BYTES * 1.4).regex(DATA_URL, "Use a PNG, JPEG or WebP image.").optional(),
+  photoUrl: z.string().url().startsWith("https://", "Photo links must use https.").max(2048).optional(),
+}).refine((v) => Boolean(v.photoDataUrl || v.photoUrl), { message: "Choose a photo to upload." });
+
+type PhotoRow = { id: string; employeeCode: string | null; firstName: string | null; lastName: string | null; photo: string | null };
+
+async function findEmployee(access: Access, ref: string): Promise<PhotoRow | null> {
+  const [rows] = await tenantTx(access, [
+    sqlClient`
+      select id, employee_code as "employeeCode", first_name as "firstName", last_name as "lastName",
+             coalesce(metadata->>'photo', metadata->>'avatar') as photo
+      from employees
+      where tenant_id = ${access.tenantId} and (id::text = ${ref} or employee_code = ${ref})
+      limit 1
+    `,
+  ]);
+  return (rows as PhotoRow[])[0] ?? null;
+}
+
+function targetFor(access: Access, requested: string | undefined, permission: "employee.read" | "employee.write"): string {
+  const own = access.context.employeeId ?? null;
+  if (!requested || requested === own) {
+    if (!own) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "Your account has no employee record." });
+    return own;
+  }
+  enforce(access.context, permission, { tenantId: access.tenantId });
+  return requested;
+}
+
 export async function GET(request: Request) {
   const requestId = requestIdFrom(request.headers);
   try {
     const access = await requireAccess(request);
-    const employeeId = new URL(request.url).searchParams.get("employeeId")?.trim() || access.context.employeeId || null;
-    if (!employeeId) return NextResponse.json({ success: true, data: null, requestId });
-    if (employeeId !== access.context.employeeId) enforce(access.context, "employee.read", { tenantId: access.tenantId });
-    const [rows] = await tenantTx(access, [
-      sqlClient`
-        select id, employee_code as "employeeCode", first_name as "firstName", last_name as "lastName",
-               metadata->>'photo' as "photo", metadata->>'avatar' as "avatar"
-        from employees
-        where tenant_id = ${access.tenantId} and (id::text = ${employeeId} or employee_code = ${employeeId})
-        limit 1
-      `,
-    ]);
-    return NextResponse.json({ success: true, data: (rows as unknown[])[0] ?? null, requestId });
+    const ref = targetFor(access, new URL(request.url).searchParams.get("employeeId")?.trim() || undefined, "employee.read");
+    const employee = await findEmployee(access, ref);
+    if (!employee) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
+    return ok({ type: "employee-photo", id: employee.id, version: 1, attributes: employee, requestId, self: "/api/v1/operations/photos" });
   } catch (error) {
     return fail(error, requestId);
   }
@@ -36,30 +62,35 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const requestId = requestIdFrom(request.headers);
   try {
+    rejectCrossOrigin(request);
     const access = await requireAccess(request);
-    const body = (await request.json().catch(() => ({}))) as { photoDataUrl?: unknown; photo?: unknown; photoName?: unknown };
-    const candidate = typeof body.photoDataUrl === "string" ? body.photoDataUrl : typeof body.photo === "string" ? body.photo : "";
-    if (!/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(candidate) && !/^https:\/\//i.test(candidate)) {
-      throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Send the photo as an image data URL or an https URL." });
+    const parsed = postSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      throw new HttpError({ status: 400, code: "VALIDATION_FAILED", message: parsed.error.issues[0]?.message ?? "The photo is not valid." });
     }
-    if (candidate.length > MAX_PHOTO_LENGTH) {
-      throw new HttpError({ status: 413, code: "PAYLOAD_TOO_LARGE", message: "The photo is too large." });
-    }
+    const photo = parsed.data.photoDataUrl ?? parsed.data.photoUrl ?? "";
+    const employee = await findEmployee(access, targetFor(access, parsed.data.employeeId, "employee.write"));
+    if (!employee) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
+
     await tenantTx(access, [
-      ...(access.context.employeeId
-        ? [sqlClient`
-            update employees
-            set metadata = jsonb_set(coalesce(metadata, '{}'::jsonb), '{photo}', to_jsonb(${candidate}::text), true), updated_at = now()
-            where tenant_id = ${access.tenantId} and id = ${access.context.employeeId}
-          `]
-        : []),
-      sqlClient`update "user" set image = ${candidate}, updated_at = now() where id = ${access.context.actorUserId}`,
+      sqlClient`
+        update employees
+        set metadata = jsonb_set(coalesce(metadata, '{}'::jsonb), '{photo}', to_jsonb(${photo}::text), true), updated_at = now()
+        where tenant_id = ${access.tenantId} and id = ${employee.id}
+      `,
+      sqlClient`
+        insert into audit_events (tenant_id, actor_user_id, membership_id, action, entity_type, entity_id, reason, before, after, request_id)
+        values (${access.tenantId}, ${access.context.actorUserId}, ${access.context.membershipId}, 'employee.photo_updated', 'employee',
+                ${employee.id}, 'Profile photo changed', '{}'::jsonb, '{}'::jsonb, ${requestId})
+      `,
     ]);
-    return NextResponse.json({
-      success: true,
-      message: "Profile photo saved.",
-      data: { photo: typeof body.photoName === "string" ? body.photoName : "photo", photoUrl: candidate, updatedAt: new Date().toISOString() },
-      requestId,
+    if (employee.id === access.context.employeeId) {
+      await sqlClient`update "user" set image = ${photo}, updated_at = now() where id = ${access.context.actorUserId}`;
+    }
+    return ok({
+      type: "employee-photo", id: employee.id, version: 1,
+      attributes: { employeeId: employee.id, photoUrl: photo, updatedAt: new Date().toISOString() },
+      requestId, self: "/api/v1/operations/photos",
     });
   } catch (error) {
     return fail(error, requestId);

@@ -260,6 +260,41 @@
       "when": 1789572475550,
       "tag": "0036_document_library_payroll_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1789572575550,
+      "tag": "0037_employee_master_currency_visa_custom_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1789572675550,
+      "tag": "0038_entity_hierarchy_and_assignments",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1789572775550,
+      "tag": "0039_employment_movement_logs",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1789572875550,
+      "tag": "0040_compliance_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1789572975550,
+      "tag": "0041_employee_document_vault",
+      "breakpoints": true
     }
   ]
 }

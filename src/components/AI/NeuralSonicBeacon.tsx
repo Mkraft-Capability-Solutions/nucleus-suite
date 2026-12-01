@@ -15,15 +15,16 @@ interface NeuralSonicBeaconProps {
 export function NeuralSonicBeacon({ onOpenCopilot, className }: NeuralSonicBeaconProps) {
     const { t } = useTranslation();
   const { status, getLevels } = useNucleusSession();
-  const [userLevel, setUserLevel] = useState(0);
-  const [assistantLevel, setAssistantLevel] = useState(0);
+  const [liveUserLevel, setUserLevel] = useState(0);
+  const [liveAssistantLevel, setAssistantLevel] = useState(0);
+  // Levels only mean something during a live session; otherwise the beacon is at rest.
+  const userLevel = status === "live" ? liveUserLevel : 0;
+  const assistantLevel = status === "live" ? liveAssistantLevel : 0;
   const animFrame = useRef<number | null>(null);
 
   // Audio reactive loop
   useEffect(() => {
     if (status !== "live") {
-      setUserLevel(0);
-      setAssistantLevel(0);
       if (animFrame.current) cancelAnimationFrame(animFrame.current);
       return;
     }
@@ -118,9 +119,9 @@ export function NeuralSonicBeacon({ onOpenCopilot, className }: NeuralSonicBeaco
                 {t("components.AI.NeuralSonicBeacon.text_live", "Live")}
               </span>
             ) : isConnecting ? (
-              "Connecting…"
+              t("components.AI.NeuralSonicBeacon.text_connecting", "Connecting…")
             ) : (
-              "Nucleus Assistance"
+              t("components.AI.NeuralSonicBeacon.text_assistant", "Assistant")
             )}
           </span>
           <span className={styles.shortcutKey}>{t("components.AI.NeuralSonicBeacon.text_k", "⌘K")}</span>

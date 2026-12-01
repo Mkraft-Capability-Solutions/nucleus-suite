@@ -41,16 +41,16 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
     tabs: ["dashboard"],
     api: ["/v1/dashboards/filters"],
     submodules: [
-      { key: "s1", name: "S1 People command centre", description: "Executive people overview.", defaultEnabled: true, nav: ["s1"], api: ["/v1/dashboards/s1"] },
-      { key: "s2", name: "S2 HR operations console", description: "HR operations queue and SLAs.", defaultEnabled: true, nav: ["s2"], api: ["/v1/dashboards/s2"] },
-      { key: "s3", name: "S3 Attendance & shifts", description: "Attendance and shift health.", defaultEnabled: true, nav: ["s3"], api: ["/v1/dashboards/s3"], requires: ["attendance"] },
-      { key: "s4", name: "S4 Talent acquisition", description: "Hiring pipeline overview.", defaultEnabled: true, nav: ["s4"], api: ["/v1/dashboards/s4"], requires: ["recruitment"] },
-      { key: "s5", name: "S5 Payroll control room", description: "Payroll run status and exceptions.", defaultEnabled: true, nav: ["s5"], api: ["/v1/dashboards/s5"], requires: ["payroll"] },
-      { key: "s6", name: "S6 Performance & talent", description: "Goals, reviews and talent signals.", defaultEnabled: true, nav: ["s6"], api: ["/v1/dashboards/s6"], requires: ["performance"] },
-      { key: "s7", name: "S7 Manager cockpit", description: "Team approvals and attendance for managers.", defaultEnabled: true, nav: ["s7"], api: ["/v1/dashboards/s7"] },
-      { key: "s8", name: "S8 Employee home", description: "Self-service home for every employee.", defaultEnabled: true, locked: true, nav: ["s8"], api: ["/v1/dashboards/s8"] },
-      { key: "s9", name: "S9 Capability", description: "Skills and capability index.", defaultEnabled: true, nav: ["s9"], api: ["/v1/dashboards/s9"], requires: ["learning"] },
-      { key: "s10", name: "S10 Workspace governance", description: "Configuration and governance health.", defaultEnabled: true, nav: ["s10"], api: ["/v1/dashboards/s10"] },
+      { key: "s1", name: "S1 People command centre", description: "Executive people overview.", defaultEnabled: true, nav: ["s1"], api: ["/v1/dashboards/s1", "/v1/cockpits/people-command-centre"] },
+      { key: "s2", name: "S2 HR operations console", description: "HR operations queue and SLAs.", defaultEnabled: true, nav: ["s2"], api: ["/v1/dashboards/s2", "/v1/cockpits/hr-operations-console"] },
+      { key: "s3", name: "S3 Attendance & shifts", description: "Attendance and shift health.", defaultEnabled: true, nav: ["s3"], api: ["/v1/dashboards/s3", "/v1/cockpits/attendance-intelligence"], requires: ["attendance"] },
+      { key: "s4", name: "S4 Talent acquisition", description: "Hiring pipeline overview.", defaultEnabled: true, nav: ["s4"], api: ["/v1/dashboards/s4", "/v1/cockpits/talent-acquisition-command"], requires: ["recruitment"] },
+      { key: "s5", name: "S5 Payroll control room", description: "Payroll run status and exceptions.", defaultEnabled: true, nav: ["s5"], api: ["/v1/dashboards/s5", "/v1/cockpits/payroll-control-room"], requires: ["payroll"] },
+      { key: "s6", name: "S6 Performance & talent", description: "Goals, reviews and talent signals.", defaultEnabled: true, nav: ["s6"], api: ["/v1/dashboards/s6", "/v1/cockpits/performance-calibration"], requires: ["performance"] },
+      { key: "s7", name: "S7 Manager cockpit", description: "Team approvals and attendance for managers.", defaultEnabled: true, nav: ["s7"], api: ["/v1/dashboards/s7", "/v1/cockpits/manager-cockpit"] },
+      { key: "s8", name: "S8 Employee home", description: "Self-service home for every employee.", defaultEnabled: true, locked: true, nav: ["s8"], api: ["/v1/dashboards/s8", "/v1/cockpits/employee-home"] },
+      { key: "s9", name: "S9 Capability", description: "Skills and capability index.", defaultEnabled: true, nav: ["s9"], api: ["/v1/dashboards/s9", "/v1/cockpits/capability-intelligence"], requires: ["learning"] },
+      { key: "s10", name: "S10 Workspace governance", description: "Configuration and governance health.", defaultEnabled: true, nav: ["s10"], api: ["/v1/dashboards/s10", "/v1/cockpits/nucleus-intelligence"] },
     ],
   },
   {
@@ -89,7 +89,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
         defaultEnabled: true,
         locked: true,
         nav: ["person_record"],
-        api: ["/v1/people", "/v1/dossier", "/v1/dossier-lookups", "/v1/ops/modules/disciplinary_enquiry", "/v1/commands/record_feature"],
+        api: ["/v1/people", "/v1/employees", "/v1/settings/custom-fields", "/v1/dossier", "/v1/dossier-lookups", "/v1/ops/modules/disciplinary_enquiry", "/v1/commands/record_feature"],
         config: [
           { key: "bulkImportMaxRows", label: "Rows per bulk import", description: "Largest file the employee bulk import accepts.", type: "number", default: 2000, min: 10, max: 20000, unit: "rows" },
         ],
@@ -97,7 +97,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
           { key: "bulk_import", name: "Bulk import", description: "Import employees from a spreadsheet.", defaultEnabled: true, api: ["/v1/people/import-preview", "/v1/people/import-apply", "/v1/bulk-import"] },
           { key: "profile_photos", name: "Profile photos", description: "Employees and HR can upload profile photos.", defaultEnabled: true, api: ["/v1/operations/photos"] },
           { key: "career_history", name: "Career history", description: "Every position an employee has held across the group's companies, as a timeline and a tree, with recorded moves and corrections.", defaultEnabled: true, api: ["/v1/career-history"] },
-          { key: "employee_flags", name: "Warnings and alerts", description: "Rules that flag passport and visa expiry, medical examinations due and retirement; a message after sign-in for the employee and their manager, and a read-only list for HR.", defaultEnabled: true, nav: ["employee_flags"], api: ["/v1/employee-flags"] },
+          { key: "employee_flags", name: "Warnings and alerts", description: "Rules that flag passport and visa expiry, medical examinations due and retirement; a message after sign-in for the employee and their manager, and a read-only list for HR.", defaultEnabled: true, nav: ["employee_flags"], api: ["/v1/employee-flags", "/v1/alerts"] },
         ],
       },
       {
@@ -118,7 +118,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
         defaultEnabled: true,
         nav: ["legal_entity"],
         features: [
-          { key: "group_structure", name: "Group structure", description: "Parent and child companies under one group (holding, subsidiaries, divisions, branches).", defaultEnabled: true, api: ["/v1/organization/companies"] },
+          { key: "group_structure", name: "Group structure", description: "Parent and child companies under one group (holding, subsidiaries, divisions, branches).", defaultEnabled: true, api: ["/v1/organization/companies", "/v1/organizations/hierarchy"] },
         ],
       },
       { key: "locations", name: "Locations & work sites", description: "Plants, offices and work sites.", defaultEnabled: true, nav: ["location_master"], api: ["/v1/ops/modules/location_master"] },
@@ -275,7 +275,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
         description: "Inputs, calculation, approval and locking of monthly payroll.",
         defaultEnabled: true,
         nav: ["payroll_runs"],
-        api: ["/v1/payroll-runs", "/v1/payroll-inputs"],
+        api: ["/v1/payroll-runs", "/v1/payroll-inputs", "/v1/payroll-overview", "/v1/payroll-wage-register"],
         features: [
           { key: "retro_arrears", name: "Retro arrears", description: "Recalculate past months after a back-dated pay change.", defaultEnabled: true, api: ["/v1/commands/retro-arrears"] },
           { key: "multi_currency", name: "Multi-currency", description: "Exchange rates for pay in other currencies.", defaultEnabled: false, api: ["/v1/fx"] },
@@ -456,7 +456,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
     tabs: [],
     submodules: [
       { key: "assistant", name: "Mira assistant", description: "Answers policy and workforce questions.", defaultEnabled: true, nav: ["assistant_helpdesk"], api: ["/assistant", "/agent", "/v1/ai/knowledge", "/v1/ai/feedback"] },
-      { key: "voice", name: "Nucleus AI voice", description: "Spoken assistant (needs a Gemini key).", defaultEnabled: false, api: ["/v1/ai/nucleus"] },
+      { key: "voice", name: "Nucleus AI voice", description: "Spoken assistant (needs a Gemini key).", defaultEnabled: false, api: ["/v1/ai/nucleus", "/v1/assistant"] },
       { key: "agents", name: "AI agents", description: "Agent actions with human review and an action ledger.", defaultEnabled: false, nav: ["analytics_copilot", "agent_ledger"], api: ["/v1/ai/actions", "/v1/ai/runs", "/v1/ai/reviews", "/v1/ai/evals"] },
     ],
   },
@@ -480,7 +480,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
     tabs: ["settings", "access_control"],
     submodules: [
       { key: "settings", name: "Organisation settings", description: "Locale, timezone, currency and picklists.", defaultEnabled: true, locked: true, nav: ["platform_settings"] },
-      { key: "access_control", name: "Roles & access", description: "Roles, permissions and members.", defaultEnabled: true, locked: true, nav: ["platform_roles"], api: ["/v1/roles"] },
+      { key: "access_control", name: "Roles & access", description: "Roles, permissions and members.", defaultEnabled: true, locked: true, nav: ["platform_roles"], api: ["/v1/roles", "/v1/access"] },
       {
         key: "audit_log",
         name: "Audit log",
@@ -492,7 +492,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
       },
       { key: "notifications", name: "Notification rules", description: "Notification channels and alerts.", defaultEnabled: true, nav: ["platform_notifications"] },
       { key: "security", name: "Security centre", description: "Sessions, sign-in policy and security events.", defaultEnabled: true, nav: ["platform_security"] },
-      { key: "workflows", name: "Workflow studio", description: "Approval workflow designer.", defaultEnabled: true, nav: ["platform_workflows"] },
+      { key: "workflows", name: "Workflow studio", description: "Approval workflow designer.", defaultEnabled: true, nav: ["platform_workflows"], api: ["/v1/workflows"] },
       { key: "privacy", name: "Privacy requests", description: "Data subject requests and legal holds.", defaultEnabled: true, api: ["/v1/privacy"] },
       { key: "readiness", name: "Release readiness", description: "Verification gates and evidence.", defaultEnabled: false, api: ["/v1/vp"] },
       {
@@ -518,6 +518,7 @@ export const ALWAYS_ON_API: readonly string[] = [
   "/v1",
   "/v1/auth",
   "/v1/identity",
+  "/v1/session",
   "/v1/tenant",
   "/v1/platform",
   "/v1/memberships",

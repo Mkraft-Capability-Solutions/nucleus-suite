@@ -3,13 +3,15 @@
 import { useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import {
-  Building2, ChevronRight, Download, Eye, File, FileImage, FileSpreadsheet, FileText, Folder, FolderOpen, LayoutGrid, List, MoreHorizontal, Search, Trash2, Upload, X,
+  Building2, ChevronRight, Download, Eye, File, FileImage, FileSpreadsheet, FileText, Folder, FolderOpen, LayoutGrid, List, MoreHorizontal, Search, Trash2, Upload, Users, X,
 } from "lucide-react";
 import { ActionMenu, Avatar, Badge, Button, ConfirmDialog, EmptyState, ErrorState, Input, PageHeader, Scope, Select, SkeletonRows, Textarea, cx, ui } from "@/design/redesign/ui";
 import { formatBytes } from "@/lib/documents/file-types";
 import { deleteDocument, documentState, fileUrl, useDocuments, useTree, type Filters, type LibraryDocument, type LibraryTree } from "./data";
 import UploadDrawer from "./UploadDrawer";
 import Viewer from "./Viewer";
+import PeopleVault from "./PeopleVault";
+import { useTranslation } from "@/context/I18nContext";
 import styles from "./Documents.module.css";
 
 /**
@@ -60,6 +62,9 @@ type Props = {
 
 export default function DocumentsWorkspace({ organisation, inModal = false, initialEmployee, initialDocument }: Props) {
   const tree = useTree();
+  const { t } = useTranslation();
+  // "people" is the person-wise vault (People > Documents); the library stays the default.
+  const [section, setSection] = useState<"library" | "people">("library");
   const [place, setPlace] = useState<Place>(() => (initialEmployee ? { employee: initialEmployee } : {}));
   const [view, setViewState] = useState<View>(() => {
     try { return (typeof window !== "undefined" && localStorage.getItem(VIEW_KEY) === "list") ? "list" : "folders"; } catch { return "folders"; }
@@ -317,7 +322,7 @@ export default function DocumentsWorkspace({ organisation, inModal = false, init
     : department ? `${department.people} people · ${department.documents} documents` : company ? `${company.departments.length} departments · ${company.documents} documents` : data ? `${data.companies.length} companies · ${data.companies.reduce((sum, entry) => sum + entry.documents, 0)} documents` : "";
 
   const description = selfOnly ? "Your documents: add your own, open or download any of them." : "Every employee document, filed by company, department and person.";
-  const uploadButton = canUploadHere ? <Button icon={Upload} variant="primary" onClick={() => setUploading(true)}>Upload</Button> : undefined;
+  const uploadButton = canUploadHere && section === "library" ? <Button icon={Upload} variant="primary" onClick={() => setUploading(true)}>Upload</Button> : undefined;
 
   return (
     <Scope module="documents" className={cx(ui.fit, inModal && styles.modalScope)}>
@@ -345,7 +350,12 @@ export default function DocumentsWorkspace({ organisation, inModal = false, init
           </div>
         )}
 
-        {tree.error ? <ErrorState message={(tree.error as Error).message} onRetry={() => void tree.mutate()} /> : !data ? (
+        <div className={ui.pills} role="group" aria-label={t("documents.vault_section", "Section")}>
+          <button type="button" className={ui.pill} aria-pressed={section === "library"} onClick={() => setSection("library")}><Folder aria-hidden="true" />{t("documents.vault_library", "Library")}</button>
+          <button type="button" className={ui.pill} aria-pressed={section === "people"} onClick={() => setSection("people")}><Users aria-hidden="true" />{t("documents.vault_people", "People")}</button>
+        </div>
+
+        {section === "people" ? <PeopleVault /> : tree.error ? <ErrorState message={(tree.error as Error).message} onRetry={() => void tree.mutate()} /> : !data ? (
           <div className={cx(ui.panel)}><SkeletonRows rows={6} columns={4} /></div>
         ) : (
           <div className={cx(styles.layout, selfOnly && styles.layoutSingle)}>
