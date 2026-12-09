@@ -2,6 +2,7 @@ import "server-only";
 
 import { sqlClient } from "@/lib/db";
 import { authorize } from "@/server/identity/authorization";
+import { orgLabelSql } from "@/server/organization/org-labels";
 import { tenantTx, type Access } from "@/server/platform/access";
 import type { BoardFilters } from "./types";
 
@@ -25,13 +26,18 @@ export function canAny(access: Access, permissions: readonly string[]): boolean 
  * or inactive; `exit_date` is the last working day from the exit case when there is one, otherwise
  * the day the record was marked separated. `today` is the organisation's local date.
  */
+/** Department / location as shown: the master record's name, else the stored code (expects aliases e, dep, loc). */
+export const DEPARTMENT_LABEL = orgLabelSql("dep.attributes->>'name'", "e.department");
+export const LOCATION_LABEL = orgLabelSql("loc.attributes->>'name'", "e.location");
+
 const SCOPE = `
   today as (select (now() at time zone $4::text)::date as d),
   emp as (
     select e.id, e.employee_code,
       trim(coalesce(e.first_name, '') || ' ' || coalesce(e.last_name, '')) as name,
-      nullif(trim(e.department), '') as department,
-      nullif(trim(e.location), '') as location,
+      -- Display names (People Core masters), falling back to the stored code; filters compare the same values.
+      ${DEPARTMENT_LABEL} as department,
+      ${LOCATION_LABEL} as location,
       e.category, nullif(trim(e.designation), '') as designation, e.manager_employee_id,
       e.date_of_birth, nullif(trim(e.work_email), '') as work_email,
       e.basic_salary_minor, e.currency,
@@ -41,6 +47,8 @@ const SCOPE = `
       case when coalesce(lower(e.status), 'active') in ('separated', 'exited', 'relieved')
         then coalesce(exit_case.last_day, e.updated_at::date) end as exit_date
     from employees e
+    left join departments dep on dep.tenant_id = e.tenant_id and dep.attributes->>'code' = e.department
+    left join locations loc on loc.tenant_id = e.tenant_id and loc.attributes->>'code' = e.location
     left join lateral (
       select max(case when o.attributes->>'last_working_day' ~ '^\\d{4}-\\d{2}-\\d{2}$'
                       then (o.attributes->>'last_working_day')::date end) as last_day
@@ -49,8 +57,8 @@ const SCOPE = `
       where em.tenant_id = e.tenant_id and em.employee_id = e.id
     ) exit_case on true
     where e.tenant_id = $1::uuid
-      and ($2::text is null or e.location = $2::text)
-      and ($3::text is null or e.department = $3::text)
+      and ($2::text is null or ${LOCATION_LABEL} = $2::text)
+      and ($3::text is null or ${DEPARTMENT_LABEL} = $3::text)
   )`;
 
 export type Scope = { access: Access; filters: BoardFilters; timezone: string };

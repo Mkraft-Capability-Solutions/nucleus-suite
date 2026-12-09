@@ -18,14 +18,17 @@ export function emptyWorkbook(workbook: Workbook | undefined): Workbook {
  * organisation has sample data switched on. A signed-out caller, a real organisation, or any
  * failure gets the empty workbook: the demo company never appears in an organisation by accident.
  */
-export async function withSampleDataFor(request: Request, payload: Payload): Promise<Payload> {
-  let showSample = false;
+/** Which bundle the caller gets: "sample" when the organisation switched on Administration › Sample data. */
+export async function sampleDataVariant(request: Request): Promise<'sample' | 'empty'> {
   try {
     const access = await requireAccess(request);
-    showSample = await isEntitled(access, SAMPLE_DATA_KEY);
+    return (await isEntitled(access, SAMPLE_DATA_KEY)) ? 'sample' : 'empty';
   } catch {
-    showSample = false;
+    return 'empty';
   }
-  if (showSample) return payload;
+}
+
+export function withSampleDataFor(variant: 'sample' | 'empty', payload: Payload): Payload {
+  if (variant === 'sample') return payload;
   return { ...payload, resources: { ...payload.resources, workbook: emptyWorkbook(payload.resources.workbook as Workbook | undefined) } };
 }

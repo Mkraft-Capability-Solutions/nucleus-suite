@@ -419,9 +419,9 @@ export function projectPostingPaths(input: { erpBatches: ErpBatch[]; ledgerExpor
 
 export const payrollAccountingQuerySchema = z
   .object({
-    legalEntityId: z.string().uuid().nullable().default(null),
+    legalEntityId: z.guid().nullable().default(null),
     asOf: z.string().regex(DATE_PATTERN, "A date of the form YYYY-MM-DD is required.").nullable().default(null),
-    batchId: z.string().uuid().nullable().default(null),
+    batchId: z.guid().nullable().default(null),
   })
   .strict();
 

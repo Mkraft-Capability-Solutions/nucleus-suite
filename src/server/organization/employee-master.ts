@@ -235,7 +235,7 @@ export async function patchEmployeeMaster(access: Access, id: string, input: Pat
   statements.push(sqlClient`
     insert into audit_events (tenant_id, actor_user_id, membership_id, action, entity_type, entity_id, reason, before, after, request_id)
     values (${access.tenantId}, ${access.context.actorUserId}, ${access.context.membershipId}, 'employee.master_update', 'employee', ${id},
-            'Employee master updated', '{}'::jsonb, ${JSON.stringify({ fields: changedFields })}::jsonb, ${uuidOrNull(requestId)}::uuid)`);
+            ${input.reason}, '{}'::jsonb, ${JSON.stringify({ fields: changedFields })}::jsonb, ${uuidOrNull(requestId)}::uuid)`);
   statements.push(sqlClient`
     insert into transactional_outbox (tenant_id, event_type, aggregate_type, aggregate_id, payload)
     values (${access.tenantId}, 'employee.master_updated', 'employee', ${id},

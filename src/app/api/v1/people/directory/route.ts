@@ -21,11 +21,10 @@ export async function GET(request: Request) {
   try {
     const access = await requireAccess(request);
     const search = new URL(request.url).searchParams.get("search") ?? "";
-    const [directory, summary] = await Promise.all([
+    // All five reads are independent: one parallel batch instead of two sequential ones.
+    const [directory, summary, legalEntities, locations, auditTrail] = await Promise.all([
       listPeopleDirectory(access, search),
       getPeopleCoreSummary(access),
-    ]);
-    const [legalEntities, locations, auditTrail] = await Promise.all([
       listLegalEntities(access).catch(() => null),
       listLocations(access).catch(() => null),
       listDirectoryAudit(access).catch(() => null),

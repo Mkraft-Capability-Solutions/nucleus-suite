@@ -19,7 +19,7 @@ import { actsForOthers } from "./workspace";
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const leaveDecisionFormSchema = z.object({
-  requestId: z.string().uuid().optional(),
+  requestId: z.guid().optional(),
   employee: z.string().trim().min(1, "Employee is required.").max(120),
   decision: z.preprocess(
     (value) => (typeof value === "string" ? value.trim().toLowerCase() : value),
@@ -29,7 +29,7 @@ export const leaveDecisionFormSchema = z.object({
 });
 
 export const returnPlanFormSchema = z.object({
-  requestId: z.string().uuid().optional(),
+  requestId: z.guid().optional(),
   employee: z.string().trim().min(1, "Employee is required.").max(120),
   returnDate: z.string().regex(ISO_DATE, "Return date must be a date (YYYY-MM-DD)."),
   checklist: z.string().trim().min(3, "Return checklist needs at least 3 characters.").max(2000),

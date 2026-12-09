@@ -4,7 +4,7 @@ import { hashPassword } from "better-auth/crypto";
 import { config } from "dotenv";
 import { migrationConfigurationProblems, readRuntimeConfiguration } from "../src/lib/runtime-config";
 
-config({ path: [".env.local", ".env"], quiet: true });
+config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local"], quiet: true });
 
 async function main() {
   const [adminEmailArg, userEmailArg, ...nameParts] = process.argv.slice(2);

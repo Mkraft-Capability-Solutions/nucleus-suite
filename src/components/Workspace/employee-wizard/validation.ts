@@ -1,5 +1,5 @@
 import type { Translate } from "../onboarding/api";
-import { ALL_FIELDS, ROW_GROUPS, rowIsBlank, type FieldDef, type FormValues, type RowGroupId, type Rows, type SectionId } from "./fields";
+import { ALL_FIELDS, ROW_GROUPS, WIZARD_NS as NS, rowIsBlank, type FieldDef, type FormValues, type RowGroupId, type Rows, type SectionId } from "./fields";
 
 /**
  * Client validation for FRM-PPL-01. It mirrors the server: `createPersonSchema` /
@@ -9,8 +9,6 @@ import { ALL_FIELDS, ROW_GROUPS, rowIsBlank, type FieldDef, type FormValues, typ
  * one highest qualification, experience from <= to), plus the statutory formats the
  * workbook states. The server stays authoritative and its field errors are mapped back.
  */
-
-const NS = "components.Workspace.EmployeeCreationWizard";
 
 const FORMATS = {
   phone: /^[6-9]\d{9}$/,
@@ -26,6 +24,8 @@ const FORMATS = {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MARRIAGE_MIN_AGE_YEARS = 18;
+/** Earliest year of passing accepted for a qualification. */
+const EDUCATION_MIN_YEAR = 1950;
 
 export type Issue = { key: string; section: SectionId | RowGroupId; message: string };
 export type Status = { missing: Issue[]; invalid: Issue[]; filled: number; total: number; requiredTotal: number };
@@ -98,7 +98,7 @@ export function fieldError(field: FieldDef, values: FormValues, t: Translate, to
       return t(`${NS}.err_joining_before_dob`, "The joining date is before the date of birth.");
     }
     if (field.key === "marriageDate" && typeof values.dateOfBirth === "string" && validIsoDate(values.dateOfBirth) && value < addYears(values.dateOfBirth, MARRIAGE_MIN_AGE_YEARS)) {
-      return t(`${NS}.err_marriage_age`, "A marriage date cannot precede the date of birth plus {years} years.", { years: MARRIAGE_MIN_AGE_YEARS });
+      return t(`${NS}.err_marriage_age`, "The marriage date must be at least {years} years after the date of birth.", { years: MARRIAGE_MIN_AGE_YEARS });
     }
   }
   if (field.key === "accountConfirm" && value !== String(values.accountToken ?? "").trim()) {
@@ -115,18 +115,18 @@ export function rowErrors(rows: Rows, t: Translate, today: string): Record<strin
     if (rowIsBlank(row)) return;
     if (!String(row.employer ?? "").trim()) errors[`experience.${index}.employer`] = t(`${NS}.err_required`, "This field is required.");
     const from = String(row.fromDate ?? ""); const to = String(row.toDate ?? "");
-    if (from && to && from > to) errors[`experience.${index}.toDate`] = t(`${NS}.err_from_to`, "The from date must precede the to date.");
+    if (from && to && from > to) errors[`experience.${index}.toDate`] = t(`${NS}.err_from_to`, "The from date must be on or before the to date.");
     if (to && to > today) errors[`experience.${index}.toDate`] = t(`${NS}.err_future`, "This date cannot be in the future.");
   });
   rows.education.forEach((row, index) => {
     if (rowIsBlank(row)) return;
     const year = String(row.passingYear ?? "").trim();
-    if (year && (!/^\d{4}$/.test(year) || Number(year) < 1950 || Number(year) > nextYear)) {
-      errors[`education.${index}.passingYear`] = t(`${NS}.err_year`, "Enter a year from 1950 to {max}.", { max: nextYear });
+    if (year && (!/^\d{4}$/.test(year) || Number(year) < EDUCATION_MIN_YEAR || Number(year) > nextYear)) {
+      errors[`education.${index}.passingYear`] = t(`${NS}.err_year`, "Enter a year from {min} to {max}.", { min: EDUCATION_MIN_YEAR, max: nextYear });
     }
   });
   if (rows.education.filter((row) => !rowIsBlank(row) && row.isHighest === true).length > 1) {
-    errors.education = t(`${NS}.err_highest`, "Flag exactly one qualification as the highest.");
+    errors.education = t(`${NS}.err_highest`, "Flag only one qualification as the highest.");
   }
   const shareByScheme = new Map<string, number>();
   rows.nominees.forEach((row, index) => {

@@ -522,50 +522,13 @@ export const gatePasses = pgTable(
   ],
 );
 
-export const otRuns = pgTable(
-  "ot_runs",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    tenantId: text("tenant_id")
-      .notNull()
-      .references(() => tenants.id, { onDelete: "cascade" }),
-    period: text("period").notNull(),
-    status: text("status").notNull(),
-    processedAt: timestamp("processed_at", { withTimezone: true }),
-    attributes: jsonb("attributes").default({}).notNull(),
-    ...timestamps,
-  },
-  (table) => [
-    index("ot_runs_tenant_idx").on(table.tenantId),
-  ],
-);
-
-export const retroArrears = pgTable(
-  "retro_arrears",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    tenantId: text("tenant_id")
-      .notNull()
-      .references(() => tenants.id, { onDelete: "cascade" }),
-    employeeId: uuid("employee_id")
-      .notNull()
-      .references(() => employeesTable.id, { onDelete: "cascade" }),
-    amountMinor: integer("amount_minor").notNull(),
-    month: text("month").notNull(),
-    reason: text("reason"),
-    status: text("status").notNull(),
-    ...timestamps,
-  },
-  (table) => [
-    index("retro_arrears_tenant_idx").on(table.tenantId),
-    index("retro_arrears_employee_idx").on(table.employeeId),
-  ],
-);
+// Overtime runs are payroll_runs of scope 'ot' and retro arrears are 'arrear' payroll_inputs (src/server/payroll/service.ts);
+// the ot_runs / retro_arrears tables declared here never had a migration and were removed.
 
 // Automatically generated Operational Module Tables
 const moduleTableConfig = {
   id: uuid("id").defaultRandom().primaryKey(),
-  tenantId: text("tenant_id").notNull().references(() => tenants.id, { onDelete: "cascade" }),
+  tenantId: uuid("tenant_id").notNull().references(() => tenants.id, { onDelete: "cascade" }),
   employeeId: uuid("employee_id").references(() => employeesTable.id, { onDelete: "cascade" }),
   status: text("status").default("active").notNull(),
   attributes: jsonb("attributes").default({}).notNull(),
@@ -620,8 +583,6 @@ export const schema = {
   vpFeatureRecords,
   vpErpRecords,
   gatePasses,
-  otRuns,
-  retroArrears,
   documentVault,
   probationConfirmation,
   resignationExit,

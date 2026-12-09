@@ -6,6 +6,7 @@ import {
   type CreateMovementInput, type EmploymentMovementType, type MovementList, type MovementRecord,
 } from "@/lib/employment-movements";
 import { authorize } from "@/server/identity/authorization";
+import { assertEmployeeActivityVisible } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -185,6 +186,7 @@ type RawMovement = {
 export async function listMovements(access: Access, idOrCode: string, opts: { page: number; pageSize: number; order: "asc" | "desc" }): Promise<MovementList> {
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
   const employee = await loadEmployee(access, idOrCode);
+  await assertEmployeeActivityVisible(access, employee.id);
   const [rows] = await tenantTx(access, [
     sqlClient`
       select l.id, l.movement_type, to_char(l.effective_date, 'YYYY-MM-DD') as effective_date, l.root_group_id,

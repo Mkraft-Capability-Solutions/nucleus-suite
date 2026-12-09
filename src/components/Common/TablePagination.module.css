@@ -1,0 +1,84 @@
+.dynDisplayAlignItems {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-top: 1px solid var(--line-soft);
+  background: var(--card);
+  border-bottom-left-radius: var(--r-card);
+  border-bottom-right-radius: var(--r-card);
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+
+.dynDisplayAlignItems2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dynColor {
+  color: var(--text);
+}
+
+.dynMarginColor {
+  margin: 0 0.35rem;
+  color: var(--line);
+}
+
+.pageSize {
+  min-width: 6rem;
+}
+
+.dynPaddingHeight {
+  padding: 0 0.75rem;
+  height: var(--ctrl-h-sm, 32px);
+  min-height: var(--ctrl-h-sm, 32px);
+  border-radius: var(--r-control);
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  background: var(--paper);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.dynPaddingColor {
+  padding: 0 0.4rem;
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.dynColor2 {
+  color: var(--signal-ink);
+}
+
+.dynPaddingHeight2 {
+  padding: 0 0.75rem;
+  height: var(--ctrl-h-sm, 32px);
+  min-height: var(--ctrl-h-sm, 32px);
+  border-radius: var(--r-control);
+  border: 1px solid var(--line);
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  background: var(--paper);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.dynPaddingHeight:disabled,
+.dynPaddingHeight2:disabled {
+  background: var(--card-2);
+  color: var(--text-3);
+  cursor: not-allowed;
+}

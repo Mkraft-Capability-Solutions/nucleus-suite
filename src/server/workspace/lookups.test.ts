@@ -39,4 +39,22 @@ describe("workspace lookups", () => {
     await expect(listLookup(access, "document-types", "")).rejects.toThrow("denied");
     expect(mocks.tenantTx).not.toHaveBeenCalled();
   });
+
+  it("lists location types and states from system_enums behind tenant.manage", async () => {
+    await listLookup(access, "location-types", "");
+    expect(mocks.enforce).toHaveBeenCalledWith(access.context, "tenant.manage", { tenantId: "t-1" });
+    const typeStatement = (mocks.tenantTx.mock.calls[0]?.[1] as Array<{ text: string; values: unknown[] }>)[0];
+    expect(typeStatement?.text).toContain("from system_enums");
+    expect(typeStatement?.values).toEqual(["LOCATION_TYPE", "%%", "%%"]);
+    await listLookup(access, "states", "kar");
+    const stateStatement = (mocks.tenantTx.mock.calls[1]?.[1] as Array<{ values: unknown[] }>)[0];
+    expect(stateStatement?.values).toEqual(["IN_STATE", "%kar%", "%kar%"]);
+    expect(isLookupList("states")).toBe(true);
+  });
+
+  it("refuses the location reference lists without tenant.manage", async () => {
+    mocks.enforce.mockImplementation(() => { throw new Error("denied"); });
+    await expect(listLookup(access, "states", "")).rejects.toThrow("denied");
+    expect(mocks.tenantTx).not.toHaveBeenCalled();
+  });
 });

@@ -1,6 +1,7 @@
 "use client";
 import useSWR, { type SWRConfiguration } from "swr";
 import { getJson } from "@/lib/client-api";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 export const fetcher = (url: string) => getJson(url) as Promise<{ data: unknown; meta?: unknown }>;
 
@@ -22,6 +23,6 @@ export async function apiPost<T>(path: string, body: unknown, idempotencyKey?: s
         body: JSON.stringify(body),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.error?.message ?? "Request failed");
+    if (!res.ok) throw Object.assign(new Error(userErrorMessage({ status: res.status })), { status: res.status });
     return json as T;
 }

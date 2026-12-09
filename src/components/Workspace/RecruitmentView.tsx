@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useState, type ReactNode } from "react";
 import { Award, Briefcase, Building2, DollarSign, Download, FileCheck, Plus, Shield, Sparkles, UploadCloud, UserPlus } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
@@ -17,6 +18,8 @@ import ReferralModal from "./recruitment/ReferralModal";
 import { SourceState } from "./recruitment/parts";
 import { NS, useRecruitmentData } from "./recruitment/useRecruitmentData";
 import type { PipelineCard } from "./recruitment/types";
+import OverflowTabs from "@/components/Common/OverflowTabs";
+import InternalMobilityScreen from "./recruitment/internal/InternalMobilityScreen";
 
 type Tab = "pipeline" | "establishment" | "referrals" | "interviews" | "bias";
 type Toast = (title: string, message: string, type?: "success" | "error" | "info" | "warning") => void;
@@ -35,7 +38,20 @@ const SUB_FEATURE_TABS: Record<string, Tab> = {
  * (/api/v1/talent-pipeline, /api/v1/establishment, /api/v1/requisition-register); writes go to
  * POST /api/v1/applications/:id/advance, POST /api/v1/requisition-register and POST /api/v1/referrals.
  */
-export default function RecruitmentView({ onNavigate, onSelectConsole, activeSubFeature }: Props) {
+export default function RecruitmentView(props: Props) {
+  // The internal job postings screen has its own data source, so the recruitment sources are not fetched for it.
+  if (props.activeSubFeature === "talent_mobility") return <InternalMobilityRoute />;
+  return <RecruitmentWorkspace {...props} />;
+}
+
+function InternalMobilityRoute() {
+  const { t: rawT, locale } = useTranslation();
+  const { showToast } = (useHRMS() ?? {}) as { showToast?: Toast };
+  const toast: Toast = (title, message, type) => showToast?.(title, message, type);
+  return <InternalMobilityScreen t={rawT as Translate} locale={locale} toast={toast} />;
+}
+
+function RecruitmentWorkspace({ onNavigate, onSelectConsole, activeSubFeature }: Props) {
   const { t: rawT, locale } = useTranslation();
   const t = rawT as Translate;
   const { showToast } = (useHRMS() ?? {}) as { showToast?: Toast };
@@ -98,7 +114,7 @@ export default function RecruitmentView({ onNavigate, onSelectConsole, activeSub
     <div className={styles.container}>
       <div className={styles.headerRow}>
         <div className={styles.titleBlock}>
-          <h2>{t(`${NS}.text_title`, "Talent acquisition, establishment and referrals")}</h2>
+          <h2><NavPageTitle fallback={t(`${NS}.text_title`, "Talent acquisition, establishment and referrals")} /></h2>
           <p>{t(`${NS}.text_subtitle`, "Approved manpower ceilings, replacement codes, the employee referral ledger and the candidate pipeline{year}.", { year: establishment ? ` (${establishment.planYear})` : "" })}</p>
         </div>
         <div className={styles.actions}>
@@ -133,13 +149,13 @@ export default function RecruitmentView({ onNavigate, onSelectConsole, activeSub
         <Stat tone={styles.toneAgent} icon={<Shield size={22} />} label={t(`${NS}.text_stat_fairness`, "Adverse impact ratio")} value={fairness ? (fairness.readiness.computable ? t(`${NS}.text_air_ready`, "Ready to compute") : t(`${NS}.text_air_unavailable`, "Not available")) : null} pending={data.fairness.status} t={t} muted />
       </div>
 
-      <div className={styles.tabNav} role="tablist" aria-label={t(`${NS}.text_tabs`, "Recruitment sections")}>
+      <OverflowTabs className={styles.tabNav} aria-label={t(`${NS}.text_tabs`, "Recruitment sections")}>
         {tabs.map((tab) => (
           <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} className={`${styles.tabBtn} ${activeTab === tab.id ? styles.activeTab : ""}`} onClick={() => selectTab(tab.id)}>
             {tab.icon}{tab.label}{tab.badge !== undefined && <span className={`${styles.badge} ${styles.badgeInfo}`}>{tab.badge}</span>}
           </button>
         ))}
-      </div>
+      </OverflowTabs>
 
       <div role="tabpanel">
         {activeTab === "pipeline" && (

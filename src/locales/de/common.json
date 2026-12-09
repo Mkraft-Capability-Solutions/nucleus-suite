@@ -19,5 +19,24 @@
   "next": "Weiter",
   "submit": "Absenden",
   "status": "Status",
-  "actions": "Aktionen"
+  "actions": "Aktionen",
+  "more": "Mehr",
+  "more_sections": "Weitere Bereiche",
+  "other": "Sonstige",
+  "not_available": "Nicht verfügbar",
+  "not_set": "Nicht festgelegt",
+  "no_rows_title": "Keine Datensätze für diese Ansicht",
+  "no_rows_hint": "Nichts entspricht dem aktuellen Zeitraum und den Filtern. Erweitern Sie den Zeitraum oder entfernen Sie Filter.",
+  "errors": {
+    "network": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "invalid": "Einige Angaben sind ungültig. Prüfen Sie die markierten Felder und versuchen Sie es erneut.",
+    "signedOut": "Ihre Sitzung ist abgelaufen. Melden Sie sich erneut an, um fortzufahren.",
+    "forbidden": "Sie haben keinen Zugriff darauf. Fragen Sie bei Bedarf Ihre Administration.",
+    "notFound": "Dieser Eintrag existiert nicht mehr oder wurde verschoben.",
+    "conflict": "Jemand hat dies gerade geändert. Aktualisieren Sie und versuchen Sie es erneut.",
+    "tooLarge": "Die Datei oder Anfrage ist zu groß. Verwenden Sie eine kleinere.",
+    "rateLimited": "Zu viele Anfragen. Warten Sie einen Moment und versuchen Sie es erneut.",
+    "unavailable": "Der Dienst ist ausgelastet oder wird gewartet. Versuchen Sie es in einigen Minuten erneut.",
+    "generic": "Etwas ist schiefgelaufen. Versuchen Sie es erneut; bei anhaltendem Problem wenden Sie sich an Ihre Administration."
+  }
 }

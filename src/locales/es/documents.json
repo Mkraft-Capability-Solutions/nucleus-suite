@@ -1,0 +1,139 @@
+{
+  "payslip": {
+    "title": "Recibo de nómina de {period}",
+    "employeeName": "Nombre del empleado",
+    "employeeCode": "Código de empleado",
+    "designation": "Cargo",
+    "department": "Departamento",
+    "location": "Ubicación",
+    "joiningDate": "Fecha de incorporación",
+    "bankAccount": "Cuenta bancaria",
+    "pan": "PAN",
+    "uan": "UAN",
+    "esiNumber": "Número ESI",
+    "payDays": "Días pagados",
+    "lopDays": "Días sin sueldo",
+    "earnings": "Devengos",
+    "deductions": "Deducciones",
+    "description": "Concepto",
+    "amount": "Importe",
+    "grossEarnings": "Total devengado",
+    "totalDeductions": "Total deducciones",
+    "netPay": "Líquido a percibir",
+    "netPayInWords": "Líquido en letras",
+    "employerContributions": "Aportaciones de la empresa",
+    "notRecorded": "-",
+    "systemGenerated": "Este recibo de nómina ha sido generado por el sistema y no requiere firma.",
+    "generatedOn": "Generado el {date}",
+    "documentRef": "Documento {ref}",
+    "cin": "CIN",
+    "pf": "Código PF",
+    "esi": "Código ESI",
+    "gstin": "GSTIN",
+    "pan_company": "PAN",
+    "tan": "TAN",
+    "pt": "Registro PT"
+  },
+  "letter": {
+    "date": "Fecha",
+    "reference": "Ref.",
+    "to": "To",
+    "subject": "Asunto",
+    "dear": "Estimado/a {name}:",
+    "closing": "Atentamente,",
+    "forCompany": "Por {company}",
+    "authorisedSignatory": "Firmante autorizado",
+    "registeredOffice": "Domicilio social",
+    "cin": "CIN",
+    "page": "Página {page} de {total}",
+    "generatedOn": "Generado el {date}"
+  },
+  "words": {
+    "and": "and",
+    "only": "only",
+    "zero": "Zero",
+    "ones": [
+      "",
+      "One",
+      "Two",
+      "Three",
+      "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight",
+      "Nine",
+      "Ten",
+      "Eleven",
+      "Twelve",
+      "Thirteen",
+      "Fourteen",
+      "Fifteen",
+      "Sixteen",
+      "Seventeen",
+      "Eighteen",
+      "Nineteen"
+    ],
+    "tens": [
+      "",
+      "",
+      "Twenty",
+      "Thirty",
+      "Forty",
+      "Fifty",
+      "Sixty",
+      "Seventy",
+      "Eighty",
+      "Ninety"
+    ],
+    "hundred": "Hundred",
+    "thousand": "Thousand",
+    "lakh": "Lakh",
+    "crore": "Crore",
+    "million": "Million",
+    "billion": "Billion",
+    "currency": {
+      "INR": {
+        "major": "Rupees",
+        "minor": "Paise"
+      },
+      "USD": {
+        "major": "US Dollars",
+        "minor": "Cents"
+      },
+      "EUR": {
+        "major": "Euro",
+        "minor": "Cents"
+      },
+      "GBP": {
+        "major": "Pounds",
+        "minor": "Pence"
+      },
+      "SGD": {
+        "major": "Singapore Dollars",
+        "minor": "Cents"
+      },
+      "AED": {
+        "major": "Dirhams",
+        "minor": "Fils"
+      },
+      "AUD": {
+        "major": "Australian Dollars",
+        "minor": "Cents"
+      },
+      "CAD": {
+        "major": "Canadian Dollars",
+        "minor": "Cents"
+      }
+    }
+  },
+  "policy": {
+    "version": "Versión {version}",
+    "effectiveFrom": "En vigor desde",
+    "status": "Estado",
+    "owner": "Responsable de la política",
+    "reference": "Referencia",
+    "coverNote": "Esta política la emite {company} y se aplica a todos los empleados de la empresa. La copia controlada es la que conserva Recursos Humanos.",
+    "active": "En vigor"
+  }
+}

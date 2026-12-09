@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { X } from "lucide-react";
+import { Landmark, ShieldAlert } from "lucide-react";
+import { DialogBody, DialogButton, DialogFrame, DialogGrid, DialogSection, Hint, InlineError, KitDialog, PersonChip, type FootStatusValue } from "@/components/ui/dialog-kit";
 import { INTEREST_METHODS, LOAN_PURPOSES } from "@/lib/loan-constants";
 import { formatMoney, sendJson, toMinorUnits, useResource, useSubmitKey } from "./payroll-client";
-import { NS, Notice, usePayrollT } from "./PayrollParts";
-import { interestMethodLabel, loanPurposeLabel } from "./payroll-labels";
+import { NS, usePayrollT } from "./PayrollParts";
+import { LoanSummary } from "./LoanSummary";
+import { departmentLabel, interestMethodLabel, loanPurposeLabel } from "./payroll-labels";
 import type { GuarantorLock, LoanEligibility, PersonOption } from "./payroll-types";
 import styles from "../PayrollView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 
 /**
  * Company loan application (FRM-CMB-01) posted to POST /api/v1/loans.
@@ -50,15 +53,10 @@ export default function LoanApplicationModal({ locks, onClose, onSaved, notify }
 
   useEffect(() => {
     firstFieldRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !pending) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, pending]);
+  }, []);
 
   const ready = eligibility.state.status === "ready" && employeeId ? eligibility.state.data : null;
-  const currency = ready?.currency ?? "INR";
+  const currency = ready?.currency ?? "";
   const principalMinor = toMinorUnits(principal, currency);
 
   const validate = (): Errors => {
@@ -127,117 +125,81 @@ export default function LoanApplicationModal({ locks, onClose, onSaved, notify }
     onClose();
   };
 
-  const fieldError = (field: Field) => errors[field] ? <p id={`loan-${field}-error`} className={styles.fieldError} role="alert">{errors[field]}</p> : null;
-  const describedBy = (field: Field) => (errors[field] ? `loan-${field}-error` : undefined);
   const personList = people.state.status === "ready" ? people.state.data.filter((person) => person.status !== "separated") : [];
 
-  return (
-    <div className={styles.modalOverlay} onClick={() => !pending && onClose()} role="presentation">
-      <div className={styles.modalContent} role="dialog" aria-modal="true" aria-labelledby="loan-modal-title" onClick={(event) => event.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <div>
-            <h3 id="loan-modal-title" className={styles.sectionTitle}>{title}</h3>
-            <span className={styles.micro}>{t(`${NS}.text_loan_modal_sub`, "Ceiling, guarantor lock and one-active-loan rules are enforced by the server.")}</span>
-          </div>
-          <button type="button" className={styles.closeBtn} onClick={onClose} disabled={pending} aria-label={t(`${NS}.text_close`, "Close")}><X size={18} aria-hidden="true" /></button>
-        </div>
-        <form onSubmit={(event) => void submit(event)} className={styles.modalBody} noValidate>
-          {people.state.status === "error" && <Notice tone="error">{people.state.message}</Notice>}
-          {serverError && <Notice tone="error">{serverError}</Notice>}
-          <div className={styles.formGroup}>
-            <label htmlFor="loan-employeeId">{t(`${NS}.text_applicant`, "Applicant employee")} *</label>
-            <select ref={firstFieldRef} id="loan-employeeId" className={styles.formInput} value={employeeId} aria-required="true" aria-invalid={errors.employeeId ? true : undefined} aria-describedby={describedBy("employeeId")}
-              onChange={(event) => setEmployeeId(event.target.value)} disabled={pending || people.state.status !== "ready"}>
-              <option value="">{people.state.status === "loading" ? t(`${NS}.text_loading`, "Loading…") : t(`${NS}.text_choose`, "Choose…")}</option>
-              {personList.map((person) => <option key={person.id} value={person.id}>{personLabel(person)}</option>)}
-            </select>
-            {fieldError("employeeId")}
-            {employeeId && eligibility.state.status === "loading" && <span className={styles.micro}>{t(`${NS}.text_checking_eligibility`, "Checking eligibility…")}</span>}
-            {employeeId && eligibility.state.status === "error" && <Notice tone="error">{eligibility.state.message}</Notice>}
-            {ready && (
-              <Notice tone={ready.eligible ? "ok" : "error"}>
-                {ready.ceilingMinor !== null ? t(`${NS}.text_ceiling`, "Eligible ceiling: {ceiling} ({years} years of service).", { ceiling: formatMoney(ready.ceilingMinor, currency, locale), years: ready.serviceYears }) : ""}
-                {ready.reasons.length > 0 && ` ${ready.reasons.join(" ")}`}
-              </Notice>
-            )}
-          </div>
+  const applicant = personList.find((person) => person.id === employeeId) ?? null;
+  const chosenGuarantors = guarantors.filter(Boolean);
+  const status: FootStatusValue = serverError ? { tone: "failed", text: serverError }
+    : !employeeId ? { tone: "idle", text: t(`${NS}.text_loan_foot_applicant`, "Choose the applicant to check eligibility and the ceiling.") }
+      : eligibility.state.status === "loading" ? { tone: "loading", text: t(`${NS}.text_checking_eligibility`, "Checking eligibility…") }
+        : ready && !ready.eligible ? { tone: "warn", text: t(`${NS}.text_loan_foot_ineligible`, "The applicant is not eligible as things stand; the server will refuse unless the rules are met.") }
+          : principalMinor === null || principalMinor <= 0 ? { tone: "idle", text: t(`${NS}.text_loan_foot_principal`, "Enter the principal, tenure and rate.") }
+            : { tone: "ready", text: t(`${NS}.text_loan_foot_ready`, "Submitting requests {amount} over {months, plural, one {# month} other {# months}} and asks {count, plural, one {# guarantor} other {# guarantors}} for consent.", { amount: formatMoney(principalMinor, currency, locale), months: Number(tenure) || 0, count: chosenGuarantors.length }) };
 
-          <div className={styles.grid2}>
-            <div className={styles.formGroup}>
-              <label htmlFor="loan-principal">{t(`${NS}.text_principal_in`, "Requested principal ({currency})", { currency })} *</label>
-              <input id="loan-principal" type="number" inputMode="decimal" min="0" step="0.01" className={styles.formInput} value={principal} onChange={(event) => setPrincipal(event.target.value)}
-                aria-required="true" aria-invalid={errors.principal ? true : undefined} aria-describedby={describedBy("principal")} disabled={pending} />
-              {fieldError("principal")}
-            </div>
-            <div className={styles.formGroup}>
-              <label htmlFor="loan-tenure">{t(`${NS}.text_tenure_months`, "Tenure (months)")} *</label>
-              <input id="loan-tenure" type="number" min="1" max="84" step="1" className={styles.formInput} value={tenure} onChange={(event) => setTenure(event.target.value)}
-                aria-required="true" aria-invalid={errors.tenure ? true : undefined} aria-describedby={describedBy("tenure")} disabled={pending} />
-              {fieldError("tenure")}
-            </div>
-            <div className={styles.formGroup}>
-              <label htmlFor="loan-rate">{t(`${NS}.text_annual_rate`, "Annual interest rate (%)")} *</label>
-              <input id="loan-rate" type="number" min="0" max="36" step="0.01" className={styles.formInput} value={rate} onChange={(event) => setRate(event.target.value)}
-                aria-required="true" aria-invalid={errors.rate ? true : undefined} aria-describedby={describedBy("rate")} disabled={pending} />
-              {fieldError("rate")}
-            </div>
-            <div className={styles.formGroup}>
-              <label htmlFor="loan-method">{t(`${NS}.text_interest_method`, "Interest method (optional)")}</label>
-              <select id="loan-method" className={styles.formInput} value={interestMethod} onChange={(event) => setInterestMethod(event.target.value)} disabled={pending}>
+  return (
+    <KitDialog archetype="form" open onClose={() => { if (!pending) onClose(); }} labelledBy="loan-modal-title" busy={pending}>
+      <DialogFrame titleId="loan-modal-title" icon={Landmark} hue={2} title={title} onSubmit={(event) => void submit(event)} onClose={onClose} closeDisabled={pending} closeLabel={t(`${NS}.text_close`, "Close")} status={status}
+        subtitle={t(`${NS}.text_loan_modal_sub`, "Ceiling, guarantor lock and one-active-loan rules are enforced by the server.")}
+        headerExtra={applicant ? <PersonChip label={t(`${NS}.text_applicant`, "Applicant employee")} name={`${applicant.firstName} ${applicant.lastName}`} meta={[applicant.employeeCode, applicant.department ? departmentLabel(t, applicant.department) : null]} locale={locale} hue={2} /> : undefined}
+        actions={<>
+          <DialogButton onClick={onClose} disabled={pending}>{t(`${NS}.text_cancel`, "Cancel")}</DialogButton>
+          <DialogButton type="submit" variant="primary" intent="success" busy={pending}>{pending ? t(`${NS}.text_submitting`, "Submitting…") : t(`${NS}.text_submit_application`, "Submit application")}</DialogButton>
+        </>}>
+        <DialogBody asideLabel={t(`${NS}.text_loan_summary`, "Loan summary")} aside={<LoanSummary eligibility={eligibility.state} hasApplicant={Boolean(employeeId)} currency={currency} principalMinor={principalMinor} tenure={tenure} rate={rate} guarantorCount={chosenGuarantors.length} />}>
+          {people.state.status === "error" && <InlineError message={people.state.message} />}
+          {serverError && <InlineError message={serverError} />}
+          <DialogSection id="loan-s1" step={1} done={Boolean(employeeId && purpose)} title={t(`${NS}.text_loan_section_who`, "Applicant and purpose")}>
+            <DialogGrid columns={2}>
+              <FilledField as="select" ref={firstFieldRef} id="loan-employeeId" required label={t(`${NS}.text_applicant`, "Applicant employee")} value={employeeId} error={errors.employeeId}
+                onChange={(event) => setEmployeeId(event.target.value)} disabled={pending || people.state.status !== "ready"}>
+                <option value="">{people.state.status === "loading" ? t(`${NS}.text_loading`, "Loading…") : t(`${NS}.text_choose`, "Choose…")}</option>
+                {personList.map((person) => <option key={person.id} value={person.id}>{personLabel(person)}</option>)}
+              </FilledField>
+              <FilledField as="select" id="loan-purpose" required label={t(`${NS}.text_loan_purpose`, "Loan purpose")} value={purpose} onChange={(event) => setPurpose(event.target.value)} error={errors.purpose} disabled={pending}>
+                <option value="">{t(`${NS}.text_choose`, "Choose…")}</option>
+                {LOAN_PURPOSES.map((value) => <option key={value} value={value}>{loanPurposeLabel(t, value)}</option>)}
+              </FilledField>
+            </DialogGrid>
+          </DialogSection>
+          <DialogSection id="loan-s2" step={2} done={principalMinor !== null && principalMinor > 0 && !errors.principal && !errors.tenure && !errors.rate && rate.trim() !== ""} title={t(`${NS}.text_loan_section_terms`, "Amount and terms")}>
+            <DialogGrid columns={2}>
+              <FilledField id="loan-principal" type="number" inputMode="decimal" min="0" step="0.01" required label={currency ? t(`${NS}.text_principal_in`, "Requested principal ({currency})", { currency }) : t(`${NS}.text_principal`, "Requested principal")} value={principal} onChange={(event) => setPrincipal(event.target.value)} error={errors.principal} disabled={pending} />
+              <FilledField id="loan-tenure" type="number" min="1" max="84" step="1" required label={t(`${NS}.text_tenure_months`, "Tenure (months)")} value={tenure} onChange={(event) => setTenure(event.target.value)} error={errors.tenure} disabled={pending} />
+              <FilledField id="loan-rate" type="number" min="0" max="36" step="0.01" required label={t(`${NS}.text_annual_rate`, "Annual interest rate (%)")} value={rate} onChange={(event) => setRate(event.target.value)} error={errors.rate} disabled={pending} />
+              <FilledField as="select" id="loan-method" label={t(`${NS}.text_interest_method`, "Interest method (optional)")} value={interestMethod} onChange={(event) => setInterestMethod(event.target.value)} disabled={pending}
+                hint={t(`${NS}.text_emi_server`, "The monthly instalment is calculated by the server once the method is recorded.")}>
                 <option value="">{t(`${NS}.text_decide_at_approval`, "Decide at approval")}</option>
                 {INTEREST_METHODS.map((method) => <option key={method} value={method}>{interestMethodLabel(t, method)}</option>)}
-              </select>
-              <span className={styles.micro}>{t(`${NS}.text_emi_server`, "The monthly instalment is calculated by the server once the method is recorded.")}</span>
-            </div>
-          </div>
-
-          <div className={styles.formGroup}>
-            <label htmlFor="loan-purpose">{t(`${NS}.text_loan_purpose`, "Loan purpose")} *</label>
-            <select id="loan-purpose" className={styles.formInput} value={purpose} onChange={(event) => setPurpose(event.target.value)} aria-required="true" aria-invalid={errors.purpose ? true : undefined} aria-describedby={describedBy("purpose")} disabled={pending}>
-              <option value="">{t(`${NS}.text_choose`, "Choose…")}</option>
-              {LOAN_PURPOSES.map((value) => <option key={value} value={value}>{loanPurposeLabel(t, value)}</option>)}
-            </select>
-            {fieldError("purpose")}
-          </div>
-
-          <fieldset className={styles.panel} aria-describedby={describedBy("guarantors")}>
-            <legend className={styles.strongText}>{t(`${NS}.text_guarantors_legend`, "Two active employee guarantors (third optional)")}</legend>
-            <div className={styles.grid3}>
+              </FilledField>
+            </DialogGrid>
+          </DialogSection>
+          <DialogSection id="loan-s3" step={3} done={chosenGuarantors.length >= 2 && !errors.guarantors} title={t(`${NS}.text_guarantors_legend`, "Two active employee guarantors (third optional)")}
+            description={t(`${NS}.text_guarantor_note`, "Each guarantor is asked for consent. Once they consent they are locked from borrowing or guaranteeing until this loan is repaid.")}>
+            <DialogGrid columns={3}>
               {([0, 1, 2] as const).map((index) => (
-                <div key={index} className={styles.formGroup}>
-                  <label htmlFor={index === 0 ? "loan-guarantors" : `loan-guarantor-${index}`}>
-                    {index === 2 ? t(`${NS}.text_guarantor_optional`, "Guarantor 3 (optional)") : t(`${NS}.text_guarantor_n`, "Guarantor {n}", { n: index + 1 })}{index < 2 ? " *" : ""}
-                  </label>
-                  <select id={index === 0 ? "loan-guarantors" : `loan-guarantor-${index}`} className={styles.formInput} value={guarantors[index]} disabled={pending || people.state.status !== "ready"}
-                    onChange={(event) => setGuarantors((current) => { const next = [...current] as [string, string, string]; next[index] = event.target.value; return next; })}>
-                    <option value="">{t(`${NS}.text_choose`, "Choose…")}</option>
-                    {personList.filter((person) => person.id !== employeeId).map((person) => (
-                      <option key={person.id} value={person.id} disabled={lockedIds.has(person.id)}>
-                        {lockedIds.has(person.id) ? t(`${NS}.text_locked_option`, "{name} — locked", { name: personLabel(person) }) : personLabel(person)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <FilledField as="select" key={index} id={index === 0 ? "loan-guarantors" : `loan-guarantor-${index}`} required={index < 2}
+                  label={index === 2 ? t(`${NS}.text_guarantor_optional`, "Guarantor 3 (optional)") : t(`${NS}.text_guarantor_n`, "Guarantor {n}", { n: index + 1 })}
+                  value={guarantors[index]} disabled={pending || people.state.status !== "ready"} error={index === 0 ? errors.guarantors : undefined}
+                  onChange={(event) => setGuarantors((current) => { const next = [...current] as [string, string, string]; next[index] = event.target.value; return next; })}>
+                  <option value="">{t(`${NS}.text_choose`, "Choose…")}</option>
+                  {personList.filter((person) => person.id !== employeeId).map((person) => (
+                    <option key={person.id} value={person.id} disabled={lockedIds.has(person.id)}>
+                      {lockedIds.has(person.id) ? t(`${NS}.text_locked_option`, "{name} — locked", { name: personLabel(person) }) : personLabel(person)}
+                    </option>
+                  ))}
+                </FilledField>
               ))}
-            </div>
-            {fieldError("guarantors")}
-            <p className={styles.micro}>{t(`${NS}.text_guarantor_note`, "Each guarantor is asked for consent. Once they consent they are locked from borrowing or guaranteeing until this loan is repaid.")}</p>
-          </fieldset>
-
-          <div className={styles.panel}>
+            </DialogGrid>
+          </DialogSection>
+          <DialogSection id="loan-s4" icon={ShieldAlert} tone="neutral" title={t(`${NS}.text_override_label`, "Management exception override")}>
             <label className={styles.checkLabel}>
               <input type="checkbox" disabled checked={false} readOnly />
               {t(`${NS}.text_override_label`, "Management exception override")}
             </label>
-            <p className={styles.micro}>{t(`${NS}.text_override_note`, "Exceptions to the ceiling or guarantor rules are granted at sanction, with a recorded waiver reason, by the approver — not on the application.")}</p>
-          </div>
-
-          <div className={styles.row}>
-            <button type="button" className={styles.btnSecondary} onClick={onClose} disabled={pending}>{t(`${NS}.text_cancel`, "Cancel")}</button>
-            <button type="submit" className={styles.btnPrimary} disabled={pending}>{pending ? t(`${NS}.text_submitting`, "Submitting…") : t(`${NS}.text_submit_application`, "Submit application")}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+            <Hint>{t(`${NS}.text_override_note`, "Exceptions to the ceiling or guarantor rules are granted at sanction, with a recorded waiver reason, by the approver — not on the application.")}</Hint>
+          </DialogSection>
+        </DialogBody>
+      </DialogFrame>
+    </KitDialog>
   );
 }

@@ -42,7 +42,7 @@ export async function listCompanies(access: Access): Promise<CompanyRow[]> {
 const companyFields = {
   name: z.string().trim().min(2).max(200),
   code: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9._-]+$/, "Letters, digits, dot, dash and underscore only."),
-  parentId: z.string().uuid().nullable(),
+  parentId: z.guid().nullable(),
   kind: z.enum(COMPANY_KINDS),
   industry: z.string().trim().max(120).nullable(),
 };

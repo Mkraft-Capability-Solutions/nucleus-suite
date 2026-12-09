@@ -19,7 +19,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
 import { renderPdf } from "../../src/lib/documents/simple-pdf";
 
-config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local", ".env"], quiet: true });
+config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local"], quiet: true });
 
 const BASE = process.env.DEMO_BASE_URL ?? "http://localhost:3000";
 const TIMEZONE = "Asia/Kolkata";
@@ -932,6 +932,7 @@ async function main() {
   if (!password) throw new Error("Set DEMO_PASSWORD.");
   if (!url) throw new Error("MIGRATION_DATABASE_URL is required.");
   const pool = new Pool({ connectionString: url, max: 2 });
+    pool.on("error", (error) => console.warn(`  database connection dropped and will be reopened (${(error as { code?: string }).code ?? error.message})`));
   try {
     const tenant = (await pool.query<{ id: string }>(`select id from tenants where slug = 'tata'`)).rows[0];
     if (!tenant) throw new Error("Provision the Tata organisation first (npm run demo:provision).");

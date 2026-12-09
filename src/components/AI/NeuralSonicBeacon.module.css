@@ -15,7 +15,7 @@
   position: absolute;
   inset: -3px;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.35) 0%, rgba(236, 72, 153, 0.2) 60%, transparent 100%);
+  background: radial-gradient(circle, var(--palette-rgb-99-102-241-a35) 0%, var(--palette-rgb-236-72-153-a2) 60%, transparent 100%);
   filter: blur(6px);
   animation: auroraPulse 3s ease-in-out infinite alternate;
   pointer-events: none;
@@ -36,7 +36,7 @@
   padding: 0 12px 0 10px;
   border-radius: 9999px;
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   cursor: pointer;
   outline: none;
@@ -45,38 +45,38 @@
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Light Mode Default: Frosted Pearl White Glass */
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  color: #1e293b;
+  background: var(--palette-white-a85);
+  border: 1px solid var(--palette-rgb-226-232-240-a9);
+  color: var(--palette-slate-800);
   box-shadow: 
-    0 2px 8px rgba(0, 0, 0, 0.04),
-    inset 0 1px 1px rgba(255, 255, 255, 1);
+    0 2px 8px var(--palette-black-a04),
+    inset 0 1px 1px var(--palette-white);
 }
 
 :global([data-theme="dark"]) .beaconBtn,
 :global([data-appearance="dark"]) .beaconBtn {
-  background: rgba(30, 41, 59, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #f1f5f9;
+  background: var(--palette-rgb-30-41-59-a7);
+  border: 1px solid var(--palette-white-a12);
+  color: var(--palette-slate-100);
   box-shadow: 
-    0 4px 12px rgba(0, 0, 0, 0.35),
-    inset 0 1px 1px rgba(255, 255, 255, 0.1);
+    0 4px 12px var(--palette-black-a35),
+    inset 0 1px 1px var(--palette-white-a1);
 }
 
 .beaconBtn:hover {
-  border-color: rgba(99, 102, 241, 0.4);
-  background: rgba(255, 255, 255, 0.96);
+  border-color: var(--palette-rgb-99-102-241-a4);
+  background: var(--palette-white-a96);
   transform: translateY(-1px);
   box-shadow: 
-    0 4px 16px rgba(99, 102, 241, 0.12),
-    0 0 0 1px rgba(99, 102, 241, 0.15);
+    0 4px 16px var(--palette-rgb-99-102-241-a12),
+    0 0 0 1px var(--palette-rgb-99-102-241-a15);
 }
 
 :global([data-theme="dark"]) .beaconBtn:hover,
 :global([data-appearance="dark"]) .beaconBtn:hover {
-  background: rgba(30, 41, 59, 0.9);
-  border-color: rgba(165, 180, 252, 0.3);
-  box-shadow: 0 4px 18px rgba(99, 102, 241, 0.25);
+  background: var(--palette-rgb-30-41-59-a9);
+  border-color: var(--palette-rgb-165-180-252-a3);
+  box-shadow: 0 4px 18px var(--palette-rgb-99-102-241-a25);
 }
 
 .beaconBtn:active {
@@ -85,30 +85,30 @@
 
 /* Live Active Voice State */
 .beaconBtnLive {
-  border-color: rgba(16, 185, 129, 0.5);
-  background: rgba(240, 253, 244, 0.9);
-  color: #065f46;
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
+  border-color: var(--palette-rgb-16-185-129-a5);
+  background: var(--palette-rgb-240-253-244-a9);
+  color: var(--palette-hex-065f46);
+  box-shadow: 0 0 16px var(--palette-rgb-16-185-129-a25);
 }
 
 :global([data-theme="dark"]) .beaconBtnLive,
 :global([data-appearance="dark"]) .beaconBtnLive {
-  background: rgba(6, 78, 59, 0.5);
-  color: #34d399;
-  border-color: rgba(52, 211, 153, 0.4);
+  background: var(--palette-rgb-6-78-59-a5);
+  color: var(--palette-hex-34d399);
+  border-color: var(--palette-rgb-52-211-153-a4);
 }
 
 /* Connecting State */
 .beaconBtnConnecting {
-  border-color: rgba(245, 158, 11, 0.5);
-  background: rgba(254, 243, 199, 0.9);
-  color: #92400e;
+  border-color: var(--palette-rgb-245-158-11-a5);
+  background: var(--palette-rgb-254-243-199-a9);
+  color: var(--palette-hex-92400e);
 }
 
 :global([data-theme="dark"]) .beaconBtnConnecting,
 :global([data-appearance="dark"]) .beaconBtnConnecting {
-  background: rgba(120, 53, 15, 0.4);
-  color: #fbbf24;
+  background: var(--palette-rgb-120-53-15-a4);
+  color: var(--palette-hex-fbbf24);
 }
 
 /* Static Pill Icon */
@@ -117,12 +117,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6366f1;
+  color: var(--palette-indigo-500);
 }
 
 :global([data-theme="dark"]) .staticPillIcon,
 :global([data-appearance="dark"]) .staticPillIcon {
-  color: #a5b4fc;
+  color: var(--palette-hex-a5b4fc);
 }
 
 .subtlePulseDot {
@@ -132,7 +132,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #6366f1;
+  background: var(--palette-indigo-500);
 }
 
 /* Equalizer Bars in Live Pill */
@@ -182,16 +182,16 @@
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.05);
-  color: #64748b;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: var(--palette-black-a05);
+  color: var(--palette-slate-500);
+  border: 1px solid var(--palette-black-a08);
 }
 
 :global([data-theme="dark"]) .shortcutKey,
 :global([data-appearance="dark"]) .shortcutKey {
-  background: rgba(255, 255, 255, 0.1);
-  color: #cbd5e1;
-  border-color: rgba(255, 255, 255, 0.12);
+  background: var(--palette-white-a1);
+  color: var(--palette-slate-300);
+  border-color: var(--palette-white-a12);
 }
 
 /* ===== Pulse header "Assistant" button (mockup .assist) ===== */
@@ -210,3 +210,9 @@
 .beaconPrimaryText { font-size: 14px; font-weight: 600; color: var(--text); }
 .shortcutKey { font-size: 12.5px; color: var(--text-3); border: 1px solid var(--p-edge-2, var(--line)); border-radius: 6px; padding: 1px 6px; }
 @media (max-width: 1600px) { .shortcutKey { display: none; } }
+
+/* Header assistant control: an in-flow pill (no absolute aura pushing into neighbours); orb only on phones. */
+.beaconWrapper { position: relative; order: 0; margin: 0; display: inline-flex; flex: 0 0 auto; width: auto; min-width: 0; padding: 0; }
+.beaconBtn { height: 40px; }
+@media (max-width: 599px) { .labelSection { display: none; } .beaconBtn { width: 40px; padding: 0; justify-content: center; } }
+@media (max-width: 1799px) { .shortcutKey { display: none; } }

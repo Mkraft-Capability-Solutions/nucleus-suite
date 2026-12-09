@@ -1,190 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400;1,700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
-
-:root {
-  /* Standard type scale. Minimum 12px so every label stays readable. */
-  --fs-2xs: 0.75rem; --fs-xs: 0.8125rem; --fs-sm: 0.875rem; --fs-md: 1rem;
-  --fs-lg: 1.125rem; --fs-xl: 1.25rem; --fs-2xl: 1.5rem; --fs-3xl: 1.875rem;
-  /* ============================================================
-     NUCLEUS DESIGN TOKENS
-     Every colour is a semantic variable.
-     ============================================================ */
-  /* Base palette */
-  --ink: #10222F;
-  --ink-2: #1B3444;
-  --slate: #5A6B78;
-  --slate-2: #637582;
-  --paper: #F3F5F4;
-  --surface: #FFFFFF;
-  --surface-2: #F8FAFA;
-  --rule: rgba(16, 34, 47, 0.09);
-  --rule-2: rgba(16, 34, 47, 0.045);
-  --signal: #2563EB;
-  --signal-ink: #1D4ED8;
-  --signal-wash: #EFF6FF;
-  --status-ok: #10B981;
-  --status-ok-ink: #047857;
-  --status-ok-wash: #ECFDF5;
-  --flag: #A8341F;
-  --flag-wash: #F8E9E5;
-  --pending: #8A6416;
-  --pending-wash: #F7EFDE;
-  --info: #1B6CA8;
-  --info-wash: #E7F0F7;
-  --agent: #5B3FA8;
-  --agent-wash: #EFEBF9;
-
-  /* Semantic aliases */
-  --bg: var(--paper);
-  --card: var(--surface);
-  --card-2: var(--surface-2);
-  --text: var(--ink);
-  --text-2: var(--slate);
-  --text-3: var(--slate-2);
-  --line: rgba(16, 34, 47, 0.09);
-  --line-soft: rgba(16, 34, 47, 0.045);
-  --line-glow: rgba(37, 99, 235, 0.25);
-  --rail: var(--card);
-  --rail-text: var(--text-2);
-  --rail-active: var(--text);
-  --hero-bg: linear-gradient(120deg, var(--signal-wash), var(--card));
-  --hero-text: var(--text);
-  --hero-muted: var(--text-2);
-  --hero-surface: var(--card-2);
-  --rail-hover: var(--card-2);
-  --rail-selected: var(--signal-wash);
-  --overlay: rgba(24, 35, 53, 0.28);
-
-  /* Type scale & fonts: Montserrat for Headings / Display, Lato for Body / UI */
-  --t-display: clamp(1.65rem, 2vw, 2.25rem);
-  --t-h1: clamp(1.35rem, 1.45vw, 1.75rem);
-  --t-h2: clamp(1.08rem, 1.12vw, 1.3rem);
-  --t-h3: clamp(.92rem, 1vw, 1.05rem);
-  --t-body: clamp(.8125rem, .86vw, .9375rem);
-  --t-small: clamp(.75rem, .78vw, .8125rem);
-  --t-micro: .6875rem;
-  --f-display: var(--font-inter), 'Inter', system-ui, -apple-system, sans-serif;
-  --f-heading: var(--font-inter), 'Inter', system-ui, -apple-system, sans-serif;
-  --f-sans: 'Lato', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --f-ui: var(--font-inter), 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --f-body: 'Lato', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --f-num: 'IBM Plex Mono', 'JetBrains Mono', 'SF Mono', Menlo, monospace;
-
-  /* Space - 4px base */
-  --s1: 4px;
-  --s2: 8px;
-  --s3: 12px;
-  --s4: 16px;
-  --s5: 24px;
-  --s6: 32px;
-  --s7: 48px;
-
-  /* Fluid Modern Radii & Elevation Shadows */
-  --r-data: 6px;
-  --r-control: 8px;
-  --r-card: 14px;
-  --r-overlay: 20px;
-  --r-pill: 9999px;
-  --shadow-subtle: 0 1px 2px rgba(16, 34, 47, 0.04);
-  --shadow-surface: 0 1px 3px rgba(16, 34, 47, 0.04), 0 4px 14px -2px rgba(16, 34, 47, 0.04);
-  --shadow-raise: 0 3px 10px -2px rgba(16, 34, 47, 0.07), 0 1px 3px rgba(16, 34, 47, 0.04);
-  --shadow-overlay: 0 20px 48px -10px rgba(16, 34, 47, 0.16), 0 6px 16px rgba(16, 34, 47, 0.06);
-  --row-h: 38px;
-  --pad-cell: 10px;
-
-  /* Standard Unified Control Heights across all tabs and pages */
-  --ctrl-h-sm: 32px;
-  --ctrl-h-md: 38px;
-  --ctrl-h-lg: 44px;
-
-  /* Legacy aliases mapping to Nucleus tokens */
-  --primary: var(--signal);
-  --secondary: var(--slate);
-  --accent: var(--flag);
-  --success: var(--status-ok);
-  --background: var(--bg);
-  --text-primary: var(--text);
-  --text-secondary: var(--text-2);
-  --text-muted: var(--text-3);
-  --gradient-bg: var(--bg);
-  --glass-bg: rgba(255, 255, 255, 0.92);
-  --glass-border: var(--line);
-  --glass-shadow: var(--shadow-raise);
-  --backdrop-blur: 8px;
-  --transition-fast: 0.15s ease;
-  --transition-normal: 0.22s ease;
-}
-
-[data-theme="dark"] {
-  /* Base palette inversion for dark mode */
-  --ink: #E8EEF0;
-  --ink-2: #CAD6DD;
-  --slate: #9FB2BD;
-  --slate-2: #6E8593;
-  --paper: #0B1720;
-  --surface: #122431;
-  --surface-2: #0F1E29;
-  --rule: #22394A;
-  --rule-2: #1A2F3D;
-
-  /* Semantic aliases */
-  --bg: #070B0E;
-  --paper: #090F14;
-  --card: rgba(13, 22, 33, 0.68);
-  --card-hover: rgba(18, 30, 46, 0.78);
-  --card-2: rgba(10, 18, 27, 0.72);
-  --card-raised: rgba(16, 28, 42, 0.75);
-  --text: #F1F5F9;
-  --text-2: #94A3B8;
-  --text-3: #94A3B8;
-  --rule: rgba(255, 255, 255, 0.08);
-  --rule-2: rgba(255, 255, 255, 0.04);
-  --line: rgba(255, 255, 255, 0.08);
-  --line-soft: rgba(255, 255, 255, 0.05);
-  --line-strong: rgba(255, 255, 255, 0.16);
-  --line-glow: rgba(56, 189, 248, 0.35);
-
-  /* Rail Navigation */
-  --rail: #05080B;
-  --rail-text: #7E96A4;
-  --rail-active: #FFFFFF;
-
-  /* Calibrated Semantic Status Tokens */
-  --signal: #60A5FA;
-  --signal-ink: #7DD3FC;
-  --signal-wash: rgba(56, 189, 248, 0.12);
-  --status-ok: #10B981;
-  --status-ok-ink: #34D399;
-  --status-ok-wash: rgba(16, 185, 129, 0.15);
-  --flag: #D9705A;
-  --flag-wash: #2E1A16;
-  --pending: #C9A24B;
-  --pending-wash: #2A2216;
-  --info: #38BDF8;
-  --info-wash: #122836;
-  --agent: #9B85E0;
-  --agent-wash: #1D1832;
-
-  /* Hero & Depth */
-  --hero-bg: linear-gradient(135deg, rgba(8, 18, 28, 0.95) 0%, rgba(13, 24, 38, 0.9) 65%, rgba(16, 32, 50, 0.85) 100%);
-  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-surface: 0 4px 20px -2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-raise: 0 8px 30px -4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --shadow-hover: 0 12px 36px -4px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 24px rgba(56, 189, 248, 0.12);
-  --shadow-overlay: 0 24px 60px -12px rgba(0, 0, 0, 0.85), 0 8px 24px rgba(0, 0, 0, 0.6);
-  --glass-bg: rgba(13, 22, 33, 0.68);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-border-hover: rgba(255, 255, 255, 0.2);
-  --glass-shadow: var(--shadow-raise);
-  --backdrop-blur: 16px;
-}
-
-[data-density="compact"] {
-  --row-h: 30px;
-  --pad-cell: 6px;
-  --t-body: 12px;
-  --t-small: 11px;
-}
-
+/* Global reset/base only. Theme tokens live in ./tokens.css (imported first by layout.js); component rules belong in CSS modules. */
 * {
   box-sizing: border-box;
   padding: 0;
@@ -328,8 +142,7 @@ a {
 /* Rounded Soft Containers */
 .glass-panel {
   background: var(--card);
-  backdrop-filter: blur(var(--backdrop-blur));
-  -webkit-backdrop-filter: blur(var(--backdrop-blur));
+
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   box-shadow: var(--shadow-surface);
@@ -372,22 +185,116 @@ button, .btn, [class*="btn"], [class*="Btn"] {
 button:hover:not(:disabled) { filter: brightness(.98); }
 button:active:not(:disabled) { transform: translateY(1px); }
 
+/* --flag-ink: text-safe --flag, the counterpart of --status-ok-ink and --signal-ink. Plain --flag drops to 4.2:1 as
+   text on raised, hovered or tinted surfaces in the dark themes; a fifth of --text mixed in keeps every theme at
+   4.5:1 or more (lighter on dark, darker on light). Derived from each theme's own tokens, so no per-theme value. */
+:root { --flag-ink: color-mix(in oklab, var(--flag) 80%, var(--text)); }
+
+/* Action buttons (owner decision, app-wide; reference: design/nucleus_payslip_ui_sample_E0001.html ".btn-print").
+   Raised gradient fill, soft tinted shadow, 1px lift on hover. Colour follows intent:
+   primary = theme accent · success (save, approve, submit, confirm) = green · danger (delete, reject, revoke) = red ·
+   warning (archive, hold, override) = amber · secondary = raised neutral. Intent comes from the button's class name
+   (btnPrimary, btnDanger, btnApprove, …) or an explicit data-intent attribute, which wins. Tokens only: every theme
+   defines --signal, --status-ok-ink, --flag-ink, --pending and --on-signal. */
+:root {
+  --btn-neutral-shadow: 0 1px 2px color-mix(in oklch, var(--text) 8%, transparent);
+  --btn-neutral-shadow-hover: 0 4px 12px color-mix(in oklch, var(--text) 10%, transparent);
+}
+
+:is(button, a, [role="button"]):is(
+  [class*="btnPrimary"], [class*="buttonPrimary"], [class*="primaryButton"], [class*="btnAccent"],
+  [class*="btnTableActionPrimary"], [class*="btnAnomalyPrimary"], [class*="btnPrint"], [class*="btnSimulate"],
+  [class*="btnApprove"], [class*="btnSave"], [class*="btnSuccess"],
+  [class*="btnDanger"], [class*="buttonDanger"], [class*="dangerButton"], [class*="btnReject"], [class*="btnDelete"],
+  [data-intent="primary"], [data-intent="success"], [data-intent="danger"], [data-intent="warning"]
+) {
+  --btn-tone: var(--signal);
+  background: linear-gradient(135deg, oklch(from var(--btn-tone) calc(l - 0.07) c h) 0%, oklch(from var(--btn-tone) calc(l + 0.04) calc(c * 1.05) h) 100%);
+  color: var(--on-signal);
+  border: none;
+  font-weight: 600;
+  box-shadow: 0 4px 12px color-mix(in oklch, var(--btn-tone) 28%, transparent);
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+
+/* WCAG 1.4.3: --on-signal text keeps 4.5:1 across the whole gradient in every theme. --status-ok gave 2.2:1 under
+   white text in the light themes and --flag 3.8:1 under dark text in the dark themes, so both use their inks. */
+:is(button, a, [role="button"]):is([class*="btnApprove"], [class*="btnSave"], [class*="btnSuccess"]),
+:is(button, a, [role="button"])[data-intent="success"][data-intent] { --btn-tone: var(--status-ok-ink); }
+
+:is(button, a, [role="button"]):is([class*="btnDanger"], [class*="buttonDanger"], [class*="dangerButton"], [class*="btnReject"], [class*="btnDelete"]),
+:is(button, a, [role="button"])[data-intent="danger"][data-intent] { --btn-tone: var(--flag-ink); }
+
+:is(button, a, [role="button"])[data-intent="warning"][data-intent] { --btn-tone: var(--pending); }
+:is(button, a, [role="button"])[data-intent="primary"][data-intent] { --btn-tone: var(--signal); }
+
+:is(button, a, [role="button"]):is([class*="btnSecondary"], [class*="buttonSecondary"], [class*="secondaryButton"]):not([data-intent]) {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  box-shadow: var(--btn-neutral-shadow);
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, a, [role="button"]):is([class*="btnPrimary"], [class*="buttonPrimary"], [class*="primaryButton"], [class*="btnAccent"],
+    [class*="btnTableActionPrimary"], [class*="btnAnomalyPrimary"], [class*="btnPrint"], [class*="btnSimulate"],
+    [class*="btnApprove"], [class*="btnSave"], [class*="btnSuccess"], [class*="btnDanger"], [class*="buttonDanger"],
+    [class*="dangerButton"], [class*="btnReject"], [class*="btnDelete"], [data-intent]):hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px color-mix(in oklch, var(--btn-tone) 36%, transparent);
+    filter: none;
+  }
+  :is(button, a, [role="button"]):is([class*="btnSecondary"], [class*="buttonSecondary"], [class*="secondaryButton"]):not([data-intent]):hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--btn-neutral-shadow-hover);
+    border-color: var(--text-3);
+  }
+}
+
+:is(button, a, [role="button"]):is([class*="btnPrimary"], [class*="buttonPrimary"], [class*="primaryButton"], [class*="btnSecondary"],
+  [class*="buttonSecondary"], [class*="secondaryButton"], [class*="btnApprove"], [class*="btnSave"], [class*="btnSuccess"],
+  [class*="btnDanger"], [class*="buttonDanger"], [class*="dangerButton"], [class*="btnReject"], [class*="btnDelete"], [data-intent]):disabled {
+  opacity: 0.55;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
 /* Inputs & Form Controls */
+/* Filled field design (owner decision, app-wide). Derived from theme tokens, so every theme defines them.
+   Floating-label markup: src/components/Common/FilledField.tsx. Bare text controls below get the filled look too. */
+:root {
+  --field-fill: color-mix(in oklch, var(--text) 6%, var(--card));
+  --field-fill-hover: color-mix(in oklch, var(--text) 10%, var(--card));
+  --field-line: var(--text-3);
+  --field-h: 56px;
+  --field-h-compact: 48px;
+}
+
 input,
 select,
 textarea {
   font-family: inherit;
   color: var(--text);
-  border-radius: var(--r-control);
-  border: 1px solid var(--line);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
+
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="button"], [type="submit"], [type="reset"], [type="image"]), select, textarea) {
+  border: 0;
+  border-radius: var(--r-control) var(--r-control) 0 0;
+  background-color: var(--field-fill);
+  box-shadow: inset 0 -1px 0 var(--field-line);
+}
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea):hover { background-color: var(--field-fill-hover); }
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea)[aria-invalid="true"] { box-shadow: inset 0 -2px 0 var(--flag); }
 
 input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--signal);
-  box-shadow: 0 0 0 3px var(--signal-wash);
+  box-shadow: inset 0 -2px 0 var(--signal);
   outline: none;
 }
 
@@ -423,6 +330,8 @@ textarea {
 textarea { min-height: 5.5rem; line-height: 1.45; }
 table { color: var(--text); }
 th { color: var(--text-2); }
+/* Data tables keep one line per value; tables scroll inside their own container instead of wrapping. */
+#main-content :where(td, th) { white-space: nowrap; }
 
 @media (max-width: 720px) {
   :root { --s5: 18px; --s6: 24px; --s7: 32px; }
@@ -444,17 +353,13 @@ th { color: var(--text-2); }
 }
 
 /* Native controls and solid surfaces follow the workspace theme, including portals. */
-:root:not([data-theme="dark"]) { color-scheme: light; --card-hover: var(--card-2); --glass-border-hover: #bbc7cf; --shadow-hover: var(--shadow-raise); }
-[data-theme="dark"] { color-scheme: dark; --card: #122431; --card-2: #0f1e29; }
-input, select, textarea { background-color: var(--card); }
+:root:not([data-theme="dark"]) {color-scheme: light; --card-hover: var(--card-2); --glass-border-hover: var(--glass-border-hover-light); --shadow-hover: var(--shadow-raise);}
+[data-theme="dark"] {color-scheme: dark;}
+input:is([type="checkbox"], [type="radio"]) { background-color: var(--card); }
 @media (pointer: coarse) {
   button, [role="button"], select { min-height: 44px; }
 }
 
-:root{--on-signal:#fff}
-[data-theme="dark"]{--on-signal:#10222f}
-
-/* Shared layout primitives; colors remain owned by the appearance catalog. */
-:root{--public-content-width:1240px;--login-card-width:440px;--login-intro-width:520px;--login-column-gap:clamp(32px,6vw,88px);--login-section-padding:64px 30px;--login-card-padding:36px;--space-page-bottom:48px;--radius-card:20px;--radius-control:10px}
-
-:root{--brand-logo-surface:#fff}
+/* Owner rule: button and tab labels never wrap onto a second line anywhere in the app. Long labels are shortened
+   by their container (ellipsis + title), never broken. Zero specificity so a component can still opt in to wrap. */
+:where(button, [role="button"], [role="tab"], a[class*="btn" i], a[class*="Btn"]) { white-space: nowrap; }

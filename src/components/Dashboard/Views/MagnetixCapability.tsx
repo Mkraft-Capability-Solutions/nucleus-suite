@@ -13,6 +13,7 @@ import { ChartCard, CockpitError, CockpitLoading, KpiTile, PartialNotice, format
 import { funnelOption, radarOption, stageColors, volumeOption, type Palette, type TokenColors } from "./magnetix-capability-charts";
 import shared from "../DashboardShared.module.css";
 import styles from "./MagnetixCapability.module.css";
+import own from './MagnetixCapability.module.css';
 
 /**
  * Magnetix Capability & L&D Intelligence (S9). Every figure comes from GET /api/v1/cockpits/capability-intelligence.
@@ -40,7 +41,7 @@ function FunnelBody({ funnel, option, locale }: { funnel: LearningFunnel; option
   return (
     <div className={styles.funnelBody}>
       <div className={styles.funnelGrid}>
-        <NucleusChart option={option} style={{ height: 200, width: "100%" }} />
+        <NucleusChart option={option} className={own.dynHeightWidth}  />
         <ul className={styles.stageList}>
           {funnel.stages.map((stage, index) => {
             const previous = index > 0 ? funnel.stages[index - 1]?.value ?? 0 : null;
@@ -48,7 +49,7 @@ function FunnelBody({ funnel, option, locale }: { funnel: LearningFunnel; option
             return (
               <li key={stage.label} className={styles.stageRow} title={stage.basis}>
                 <span className={styles.stageName}>
-                  <span className={styles.stageDot} style={{ backgroundColor: colors[index % colors.length] }} aria-hidden="true" />
+                  <span className={`${styles.stageDot ?? ''} ${own.stageDotDynBackgroundColor}`} style={{ '--ic-1': colors[index % colors.length] }} aria-hidden="true" />
                   <span className={styles.ellipsis}>{stage.label}</span>
                 </span>
                 <span className={styles.stageFigures}>
@@ -139,7 +140,7 @@ export default function MagnetixCapability({ onNavigate }: Props) {
           </div>
           <h1 className={shared.screenTitle}>{t(`${NS}.content_text_51`, "Magnetix Capability & L&D Intelligence")}</h1>
         </div>
-        <button type="button" onClick={() => onNavigate?.("learning")} className={shared.primaryBtn} disabled={!onNavigate}>
+        <button data-intent="primary" type="button" onClick={() => onNavigate?.("learning")} className={shared.primaryBtn} disabled={!onNavigate}>
           {t(`${NS}.content_text_52`, "Build a Path")}
         </button>
       </header>
@@ -164,7 +165,7 @@ export default function MagnetixCapability({ onNavigate }: Props) {
         </ChartCard>
 
         <ChartCard span={4} title={t(`${NS}.content_text_104`, "Capability Movement")} subtitle={movement.baselineRecorded ? t(`${NS}.text_movement_sub`, "Earliest against latest capability index run") : t(`${NS}.text_movement_sub_current`, "Latest capability index run per dimension")} source={radarSource} minHeight={280}>
-          {options && <NucleusChart option={options.radar} style={{ height: 280, width: "100%" }} />}
+          {options && <NucleusChart option={options.radar} className={own.dynHeightWidth2}  />}
           <p className={styles.note}>{movement.note}</p>
         </ChartCard>
 
@@ -173,7 +174,7 @@ export default function MagnetixCapability({ onNavigate }: Props) {
         </ChartCard>
 
         <ChartCard span={4} title={volume.measure === "hours" ? t(`${NS}.content_text_113`, "Learning Hours by Function") : t(`${NS}.text_volume_title`, "Learning Volume by Function")} subtitle={volume.axisLabel} source={volumeSource} minHeight={280}>
-          {options && <NucleusChart option={options.volume} style={{ height: 280, width: "100%" }} />}
+          {options && <NucleusChart option={options.volume} className={own.dynHeightWidth2}  />}
           <p className={styles.note}>{volume.note}</p>
         </ChartCard>
 
@@ -194,7 +195,7 @@ export default function MagnetixCapability({ onNavigate }: Props) {
       </div>
 
       <div className={styles.actions}>
-        <button type="button" className={shared.primaryBtn} disabled title={pathDisabledTitle} aria-describedby="mc-path-disabled">
+        <button data-intent="primary" type="button" className={shared.primaryBtn} disabled title={pathDisabledTitle} aria-describedby="mc-path-disabled">
           {t(`${NS}.content_text_122`, "Review 6-Week Path →")}
         </button>
         <span id="mc-path-disabled" className={styles.srOnly}>{pathDisabledTitle}</span>

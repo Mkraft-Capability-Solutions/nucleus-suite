@@ -1,5 +1,7 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
+import { heatRampColors } from "@/components/Charts/theme";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import {
   Briefcase, Calendar, Clock, DollarSign, HelpCircle, Plus, Send, ShieldCheck, Sparkles, Target, UserCheck, Users,
@@ -9,10 +11,14 @@ import { NUCLEUS_COLORS, chartTokenColors } from "@/components/Charts/theme";
 import { useHRMS } from "@/context/HRMSContext";
 import { useTranslation } from "@/context/I18nContext";
 import { useCockpit } from "@/lib/cockpits/use-cockpit";
+import { useAuth } from "@/context/AuthContext";
 import type { AttendanceMatrix, EmployeeHomeData, GoalRow, LearningRow, PodMember } from "@/lib/cockpits/employee-home-types";
 import { ChartCard, CockpitError, CockpitLoading, PartialNotice, formatNumber, useT } from "../cockpit/CockpitParts";
 import shared from "../DashboardShared.module.css";
 import styles from "./EmployeeHome.module.css";
+import own from './EmployeeHome.module.css';
+import NotAvailable from "@/components/Common/NotAvailable";
+import LeaveReportCard from "../cockpit/LeaveReportCard";
 
 /**
  * Employee Home (S8, self-service). Every figure comes from GET /api/v1/cockpits/employee-home, which is scoped to
@@ -26,10 +32,6 @@ type Translate = ReturnType<typeof useT>;
 type Props = { onNavigate?: (tab: string) => void };
 
 const NS = "components.Dashboard.Views.EmployeeHome";
-/** Existing chart styles of this console: heat ramp, cell border and the unused-leave track. */
-const HEAT_RAMP = ["#14263D", "#1A4D4A", "#2E9C84"];
-const CELL_BORDER = "#0E1D30";
-const RING_TRACK = "rgba(28, 52, 80, 0.4)";
 /** 2024-01-01 is a Monday: used only to print localised weekday names in Monday-first order. */
 const MONDAY_EPOCH = Date.UTC(2024, 0, 1);
 const DAY_MS = 86_400_000;
@@ -84,7 +86,7 @@ function leaveRingsOption(rings: EmployeeHomeData["leave"]["value"], C: TokenCol
           : { show: false },
         data: [
           { value: ring.value, name: names[index], itemStyle: { color: colours[index % colours.length] } },
-          ...(used > 0 ? [{ value: used, name: labels.used, itemStyle: { color: RING_TRACK } }] : []),
+          ...(used > 0 ? [{ value: used, name: labels.used, itemStyle: { color: C.lineMuted } }] : []),
         ],
       };
     }),
@@ -106,8 +108,8 @@ function attendanceOption(matrix: AttendanceMatrix, weekStart: string, C: TokenC
     grid: { top: 10, bottom: 25, left: 35, right: 15 },
     xAxis: { type: "category", data: weeks, axisLabel: { color: C.textMuted, fontSize: 12.5 } },
     yAxis: { type: "category", data: days, axisLabel: { color: C.textPrimary, fontSize: 12.5 } },
-    visualMap: { min: values.length ? Math.min(...values) : 0, max: values.length ? Math.max(...values) : 1, show: false, inRange: { color: HEAT_RAMP } },
-    series: [{ type: "heatmap", data: cells, itemStyle: { borderRadius: 2, borderColor: CELL_BORDER, borderWidth: 2 } }],
+    visualMap: { min: values.length ? Math.min(...values) : 0, max: values.length ? Math.max(...values) : 1, show: false, inRange: { color: heatRampColors(3).ramp } },
+    series: [{ type: "heatmap", data: cells, itemStyle: { borderRadius: 2, borderColor: heatRampColors(3).border, borderWidth: 2 } }],
   };
 }
 
@@ -121,7 +123,9 @@ export default function EmployeeHome({ onNavigate }: Props) {
   const { theme } = useHRMS() as { theme: string };
   const C = useMemo(() => chartTokenColors(theme) as TokenColors, [theme]);
   const P = NUCLEUS_COLORS as Palette;
-  const { state, reload } = useCockpit<EmployeeHomeData>("employee-home");
+  // The server serves S8 only to members the cockpit catalog allows; skip the call (and its 403) for everyone else.
+  const { isConsoleAllowed } = useAuth() as unknown as { isConsoleAllowed: (consoleId: string) => boolean };
+  const { state, reload } = useCockpit<EmployeeHomeData>("employee-home", { enabled: isConsoleAllowed("S8") });
   const duration = makeDuration(t, locale);
   const go = (tab: string) => onNavigate?.(tab);
 
@@ -187,18 +191,18 @@ export default function EmployeeHome({ onNavigate }: Props) {
           <div className={styles.centre}>
             <div className={styles.gauge} style={pct(shareOfTarget ?? 0)} role="img" aria-label={worked ? t(`${NS}.text_worked_aria`, "{worked} worked today", { worked }) : t(`${NS}.text_no_reading`, "No reading yet")}>
               <div className={styles.gaugeInner}>
-                <span className={styles.gaugeValue}>{worked ?? "—"}</span>
+                <span className={styles.gaugeValue}>{worked ?? <NotAvailable />}</span>
                 <span className={styles.gaugeSub}>{shareOfTarget !== null ? t(`${NS}.text_of_target`, "{pct}% of target", { pct: formatNumber(shareOfTarget, locale) }) : t(`${NS}.text_no_target`, "No target")}</span>
               </div>
             </div>
             <div className={styles.meta}>
-              {t(`${NS}.text_shift_meta`, "In: {in} · Break: {break} · Target: {target}", { in: punchedIn ?? "—", break: duration(shift.breakMinutes) ?? "—", target: duration(shift.targetMinutes) ?? "—" })}
+              {t(`${NS}.text_shift_meta`, "In: {in} · Break: {break} · Target: {target}", { in: punchedIn ?? t("common.not_available", "Not available"), break: duration(shift.breakMinutes) ?? t("common.not_available", "Not available"), target: duration(shift.targetMinutes) ?? t("common.not_available", "Not available") })}
             </div>
             {d.week.available && (
               <div className={styles.metaMuted}>
                 {week.targetMinutes !== null
-                  ? t(`${NS}.text_this_week_of`, "This week: {total} of {target}", { total: duration(week.totalMinutes) ?? "—", target: duration(week.targetMinutes) ?? "—" })
-                  : t(`${NS}.text_this_week`, "This week: {total}", { total: duration(week.totalMinutes) ?? "—" })}
+                  ? t(`${NS}.text_this_week_of`, "This week: {total} of {target}", { total: duration(week.totalMinutes) ?? t("common.not_available", "Not available"), target: duration(week.targetMinutes) ?? t("common.not_available", "Not available") })
+                  : t(`${NS}.text_this_week`, "This week: {total}", { total: duration(week.totalMinutes) ?? t("common.not_available", "Not available") })}
               </div>
             )}
           </div>
@@ -207,7 +211,7 @@ export default function EmployeeHome({ onNavigate }: Props) {
         <ChartCard span={4} title={t(`${NS}.text_card_leave`, "Leave balance")} subtitle={t(`${NS}.text_card_leave_sub`, "As on {date}", { date: formatDay(d.today, locale, { day: "numeric", month: "short", year: "numeric" }) })} source={d.leave}
           tools={<button type="button" className={`${styles.chip} ${styles.chipOk}`} onClick={openLeaveApply} title={t(`${NS}.text_apply_leave_title`, "Open the leave module and its apply form")}>{t(`${NS}.text_apply_leave`, "Apply leave →")}</button>}>
           {d.leave.value.rings.length > 0 && options
-            ? <NucleusChart option={options.leave} style={{ height: 210, width: "100%" }} />
+            ? <NucleusChart option={options.leave} className={own.dynHeightWidth}  />
             : <Empty>{t(`${NS}.text_leave_empty`, "No leave balance has been credited to you yet.")}</Empty>}
         </ChartCard>
 
@@ -226,10 +230,11 @@ export default function EmployeeHome({ onNavigate }: Props) {
       </section>
 
       <div className={shared.grid12}>
+        <LeaveReportCard span={12} />
         <ChartCard span={8} title={t(`${NS}.text_card_week`, "Weekly timesheet & project logging")} subtitle={t(`${NS}.text_card_week_sub`, "Week of {date}", { date: formatDay(week.weekStart, locale, { day: "numeric", month: "short", year: "numeric" }) })} source={d.week}
           tools={<>
             <button type="button" className={`${styles.chip} ${styles.chipInfo}`} onClick={() => go("projects")}>{t(`${NS}.text_projects`, "Projects & tasks →")}</button>
-            {weekRemaining !== null && <span className={`${shared.pillBadge} ${weekRemaining > 0 ? shared.pillAmber : shared.pillTeal}`}>{t(`${NS}.text_remaining`, "{left} remaining", { left: duration(weekRemaining) ?? "—" })}</span>}
+            {weekRemaining !== null && <span className={`${shared.pillBadge} ${weekRemaining > 0 ? shared.pillAmber : shared.pillTeal}`}>{t(`${NS}.text_remaining`, "{left} remaining", { left: duration(weekRemaining) ?? t("common.not_available", "Not available") })}</span>}
           </>}>
           <div className={styles.rows}>
             <div className={styles.days}>
@@ -238,7 +243,7 @@ export default function EmployeeHome({ onNavigate }: Props) {
                 return (
                   <div key={day.date} className={`${styles.day} ${isToday ? styles.dayToday : ""}`}>
                     <span className={styles.dayName}>{formatDay(day.date, locale, { weekday: "short" })}</span>
-                    <span className={styles.dayHours}>{day.minutes === null ? "—" : t(`${NS}.text_hours`, "{hours}h", { hours: formatNumber(day.minutes / 60, locale, 1) })}</span>
+                    <span className={styles.dayHours}>{day.minutes === null ? t("common.not_available", "Not available") : t(`${NS}.text_hours`, "{hours}h", { hours: formatNumber(day.minutes / 60, locale, 1) })}</span>
                     <span className={styles.dayState}>{isToday ? t(`${NS}.text_today`, "Today") : formatDay(day.date, locale, { day: "numeric", month: "short" })}</span>
                   </div>
                 );
@@ -247,12 +252,12 @@ export default function EmployeeHome({ onNavigate }: Props) {
             <p className={styles.subtle}>{t(`${NS}.text_entries_note`, "Individual entries and their approval status are listed in Projects & Tasks.")}</p>
             <div className={styles.footer}>
               <div className={styles.totals}>
-                <span>{t(`${NS}.text_total_logged`, "Total logged:")} <strong className={styles.totalValue}>{duration(week.totalMinutes)}</strong>{week.targetMinutes !== null && <span title={week.targetBasis ?? undefined}> {t(`${NS}.text_of_value`, "of {target}", { target: duration(week.targetMinutes) ?? "—" })}</span>}</span>
+                <span>{t(`${NS}.text_total_logged`, "Total logged:")} <strong className={styles.totalValue}>{duration(week.totalMinutes)}</strong>{week.targetMinutes !== null && <span title={week.targetBasis ?? undefined}> {t(`${NS}.text_of_value`, "of {target}", { target: duration(week.targetMinutes) ?? t("common.not_available", "Not available") })}</span>}</span>
                 <span>{t(`${NS}.text_billable`, "Billable hours: not recorded in this feed")}</span>
               </div>
               <div className={styles.actions}>
                 <button type="button" className={styles.action} disabled title={unwiredTimeEntry}><Plus size={13} aria-hidden="true" />{t(`${NS}.text_log_time`, "Log project time")}</button>
-                <button type="button" className={styles.primary} disabled title={unwiredSubmit}><Send size={13} aria-hidden="true" />{t(`${NS}.text_submit`, "Submit for approval")}</button>
+                <button data-intent="success" type="button" className={styles.primary} disabled title={unwiredSubmit}><Send size={13} aria-hidden="true" />{t(`${NS}.text_submit`, "Submit for approval")}</button>
               </div>
             </div>
           </div>
@@ -288,7 +293,7 @@ export default function EmployeeHome({ onNavigate }: Props) {
         </ChartCard>
         <ChartCard span={4} title={t(`${NS}.text_card_attendance`, "My attendance")} subtitle={t(`${NS}.text_card_attendance_sub`, "Last 8 weeks, hours logged")} source={d.attendance}>
           {d.attendance.value.rows.length > 0 && options
-            ? <NucleusChart option={options.attendance} style={{ height: 210, width: "100%" }} />
+            ? <NucleusChart option={options.attendance} className={own.dynHeightWidth}  />
             : <Empty>{t(`${NS}.text_attendance_empty`, "Attendance has recorded no hours for you in the last 8 weeks.")}</Empty>}
         </ChartCard>
         <ChartCard span={4} title={t(`${NS}.text_card_learning`, "Learning")} subtitle={t(`${NS}.text_card_learning_sub`, "Your enrolments")} source={d.learning}>
@@ -315,8 +320,8 @@ export default function EmployeeHome({ onNavigate }: Props) {
             <div className={styles.divider} />
             {profile ? (
               <div className={styles.facts}>
-                <span>{t(`${NS}.text_your_role`, "Your role:")} <strong>{profile.designation || "—"}</strong></span>
-                <span>{t(`${NS}.text_location`, "Location:")} <strong>{profile.location || "—"}</strong></span>
+                <span>{t(`${NS}.text_your_role`, "Your role:")} <strong>{profile.designation || <NotAvailable />}</strong></span>
+                <span>{t(`${NS}.text_location`, "Location:")} <strong>{profile.location || <NotAvailable />}</strong></span>
               </div>
             ) : <p className={styles.subtle}>{d.profile.message ?? t(`${NS}.text_profile_unavailable`, "Your profile could not be read.")}</p>}
           </div>
@@ -363,7 +368,7 @@ function GoalList({ goals, t, locale }: { goals: GoalRow[]; t: Translate; locale
         <div key={goal.id} className={styles.bar}>
           <div className={styles.barHead}>
             <span>{goal.title}</span>
-            <strong>{goal.progressPct === null ? "—" : t(`${NS}.text_pct`, "{pct}%", { pct: formatNumber(goal.progressPct, locale) })}</strong>
+            <strong>{goal.progressPct === null ? t("common.not_available", "Not available") : t(`${NS}.text_pct`, "{pct}%", { pct: formatNumber(goal.progressPct, locale) })}</strong>
           </div>
           <div className={styles.track}><div className={fillFor(goal.health)} style={pct(goal.progressPct ?? 0)} /></div>
           <span className={styles.barMeta}>{goal.keyResultCount === 1
@@ -378,9 +383,9 @@ function GoalList({ goals, t, locale }: { goals: GoalRow[]; t: Translate; locale
 function LearningTable({ rows, t, locale }: { rows: LearningRow[]; t: Translate; locale: string | undefined }) {
   if (rows.length === 0) return <Empty>{t(`${NS}.text_learning_empty`, "You have no learning enrolments.")}</Empty>;
   return (
-    <table className={shared.dataTable}>
+    <PagedRows rows={rows}>{(pageRows, pager) => (<><table className={shared.dataTable}>
       <tbody>
-        {rows.map((row) => (
+        {pageRows.map((row) => (
           <tr key={row.id}>
             <td>
               <strong>{row.courseTitle}</strong>
@@ -396,7 +401,7 @@ function LearningTable({ rows, t, locale }: { rows: LearningRow[]; t: Translate;
           </tr>
         ))}
       </tbody>
-    </table>
+    </table>{pager}</>)}</PagedRows>
   );
 }
 

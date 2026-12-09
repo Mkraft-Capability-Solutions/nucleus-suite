@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { picklistValues } from "@/lib/picklists";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -193,9 +194,12 @@ export async function getExceptionRecord(access: Access, id: string) {
 
   let auditTrail: Array<Record<string, unknown>> = [];
   try {
+    const auditVisible = await activityVisibility(access);
     const [auditRows] = await tenantTx(access, [
       sqlClient`select id, action, reason, created_at::text as created_at from audit_events
         where tenant_id = ${access.tenantId} and entity_type = ${EXCEPTION_ENTITY_TYPE} and entity_id = ${id}
+          and (actor_user_id = any(${auditVisible.approvers.nameableUserIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null
+            or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
         order by created_at desc limit 20`,
     ]);
     auditTrail = auditRows as Array<Record<string, unknown>>;
@@ -262,7 +266,7 @@ export const resolveExceptionSchema = z
      * apply only across one exception type with one reason, so the selection is
      * explicit rather than inferred from a filter.
      */
-    bulkIds: z.array(z.string().uuid()).max(200).optional(),
+    bulkIds: z.array(z.guid()).max(200).optional(),
   })
   .refine((input) => input.action !== "amend" || input.amendedValue !== undefined, {
     path: ["amendedValue"],

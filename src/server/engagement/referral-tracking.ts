@@ -1,6 +1,7 @@
 import "server-only";
 
 import { sqlClient } from "@/lib/db";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import {
   REFERRAL_MILESTONE_KEYS,
@@ -549,6 +550,7 @@ export async function loadReferralTrackingDetail(
   referralId: string,
 ): Promise<ReferralTrackingDetail | null> {
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
+  const auditVisible = await activityVisibility(access);
   const [referralRows, awardRows, settingsRows, auditRows] = await tenantTx(access, [
     sqlClient`
       select
@@ -585,6 +587,7 @@ export async function loadReferralTrackingDetail(
             select id from referral_awards where tenant_id = ${access.tenantId} and referral_id = ${referralId}
           ))
         )
+        and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
       order by created_at
       limit 50
     `,

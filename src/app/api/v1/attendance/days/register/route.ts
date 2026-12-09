@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     const access = await requireAccess(request);
     const params = new URL(request.url).searchParams;
     const employeeId = params.get("employeeId");
-    if (employeeId !== null && employeeId !== "" && !z.string().uuid().safeParse(employeeId).success) {
+    if (employeeId !== null && employeeId !== "" && !z.guid().safeParse(employeeId).success) {
       throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid record reference." });
     }
     const rows = await listAttendanceDayRegister(access, {

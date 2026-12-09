@@ -92,7 +92,7 @@ export async function attendanceBoard(scope: Scope): Promise<Built> {
   const hint = `Last ${WINDOW_DAYS} days`;
 
   const kpis: Kpi[] = [
-    { id: "rate", label: "Attendance rate", value: rate, format: "percent", hint: rate === null ? "No workdays recorded yet" : `${hint}, present ÷ workdays`, tone: rate !== null && rate < 85 ? "attention" : "positive", target: "attendance" },
+    { id: "rate", label: "Attendance rate", value: rate, format: "percent", ...(rate === null ? { hintKey: "hint_no_workdays" as const } : {}), hint: rate === null ? "No workdays recorded yet" : `${hint}, present ÷ workdays`, tone: rate !== null && rate < 85 ? "attention" : "positive", target: "attendance" },
     { id: "present-today", label: "Present today", value: data.summary ? num(summary.present_today) : null, of: headcount || null, format: "count", hint: "Active employees" },
     { id: "hours", label: "Average productive hours", value: recorded ? round(num(summary.avg_minutes) / 60, 1) : null, format: "hours", hint: "Per day worked" },
     { id: "overtime", label: "Payable overtime", value: data.summary ? otHours : null, format: "hours", hint },

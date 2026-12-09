@@ -1,7 +1,9 @@
 "use client";
 
 import { useTranslation } from "@/context/I18nContext";
+import { ChatTable, isChatTable } from "./ChatTable";
 import styles from "./NucleusDataBlock.module.css";
+import { notAvailableText } from "@/lib/not-available";
 
 /**
  * Renders what an assistant tool returned, in the assistant panel: each availability envelope becomes a figure
@@ -17,11 +19,11 @@ const humanize = (key: string) => key.replace(/([a-z])([A-Z])/g, "$1 $2").replac
 
 function formatScalar(value: unknown, locale: string): string {
   if (typeof value === "number") return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
-  if (typeof value === "boolean") return value ? "✓" : "—";
-  if (value === null || value === undefined) return "—";
+  if (typeof value === "boolean") return value ? "✓" : "✗";
+  if (value === null || value === undefined) return notAvailableText(locale);
   if (isRecord(value)) {
     const parts = Object.values(value).filter((v) => v !== null && v !== undefined && typeof v !== "boolean" && !isRecord(v));
-    return parts.length > 0 ? parts.map(String).join(" · ") : "—";
+    return parts.length > 0 ? parts.map(String).join(" · ") : notAvailableText(locale);
   }
   return String(value);
 }
@@ -101,6 +103,14 @@ export function NucleusDataBlock({
   const lang = locale || "en";
   const unavailableText = t("components.AI.NucleusDataBlock.text_not_held", "The platform does not hold this figure yet.");
   const result = block.result;
+  // Ledger tools answer with a ready-made table (columns, kinds, totals, source).
+  if (isRecord(result) && isChatTable(result.table)) {
+    return (
+      <section className={styles.block} aria-label={result.table.titleKey ? t(`assistant.${result.table.titleKey}`, result.table.title) : result.table.title}>
+        <ChatTable table={result.table} />
+      </section>
+    );
+  }
   const allEntries = isRecord(result) ? Object.entries(result) : [];
   const actions = isRecord(result) && Array.isArray(result.actions) ? result.actions.filter(isDeepLink) : [];
   const entries = allEntries.filter(([key]) => key !== "actions");

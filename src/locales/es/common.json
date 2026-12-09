@@ -19,5 +19,24 @@
   "next": "Siguiente",
   "submit": "Enviar",
   "status": "Estado",
-  "actions": "Acciones"
+  "actions": "Acciones",
+  "more": "Más",
+  "more_sections": "Más secciones",
+  "other": "Otros",
+  "not_available": "No disponible",
+  "not_set": "Sin definir",
+  "no_rows_title": "No hay registros para esta vista",
+  "no_rows_hint": "Nada coincide con el periodo y los filtros actuales. Amplía el periodo o quita los filtros para ver registros.",
+  "errors": {
+    "network": "No podemos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+    "invalid": "Algunos datos no son válidos. Revisa los campos marcados e inténtalo de nuevo.",
+    "signedOut": "Tu sesión ha terminado. Inicia sesión de nuevo para continuar.",
+    "forbidden": "No tienes acceso a esto. Consulta a tu administrador si lo necesitas.",
+    "notFound": "Este elemento ya no existe o se ha movido.",
+    "conflict": "Alguien acaba de modificar esto. Actualiza e inténtalo de nuevo.",
+    "tooLarge": "El archivo o la solicitud es demasiado grande. Usa uno más pequeño.",
+    "rateLimited": "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+    "unavailable": "El servicio está ocupado o en mantenimiento. Inténtalo de nuevo en unos minutos.",
+    "generic": "Algo salió mal. Inténtalo de nuevo; si sigue ocurriendo, contacta a tu administrador."
+  }
 }

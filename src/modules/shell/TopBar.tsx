@@ -12,10 +12,11 @@ import { useTranslation } from "@/context/I18nContext";
 import { appearances } from "@/lib/appearance";
 import { ACCENTS } from "@/lib/accent";
 import { useAccent } from "@/lib/use-accent";
-import UiModeSwitch from "@/components/UiModeSwitch";
 import { Avatar, cx, theme, ui } from "@/design/redesign/ui";
 import { CustomiseQuickActions, QuickActionsMenu, useQuickActions } from "./QuickActions";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "./Shell.module.css";
+import own from './TopBar.module.css';
 
 type SearchResult = { id: string; type: string; title: string; subtitle?: string; tag?: string; targetTab?: string; domain?: string; subFeature?: string };
 type Notification = { id: string; attributes: { title?: string; body?: string; read?: boolean | string }; created_at: string };
@@ -42,6 +43,7 @@ type AuthShape = {
   switchTenant: (id: string) => Promise<void>;
 };
 
+const NS = "modules.shell.TopBar";
 const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN"]);
 
 async function getData<T>(url: string): Promise<T | null> {
@@ -56,11 +58,16 @@ async function getData<T>(url: string): Promise<T | null> {
  * messages, notifications) and one profile menu that holds everything else (organisation,
  * interface, appearance, language, access, settings, sign out).
  */
+/** Keyboard shortcuts are key names, not translatable copy. */
+const KEY_SEARCH = "Ctrl K";
+const KEY_MODULES = "Alt M";
+
 export default function TopBar({ searchQuery, onSearchChange, onTabChange, openNav, onOpenAssistant, onToggleMessages, assistantOpen, messagesOpen, onOpenModules, onShowScreens }: Props) {
   const { user, logout, tenantAccess, switchTenant } = useAuth() as unknown as AuthShape;
   const { appearance, setAppearance } = useAppearance() as { appearance: { id: string }; setAppearance: (id: string) => void };
   const [accent, setAccent] = useAccent();
-  const { locale, setLocale, supportedLanguages } = useTranslation() as unknown as { locale: string; setLocale: (code: string) => void; supportedLanguages: Array<{ code: string; nativeName: string; englishName?: string; name?: string }> };
+  const { t: translate, locale, setLocale, supportedLanguages } = useTranslation() as unknown as { t: (ns: string, key: string, params?: Record<string, string | number>) => string; locale: string; setLocale: (code: string) => void; supportedLanguages: Array<{ code: string; nativeName: string; englishName?: string; name?: string }> };
+  const t = (key: string, params?: Record<string, string | number>) => translate(NS, key, params);
   const quick = useQuickActions(openNav);
   const [customising, setCustomising] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -113,12 +120,12 @@ export default function TopBar({ searchQuery, onSearchChange, onTabChange, openN
   return (
     <header className={cx(theme.scope, styles.topBar)} data-module="shell" role="banner">
       {onOpenModules && (
-        <button type="button" className={cx(ui.button, ui.ghost, styles.iconTrigger, styles.showNarrow)} aria-label="All modules" title="All modules" onClick={onOpenModules}>
+        <button type="button" className={cx(ui.button, ui.ghost, styles.iconTrigger, styles.showNarrow)} aria-label={t("allModules")} title={t("allModules")} onClick={onOpenModules}>
           <LayoutGrid aria-hidden="true" />
         </button>
       )}
       {onShowScreens && (
-        <button type="button" className={cx(ui.button, ui.secondary, styles.iconTrigger, styles.showScreens)} aria-label="Show the screens panel" title="Show the screens panel" onClick={onShowScreens}>
+        <button type="button" className={cx(ui.button, ui.secondary, styles.iconTrigger, styles.showScreens)} aria-label={t("showScreens")} title={t("showScreens")} onClick={onShowScreens}>
           <PanelLeftOpen aria-hidden="true" />
         </button>
       )}
@@ -128,8 +135,8 @@ export default function TopBar({ searchQuery, onSearchChange, onTabChange, openN
           ref={searchRef}
           type="search"
           className={styles.searchInput}
-          placeholder="Search people, screens and documents"
-          aria-label="Search"
+          placeholder={t("searchPlaceholder")}
+          aria-label={t("search")}
           value={searchQuery}
           onChange={(event) => { onSearchChange(event.target.value); if (event.target.value.trim().length < 2) setResultsOpen(false); }}
           onFocus={() => { if (results.length) setResultsOpen(true); }}
@@ -139,9 +146,9 @@ export default function TopBar({ searchQuery, onSearchChange, onTabChange, openN
           aria-expanded={showResults}
           aria-controls="shell-search-results"
         />
-        <kbd className={styles.kbd} aria-hidden="true">Ctrl K</kbd>
+        <kbd className={styles.kbd} aria-hidden="true">{KEY_SEARCH}</kbd>
         {showResults && (
-          <ul id="shell-search-results" className={styles.results} role="listbox" aria-label="Search results">
+          <ul id="shell-search-results" className={styles.results} role="listbox" aria-label={t("searchResults")}>
             {results.map((item, index) => (
               <li key={`${item.type}-${item.id}-${index}`} role="option" aria-selected={false}>
                 <button type="button" className={styles.result} onMouseDown={(event) => event.preventDefault()} onClick={() => openResult(item)}>
@@ -157,33 +164,33 @@ export default function TopBar({ searchQuery, onSearchChange, onTabChange, openN
       <div className={styles.barActions}>
         <QuickActionsMenu quick={quick} onCustomise={() => setCustomising(true)} />
         {onOpenAssistant && (
-          <button type="button" className={cx(ui.button, ui.ghost, styles.iconTrigger)} aria-label="Nucleus assistant" title="Nucleus assistant" aria-pressed={assistantOpen} onClick={onOpenAssistant}>
+          <button type="button" className={cx(ui.button, ui.ghost, styles.iconTrigger)} aria-label={t("assistant")} title={t("assistant")} aria-pressed={assistantOpen} onClick={onOpenAssistant}>
             <Sparkles aria-hidden="true" />
           </button>
         )}
         {onToggleMessages && (
-          <button type="button" className={cx(ui.button, ui.ghost, styles.iconTrigger)} aria-label="Messages" title="Messages" aria-pressed={messagesOpen} onClick={onToggleMessages}>
+          <button type="button" className={cx(ui.button, ui.ghost, styles.iconTrigger)} aria-label={t("messages")} title={t("messages")} aria-pressed={messagesOpen} onClick={onToggleMessages}>
             <MessageSquare aria-hidden="true" />
           </button>
         )}
 
         <Menu.Root>
-          <Menu.Trigger className={cx(ui.button, ui.ghost, styles.iconTrigger)} aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} title="Notifications">
+          <Menu.Trigger className={cx(ui.button, ui.ghost, styles.iconTrigger)} aria-label={unread ? t("notificationsUnread", { count: unread }) : t("notifications")} title={t("notifications")}>
             <Bell aria-hidden="true" />
             {unread > 0 && <span className={styles.count}>{unread > 99 ? "99+" : unread}</span>}
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Positioner className={cx(theme.scope, ui.menuPositioner)} align="end" sideOffset={6}>
               <Menu.Popup className={cx(ui.menu, styles.menuWide)}>
-                <div className={styles.menuHeading}>Notifications</div>
+                <div className={styles.menuHeading}>{t("notifications")}</div>
                 {(notifications.data?.items ?? []).length === 0 ? (
-                  <div className={styles.menuEmpty}>You have no notifications.</div>
+                  <div className={styles.menuEmpty}>{t("noNotifications")}</div>
                 ) : (notifications.data?.items ?? []).slice(0, 8).map((item) => {
                   const read = item.attributes.read === true || item.attributes.read === "true";
                   return (
                     <Menu.Item key={item.id} className={cx(ui.menuItem, styles.notification)} onClick={() => { if (!read) void markRead(item.id); }}>
-                      {!read && <span className={styles.unreadDot} aria-label="Unread" />}
-                      <span className={styles.resultText}><span className={styles.resultTitle}>{item.attributes.title ?? "Notification"}</span>{item.attributes.body && <span className={styles.resultSub}>{item.attributes.body}</span>}</span>
+                      {!read && <span className={styles.unreadDot} aria-label={t("unread")} />}
+                      <span className={styles.resultText}><span className={styles.resultTitle}>{item.attributes.title ?? t("notificationFallback")}</span>{item.attributes.body && <span className={styles.resultSub}>{item.attributes.body}</span>}</span>
                     </Menu.Item>
                   );
                 })}
@@ -193,56 +200,46 @@ export default function TopBar({ searchQuery, onSearchChange, onTabChange, openN
         </Menu.Root>
 
         <Popover.Root>
-          <Popover.Trigger className={styles.profileTrigger} aria-label="Your profile and settings">
-            <Avatar name={user?.name ?? "User"} size={32} />
-            <span className={styles.profileText}><span className={styles.profileName}>{user?.name ?? "User"}</span><span className={styles.profileOrg}>{tenantAccess?.tenant?.name ?? ""}</span></span>
+          <Popover.Trigger className={styles.profileTrigger} aria-label={t("profileAria")}>
+            <Avatar name={user?.name ?? t("userFallback")} size={32} />
+            <span className={styles.profileText}><span className={styles.profileName}>{user?.name ?? t("userFallback")}</span><span className={styles.profileOrg}>{tenantAccess?.tenant?.name ?? ""}</span></span>
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Positioner className={cx(theme.scope, ui.menuPositioner)} align="end" sideOffset={6}>
               <Popover.Popup className={cx(ui.menu, styles.profilePanel)}>
                 <div className={styles.profileHead}>
-                  <Avatar name={user?.name ?? "User"} size={40} />
+                  <Avatar name={user?.name ?? t("userFallback")} size={40} />
                   <span className={styles.resultText}><span className={styles.resultTitle}>{user?.name}</span><span className={styles.resultSub}>{user?.email}</span></span>
                 </div>
                 {(tenantAccess?.memberships?.length ?? 0) > 1 && (
-                  <label className={styles.profileField}>
-                    <span>Organisation</span>
-                    <select className={ui.select} value={tenantAccess?.tenant?.id ?? ""} onChange={(event) => void switchTenant(event.target.value)}>
-                      {tenantAccess!.memberships!.map((membership) => <option key={membership.id} value={membership.id}>{membership.name}</option>)}
-                    </select>
-                  </label>
+                  <FilledField as="select" compact id="profile-organisation" className={styles.profileSelect} label={t("organisation")} value={tenantAccess?.tenant?.id ?? ""} onChange={(event) => void switchTenant(event.target.value)}>
+                    {tenantAccess!.memberships!.map((membership) => <option key={membership.id} value={membership.id}>{membership.name}</option>)}
+                  </FilledField>
                 )}
-                <div className={styles.profileSection}><UiModeSwitch compact /></div>
-                <label className={styles.profileField}>
-                  <span>Appearance</span>
-                  <select className={ui.select} value={appearance.id} onChange={(event) => setAppearance(event.target.value)}>
-                    {appearances.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
-                  </select>
-                </label>
+                <FilledField as="select" compact id="profile-appearance" className={styles.profileSelect} label={t("appearance")} value={appearance.id} onChange={(event) => setAppearance(event.target.value)}>
+                  {appearances.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+                </FilledField>
                 <div className={styles.profileField}>
-                  <span id="accent-label">Colour</span>
+                  <span id="accent-label">{t("colour")}</span>
                   <div className={styles.swatches} role="radiogroup" aria-labelledby="accent-label">
                     {ACCENTS.map((option) => (
                       <button key={option.id} type="button" role="radio" aria-checked={accent === option.id} className={styles.swatch} onClick={() => setAccent(option.id)}>
-                        <span className={styles.swatchDot} style={{ background: option.swatch }} aria-hidden="true" />
+                        <span className={`${styles.swatchDot ?? ''} ${own.swatchDotDynBackground}`} data-accent={option.id} aria-hidden="true" />
                         {option.name}
                       </button>
                     ))}
                   </div>
                 </div>
-                <label className={styles.profileField}>
-                  <span>Language</span>
-                  <select className={ui.select} value={locale} onChange={(event) => setLocale(event.target.value)}>
-                    {supportedLanguages.map((language) => <option key={language.code} value={language.code}>{language.nativeName}{language.englishName && language.englishName !== language.nativeName ? ` · ${language.englishName}` : ""}</option>)}
-                  </select>
-                </label>
+                <FilledField as="select" compact id="profile-language" className={styles.profileSelect} label={t("language")} value={locale} onChange={(event) => setLocale(event.target.value)}>
+                  {supportedLanguages.map((language) => <option key={language.code} value={language.code}>{language.nativeName}{language.englishName && language.englishName !== language.nativeName ? ` · ${language.englishName}` : ""}</option>)}
+                </FilledField>
                 <div className={ui.menuSeparator} role="separator" />
-                {ADMIN_ROLES.has(role) && <button type="button" className={ui.menuItem} onClick={() => onTabChange("access_control")}><ShieldCheck aria-hidden="true" />Roles and access</button>}
-                <button type="button" className={ui.menuItem} onClick={() => onTabChange("settings")}><Settings aria-hidden="true" />Settings</button>
-                {tenantAccess?.platformAdmin && <Link href="/platform" className={ui.menuItem}><Settings aria-hidden="true" />Platform console</Link>}
-                <div className={styles.shortcuts}><Keyboard size={14} aria-hidden="true" /><span><kbd>Ctrl K</kbd> search · <kbd>Alt M</kbd> all modules</span></div>
+                {ADMIN_ROLES.has(role) && <button type="button" className={ui.menuItem} onClick={() => onTabChange("access_control")}><ShieldCheck aria-hidden="true" />{t("rolesAccess")}</button>}
+                <button type="button" className={ui.menuItem} onClick={() => onTabChange("settings")}><Settings aria-hidden="true" />{t("settings")}</button>
+                {tenantAccess?.platformAdmin && <Link href="/platform" className={ui.menuItem}><Settings aria-hidden="true" />{t("platformConsole")}</Link>}
+                <div className={styles.shortcuts}><Keyboard size={14} aria-hidden="true" /><span><kbd>{KEY_SEARCH}</kbd> {t("shortcutSearch")} · <kbd>{KEY_MODULES}</kbd> {t("shortcutModules")}</span></div>
                 <div className={ui.menuSeparator} role="separator" />
-                <button type="button" className={ui.menuItem} onClick={logout}><LogOut aria-hidden="true" />Sign out</button>
+                <button type="button" className={ui.menuItem} onClick={logout}><LogOut aria-hidden="true" />{t("signOut")}</button>
               </Popover.Popup>
             </Popover.Positioner>
           </Popover.Portal>

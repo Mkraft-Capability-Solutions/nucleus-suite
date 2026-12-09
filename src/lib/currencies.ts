@@ -58,6 +58,20 @@ export function currencySymbol(code: string, locale = "en-IN"): string {
 }
 
 /**
+ * The currency's name in the reader's language ("Indian rupee", "भारतीय रुपया", "インド ルピー") from the
+ * browser's CLDR data, or the registry's English name when the runtime has no name for it.
+ */
+export function currencyName(code: string, locale: string): string {
+  const fallback = SALARY_CURRENCIES.find((currency) => currency.code === code)?.name ?? code;
+  try {
+    const name = new Intl.DisplayNames([locale], { type: "currency" }).of(code);
+    return name && name !== code ? name : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
  * "1,50,000.50" in a currency → minor units, or null when it is not an amount the currency can hold
  * (letters, a negative number, or more decimals than the currency has).
  */

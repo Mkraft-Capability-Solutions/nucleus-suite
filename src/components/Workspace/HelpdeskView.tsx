@@ -1,14 +1,17 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, Clock, HelpCircle, MessageSquare, Plus, RefreshCcw, Sparkles } from "lucide-react";
 import styles from "./HelpdeskView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 import { useHRMS } from "@/context/HRMSContext";
 import { failureMessage, readJson, useT } from "./engagement-client";
 import { HELPDESK_NS as NS, TICKETS_PATH, isClosedStatus, optionLabel, priorityLabel, slaLabel, slaMinutesLeft, type Ticket, type TicketsEnvelope, type TicketsMeta } from "./helpdesk-model";
 import HelpdeskRaiseModal, { type RaisePrefill } from "./HelpdeskRaiseModal";
 import HelpdeskTicketDrawer from "./HelpdeskTicketDrawer";
 import HelpdeskPolicySearch from "./HelpdeskPolicySearch";
+import OverflowTabs from "@/components/Common/OverflowTabs";
 
 /**
  * Employee helpdesk. Tickets come from GET /api/v1/helpdesk/tickets (agents see the tenant, employees their
@@ -104,7 +107,7 @@ export default function HelpdeskView({ activeSubFeature }: HelpdeskViewProps) {
             <span className={styles.livePill}><HelpCircle size={13} aria-hidden="true" />{t(`${NS}.text_badge_helpdesk`, "Employee helpdesk")}</span>
             <span className={styles.groundedPill}><Sparkles size={13} aria-hidden="true" />{t(`${NS}.text_badge_grounded`, "Policy clause search")}</span>
           </div>
-          <h2>{t(`${NS}.text_title`, "Helpdesk & policy assistant")}</h2>
+          <h2><NavPageTitle fallback={t(`${NS}.text_title`, "Helpdesk & policy assistant")} /></h2>
           <p>{t(`${NS}.text_subtitle`, "Raise and track support tickets with SLA-based response windows, and search your company policy clauses.")}</p>
         </div>
         <div className={styles.headerActions}>
@@ -114,7 +117,7 @@ export default function HelpdeskView({ activeSubFeature }: HelpdeskViewProps) {
         </div>
       </div>
 
-      <div className={styles.tabsRow} role="tablist">
+      <OverflowTabs className={styles.tabsRow}>
         <button type="button" role="tab" aria-selected={activeTab === "tickets"} className={`${styles.tabBtn} ${activeTab === "tickets" ? styles.activeTab : ""}`} onClick={() => setActiveTab("tickets")}>
           <MessageSquare size={16} aria-hidden="true" />
           {state.status === "ready" ? t(`${NS}.text_tab_tickets_count`, "Support tickets ({count})", { count: tickets.length }) : t(`${NS}.text_tab_tickets`, "Support tickets")}
@@ -122,7 +125,7 @@ export default function HelpdeskView({ activeSubFeature }: HelpdeskViewProps) {
         <button type="button" role="tab" aria-selected={activeTab === "policies"} className={`${styles.tabBtn} ${activeTab === "policies" ? styles.activeTab : ""}`} onClick={() => setActiveTab("policies")}>
           <BookOpen size={16} aria-hidden="true" />{t(`${NS}.text_tab_policies`, "Policy assistant & clause search")}
         </button>
-      </div>
+      </OverflowTabs>
 
       {activeTab === "tickets" && (
         <div className={styles.ticketsSection}>
@@ -134,8 +137,7 @@ export default function HelpdeskView({ activeSubFeature }: HelpdeskViewProps) {
               </button>
             ))}
             <form className={styles.ticketSearch} role="search" onSubmit={(event) => { event.preventDefault(); setAppliedSearch(search.trim()); }}>
-              <label className={styles.srOnly} htmlFor="helpdesk-search">{t(`${NS}.text_search_tickets`, "Search tickets")}</label>
-              <input id="helpdesk-search" className={styles.formInput} value={search} maxLength={120} onChange={(event) => setSearch(event.target.value)} placeholder={t(`${NS}.text_search_tickets`, "Search tickets")} />
+              <FilledField id="helpdesk-search" type="search" compact label={t(`${NS}.text_search_tickets`, "Search tickets")} value={search} maxLength={120} onChange={(event) => setSearch(event.target.value)} />
             </form>
           </div>
 

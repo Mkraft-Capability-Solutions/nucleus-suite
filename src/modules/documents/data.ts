@@ -2,6 +2,7 @@
 
 import useSWR from "swr";
 import type { LibraryDocument, LibraryTree } from "@/server/documents/library";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /**
  * Reads and writes for the document library. Every call goes to /api/v1/documents/library, which
@@ -11,16 +12,18 @@ import type { LibraryDocument, LibraryTree } from "@/server/documents/library";
 
 export type { LibraryDocument, LibraryTree };
 
+/** One entry of the problem's `details`; catalogued problems carry a locale key and the numbers for its placeholders. */
+export type ApiDetail = { field?: string; issue?: string; messageKey?: string; used?: number; limit?: number };
+
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) { super(message); }
+  constructor(message: string, readonly status: number, readonly details: ReadonlyArray<ApiDetail> = []) { super(message); }
 }
 
 async function readJson<T>(response: Response, fallback: string): Promise<T> {
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    const details: Array<{ field: string; issue: string }> = body?.error?.details ?? [];
-    const message = body?.error?.message ?? (response.status === 403 ? "You do not have access to these documents." : fallback);
-    throw new ApiError(details.length ? `${message} ${details.map((detail) => detail.issue).join(" ")}` : message, response.status);
+    const details: ApiDetail[] = Array.isArray(body?.error?.details) ? body.error.details : [];
+    throw new ApiError(userErrorMessage({ status: response.status }), response.status, details);
   }
   return body as T;
 }
@@ -50,13 +53,16 @@ export type UploadInput = {
   employeeId: string; documentTypeId: string; title: string; documentNumber?: string; issuedOn?: string; expiresOn?: string; file: File;
 };
 
-/** Reads the file in the browser and sends it as base64 (the server checks its bytes). */
-export async function uploadDocument(input: UploadInput): Promise<{ id: string; verification: string }> {
+/**
+ * Reads the file in the browser and sends it as base64 (the server checks its bytes). `idempotencyKey` identifies one
+ * logical upload: a retry of the same submit passes the same key so the server returns the first result.
+ */
+export async function uploadDocument(input: UploadInput, idempotencyKey: string): Promise<{ id: string; verification: string }> {
   const buffer = new Uint8Array(await input.file.arrayBuffer());
   let binary = "";
   for (let index = 0; index < buffer.length; index += 0x8000) binary += String.fromCharCode(...buffer.subarray(index, index + 0x8000));
   const response = await fetch("/api/v1/documents/library", {
-    method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+    method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
     body: JSON.stringify({
       employeeId: input.employeeId, documentTypeId: input.documentTypeId, title: input.title.trim(), fileName: input.file.name, contentBase64: btoa(binary),
       ...(input.documentNumber?.trim() ? { documentNumber: input.documentNumber.trim() } : {}),
@@ -90,4 +96,17 @@ export function documentState(document: Pick<LibraryDocument, "expiresOn" | "ver
 
 function addDays(day: string, days: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+export type StorageUsage = {
+  employeeId: string;
+  employee: { usedBytes: number; limitBytes: number };
+  tenant: { usedBytes: number; limitBytes: number; alert: boolean } | null;
+  maxFileBytes: number;
+};
+
+/** Used and allowed document storage for one employee (and the organisation, for HR). A failed read is an error, never 0. */
+export function useStorageUsage(employeeId: string | null) {
+  const url = employeeId ? `/api/v1/documents/storage-usage?employeeId=${encodeURIComponent(employeeId)}` : null;
+  return useSWR(url, async (target: string) => (await get<StorageUsage>(target)).data, { revalidateOnFocus: false, shouldRetryOnError: false });
 }

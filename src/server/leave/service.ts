@@ -12,6 +12,10 @@ import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/ac
 import { actsAsDelegate } from "@/server/delegation/service";
 import { HttpError } from "@/server/platform/http";
 import { entitlementConfig, isEntitled } from "@/server/entitlements/service";
+import { decideTask, delegationScopes, engineMode, planStart } from "@/server/modules/workflow/service";
+import { delegatorsOf, loadInstanceBySubject, loadTasks } from "@/server/modules/workflow/repository";
+import { LEAVE_CODE, LEAVE_SUBJECT, legacyLevelFor } from "@/server/modules/workflow/adapters/leave";
+import { mirrorLegacyLeave } from "@/server/modules/workflow/leave-migration";
 
 const APPROVAL_LEVELS = ["supervisor", "hod", "hr_head"] as const;
 const TERMINAL = ["approved", "rejected", "cancelled"];
@@ -117,7 +121,10 @@ export async function requestLeave(access: Access, input: z.infer<typeof request
   }
   const id = crypto.randomUUID();
   const approvalId = crypto.randomUUID();
+  // Unified workflow engine (ADR-0016): the instance and its first task commit with the request (dual-write).
+  const engine = await leaveEngineStart(access, { id, employeeId: targetEmployeeId, input, requestId });
   await tenantTx(access, [
+    ...engine.statements,
     sqlClient`
       insert into leave_requests (id, tenant_id, employee_id, leave_type, starts_on, ends_on, requested_days, status, reason, leave_type_id)
       values (${id}, ${access.tenantId}, ${targetEmployeeId}, ${input.leaveType}, ${input.startsOn}, ${input.endsOn}, ${input.days}, 'pending_supervisor', ${input.reason ?? null}, ${typeId})
@@ -143,15 +150,65 @@ export async function requestLeave(access: Access, input: z.infer<typeof request
         ${JSON.stringify({ employeeId: targetEmployeeId, leaveType: input.leaveType, days: input.days, startsOn: input.startsOn })}::jsonb)
     `,
   ]);
-  return { id, status: "pending_supervisor" };
+  if (engine.mode === "shadow") await mirrorLegacyLeave(access, { mode: "shadow", leaveRequestId: id });
+  return { id, status: "pending_supervisor", workflowInstanceId: engine.instanceId };
+}
+
+type LeaveEngineStart = { mode: "legacy" | "shadow" | "engine"; instanceId: string | null; statements: unknown[] };
+
+async function leaveEngineStart(
+  access: Access,
+  args: { id: string; employeeId: string; input: z.infer<typeof requestLeaveSchema>; requestId: string },
+): Promise<LeaveEngineStart> {
+  const mode = await engineMode(access, LEAVE_CODE);
+  if (mode === "legacy") return { mode, instanceId: null, statements: [] };
+  const plan = await planStart(access, {
+    code: LEAVE_CODE,
+    subjectType: LEAVE_SUBJECT,
+    subjectId: args.id,
+    requesterEmployeeId: args.employeeId,
+    context: { days: args.input.days, leaveType: args.input.leaveType, startsOn: args.input.startsOn, endsOn: args.input.endsOn },
+    mode: mode === "shadow" ? "shadow" : "engine",
+    requestId: args.requestId,
+  });
+  return { mode, instanceId: plan.instanceId, statements: plan.statements };
+}
+
+/** Engine-mode decision: the actor's pending task (own, delegated, or administrator override) decides the chain. */
+async function decideLeaveOnEngine(access: Access, id: string, approve: boolean, comment: string | undefined, requestId: string) {
+  const instance = await loadInstanceBySubject(access, LEAVE_CODE, LEAVE_SUBJECT, id);
+  if (!instance || instance.mode !== "engine" || instance.state !== "in_progress") return null;
+  const tasks = (await loadTasks(access, instance.id)).filter((task) => task.status === "pending");
+  const delegators = await delegatorsOf(access, access.context.membershipId, delegationScopes(LEAVE_CODE));
+  const task =
+    tasks.find((candidate) => candidate.assignee_membership_id === access.context.membershipId) ??
+    tasks.find((candidate) => candidate.assignee_membership_id !== null && delegators.has(candidate.assignee_membership_id)) ??
+    tasks[0];
+  if (!task) throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: "No pending approval step remains." });
+  const result = await decideTask(access, { taskId: task.id, decision: approve ? "approve" : "reject", comment, requestId });
+  const status = result.state === "in_progress" && result.currentStep ? legacyLevelFor(result.currentStep).status : result.state;
+  return { id, status, workflowInstanceId: result.instanceId };
 }
 
 export async function decideLeave(access: Access, id: string, approve: boolean, comment: string | undefined, requestId: string) {
   enforce(access.context, "leave.approve", { tenantId: access.tenantId });
+  if (comment !== undefined && comment.length > 1000) {
+    throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Decision comments are bounded to 1000 characters." });
+  }
+  const onEngine = await decideLeaveOnEngine(access, id, approve, comment, requestId);
+  if (onEngine) return onEngine;
+  const legacy = await decideLeaveLegacy(access, id, approve, comment, requestId);
+  const instance = await loadInstanceBySubject(access, LEAVE_CODE, LEAVE_SUBJECT, id);
+  if (instance && instance.mode !== "engine") await mirrorLegacyLeave(access, { mode: instance.mode === "shadow" ? "shadow" : "backfill", leaveRequestId: id });
+  return legacy;
+}
+
+/** Legacy fixed three-level chain; authoritative for legacy/shadow-mode tenants and pre-engine requests. */
+async function decideLeaveLegacy(access: Access, id: string, approve: boolean, comment: string | undefined, requestId: string) {
   const [requestRows] = await tenantTx(access, [
-    sqlClient`select id, employee_id, leave_type, requested_days::float as requested_days, status, leave_type_id from leave_requests where tenant_id = ${access.tenantId} and id = ${id} limit 1`,
+    sqlClient`select id, employee_id, leave_type, requested_days::float as requested_days, status, leave_type_id, starts_on::text as starts_on, ends_on::text as ends_on from leave_requests where tenant_id = ${access.tenantId} and id = ${id} limit 1`,
   ]);
-  const request = (requestRows as Array<{ id: string; employee_id: string; leave_type: string; requested_days: number; status: string; leave_type_id: string }>)[0];
+  const request = (requestRows as Array<{ id: string; employee_id: string; leave_type: string; requested_days: number; status: string; leave_type_id: string; starts_on: string; ends_on: string }>)[0];
   if (!request) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
   if (TERMINAL.includes(request.status)) {
     throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: `Leave request is already ${request.status}.` });
@@ -242,7 +299,7 @@ export async function decideLeave(access: Access, id: string, approve: boolean, 
     sqlClient`
       insert into transactional_outbox (tenant_id, event_type, aggregate_type, aggregate_id, payload)
       values (${access.tenantId}, 'leave.approved', 'leave_request', ${id},
-        ${JSON.stringify({ employeeId: request.employee_id, leaveType: request.leave_type, days: request.requested_days })}::jsonb)
+        ${JSON.stringify({ leaveRequestId: id, employeeId: request.employee_id, leaveType: request.leave_type, days: request.requested_days, startsOn: request.starts_on, endsOn: request.ends_on, status: "approved" })}::jsonb)
     `,
   ]);
   return { id, status: "approved" };
@@ -334,7 +391,7 @@ export async function recordEarlyReturn(access: Access, id: string, input: z.inf
 }
 
 export const grantCoffSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   earnedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   days: z.number().positive().max(10),
   note: z.string().trim().max(300).optional(),
@@ -377,20 +434,22 @@ export async function listLeaveRequests(access: Access, args: { employeeId?: str
         and (${args.status ?? null}::text is null or status = ${args.status})
     `,
     sqlClient`
-      select id, employee_id, leave_type, starts_on::text as starts_on, ends_on::text as ends_on,
-             requested_days::float as requested_days, status, reason
-      from leave_requests
-      where tenant_id = ${access.tenantId}
-        and (${args.employeeId ?? null}::uuid is null or employee_id = ${args.employeeId})
-        and (${args.status ?? null}::text is null or status = ${args.status})
-      order by created_at desc limit ${args.pageSize} offset ${offset}
+      select lr.id, lr.employee_id, lr.leave_type, lr.starts_on::text as starts_on, lr.ends_on::text as ends_on,
+             lr.requested_days::float as requested_days, lr.status, lr.reason,
+             e.first_name, e.last_name, e.employee_code, lr.created_at::text as created_at
+      from leave_requests lr
+      left join employees e on e.tenant_id = lr.tenant_id and e.id = lr.employee_id
+      where lr.tenant_id = ${access.tenantId}
+        and (${args.employeeId ?? null}::uuid is null or lr.employee_id = ${args.employeeId})
+        and (${args.status ?? null}::text is null or lr.status = ${args.status})
+      order by lr.created_at desc limit ${args.pageSize} offset ${offset}
     `,
   ]);
   return { items: rows, total: ((countRows as Array<{ total: number }>)[0]?.total ?? 0) };
 }
 
 export const accrualCreditSchema = z.object({
-  employeeId: z.string().uuid().optional(),
+  employeeId: z.guid().optional(),
   leaveType: z.enum(["EL", "CL", "SL", "BL", "COFF"]).default("EL"),
   days: z.number().positive().max(30),
   note: z.string().trim().max(300).optional(),

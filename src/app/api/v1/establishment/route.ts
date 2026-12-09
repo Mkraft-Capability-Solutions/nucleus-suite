@@ -21,7 +21,7 @@ export const establishmentQuerySchema = z.object({
   planYear: z.coerce.number().int().min(2000).max(2200).optional(),
   /** Present only while the form is being filled in. */
   previewRequisitionType: z.enum(REQUISITION_TYPES).optional(),
-  previewDepartmentId: z.string().uuid().optional(),
+  previewDepartmentId: z.guid().optional(),
   previewDesignation: z.string().trim().min(1).max(120).optional(),
   previewPositions: z.coerce.number().int().min(1).max(99).optional(),
   previewAgainstPositionCode: z.string().trim().max(40).optional(),

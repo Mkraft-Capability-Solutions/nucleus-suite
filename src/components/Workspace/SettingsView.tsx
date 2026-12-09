@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useCallback, useState } from "react";
 import { Bell, Building2, Key, List, Shield, ShieldCheck, User, Blocks } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -13,6 +14,7 @@ import SecurityTab from "./settings/SecurityTab";
 import TenantTab from "./settings/TenantTab";
 import TenantModulesPanel from "@/components/Entitlements/TenantModulesPanel";
 import styles from "./admin/Admin.module.css";
+import OverflowTabs from "@/components/Common/OverflowTabs";
 
 /**
  * Settings & preferences (settings / admin page). Every tab reads and writes through a secured API:
@@ -24,10 +26,18 @@ const NS = "components.Workspace.SettingsView";
 type Tab = "profile" | "security" | "notifications" | "tenant" | "modules" | "audit" | "permissions" | "picklists";
 type Props = { onNavigate?: (tab: string, ...rest: string[]) => void; onSelectConsole?: (id: string) => void; activeSubFeature?: string | null };
 
-export default function SettingsView({ onNavigate, onSelectConsole }: Props) {
+/** Side-menu items served by this view open on their own section. */
+const SUB_FEATURE_TAB: Record<string, Tab> = {
+  platform_security: "security", platform_notifications: "notifications", platform_audit: "audit", platform_settings: "tenant",
+};
+
+export default function SettingsView({ onNavigate, onSelectConsole, activeSubFeature }: Props) {
   const t = useT();
   const { user, openAccessControl } = useAuth() as { user?: { role?: string } | null; openAccessControl?: () => void };
-  const [tab, setTab] = useState<Tab>("profile");
+  const routedTab = activeSubFeature ? SUB_FEATURE_TAB[activeSubFeature] : undefined;
+  const [selected, setSelected] = useState<{ tab: Tab; from: string | null | undefined }>({ tab: routedTab ?? "profile", from: activeSubFeature });
+  const tab: Tab = selected.from !== activeSubFeature && routedTab ? routedTab : selected.tab;
+  const setTab = (next: Tab) => setSelected({ tab: next, from: activeSubFeature });
   const [profileDirty, setProfileDirty] = useState(false);
   const onDirty = useCallback((dirty: boolean) => setProfileDirty(dirty), []);
 
@@ -51,7 +61,7 @@ export default function SettingsView({ onNavigate, onSelectConsole }: Props) {
     <div className={styles.page}>
       <header className={styles.pageHeader}>
         <div className={styles.titleBlock}>
-          <h1 className={styles.title}>{t(`${NS}.text_title`, "Settings & Platform Preferences")}</h1>
+          <h1 className={styles.title}><NavPageTitle fallback={t(`${NS}.text_title`, "Settings & Platform Preferences")} /></h1>
           <p className={styles.subtitle}>{t(`${NS}.text_subtitle`, "Manage your profile, security, notifications, organisation settings, role access and the audit trail.")}</p>
         </div>
         {user?.role === "SUPER_ADMIN" && (onNavigate || onSelectConsole) && (
@@ -62,13 +72,13 @@ export default function SettingsView({ onNavigate, onSelectConsole }: Props) {
           </div>
         )}
       </header>
-      <div className={styles.tabs} role="tablist" aria-label={t(`${NS}.text_sections`, "Settings sections")}>
+      <OverflowTabs className={styles.tabs} aria-label={t(`${NS}.text_sections`, "Settings sections")}>
         {tabs.map(([id, label, Icon]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={`${styles.tab} ${tab === id ? styles.tabActive : ""}`} onClick={() => choose(id)}>
             <Icon size={16} aria-hidden="true" />{label}
           </button>
         ))}
-      </div>
+      </OverflowTabs>
       {tab === "profile" && <ProfileTab t={t} onDirty={onDirty} />}
       {tab === "security" && <SecurityTab t={t} />}
       {tab === "notifications" && <NotificationsTab t={t} />}

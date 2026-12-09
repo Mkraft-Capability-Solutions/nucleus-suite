@@ -1,0 +1,237 @@
+/* New navigation (design/nucleus-navigation-redesign.html v3): 8px grid, tokens only. */
+
+/* ---------- Icon tile ---------- */
+.tile {
+  inline-size: 40px;
+  block-size: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-control);
+  background: var(--tile-wash);
+}
+.tileSm { inline-size: 34px; block-size: 34px; border-radius: 10px; }
+/* Bare glyph (tabs, child items): no tile, just the icon in the hue. */
+.tileInline { inline-size: 20px; block-size: 20px; background: transparent; border-radius: 0; }
+.tileInline .glyph { inline-size: 18px; block-size: 18px; }
+.glyph {
+  inline-size: 22px;
+  block-size: 22px;
+  background: var(--tile-hue);
+  mask: var(--icon) center / contain no-repeat;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+}
+.tileSm .glyph { inline-size: 20px; block-size: 20px; }
+
+/* ---------- Left side bar ---------- */
+.rail {
+  inline-size: 248px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 10px 8px;
+  background: var(--rail);
+  border-inline-end: 1px solid var(--line);
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: inline-size 0.2s ease;
+}
+.rail[data-collapsed="true"] { inline-size: 72px; }
+.railCaption {
+  margin: 0;
+  padding: 6px 10px 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.rail[data-collapsed="true"] .railCaption { visibility: hidden; }
+.railList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.railBottom { margin-block-start: auto; padding-block-start: 8px; border-block-start: 1px solid var(--line); }
+.railMain { flex: 1; min-block-size: 0; overflow-y: auto; scrollbar-width: thin; }
+.railItem {
+  inline-size: 100%;
+  block-size: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start; /* overrides the global button rule (justify-content: center) */
+  gap: 11px;
+  padding: 0 8px;
+  border-radius: 12px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+}
+.railItem:hover { background: var(--card-2); color: var(--text); }
+/* Selected: a light wash of the menu's own hue (design: 9% fill, 28% border). */
+.railItem[aria-current="page"] {
+  background: color-mix(in srgb, var(--item-hue) 9%, var(--card));
+  border-color: color-mix(in srgb, var(--item-hue) 28%, var(--line));
+  color: var(--text);
+}
+.railItem:focus-visible, .railCollapse:focus-visible, .subButton:focus-visible, .megaLink:focus-visible, .mergedLink:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+.railLabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail[data-collapsed="true"] .railItem { justify-content: center; padding: 0; }
+.rail[data-collapsed="true"] .railLabel { display: none; }
+.railCollapse {
+  inline-size: 40px;
+  block-size: 40px;
+  margin-block-start: 6px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-2);
+  color: var(--text-3);
+  cursor: pointer;
+}
+.rail[data-collapsed="true"] .railCollapse { margin-inline: auto; }
+
+/* ---------- Sub-menu bar + mega-menu ---------- */
+/* Content column: the sub-menu bar on top, the scrolling page under it (design .content). */
+.content { flex: 1; min-inline-size: 0; min-block-size: 0; display: flex; flex-direction: column; }
+.subbar {
+  position: relative;
+  z-index: 40;
+  background: var(--card);
+  border-block-end: 1px solid var(--line);
+  flex: none;
+}
+.subrow { display: flex; align-items: center; gap: 4px; min-block-size: 48px; padding-inline: 24px; }
+.subtitle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-inline-end: 16px;
+  margin-inline-end: 8px;
+  border-inline-end: 1px solid var(--line);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+}
+.subList { list-style: none; margin: 0; padding: 6px 0 0; display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; flex: 1; align-self: stretch; align-items: flex-end; }
+.subList::-webkit-scrollbar { display: none; }
+/* Tabs: one height and width, each with its own coloured top bar (owner directive) — same design as OverflowTabs:
+   neutral surface, the coloured cap follows the rounded corners, the current page turns to the card colour. */
+.subItem { flex: 1 1 0; min-inline-size: 168px; max-inline-size: 260px; display: flex; align-items: flex-end; }
+.subButton {
+  inline-size: 100%;
+  block-size: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-block-end: 0;
+  border-radius: var(--r-control) var(--r-control) 0 0;
+  background: var(--surface-2);
+  box-shadow: inset 0 3px 0 var(--tab-hue);
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.subButton:hover { color: var(--text); background: var(--card); }
+/* Open (mega-menu showing) and current page: card colour and joined to the content below; never tinted. */
+.subButton[aria-expanded="true"],
+.subButton[data-active="true"] { color: var(--text); background: var(--card); box-shadow: inset 0 3px 0 var(--tab-hue), 0 1px 0 var(--card); position: relative; z-index: 1; }
+.subButton:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+.subLabel { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.count { flex: none; font-size: var(--fs-2xs); font-weight: 650; font-variant-numeric: tabular-nums; padding-inline: 7px; border-radius: var(--r-pill); background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--text-2); }
+.chev { opacity: 0.55; flex: none; transition: transform 0.15s ease; }
+.subButton[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.mega {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  background: var(--card);
+  border-block-end: 1px solid var(--line);
+  box-shadow: var(--shadow-overlay);
+  padding: 18px 22px 22px;
+  max-block-size: min(70vh, 560px);
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 26px;
+  animation: megaDrop 0.15s ease-out;
+}
+@keyframes megaDrop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.megaSide h3 { margin: 0 0 4px; font-size: 17px; color: var(--text); }
+.megaSide p { margin: 0; color: var(--text-2); font-size: 14px; }
+.megaGrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 18px; align-content: start; }
+.megaItem { display: flex; flex-direction: column; gap: 4px; border-radius: var(--r-control); }
+.megaItem[data-active="true"] { background: var(--card-2); }
+.megaLink {
+  inline-size: 100%;
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.megaLink:hover { background: var(--card-2); border-color: var(--line); }
+.megaLink b { display: block; font-weight: 600; font-size: 14px; }
+.megaDesc { display: block; color: var(--text-2); font-size: 12.5px; line-height: 1.35; }
+/* Child screens of one entry (screens merged into it): a proper indented list, full-row targets, same type scale. */
+.merged { list-style: none; margin: 0; padding: 0 0 4px 58px; display: flex; flex-direction: column; gap: 2px; }
+.mergedLink {
+  inline-size: 100%;
+  min-block-size: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+.mergedLabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mergedLink:hover { background: var(--card-2); border-color: var(--line); color: var(--text); }
+.mergedLink[aria-current="page"] { color: var(--text); font-weight: 600; }
+
+@media (max-width: 767px) {
+  .rail, .rail[data-collapsed="true"] { inline-size: 100%; border-inline-end: 0; }
+  .rail[data-collapsed="true"] .railLabel { display: inline; }
+  .rail[data-collapsed="true"] .railItem { justify-content: flex-start; padding-inline: 8px; }
+  .railCollapse { display: none; }
+  .subtitle { display: none; }
+  .mega { grid-template-columns: 1fr; }
+  .megaSide { display: none; }
+  .subrow { padding-inline: 8px; }
+  .merged { padding-inline-start: 24px; }
+  .subItem { min-inline-size: 140px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail, .chev { transition: none; }
+  .mega { animation: none; }
+}

@@ -23,10 +23,77 @@ export function chunkLevel(pcm: ArrayBuffer): number {
   return Math.min(1, Math.sqrt(sum / samples.length) * 4);
 }
 
+/**
+ * Warm audio contexts, created once inside the first page gesture (pointerdown/keydown) and reused.
+ * Constructing an AudioContext opens the audio device synchronously (measured ~380 ms on the first one in
+ * Chromium), so doing it at wake time would block the main thread past the 300 ms activation budget.
+ */
+let warmOutput: AudioContext | null = null;
+let warmInput: { context: AudioContext; worklet: Promise<void> } | null = null;
+
+function audioContextAvailable(): boolean {
+  return typeof window !== 'undefined' && typeof window.AudioContext === 'function';
+}
+
+/** Create (or resume) the shared playback context. MUST be called synchronously inside a user gesture. */
+export function warmAudioOutput(): AudioContext | null {
+  if (!audioContextAvailable()) return null;
+  try {
+    if (!warmOutput || warmOutput.state === 'closed') warmOutput = new AudioContext({ sampleRate: OUTPUT_SAMPLE_RATE });
+    if (warmOutput.state === 'suspended') void warmOutput.resume();
+    return warmOutput;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Create the shared 16 kHz capture context and load the PCM worklet ahead of use, suspended until a capture
+ * starts. No microphone stream is opened here. MUST be called synchronously inside a user gesture.
+ */
+export function warmAudioInput(): void {
+  if (!audioContextAvailable() || (warmInput && warmInput.context.state !== 'closed')) return;
+  try {
+    const context = new AudioContext({ sampleRate: INPUT_SAMPLE_RATE });
+    const worklet = context.audioWorklet.addModule(CAPTURE_WORKLET_URL).then(() => context.suspend());
+    warmInput = { context, worklet: worklet.catch(() => undefined) };
+  } catch {
+    warmInput = null;
+  }
+}
+
+/** Two-note wake chime (Hz, seconds): start offset per note, attack, release, note length, peak gain. */
+const WAKE_CHIME = { notes: [660, 880], step: 0.09, attack: 0.02, release: 0.16, length: 0.18, peak: 0.08, floor: 0.0001 } as const;
+
+/** Instant "I heard you" chime on the warm playback context; silently skipped when audio is unavailable. */
+export function playWakeChime(context: AudioContext | null = warmOutput): void {
+  if (!context || context.state === 'closed') return;
+  try {
+    if (context.state === 'suspended') void context.resume();
+    const now = context.currentTime;
+    WAKE_CHIME.notes.forEach((frequency, index) => {
+      const at = now + index * WAKE_CHIME.step;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(WAKE_CHIME.floor, at);
+      gain.gain.exponentialRampToValueAtTime(WAKE_CHIME.peak, at + WAKE_CHIME.attack);
+      gain.gain.exponentialRampToValueAtTime(WAKE_CHIME.floor, at + WAKE_CHIME.release);
+      oscillator.connect(gain).connect(context.destination);
+      oscillator.start(at);
+      oscillator.stop(at + WAKE_CHIME.length);
+    });
+  } catch {
+    // Audio unavailable: the orb still switches to listening.
+  }
+}
+
 export class MicrophoneCapture {
   private context: AudioContext | null = null;
   private stream: MediaStream | null = null;
   private node: AudioWorkletNode | null = null;
+  private source: MediaStreamAudioSourceNode | null = null;
+  private shared = false;
 
   constructor(private readonly onChunk: (pcm: ArrayBuffer, level: number) => void) {}
 
@@ -38,15 +105,19 @@ export class MicrophoneCapture {
     this.stream = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
-    const context = new AudioContext({ sampleRate: INPUT_SAMPLE_RATE });
+    const warm = warmInput && warmInput.context.state !== 'closed' ? warmInput : null;
+    const context = warm?.context ?? new AudioContext({ sampleRate: INPUT_SAMPLE_RATE });
     this.context = context;
-    await context.audioWorklet.addModule(CAPTURE_WORKLET_URL);
+    this.shared = warm !== null;
+    if (warm) await warm.worklet;
+    else await context.audioWorklet.addModule(CAPTURE_WORKLET_URL);
     const source = context.createMediaStreamSource(this.stream);
     const node = new AudioWorkletNode(context, 'nucleus-pcm', { numberOfInputs: 1, numberOfOutputs: 0 });
     node.port.onmessage = (event: MessageEvent<ArrayBuffer>) => {
       this.onChunk(event.data, chunkLevel(event.data));
     };
     source.connect(node);
+    this.source = source;
     this.node = node;
     if (context.state === 'suspended') await context.resume();
   }
@@ -55,10 +126,15 @@ export class MicrophoneCapture {
     this.node?.port.close();
     this.node?.disconnect();
     this.node = null;
+    this.source?.disconnect();
+    this.source = null;
     for (const track of this.stream?.getTracks() ?? []) track.stop();
     this.stream = null;
-    await this.context?.close();
+    // The warm context is kept (suspended) for the next activation; a private one is closed.
+    if (this.shared) await this.context?.suspend().catch(() => undefined);
+    else await this.context?.close();
     this.context = null;
+    this.shared = false;
   }
 }
 
@@ -67,8 +143,11 @@ export class SpeechPlayer {
   private playHead = 0;
   private active: AudioBufferSourceNode[] = [];
 
+  /** `shared`: the warm playback context from {@link warmAudioOutput}; it is reused and never closed here. */
+  constructor(private readonly shared: AudioContext | null = null) {}
+
   ensureContext(): AudioContext {
-    if (!this.context) this.context = new AudioContext({ sampleRate: OUTPUT_SAMPLE_RATE });
+    if (!this.context) this.context = this.shared && this.shared.state !== 'closed' ? this.shared : new AudioContext({ sampleRate: OUTPUT_SAMPLE_RATE });
     return this.context;
   }
 
@@ -108,7 +187,7 @@ export class SpeechPlayer {
 
   async close(): Promise<void> {
     this.flush();
-    await this.context?.close();
+    if (this.context && this.context !== this.shared) await this.context.close();
     this.context = null;
     this.playHead = 0;
   }

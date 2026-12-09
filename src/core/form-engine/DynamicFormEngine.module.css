@@ -1,0 +1,58 @@
+/* Schema form controls that FilledField does not cover: toggles and multi-select checkbox groups. Tokens only. */
+.toggle,
+.multi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--card);
+}
+
+.toggle[data-error="true"],
+.multi[aria-invalid="true"] {
+  border-color: var(--flag);
+}
+
+.toggleLabel,
+.multiOption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.toggleLabel input,
+.multiOption input {
+  inline-size: 18px;
+  block-size: 18px;
+  accent-color: var(--signal);
+}
+
+.multiLegend {
+  padding: 0 var(--space-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.multiOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.helper,
+.error {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+}
+
+.helper { color: var(--text-2); }
+.error { color: var(--flag); }

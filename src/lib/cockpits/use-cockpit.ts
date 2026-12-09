@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useApiRefresh } from "@/lib/http/use-api-refresh";
 
 /**
  * Loads one cockpit aggregation from GET /api/v1/cockpits/{id}. The server enforces who may open it (403) and
@@ -13,11 +14,15 @@ export type CockpitState<T> =
 
 type Envelope<T> = { data?: T; meta?: { completeness?: "complete" | "partial"; generatedAt?: string }; error?: { message?: string } };
 
-export function useCockpit<T>(cockpitId: string): { state: CockpitState<T>; reload: () => void } {
-  const [state, setState] = useState<CockpitState<T>>({ status: "loading" });
+/** `enabled: false` (the member may not open this cockpit) shows the forbidden state without calling the endpoint. */
+export function useCockpit<T>(cockpitId: string, options: { enabled?: boolean } = {}): { state: CockpitState<T>; reload: () => void } {
+  const enabled = options.enabled !== false;
+  const [fetched, setState] = useState<CockpitState<T>>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const state: CockpitState<T> = enabled ? fetched : { status: "error", message: "", forbidden: true };
 
   useEffect(() => {
+    if (!enabled) return undefined;
     const controller = new AbortController();
     fetch(`/api/v1/cockpits/${encodeURIComponent(cockpitId)}`, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
@@ -32,12 +37,14 @@ export function useCockpit<T>(cockpitId: string): { state: CockpitState<T>; relo
         if (!controller.signal.aborted) setState({ status: "error", message: "", forbidden: false });
       });
     return () => controller.abort();
-  }, [cockpitId, attempt]);
+  }, [cockpitId, attempt, enabled]);
 
   const reload = useCallback(() => {
     setState({ status: "loading" });
     setAttempt((n) => n + 1);
   }, []);
+  // Background refresh with new data: re-read silently (the current figures stay until the new ones arrive).
+  useApiRefresh(`/api/v1/cockpits/${encodeURIComponent(cockpitId)}`, () => { if (enabled) setAttempt((n) => n + 1); });
 
   return { state, reload };
 }

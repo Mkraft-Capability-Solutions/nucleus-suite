@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getJson, invalidateGetRequest } from "@/lib/client-api";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 export type LoadState<T> = { status: "loading" } | { status: "ready"; data: T } | { status: "error"; message: string };
 
@@ -21,7 +22,7 @@ export function useApiResource<T>(path: string | null) {
         setState(value === undefined ? { status: "error", message: "" } : { status: "ready", data: value });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setState({ status: "error", message: error instanceof Error ? error.message : "" });
+        if (!cancelled) setState({ status: "error", message: userErrorMessage(error)});
       });
     return () => {
       cancelled = true;

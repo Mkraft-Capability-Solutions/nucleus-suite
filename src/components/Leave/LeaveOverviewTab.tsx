@@ -44,7 +44,7 @@ export default function LeaveOverviewTab({ ctx, onApply, onEarlyReturn }: { ctx:
           <div className={styles.cardHead}><h3>{t(`${NS}.text_apply_title`, "Request leave")}</h3></div>
           <p className={styles.sub}>{t(`${NS}.text_apply_copy`, "Submit a request; it goes to your supervisor, then the HOD and HR. Days are reserved until the final decision.")}</p>
           <div className={styles.mt}>
-            <button type="button" className={styles.primary} onClick={onApply}><Calendar size={15} aria-hidden="true" /> {t(`${NS}.button_apply`, "Apply leave")}</button>
+            <button data-intent="primary" type="button" className={styles.primary} onClick={onApply}><Calendar size={15} aria-hidden="true" /> {t(`${NS}.button_apply`, "Apply leave")}</button>
           </div>
         </div>
         <div className={`${styles.card} ${styles.span2}`}>

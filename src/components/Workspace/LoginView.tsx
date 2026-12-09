@@ -10,6 +10,7 @@ import { useTranslation } from "@/context/I18nContext";
 import { useAuth } from "@/context/AuthContext";
 import { useT } from "@/hooks/useT";
 import styles from "./LoginView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 
 /** In-app sign-in (session via AuthContext.login → password login route). Labels from locales only. */
 const NS = "components.Workspace.LoginView";
@@ -32,7 +33,7 @@ export default function LoginView() {
     const success = await login(email, password);
     if (!success) {
       // AuthContext.login returns only a boolean, so the server's reason is not available here.
-      setError(t(`${NS}.loginError`, "Sign-in failed. Check your credentials and connection, then try again."));
+      setError(t(NS, "loginError"));
       setIsLoading(false);
     }
   };
@@ -50,15 +51,15 @@ export default function LoginView() {
         <section data-reveal="scale" className={styles.loginCard} aria-labelledby="login-form-title">
           <div className={styles.brand}>
             <BrandLogo size={64} className={styles.brandLogo} />
-            <h2 id="login-form-title" className={styles.title}>{t(`${NS}.LoginView_text_3`, "Welcome back")}</h2>
-            <div className={styles.subtitle}>{t(`${NS}.LoginView_text_4`, "Sign in to the Nucleus enterprise workspace")}</div>
+            <h2 id="login-form-title" className={styles.title}>{t(NS, "LoginView_text_3")}</h2>
+            <div className={styles.subtitle}>{t(NS, "LoginView_text_4")}</div>
           </div>
           {error && <div role="alert" className={styles.error}>{error}</div>}
           <form className={styles.inputGroup} onSubmit={handleLogin}>
-            <input type="email" aria-label={t(`${NS}.LoginView_placeholder_5`, "Email address")} autoComplete="username" maxLength={254} disabled={isLoading} placeholder={t(`${NS}.LoginView_placeholder_5`, "Email address")} className={styles.inputField} value={email} onChange={(e) => setEmail(e.target.value)} required />
-            <input type="password" aria-label={t(`${NS}.LoginView_placeholder_6`, "Password")} autoComplete="current-password" maxLength={128} disabled={isLoading} placeholder={t(`${NS}.LoginView_placeholder_6`, "Password")} className={styles.inputField} value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <FilledField id="login-view-email" type="email" required label={t(NS, "LoginView_placeholder_5")} autoComplete="username" maxLength={254} disabled={isLoading} value={email} onChange={(e) => setEmail(e.target.value)} />
+            <FilledField id="login-view-password" type="password" required label={t(NS, "LoginView_placeholder_6")} autoComplete="current-password" maxLength={128} disabled={isLoading} value={password} onChange={(e) => setPassword(e.target.value)} />
             <button type="submit" disabled={isLoading} aria-busy={isLoading} className={styles.loginBtn}>
-              {isLoading ? t(`${NS}.display_1`, "Signing in…") : t(`${NS}.display_2`, "Sign in")}
+              {isLoading ? t(NS, "display_1") : t(NS, "display_2")}
             </button>
           </form>
         </section>

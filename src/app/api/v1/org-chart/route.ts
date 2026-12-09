@@ -1,6 +1,7 @@
 import { requireAccess, enforce, tenantTx } from "@/server/platform/access";
 import { fail, ok, requestIdFrom } from "@/server/platform/http";
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql, locationNameSql } from "@/server/organization/org-labels";
 
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,9 @@ type OrgNode = {
   designation: string;
   department: string;
   location: string;
+  /** Names from the tenant's department / location masters (the stored value when no master matches). */
+  departmentName: string | null;
+  locationName: string | null;
   status: string;
   managerId: string | null;
   children?: OrgNode[];
@@ -30,19 +34,20 @@ export async function GET(request: Request) {
     // Fetch all active employees with manager relationships
     const [rows] = await tenantTx(access, [
       sqlClient`
-        select id, employee_code, first_name, last_name, designation, department, location,
-               status, manager_employee_id
-        from employees
-        where tenant_id = ${access.tenantId}
-          and status in ('active', 'probation')
-          ${rootId ? sqlClient`and (id = ${rootId} or manager_employee_id = ${rootId})` : sqlClient``}
-        order by employee_code asc
+        select e.id, e.employee_code, e.first_name, e.last_name, e.designation, e.department, e.location,
+               ${sqlClient.unsafe(departmentNameSql("e"))} as department_name, ${sqlClient.unsafe(locationNameSql("e"))} as location_name,
+               e.status, e.manager_employee_id
+        from employees e
+        where e.tenant_id = ${access.tenantId}
+          and e.status in ('active', 'probation')
+          ${rootId ? sqlClient`and (e.id = ${rootId} or e.manager_employee_id = ${rootId})` : sqlClient``}
+        order by e.employee_code asc
       `,
     ]);
 
     const employees = rows as Array<{
       id: string; employee_code: string; first_name: string; last_name: string;
-      designation: string; department: string; location: string; status: string;
+      designation: string; department: string; location: string; department_name: string | null; location_name: string | null; status: string;
       manager_employee_id: string | null;
     }>;
 
@@ -57,6 +62,8 @@ export async function GET(request: Request) {
         designation: emp.designation,
         department: emp.department,
         location: emp.location,
+        departmentName: emp.department_name,
+        locationName: emp.location_name,
         status: emp.status,
         managerId: emp.manager_employee_id,
         children: [],
@@ -85,8 +92,8 @@ export async function GET(request: Request) {
       attributes: {
         roots,
         totalNodes: nodeMap.size,
-        departments: [...new Set(employees.map((e) => e.department))].sort(),
-        locations: [...new Set(employees.map((e) => e.location))].sort(),
+        departments: [...new Set(employees.map((e) => e.department_name ?? e.department))].sort(),
+        locations: [...new Set(employees.map((e) => e.location_name ?? e.location))].sort(),
       },
       requestId,
       self: "/api/v1/org-chart",

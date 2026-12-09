@@ -56,5 +56,5 @@ export type ManagerCockpitData = {
   skills: Source<{ axes: SkillAxis[]; teamSize: number; sampled: number }>;
   triage: Source<TriageItem[]>;
   triageByKind: Array<{ label: string; value: number }>;
-  unavailableSources: Array<{ name: string; message: string }>;
+  unavailableSources: Array<{ name: string; message: string; failed?: boolean }>;
 };

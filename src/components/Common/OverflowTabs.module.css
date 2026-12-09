@@ -1,0 +1,188 @@
+.placed {
+  top: var(--ic-1);
+  left: var(--ic-2);
+}
+
+.unplaced {
+  visibility: hidden;
+}
+
+/* Tab strip that stays on one row; tabs that do not fit fold into the "More" menu. */
+.root.root {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: var(--space-1) 0 0;
+  border-block-end: 1px solid var(--line);
+}
+
+/* Shared tab design (same as the sub-menu bar; owner directive: every tab has its own coloured top bar and all tabs
+   share one height and width). Neutral surfaces, no tinted washes: the coloured cap follows the rounded corners,
+   the active tab turns to the card colour and joins the panel below. Labels wrap to a second line instead of
+   being cut off. Higher specificity than per-view tab classes so every strip renders identically. */
+.root.root > [role="tab"] {
+  --tab-hue: var(--signal);
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 168px;
+  max-inline-size: 300px;
+  block-size: 52px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-block-end: 0;
+  border-radius: var(--r-control) var(--r-control) 0 0;
+  background: var(--surface-2);
+  box-shadow: inset 0 3px 0 var(--tab-hue);
+  color: var(--text-2);
+  font-family: var(--f-ui);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
+  overflow: hidden;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.root.root > [role="tab"]:nth-child(8n + 1) { --tab-hue: var(--hue-1); }
+.root.root > [role="tab"]:nth-child(8n + 2) { --tab-hue: var(--hue-2); }
+.root.root > [role="tab"]:nth-child(8n + 3) { --tab-hue: var(--hue-3); }
+.root.root > [role="tab"]:nth-child(8n + 4) { --tab-hue: var(--hue-4); }
+.root.root > [role="tab"]:nth-child(8n + 5) { --tab-hue: var(--hue-5); }
+.root.root > [role="tab"]:nth-child(8n + 6) { --tab-hue: var(--hue-6); }
+.root.root > [role="tab"]:nth-child(8n + 7) { --tab-hue: var(--hue-7); }
+.root.root > [role="tab"]:nth-child(8n + 8) { --tab-hue: var(--hue-8); }
+.root.root > [role="tab"]:hover { color: var(--text); background: var(--card); }
+.root.root > [role="tab"][aria-selected="true"] {
+  z-index: 1;
+  color: var(--text);
+  background: var(--card);
+  box-shadow: inset 0 3px 0 var(--tab-hue), 0 1px 0 var(--card);
+}
+.root.root > [role="tab"]:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+.root.root > [role="tab"] > svg,
+.root.root > [role="tab"] > img { flex: none; color: var(--tab-hue); }
+/* Label: up to two lines, then an ellipsis (the tab's title attribute carries the full text); badges stay whole. */
+.root.root > [role="tab"] > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.root.root > [role="tab"] > span:last-child:not(:first-child):not(.tabLabel) {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 22px;
+  padding-inline: var(--space-2);
+  border-radius: var(--r-pill);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.root.root > [role="tab"][aria-selected="true"] > span:last-child:not(:first-child):not(.tabLabel) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.tabLabel {
+  min-inline-size: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+@media (max-width: 767px) {
+  .root.root { overflow-x: auto; scrollbar-width: none; }
+  .root.root > [role="tab"] { min-inline-size: 140px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root.root > [role="tab"] { transition: none; }
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  flex-shrink: 0;
+  padding-inline: var(--s2);
+  margin-inline-start: auto;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-block-size: 40px;
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--card);
+  color: var(--text-2);
+  font-family: var(--f-ui);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"] { background: var(--signal-wash); color: var(--signal); }
+.trigger:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+.menu {
+  position: fixed;
+  z-index: 1000;
+  inline-size: max-content;
+  min-inline-size: 180px;
+  max-inline-size: calc(100vw - 24px);
+  max-block-size: calc(100dvh - 24px);
+  margin: 0;
+  padding: var(--s1);
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: var(--shadow-overlay);
+  font-family: var(--f-ui);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding: var(--s2) var(--s3);
+  border: 0;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.item:hover,
+.item:focus-visible { background: var(--signal-wash); color: var(--signal); outline: none; }
+
+.icon { display: inline-flex; flex-shrink: 0; color: var(--text-2); }
+.icon svg { inline-size: 16px; block-size: 16px; }
+.label { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

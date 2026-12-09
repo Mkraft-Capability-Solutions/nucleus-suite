@@ -11,4 +11,5 @@
 import '@fontsource-variable/noto-serif-sc/wght.css';
 
 /** Locale these fonts serve. */
-export default 'zh';
+const locale = 'zh';
+export default locale;

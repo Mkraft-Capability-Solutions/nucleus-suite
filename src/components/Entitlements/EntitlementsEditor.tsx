@@ -2,10 +2,13 @@
 
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useId, useMemo, useState } from "react";
+import { useTranslation } from "@/context/I18nContext";
 import type { EntitlementNode } from "@/lib/entitlements/tree";
 import { entitlementLabel } from "@/lib/entitlements/tree";
 import type { ConfigField, ConfigValues } from "@/lib/entitlements/types";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "./Entitlements.module.css";
+import own from './EntitlementsEditor.module.css';
 
 export type EntitlementChange = { key: string; enabled?: boolean; config?: ConfigValues };
 export type SaveResult = { tree?: EntitlementNode[]; error?: { message: string; details?: Array<{ field: string; issue: string }> } };
@@ -20,7 +23,7 @@ type Props = {
   readOnly?: boolean;
 };
 
-const TIER_LABEL = { core: "Core", standard: "Standard", addon: "Add-on" } as const;
+const NS = "components.Entitlements.Editor";
 
 function matchesQuery(node: EntitlementNode, query: string): boolean {
   if (!query) return true;
@@ -30,6 +33,7 @@ function matchesQuery(node: EntitlementNode, query: string): boolean {
 
 /** Editor for one organisation's modules, sub-modules, features and their settings. */
 export default function EntitlementsEditor({ tree: initialTree, authority, save, intro, readOnly = false }: Props) {
+  const { t } = useTranslation();
   const [tree, setTree] = useState(initialTree);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [openSettings, setOpenSettings] = useState<string | null>(null);
@@ -78,7 +82,7 @@ export default function EntitlementsEditor({ tree: initialTree, authority, save,
   }
 
   const toggle = (node: EntitlementNode) =>
-    apply([{ key: node.key, enabled: !node.enabled }], node.key, `${entitlementLabel(node.key)} switched ${node.enabled ? "off" : "on"}.`);
+    apply([{ key: node.key, enabled: !node.enabled }], node.key, t(NS, node.enabled ? "switched_off" : "switched_on", { name: entitlementLabel(node.key) }));
 
   const toggleExpanded = (key: string) =>
     setExpanded((current) => {
@@ -95,10 +99,7 @@ export default function EntitlementsEditor({ tree: initialTree, authority, save,
     <div className={styles.editor}>
       <div className={styles.toolbar}>
         {intro && <p className={styles.intro}>{intro}</p>}
-        <label htmlFor={searchId} className="visually-hidden" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
-          Search modules
-        </label>
-        <input id={searchId} className={styles.search} type="search" placeholder="Search modules and features" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <FilledField compact id={searchId} className={styles.search} type="search" label={t(NS, "search_label")} value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
 
       {error && (
@@ -126,7 +127,7 @@ export default function EntitlementsEditor({ tree: initialTree, authority, save,
                     {open ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
                     <span className={styles.moduleName}>{mod.name}</span>
                   </button>
-                  <span className={styles.badge}>{TIER_LABEL[mod.tier]}</span>
+                  <span className={styles.badge}>{t(NS, `tier_${mod.tier}`)}</span>
                   <StateBadge node={mod} />
                 </div>
                 <span className={styles.description}>{mod.description}</span>
@@ -153,7 +154,7 @@ export default function EntitlementsEditor({ tree: initialTree, authority, save,
                         node={sub}
                         busy={busyKey === sub.key}
                         onCancel={() => setOpenSettings(null)}
-                        onSave={(config) => apply([{ key: sub.key, config }], sub.key, `Settings for ${entitlementLabel(sub.key)} saved.`).then((ok) => ok && setOpenSettings(null))}
+                        onSave={(config) => apply([{ key: sub.key, config }], sub.key, t(NS, "settings_saved", { name: entitlementLabel(sub.key) })).then((ok) => ok && setOpenSettings(null))}
                       />
                     )}
                     {sub.children.map((feature) => (
@@ -172,7 +173,7 @@ export default function EntitlementsEditor({ tree: initialTree, authority, save,
                             node={feature}
                             busy={busyKey === feature.key}
                             onCancel={() => setOpenSettings(null)}
-                            onSave={(config) => apply([{ key: feature.key, config }], feature.key, `Settings for ${entitlementLabel(feature.key)} saved.`).then((ok) => ok && setOpenSettings(null))}
+                            onSave={(config) => apply([{ key: feature.key, config }], feature.key, t(NS, "settings_saved", { name: entitlementLabel(feature.key) })).then((ok) => ok && setOpenSettings(null))}
                           />
                         )}
                       </div>
@@ -189,20 +190,22 @@ export default function EntitlementsEditor({ tree: initialTree, authority, save,
 }
 
 function StateBadge({ node }: { node: EntitlementNode }) {
-  if (node.locked) return <span className={styles.badge}>Always on</span>;
+  const { t } = useTranslation();
+  if (node.locked) return <span className={styles.badge}>{t(NS, "always_on")}</span>;
   if (node.enabled && !node.active && node.blockedBy) {
-    return <span className={`${styles.badge} ${styles.badgeWarn}`}>Inactive: needs {entitlementLabel(node.blockedBy)}</span>;
+    return <span className={`${styles.badge} ${styles.badgeWarn}`}>{t(NS, "inactive_needs", { name: entitlementLabel(node.blockedBy) })}</span>;
   }
   return null;
 }
 
 function Switch({ node, disabled, onToggle }: { node: EntitlementNode; disabled: boolean; onToggle: () => void }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={node.enabled}
-      aria-label={`${node.name}: ${node.enabled ? "on" : "off"}`}
+      aria-label={t(NS, node.enabled ? "switch_on_aria" : "switch_off_aria", { name: node.name })}
       className={styles.switch}
       disabled={disabled}
       onClick={onToggle}
@@ -219,13 +222,14 @@ function NodeRow(props: {
   onToggle: () => void;
   onSettings: () => void;
 }) {
+  const { t } = useTranslation();
   const { node } = props;
   return (
     <div className={`${styles.row} ${props.className}`}>
       <div className={styles.label}>
         <div className={styles.nameLine}>
           <span className={styles.name}>{node.name}</span>
-          {node.scope === "feature" && <span className={styles.badge}>Feature</span>}
+          {node.scope === "feature" && <span className={styles.badge}>{t(NS, "badge_feature")}</span>}
           <StateBadge node={node} />
         </div>
         <span className={styles.description}>{node.description}</span>
@@ -233,7 +237,7 @@ function NodeRow(props: {
       <div className={styles.controls}>
         {node.fields.length > 0 && (
           <button type="button" className={styles.linkButton} aria-expanded={props.settingsOpen} disabled={!props.canConfigure} onClick={props.onSettings}>
-            Settings
+            {t(NS, "settings")}
           </button>
         )}
         <Switch node={node} disabled={!props.canToggle} onToggle={props.onToggle} />
@@ -243,12 +247,13 @@ function NodeRow(props: {
 }
 
 function ConfigForm({ node, busy, onSave, onCancel }: { node: EntitlementNode; busy: boolean; onSave: (config: ConfigValues) => void; onCancel: () => void }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<ConfigValues>(node.config);
   const set = (key: string, value: ConfigValues[string]) => setDraft((current) => ({ ...current, [key]: value }));
   return (
     <form
       className={styles.config}
-      aria-label={`Settings for ${node.name}`}
+      aria-label={t(NS, "config_aria", { name: node.name })}
       onSubmit={(event) => {
         event.preventDefault();
         onSave(draft);
@@ -258,11 +263,11 @@ function ConfigForm({ node, busy, onSave, onCancel }: { node: EntitlementNode; b
         <Field key={field.key} field={field} value={draft[field.key]} onChange={(value) => set(field.key, value)} idPrefix={node.key} />
       ))}
       <div className={styles.actions}>
-        <button type="submit" className={styles.buttonPrimary} disabled={busy}>
-          {busy ? "Saving…" : "Save settings"}
+        <button data-intent="success" type="submit" className={styles.buttonPrimary} disabled={busy}>
+          {busy ? t(NS, "saving") : t(NS, "save_settings")}
         </button>
         <button type="button" className={styles.buttonSecondary} onClick={onCancel} disabled={busy}>
-          Cancel
+          {t(NS, "cancel")}
         </button>
       </div>
     </form>
@@ -286,43 +291,33 @@ function Field({ field, value, onChange, idPrefix }: { field: ConfigField; value
       );
     case "number":
       return (
-        <div className={styles.field}>
-          <label className={styles.fieldLabel} htmlFor={id}>
-            {field.label}
-            {field.unit ? ` (${field.unit})` : ""}
-          </label>
-          {hint}
-          <input
-            id={id}
-            className={styles.input}
-            type="number"
-            inputMode="numeric"
-            min={field.min}
-            max={field.max}
-            step={1}
-            value={typeof value === "number" ? value : ""}
-            onChange={(event) => onChange(event.target.value === "" ? Number.NaN : Number(event.target.value))}
-            aria-describedby={describedBy}
-          />
-        </div>
+        <FilledField
+          id={id}
+          className={styles.input}
+          type="number"
+          inputMode="numeric"
+          min={field.min}
+          max={field.max}
+          step={1}
+          label={field.unit ? `${field.label} (${field.unit})` : field.label}
+          hint={field.description}
+          value={typeof value === "number" ? value : ""}
+          onChange={(event) => onChange(event.target.value === "" ? Number.NaN : Number(event.target.value))}
+        />
       );
     case "select":
       return (
-        <div className={styles.field}>
-          <label className={styles.fieldLabel} htmlFor={id}>{field.label}</label>
-          {hint}
-          <select id={id} className={styles.input} value={String(value ?? "")} onChange={(event) => onChange(event.target.value)} aria-describedby={describedBy}>
-            {field.options.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-        </div>
+        <FilledField as="select" id={id} className={styles.input} label={field.label} hint={field.description} value={String(value ?? "")} onChange={(event) => onChange(event.target.value)}>
+          {field.options.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </FilledField>
       );
     case "multiselect": {
       const selected = new Set(Array.isArray(value) ? value : []);
       return (
-        <fieldset className={styles.field} style={{ border: 0, margin: 0, padding: 0 }} aria-describedby={describedBy}>
-          <legend className={styles.fieldLabel} style={{ padding: 0 }}>{field.label}</legend>
+        <fieldset className={`${styles.field ?? ''} ${own.fieldDynBorderMargin}`}  aria-describedby={describedBy}>
+          <legend className={`${styles.fieldLabel ?? ''} ${own.fieldLabelDynPadding}`} >{field.label}</legend>
           {hint}
           <div className={styles.options}>
             {field.options.map((option) => (

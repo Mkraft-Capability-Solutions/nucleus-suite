@@ -9,8 +9,10 @@ import LeaveApplicationDialog from "./LeaveApplicationDialog";
 import LeaveDecisionDialog, { type LeaveAction } from "./LeaveDecisionDialog";
 import LeaveRequestCard from "./LeaveRequestCard";
 import { ResourceView } from "./LeaveBits";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "./Leave.module.css";
 import { formatLeaveDate, useLeaveChanged, useLeaveResource, useLeaveT, type LeaveActivity, type LeaveContext, type LeaveRequestRow } from "./leave-client";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 const NS = "components.Leave.LeaveWorkflowPanel";
 
@@ -81,22 +83,16 @@ export default function LeaveWorkflowPanel() {
             <button type="button" className={styles.secondary} disabled={rows.length === 0} onClick={exportReport}>
               <Download size={14} aria-hidden="true" /> {t(`${NS}.button_export`, "Export CSV")}
             </button>
-            <button type="button" className={styles.primary} onClick={() => setApplying(true)}>
+            <button data-intent="primary" type="button" className={styles.primary} onClick={() => setApplying(true)}>
               <Plus size={14} aria-hidden="true" /> {t(`${NS}.button_apply`, "Apply leave")}
             </button>
           </div>
         </div>
         <div className={`${styles.row} ${styles.mt}`}>
-          <div className={`${styles.f} ${styles.grow}`}>
-            <label htmlFor="leave-workflow-search">{t(`${NS}.label_search`, "Search employee, code or leave type")}</label>
-            <input id="leave-workflow-search" type="search" value={input} onChange={(event) => setInput(event.target.value)} />
-          </div>
-          <div className={styles.f}>
-            <label htmlFor="leave-workflow-status">{t(`${NS}.label_status`, "Status")}</label>
-            <select id="leave-workflow-status" value={status} onChange={(event) => setStatus(event.target.value)}>
-              {STATUS_FILTERS.map(([value, key, fallback]) => <option key={key} value={value}>{t(`${NS}.${key}`, fallback)}</option>)}
-            </select>
-          </div>
+          <FilledField id="leave-workflow-search" type="search" compact className={styles.grow} label={t(`${NS}.label_search`, "Search employee, code or leave type")} value={input} onChange={(event) => setInput(event.target.value)} />
+          <FilledField as="select" id="leave-workflow-status" compact label={t(`${NS}.label_status`, "Status")} value={status} onChange={(event) => setStatus(event.target.value)}>
+            {STATUS_FILTERS.map(([value, key, fallback]) => <option key={key} value={value}>{t(`${NS}.${key}`, fallback)}</option>)}
+          </FilledField>
         </div>
       </div>
       <ResourceView resource={register.state} onRetry={register.reload} isEmpty={(data) => data.length === 0 && view === "list"} empty={t(`${NS}.text_empty`, "No leave requests match these filters.")}>
@@ -113,7 +109,7 @@ export default function LeaveWorkflowPanel() {
             <ul className={styles.list}>
               {data.map((entry) => (
                 <li key={entry.id} className={styles.itemMeta}>
-                  {formatLeaveDate(entry.createdAt, locale)} · {entry.employeeName ?? "—"} · <span className={styles.mono}>{entry.action}</span>{entry.reason ? ` · ${entry.reason}` : ""}
+                  {formatLeaveDate(entry.createdAt, locale)} · {entry.employeeName ?? <NotAvailable />} · <span className={styles.mono}>{entry.action}</span>{entry.reason ? ` · ${entry.reason}` : ""}
                 </li>
               ))}
             </ul>

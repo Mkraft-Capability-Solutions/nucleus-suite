@@ -10,8 +10,10 @@ import { useCockpit } from "@/lib/cockpits/use-cockpit";
 import type { AttendanceIntelligenceData, CoverageRow, OvertimeBand } from "@/lib/cockpits/attendance-intelligence-types";
 import type { Source } from "@/lib/cockpits/source-types";
 import { ChartCard, CockpitError, CockpitLoading, KpiTile, PartialNotice, formatNumber, useT } from "../cockpit/CockpitParts";
+import { FilledField } from "@/components/Common/FilledField";
 import shared from "../DashboardShared.module.css";
 import styles from "./AttendanceIntelligence.module.css";
+import own from './AttendanceIntelligence.module.css';
 
 /**
  * Attendance Intelligence (S3). Every figure comes from GET /api/v1/cockpits/attendance-intelligence; a feed that did
@@ -146,12 +148,12 @@ export default function AttendanceIntelligence({ onNavigate }: { onNavigate?: (t
         </p>
         <div className={styles.toolbarActions}>
           {sites.length > 1 && (
-            <select value={site} onChange={(e) => setSite(e.target.value)} className={shared.periodSelect} aria-label={t(`${NS}.text_site_filter`, "Filter shift coverage by site")}>
+            <FilledField as="select" compact className={shared.filterField} label={t(`${NS}.text_site_filter`, "Filter shift coverage by site")} value={site} onChange={(e) => setSite(e.target.value)}>
               <option value={ALL_SITES}>{t(`${NS}.text_all_sites`, "All sites ({count})", { count: sites.length })}</option>
               {sites.map((name) => <option key={name} value={name}>{name}</option>)}
-            </select>
+            </FilledField>
           )}
-          <button type="button" className={shared.primaryBtn} onClick={() => onNavigate?.("attendance")}>
+          <button data-intent="primary" type="button" className={shared.primaryBtn} onClick={() => onNavigate?.("attendance")}>
             {t(`${NS}.text_shift_planner`, "Shift planner")}
           </button>
         </div>
@@ -161,9 +163,9 @@ export default function AttendanceIntelligence({ onNavigate }: { onNavigate?: (t
         <KpiTile icon={<CalendarCheck size={18} />} label={t(`${NS}.text_kpi_rate`, "Attendance rate ({label})", { label: d.period.label })}
           source={{ value: monthRate, available: d.trend.available && monthRate !== null, message: d.trend.message ?? t(`${NS}.text_rate_missing`, "No classified attendance days are recorded this month."), origin: d.trend.origin }} unit="%" digits={1} />
         <KpiTile icon={<UserCheck size={18} />} tone="sky" label={t(`${NS}.text_kpi_present`, "Present today")}
-          source={kpiFeed(k.presentToday, t(`${NS}.text_present_origin`, "Present plus half day, of {total} active", { total: k.headcount === null ? "—" : formatNumber(k.headcount, locale) }))} />
+          source={kpiFeed(k.presentToday, t(`${NS}.text_present_origin`, "Present plus half day, of {total} active", { total: k.headcount === null ? t("common.not_available", "Not available") : formatNumber(k.headcount, locale) }))} />
         <KpiTile icon={<UserX size={18} />} label={t(`${NS}.text_kpi_absent`, "Absent today")}
-          source={kpiFeed(k.absentToday, t(`${NS}.text_absent_origin`, "{count} not recorded, counted separately", { count: k.notRecordedToday === null ? "—" : formatNumber(k.notRecordedToday, locale) }))} />
+          source={kpiFeed(k.absentToday, t(`${NS}.text_absent_origin`, "{count} not recorded, counted separately", { count: k.notRecordedToday === null ? t("common.not_available", "Not available") : formatNumber(k.notRecordedToday, locale) }))} />
         <KpiTile icon={<Clock size={18} />} tone="sky" label={t(`${NS}.text_kpi_late`, "Late clock-ins today")} source={kpiFeed(k.lateToday, k.lateNote, k.lateNote)} />
         <KpiTile icon={<Timer size={18} />} label={t(`${NS}.text_kpi_overtime`, "Overtime hours this period")} unit="h" digits={1}
           source={{ value: k.overtimeHours, available: d.overtime.available && k.overtimeHours !== null, message: d.overtime.message, origin: t(`${NS}.text_overtime_origin`, "Recorded overtime entries: {count}", { count: formatNumber(k.overtimeEntries, locale) }) }} />
@@ -184,7 +186,7 @@ export default function AttendanceIntelligence({ onNavigate }: { onNavigate?: (t
         <ChartCard span={8} title={t(`${NS}.text_card_trend`, "Attendance vs absenteeism (last 6 months)")} subtitle={t(`${NS}.text_card_trend_sub`, "Dual axis, scaled from zero")} source={feed(d.trend.points, d.trend)} minHeight={280}>
           {d.trend.points.length === 0
             ? <p className={styles.empty}>{t(`${NS}.text_trend_empty`, "No month in the window carries a classified attendance day, so there is nothing to plot.")}</p>
-            : options && <NucleusChart option={options.trend} style={{ height: 280, width: "100%" }} />}
+            : options && <NucleusChart option={options.trend} className={own.dynHeightWidth}  />}
           <p className={styles.note}>{d.trend.note}</p>
         </ChartCard>
         <ChartCard span={4} minHeight={280} source={feed(d.punctuality.axes, d.punctuality)}
@@ -192,7 +194,7 @@ export default function AttendanceIntelligence({ onNavigate }: { onNavigate?: (t
           subtitle={t(`${NS}.text_card_punctuality_sub`, "On-time clock-in %, {current} against {comparison}", { current: d.punctuality.currentLabel, comparison: d.punctuality.comparisonLabel })}>
           {d.punctuality.axes.length === 0
             ? <p className={styles.empty}>{t(`${NS}.text_punctuality_empty`, "A group is plotted only when both periods carry punch rows with a readable first-in time and a known shift start.")}</p>
-            : options && <NucleusChart option={options.radar} style={{ height: 280, width: "100%" }} />}
+            : options && <NucleusChart option={options.radar} className={own.dynHeightWidth}  />}
           <p className={styles.note}>{d.punctuality.note}</p>
         </ChartCard>
 
@@ -203,7 +205,7 @@ export default function AttendanceIntelligence({ onNavigate }: { onNavigate?: (t
         <ChartCard span={6} minHeight={260} title={t(`${NS}.text_card_overtime`, "Overtime hours by department")} subtitle={t(`${NS}.text_card_overtime_sub`, "Current cycle, {from} to {to}", { from: d.period.from, to: d.period.to })} source={feed(d.overtime.rows, d.overtime)}>
           {d.overtime.rows.length === 0
             ? <p className={styles.empty}>{t(`${NS}.text_overtime_empty`, "No overtime entry is dated in this period.")}</p>
-            : options && <NucleusChart option={options.overtime} style={{ height: 260, width: "100%" }} />}
+            : options && <NucleusChart option={options.overtime} className={own.dynHeightWidth2}  />}
           <p className={styles.note}>{d.overtime.note}</p>
         </ChartCard>
 

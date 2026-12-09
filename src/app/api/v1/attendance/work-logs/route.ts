@@ -6,7 +6,7 @@ import { sqlClient } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 export const createWorkLogSchema = z.object({
-  employeeId: z.string().uuid().optional(),
+  employeeId: z.guid().optional(),
   project: z.string().trim().min(1).max(120),
   task: z.string().trim().min(1).max(250),
   hours: z.number().min(0.25).max(24),

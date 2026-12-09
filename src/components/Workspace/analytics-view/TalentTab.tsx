@@ -9,6 +9,8 @@ import { useTranslation } from "@/context/I18nContext";
 import type { TalentInsights, WorkforceInsightsPayload } from "@/lib/analytics/workforce-insights-types";
 import { Bar, CardHeader, NS, Notice, StatCard, sectionReason, useFormat } from "./AnalyticsParts";
 import styles from "../AnalyticsView.module.css";
+import own from './TalentTab.module.css';
+import iconSize from "@/styles/icon-size.module.css";
 
 const STAGES: Record<TalentInsights["funnel"][number]["key"], { key: string; fallback: string; fill: "signal" | "info" | "ok" | "pending" }> = {
   applied: { key: "text_funnel_applied", fallback: "1. Applications Received", fill: "signal" },
@@ -43,7 +45,7 @@ export default function TalentTab({ data }: { data: WorkforceInsightsPayload }) 
 
       <div className={styles.grid2}>
         <section className={styles.card}>
-          <CardHeader icon={<HowToRegOutlined sx={{ fontSize: 18 }} />} title={t(`${NS}.text_candidate_conversion_funnel`, "Candidate Conversion Funnel")} />
+          <CardHeader icon={<HowToRegOutlined className={iconSize.s18} />} title={t(`${NS}.text_candidate_conversion_funnel`, "Candidate Conversion Funnel")} />
           {!v || v.applications === 0 ? (
             <Notice>{reason ?? noApps}</Notice>
           ) : (
@@ -61,7 +63,7 @@ export default function TalentTab({ data }: { data: WorkforceInsightsPayload }) 
         </section>
 
         <section className={styles.card}>
-          <CardHeader icon={<AssessmentOutlined sx={{ fontSize: 18 }} />} title={t(`${NS}.text_sourcing_channel_effectiveness`, "Sourcing Channel Effectiveness")} />
+          <CardHeader icon={<AssessmentOutlined className={iconSize.s18} />} title={t(`${NS}.text_sourcing_channel_effectiveness`, "Sourcing Channel Effectiveness")} />
           {!v || v.channels.length === 0 ? (
             <Notice>{reason ?? noApps}</Notice>
           ) : (
@@ -74,11 +76,11 @@ export default function TalentTab({ data }: { data: WorkforceInsightsPayload }) 
                       {t(`${NS}.text_channel_quality`, "Quality: {joined} joined of {applications} ({conversion})", {
                         joined: f.number(row.joined),
                         applications: f.number(row.applications),
-                        conversion: row.conversion === null ? "—" : f.pct(row.conversion),
+                        conversion: row.conversion === null ? t("common.not_available", "Not available") : f.pct(row.conversion),
                       })}
                     </div>
                   </div>
-                  <div className={styles.rowValue} style={{ color: "var(--signal)" }}>{f.pct(row.share)}</div>
+                  <div className={`${styles.rowValue} ${own.rowValueDynColor}`}>{f.pct(row.share)}</div>
                 </div>
               ))}
             </div>

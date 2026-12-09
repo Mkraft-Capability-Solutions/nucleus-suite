@@ -8,13 +8,14 @@ import { formatDateTime, send, useResource, useSubmitKey, type Translate } from 
 import { Notice, StateBox, useToast } from "../admin/AdminParts";
 import type { ConnectionView, JobView } from "./types";
 import styles from "../admin/Admin.module.css";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 const NS = "components.Workspace.IntegrationsView";
 
 export function jobLabel(t: Translate, job: JobView | null, locale: string | undefined): string {
   if (!job) return t(`${NS}.text_never`, "Never requested");
   const status = t(`${NS}.job_${job.status}`, job.status);
-  return `${status} · ${formatDateTime(job.publishedAt ?? job.requestedAt, locale)}`;
+  return `${status} · ${formatDateTime(job.publishedAt ?? job.requestedAt, locale) ?? t("common.not_available", "Not available")}`;
 }
 
 function ActivityLog({ t, id }: { t: Translate; id: string }) {
@@ -27,10 +28,10 @@ function ActivityLog({ t, id }: { t: Translate; id: string }) {
   return (
     <ul className={styles.toggleList}>
       {state.data.jobs.map((job) => (
-        <li key={job.id} className={styles.help}><span className={styles.mono}>{job.eventType}</span> · {t(`${NS}.job_${job.status}`, job.status)} · {t(`${NS}.text_attempts`, "{count} attempts", { count: job.attempts })} · {formatDateTime(job.requestedAt, locale)}</li>
+        <li key={job.id} className={styles.help}><span className={styles.mono}>{job.eventType}</span> · {t(`${NS}.job_${job.status}`, job.status)} · {t(`${NS}.text_attempts`, "{count} attempts", { count: job.attempts })} · {formatDateTime(job.requestedAt, locale) ?? <NotAvailable />}</li>
       ))}
       {state.data.audit.map((row) => (
-        <li key={row.id} className={styles.help}><span className={styles.mono}>{row.action}</span> · {row.reason ?? "—"} · {formatDateTime(row.created_at, locale)}</li>
+        <li key={row.id} className={styles.help}><span className={styles.mono}>{row.action}</span> · {row.reason ?? <NotAvailable />} · {formatDateTime(row.created_at, locale) ?? <NotAvailable />}</li>
       ))}
     </ul>
   );
@@ -72,7 +73,7 @@ function ConnectorCard({ t, connection, onChanged }: { t: Translate; connection:
         <span className={`${styles.badge} ${connection.status === "connected" ? styles.badgeOk : styles.badgeWarn}`}>{connection.status ? t(`${NS}.status_${connection.status}`, connection.status) : t(`${NS}.status_unknown`, "Unknown")}</span>
       </div>
       <dl className={styles.toggleList}>
-        <div className={styles.help}><dt>{t(`${NS}.text_environment`, "Environment")}</dt><dd>{connection.environment ?? "—"}</dd></div>
+        <div className={styles.help}><dt>{t(`${NS}.text_environment`, "Environment")}</dt><dd>{connection.environment ?? <NotAvailable />}</dd></div>
         <div className={styles.help}><dt>{t(`${NS}.text_last_sync`, "Last sync")}</dt><dd>{jobLabel(t, connection.lastSync, locale)}</dd></div>
         <div className={styles.help}><dt>{t(`${NS}.text_last_test`, "Last test")}</dt><dd>{jobLabel(t, connection.lastTest, locale)}</dd></div>
         <div className={styles.help}><dt>{t(`${NS}.text_last_error`, "Last error")}</dt><dd>{connection.lastError ? jobLabel(t, connection.lastError, locale) : t(`${NS}.text_no_errors`, "No failures")}</dd></div>

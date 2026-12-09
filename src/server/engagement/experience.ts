@@ -5,6 +5,7 @@ import { sqlClient } from "@/lib/db";
 import { MIN_ANONYMITY_COHORT } from "@/server/engagement/service";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { missingText } from "@/lib/display/missing";
 
 /**
  * Employee experience read/write surface: capability index (read-only view of
@@ -204,9 +205,9 @@ export const createFeedPostSchema = z.object({
   kind: z.enum(["update", "milestone", "kudos", "notice"]).default("update"),
   audience: z
     .object({
-      departmentIds: z.array(z.string().uuid()).max(20).default([]),
-      locationIds: z.array(z.string().uuid()).max(20).default([]),
-      roleIds: z.array(z.string().uuid()).max(20).default([]),
+      departmentIds: z.array(z.guid()).max(20).default([]),
+      locationIds: z.array(z.guid()).max(20).default([]),
+      roleIds: z.array(z.guid()).max(20).default([]),
     })
     .default({ departmentIds: [], locationIds: [], roleIds: [] }),
 });
@@ -460,7 +461,7 @@ export type FeedPostView = {
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "—";
+  if (parts.length === 0) return missingText();
   return (parts[0]![0]! + (parts[1]?.[0] ?? "")).toUpperCase();
 }
 

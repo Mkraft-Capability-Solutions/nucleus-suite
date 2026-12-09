@@ -49,6 +49,12 @@
   letter-spacing: -0.035em;
 }
 
+.ft-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
 .ft-cta-btn {
   block-size: 58px;
   padding-inline: var(--space-8);
@@ -135,77 +141,20 @@
   margin-block-start: 10px;
 }
 
-.ft-news-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 0.76rem;
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
 
-.ft-news-label svg {
-  inline-size: 15px;
-  block-size: 15px;
-  color: var(--color-brand-gold);
-}
 
-.ft-news-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-inline-size: 0;
-  block-size: 54px;
-  padding-block: 5px;
-  padding-inline: 18px 5px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-full);
-  background-color: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  transition:
-    border-color var(--duration-normal) var(--ease-standard),
-    box-shadow var(--duration-normal) var(--ease-standard);
-}
 
-.ft-news-field:focus-within {
-  border-color: var(--color-brand-gold);
-  box-shadow:
-    0 0 0 4px color-mix(in oklch, var(--color-brand-gold) 28%, transparent),
-    var(--shadow-sm);
-}
 
-.ft-news-field[data-error] {
-  border-color: var(--color-danger);
-}
 
-.ft-news-field input {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  block-size: 100%;
-  padding: 0;
-  border: 0;
-  background-color: transparent;
-  color: var(--color-text-primary);
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: var(--font-weight-medium);
-}
 
-.ft-news-field input:focus-visible {
-  outline: none;
-}
 
-.ft-news-field input::placeholder {
-  color: var(--color-text-muted);
-}
 
 .ft-news-go {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: var(--space-2);
-  block-size: 100%;
+  block-size: var(--control-height-md);
   padding-inline: 18px;
   border-radius: var(--radius-full);
   background-color: var(--color-accent-default);
@@ -229,11 +178,6 @@
   block-size: 16px;
 }
 
-.ft-news-hint {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-}
 
 .ft-news-status {
   margin: 0;
@@ -297,7 +241,7 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  font-size: 0.76rem;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -364,7 +308,7 @@
   background-color: var(--color-surface);
   color: var(--color-text-secondary);
   font-size: 0.9rem;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .ft-contact svg {
@@ -467,4 +411,9 @@
   .ft-bigword {
     display: none;
   }
+}
+
+/* Public pages other than the landing page (log in): the footer follows a short page, so it opens with less air. */
+.lp-public .ft {
+  padding-block-start: var(--space-12);
 }

@@ -1,0 +1,142 @@
+/*
+ * Filled field with floating label (owner decision: every form field app-wide).
+ * Tokens only: workspace tokens (--card, --text, --signal, --flag-ink, --r-control) with the landing/auth
+ * --color-* tokens as the fallback chain, so one component serves both surfaces in every theme.
+ * Animates transform/colour only; the focus line is an inset shadow (no layout shift); RTL via logical props.
+ */
+.root {
+  --ff-text: var(--text, var(--color-text-primary));
+  --ff-muted: var(--text-2, var(--color-text-secondary));
+  --ff-line: var(--text-3, var(--color-border-strong));
+  --ff-focus: var(--signal, var(--color-border-focus));
+  --ff-focus-text: var(--signal-ink, var(--color-accent-text));
+  /* Text-safe error ink: plain --flag is 4.2:1 on the field fill in the dark themes. */
+  --ff-danger: var(--flag-ink, var(--color-danger-text));
+  --ff-surface: var(--card, var(--color-surface));
+  --ff-fill: color-mix(in oklch, var(--ff-text) 6%, var(--ff-surface));
+  --ff-fill-hover: color-mix(in oklch, var(--ff-text) 10%, var(--ff-surface));
+  --ff-radius: var(--r-control, var(--radius-md));
+  --ff-height: 56px;
+  --ff-pad-inline: 12px;
+  --ff-label-size: 16px;
+  --ff-label-float: 12.5px;
+  --ff-label-scale: calc(12.5 / 16);
+  --ff-label-rest: 18px;
+  --ff-label-up: 8px;
+  --ff-duration: 150ms;
+
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.compact {
+  --ff-height: 48px;
+  --ff-label-rest: 14px;
+  --ff-label-up: 5px;
+}
+
+.box {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border-start-start-radius: var(--ff-radius);
+  border-start-end-radius: var(--ff-radius);
+  background-color: var(--ff-fill);
+  box-shadow: inset 0 -1px 0 var(--ff-line);
+  transition: background-color var(--ff-duration) ease, box-shadow var(--ff-duration) ease;
+}
+.box:hover { background-color: var(--ff-fill-hover); }
+.box:focus-within { box-shadow: inset 0 -2px 0 var(--ff-focus); }
+.root:has([aria-invalid="true"]) .box { box-shadow: inset 0 -2px 0 var(--ff-danger); }
+.root:has(:disabled) .box { opacity: 0.6; }
+
+.label {
+  position: absolute;
+  inset-inline-start: var(--ff-pad-inline);
+  inset-inline-end: var(--ff-pad-inline);
+  inset-block-start: var(--ff-label-rest);
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--ff-muted);
+  font-size: var(--ff-label-size);
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform-origin: left top;
+  transition: transform var(--ff-duration) ease, color var(--ff-duration) ease;
+}
+.label:dir(rtl) { transform-origin: right top; }
+
+/* Floated: focus, a value, autofill, or a control whose label never rests (select/date/file). */
+.root:has(.control:focus) .label,
+.root:has(.control:not(:placeholder-shown)) .label,
+.root:has(.control:autofill) .label,
+.root:has(select.control) .label,
+.root:has(.control:is([type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"], [type="file"])) .label,
+.floated .label {
+  inset-inline-end: auto;
+  transform: translateY(calc(var(--ff-label-up) - var(--ff-label-rest))) scale(var(--ff-label-scale));
+}
+.root:has(.control:focus) .label { color: var(--ff-focus-text); }
+.root:has([aria-invalid="true"]) .label { color: var(--ff-danger); }
+
+.req { margin-inline-start: 2px; color: var(--ff-danger); }
+
+.control {
+  flex: 1 1 auto;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--ff-height);
+  margin: 0;
+  padding: calc(var(--ff-height) / 2 - 4px) var(--ff-pad-inline) 6px;
+  border: 0;
+  border-radius: 0;
+  border-start-start-radius: var(--ff-radius);
+  border-start-end-radius: var(--ff-radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ff-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.compact .control { padding-block-start: calc(var(--ff-height) / 2 - 3px); padding-block-end: 4px; }
+.control::placeholder { color: transparent; }
+.control:focus,
+.control:focus-visible { outline: none; box-shadow: none; border: 0; }
+.control:autofill {
+  -webkit-text-fill-color: var(--ff-text);
+  box-shadow: inset 0 0 0 100vmax var(--ff-fill);
+}
+.control:disabled { cursor: not-allowed; }
+select.control { appearance: auto; cursor: pointer; }
+textarea.control {
+  min-block-size: calc(var(--ff-height) * 2);
+  padding-block-start: 26px;
+  resize: vertical;
+}
+
+.adornment {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 4px;
+  color: var(--ff-muted);
+}
+
+.helper,
+.error {
+  margin: 0;
+  padding-inline: var(--ff-pad-inline);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.helper { color: var(--ff-muted); }
+.error { color: var(--ff-danger); }
+
+@media (prefers-reduced-motion: reduce) {
+  .box, .label { transition: none; }
+}

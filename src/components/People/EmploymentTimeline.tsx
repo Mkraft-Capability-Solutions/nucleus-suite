@@ -92,12 +92,12 @@ function MovementItem({ item }: { item: MovementRecord }) {
         {item.fromCompany && item.fromCompany.id !== item.toCompany.id && <><Badge>{item.fromCompany.name}</Badge><span aria-hidden="true">→</span></>}
         <Badge tone="accent">{item.toCompany.name}</Badge>
         {item.status === "scheduled" && <Badge tone="warning">{t("people.movements.scheduled", "Scheduled")}</Badge>}
-        {item.industryChanged && <Badge tone="info">{t("people.movements.industryChange", "{from} → {to}", { from: item.fromCompany?.industry ?? "—", to: item.toCompany.industry ?? "—" })}</Badge>}
+        {item.industryChanged && <Badge tone="info">{t("people.movements.industryChange", "{from} → {to}", { from: item.fromCompany?.industry ?? t("common.not_available", "Not available"), to: item.toCompany.industry ?? t("common.not_available", "Not available") })}</Badge>}
       </div>
       <ul className={styles.changes}>
-        {item.designationChanged && <li>{t("people.movements.designationDelta", "Designation: {from} → {to}", { from: item.fromDesignation ?? "—", to: item.toDesignation ?? "—" })}</li>}
-        {(item.fromDepartment ?? null) !== (item.toDepartment ?? null) && <li>{t("people.movements.departmentDelta", "Department: {from} → {to}", { from: item.fromDepartment ?? "—", to: item.toDepartment ?? "—" })}</li>}
-        {(item.fromCurrency ?? null) !== (item.toCurrency ?? null) && <li>{t("people.movements.currencyDelta", "Payroll currency: {from} → {to}", { from: item.fromCurrency ?? "—", to: item.toCurrency ?? "—" })}</li>}
+        {item.designationChanged && <li>{t("people.movements.designationDelta", "Designation: {from} → {to}", { from: item.fromDesignation ?? t("common.not_available", "Not available"), to: item.toDesignation ?? t("common.not_available", "Not available") })}</li>}
+        {(item.fromDepartment ?? null) !== (item.toDepartment ?? null) && <li>{t("people.movements.departmentDelta", "Department: {from} → {to}", { from: item.fromDepartment ?? t("common.not_available", "Not available"), to: item.toDepartment ?? t("common.not_available", "Not available") })}</li>}
+        {(item.fromCurrency ?? null) !== (item.toCurrency ?? null) && <li>{t("people.movements.currencyDelta", "Payroll currency: {from} → {to}", { from: item.fromCurrency ?? t("common.not_available", "Not available"), to: item.toCurrency ?? t("common.not_available", "Not available") })}</li>}
       </ul>
       {item.remarks && <p className={styles.reason}>{item.remarks}</p>}
       <div className={styles.footnote}>

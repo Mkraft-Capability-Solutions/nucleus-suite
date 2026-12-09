@@ -64,21 +64,21 @@
   height: 38px;
   padding: 0 1.15rem;
   border-radius: var(--r-pill);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--palette-white-a12);
   display: flex;
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
   font-weight: 600;
   font-size: var(--t-small);
-  box-shadow: 0 4px 16px rgba(16, 34, 47, 0.18);
+  box-shadow: 0 4px 16px var(--palette-rgb-16-34-47-a18);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
 }
 
 .fabBtn:hover {
   transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 8px 24px rgba(16, 34, 47, 0.28);
+  box-shadow: 0 8px 24px var(--palette-rgb-16-34-47-a28);
 }
 
 .fabBtn:active {
@@ -89,17 +89,17 @@
 .aiFab {
   background: var(--agent);
   color: var(--on-agent);
-  box-shadow: 0 4px 16px rgba(91, 63, 168, 0.35);
+  box-shadow: 0 4px 16px var(--palette-rgb-91-63-168-a35);
 }
 
 .aiFab:hover {
   background: var(--agent);
-  box-shadow: 0 8px 24px rgba(91, 63, 168, 0.48);
+  box-shadow: 0 8px 24px var(--palette-rgb-91-63-168-a48);
 }
 
 .aiFab.fabActive {
   background: var(--agent);
-  box-shadow: 0 0 0 3px var(--agent-wash), 0 8px 24px rgba(91, 63, 168, 0.55);
+  box-shadow: 0 0 0 3px var(--agent-wash), 0 8px 24px var(--palette-rgb-91-63-168-a55);
 }
 
 .aiFab:focus-visible {
@@ -111,17 +111,17 @@
 .messagesFab {
   background: var(--signal);
   color: var(--on-signal);
-  box-shadow: 0 4px 16px rgba(15, 110, 92, 0.35);
+  box-shadow: 0 4px 16px var(--palette-rgb-15-110-92-a35);
 }
 
 .messagesFab:hover {
   background: var(--signal-ink);
-  box-shadow: 0 8px 24px rgba(15, 110, 92, 0.48);
+  box-shadow: 0 8px 24px var(--palette-rgb-15-110-92-a48);
 }
 
 .messagesFab.fabActive {
   background: var(--signal-ink);
-  box-shadow: 0 0 0 3px var(--signal-wash), 0 8px 24px rgba(15, 110, 92, 0.55);
+  box-shadow: 0 0 0 3px var(--signal-wash), 0 8px 24px var(--palette-rgb-15-110-92-a55);
 }
 
 .messagesFab:focus-visible {
@@ -131,14 +131,14 @@
 
 .messageBadge {
   background: var(--flag);
-  color: #ffffff;
+  color: var(--palette-white);
   font-size: var(--t-micro);
   font-family: var(--f-num);
   font-weight: 700;
   border-radius: var(--r-pill);
   padding: 0.1rem 0.45rem;
   margin-left: 0.15rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 3px var(--palette-black-a3);
 }
 
 .fabLabel {
@@ -226,14 +226,6 @@
   background: var(--p-void, var(--bg)); color: var(--text); font-family: var(--f-ui); font-size: 14px; line-height: 1.5;
   -webkit-font-smoothing: antialiased; font-optical-sizing: auto;
 }
-.mainContainer::before {
-  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--p-glow-opacity, 0);
-  background:
-    radial-gradient(310px 310px at 0% 0%, var(--p-glow-a, transparent), transparent 70%),
-    radial-gradient(260px 260px at 100% 20%, var(--p-glow-b, transparent), transparent 70%),
-    radial-gradient(230px 230px at 45% 100%, var(--p-glow-c, transparent), transparent 70%);
-  filter: blur(60px);
-}
 .bodyLayout { flex: 1 1 auto; min-height: 0; }
 .workspaceZone { padding: 20px 24px 28px; }
 .pulseFooter {
@@ -242,6 +234,7 @@
 }
 .pulseFooterStatus { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); }
 .pulseFooterStatus i { width: 7px; height: 7px; border-radius: 50%; background: var(--p-mint, var(--status-ok)); box-shadow: 0 0 10px var(--p-mint, var(--status-ok)); }
+.pulseFooterStatus[data-online="false"] i { background: var(--text-3); box-shadow: none; }
 .fabStack { bottom: calc(44px + 1rem); }
 @media (max-width: 640px) { .pulseFooter { padding: 10px 16px; flex-direction: column; align-items: flex-start; gap: 2px; } }
 /* Redesigned shell: no environment banner or floating buttons, so no space is kept for them. */
@@ -252,14 +245,14 @@
  * (html[data-accent], src/lib/accent.ts); the rail and top bar read --shell-frame.
  */
 .mainContainer[data-shell="redesigned"] {
-  --shell-frame: #eceef8; --shell-content: #f7f8fc; --shell-line: #dfe2ee;
+  --shell-frame: var(--palette-hex-eceef8); --shell-content: var(--palette-hex-f7f8fc); --shell-line: var(--palette-hex-dfe2ee);
   background: var(--shell-frame);
 }
-:global(html[data-accent="red"]) .mainContainer[data-shell="redesigned"] { --shell-frame: #f6eeef; --shell-line: #ecdcde; }
-:global(html[data-accent="sky"]) .mainContainer[data-shell="redesigned"] { --shell-frame: #e7f0fa; --shell-line: #d6e3f3; }
-:global(html[data-theme="dark"]) .mainContainer[data-shell="redesigned"] { --shell-frame: #0a0e1c; --shell-content: #0e1422; --shell-line: #222b3d; }
-:global(html[data-theme="dark"][data-accent="red"]) .mainContainer[data-shell="redesigned"] { --shell-frame: #130b0d; }
-:global(html[data-theme="dark"][data-accent="sky"]) .mainContainer[data-shell="redesigned"] { --shell-frame: #08111c; }
+:global(html[data-accent="red"]) .mainContainer[data-shell="redesigned"] { --shell-frame: var(--palette-hex-f6eeef); --shell-line: var(--palette-hex-ecdcde); }
+:global(html[data-accent="sky"]) .mainContainer[data-shell="redesigned"] { --shell-frame: var(--palette-hex-e7f0fa); --shell-line: var(--palette-hex-d6e3f3); }
+:global(html[data-theme="dark"]) .mainContainer[data-shell="redesigned"] { --shell-frame: var(--palette-hex-0a0e1c); --shell-content: var(--palette-hex-0e1422); --shell-line: var(--palette-hex-222b3d); }
+:global(html[data-theme="dark"][data-accent="red"]) .mainContainer[data-shell="redesigned"] { --shell-frame: var(--palette-hex-130b0d); }
+:global(html[data-theme="dark"][data-accent="sky"]) .mainContainer[data-shell="redesigned"] { --shell-frame: var(--palette-hex-08111c); }
 .mainContainer[data-shell="redesigned"] .bodyLayout {
   background: var(--shell-content);
   border-top: 1px solid var(--shell-line); border-left: 1px solid var(--shell-line);
@@ -274,3 +267,26 @@
   .workspaceZone[data-fit="true"] > * { flex-shrink: 0; }
   .workspaceZone[data-fit="true"] > :last-child { flex: 1 1 auto; min-height: 0; height: auto; display: flex; flex-direction: column; }
 }
+
+/* Page ground: the solid content surface only. Owner rule: no aurora, glow, grain or dotted layers tint the screen. */
+.pulseFooter { background: var(--p-foot, var(--card-2)); }
+.bodyLayout { min-width: 0; }
+.workspaceZone { min-width: 0; }
+@media (max-width: 767px) {
+  .workspaceZone { padding: 12px max(12px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .pulseFooter { padding-inline: 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+
+/* Phones: the status footer gives its space back to the content. */
+@media (max-width: 767px) { .pulseFooter { display: none; } }
+
+/* Reserve the floating-button lane (54px punch button + its gap) under the content on tablets and desktops, so the last
+   cards, links and calendar rows always scroll clear of it (WCAG 2.4.11 focus not obscured). Phones already reserve 96px. */
+@media (min-width: 768px) {
+  .workspaceZone { --fab-lane: calc(54px + 16px); padding-block-end: calc(28px + var(--fab-lane)); }
+}
+
+/* The body row clips instead of hiding: overflow:hidden is still a scroll container, so focus or scrollIntoView could
+   scroll it sideways whenever any layer (e.g. a decorative pseudo-element) was wider than the viewport, shifting the
+   whole workspace off-screen on phones. `clip` cannot be scrolled; <main> keeps its own scrolling. */
+.bodyLayout { overflow: clip; }

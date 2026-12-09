@@ -44,6 +44,30 @@ describe("role administration", () => {
     expect(write).toContain("access.role_permissions");
   });
 
+  it("grants role.read with role.manage so a role-template owner can read the roles it manages", async () => {
+    mocks.tenantTx.mockImplementation(async (_access: Access, statements: unknown[]) => {
+      const text = sqlText([statements]);
+      if (text.includes("from roles r")) return [[roleRow("template_owner")]];
+      if (text.includes("roleUiAccess")) return [[{ ui: null }]];
+      if (text.includes("select permission_key from permissions")) return [[{ permission_key: "role.manage" }, { permission_key: "role.read" }]];
+      return statements.map(() => []);
+    });
+    await updateRolePermissions(access, ROLE_ID, updateRolePermissionsSchema.parse({ grant: ["role.manage"] }), "req-1");
+    const writeCall = mocks.tenantTx.mock.calls.find((call) => sqlText([call[1]]).includes("insert into role_permissions"));
+    const insert = (writeCall?.[1] as Array<{ values: unknown[] }>)[0];
+    expect(insert?.values).toContainEqual(["role.manage", "role.read"]);
+  });
+
+  it("refuses to revoke role.read from a role that keeps role.manage", async () => {
+    mocks.tenantTx.mockImplementation(async (_access: Access, statements: unknown[]) => {
+      const text = sqlText([statements]);
+      if (text.includes("from roles r")) return [[roleRow("template_owner", ["role.manage", "role.read"])]];
+      return [[{ ui: null }]];
+    });
+    const input = updateRolePermissionsSchema.parse({ revoke: ["role.read"] });
+    await expect(updateRolePermissions(access, ROLE_ID, input, "r")).rejects.toMatchObject({ status: 422, code: "POLICY_VIOLATION" });
+  });
+
   it("rejects unknown permission keys instead of creating them", async () => {
     mocks.tenantTx.mockImplementation(async (_access: Access, statements: unknown[]) => {
       const text = sqlText([statements]);

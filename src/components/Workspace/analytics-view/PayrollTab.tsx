@@ -8,6 +8,8 @@ import { useTranslation } from "@/context/I18nContext";
 import type { WorkforceInsightsPayload } from "@/lib/analytics/workforce-insights-types";
 import { Badge, CardHeader, NS, Notice, StatCard, reasonText, sectionReason, useFormat } from "./AnalyticsParts";
 import styles from "../AnalyticsView.module.css";
+import own from './PayrollTab.module.css';
+import iconSize from "@/styles/icon-size.module.css";
 
 type Props = { data: WorkforceInsightsPayload; onNavigate?: (tab: string, sub?: string) => void };
 
@@ -33,7 +35,7 @@ export default function PayrollTab({ data, onNavigate }: Props) {
       </div>
 
       <section className={styles.card}>
-        <CardHeader icon={<AccountBalanceWalletOutlined sx={{ fontSize: 18 }} />} title={t(`${NS}.text_monthly_wage_bill_bridge_mom_variance`, "Monthly Wage Bill Bridge (MoM Variance)")}
+        <CardHeader icon={<AccountBalanceWalletOutlined className={iconSize.s18} />} title={t(`${NS}.text_monthly_wage_bill_bridge_mom_variance`, "Monthly Wage Bill Bridge (MoM Variance)")}
           badge={
             <span className={styles.actionRow}>
               {p ? <Badge tone="info">{t(`${NS}.text_payroll_period`, "Run period {period} · {count} employees", { period: p.period, count: f.number(p.employees) })}</Badge> : null}
@@ -47,7 +49,7 @@ export default function PayrollTab({ data, onNavigate }: Props) {
         ) : !p.bridge.available ? (
           <Notice>{reasonText(t, p.bridge.reason)}</Notice>
         ) : (
-          <div className={styles.list} style={{ gap: "0.75rem" }}>
+          <div className={`${styles.list} ${own.listDynGap}`}>
             <div className={styles.bridgeRow}>
               <span>{t(`${NS}.text_previous_month_base_bill_period`, "Previous Month Base Bill ({period})", { period: p.bridge.value.priorPeriod })}</span>
               <strong>{money(p.bridge.value.priorGrossMinor)}</strong>

@@ -7,19 +7,26 @@ import auth from './auth.json';
 import leave from './leave.json';
 import attendance from './attendance.json';
 import payroll from './payroll.json';
+import workflow from './workflow.json';
 import people from './people.json';
 import navigation from './navigation.json';
 import validation from './validation.json';
+import reports from './reports.json';
+// Interface namespaces translated for this locale; any namespace not listed falls back to English.
+import interfaceOverlay from './interface.json';
 
 export const ta = {
+  ...interfaceOverlay,
   common,
   auth,
   leave,
   attendance,
   payroll,
+  workflow,
   people,
   navigation,
   validation,
+  reports,
   enums,
   errors,
   assistant,

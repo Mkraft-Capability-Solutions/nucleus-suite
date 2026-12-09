@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireAccess } from "@/server/platform/access";
+import { requireStudioTenantAccess } from "@/server/access/studio-scope";
 import { fail, ok, rejectCrossOrigin, requestIdFrom } from "@/server/platform/http";
 import { idempotent, parseBody } from "@/server/access/idempotent";
 import { getRole, updateRolePermissions, updateRolePermissionsSchema } from "@/server/access/role-admin";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 
 async function apply(request: Request, params: Params["params"], input: z.infer<typeof updateRolePermissionsSchema>, requestId: string) {
-  const access = await requireAccess(request);
+  const access = await requireStudioTenantAccess(request);
   const { id } = await params;
   const role = await idempotent({
     access,

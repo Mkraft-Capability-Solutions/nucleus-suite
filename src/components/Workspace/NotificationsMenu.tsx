@@ -6,6 +6,7 @@ import { useTranslation } from "@/context/I18nContext";
 import styles from "./NotificationsMenu.module.css";
 import { acknowledgeAlert, openAlert, useComplianceAlerts } from "./useComplianceAlerts";
 import type { ComplianceAlert } from "@/lib/compliance-alerts";
+import iconSize from "@/styles/icon-size.module.css";
 
 /**
  * Header notifications, read from GET /api/v1/notifications (the caller's own membership, tenant scoped).
@@ -81,7 +82,7 @@ export function NotificationsMenu({ buttonClassName }: { buttonClassName?: strin
   return (
     <div ref={wrap} className={styles.wrap}>
       <button type="button" className={buttonClassName} onClick={() => { setOpen((v) => !v); if (!open) void load(); }} aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label}>
-        <Bell sx={{ fontSize: 19 }} />
+        <Bell className={iconSize.s19} />
         {unread > 0 && <span className={styles.badge} aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (

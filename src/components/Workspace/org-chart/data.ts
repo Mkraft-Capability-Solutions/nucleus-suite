@@ -8,10 +8,23 @@ export type OrgChartNode = {
   designation: string | null;
   department: string | null;
   location: string | null;
+  /** Names from the tenant's masters; `department` / `location` above hold the stored codes. */
+  departmentName?: string | null;
+  locationName?: string | null;
   status: string;
   managerId: string | null;
   children?: OrgChartNode[];
 };
+
+/** Every node shows the master's name in place of the stored code (codes are never shown on screen). */
+export function withDisplayNames(nodes: OrgChartNode[]): OrgChartNode[] {
+  return nodes.map((node) => ({
+    ...node,
+    department: node.departmentName ?? node.department,
+    location: node.locationName ?? node.location,
+    children: node.children ? withDisplayNames(node.children) : node.children,
+  }));
+}
 
 export type OrgChartPayload = {
   roots: OrgChartNode[];

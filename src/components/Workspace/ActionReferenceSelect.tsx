@@ -23,8 +23,8 @@ const list = (payload: unknown): Row[] => {
 const SOURCES: Record<Exclude<OptionSourceId, "timeZones">, { path: string; map: (row: Row) => Option }> = {
   employees: { path: "/api/v1/dossier-lookups/employees?pageSize=100", map: (r) => ({ value: str(r.id), label: str(r.name) }) },
   departments: { path: "/api/v1/dossier-lookups/departments?pageSize=100", map: (r) => ({ value: str(r.name), label: str(r.name) }) },
-  locations: { path: "/api/v1/organization/locations", map: (r) => ({ value: str(r.code), label: `${str(r.name)} · ${str(r.code)}` }) },
-  legalEntities: { path: "/api/v1/organization/legal-entities", map: (r) => ({ value: str(r.code), label: `${str(r.legal_name)} · ${str(r.code)}` }) },
+  locations: { path: "/api/v1/organization/locations", map: (r) => ({ value: str(r.code), label: str(r.name) || str(r.code) }) },
+  legalEntities: { path: "/api/v1/organization/legal-entities", map: (r) => ({ value: str(r.code), label: str(r.legal_name) || str(r.code) }) },
   roles: { path: "/api/v1/workspace/lookups/roles", map: (r) => ({ value: str(r.code), label: str(r.name) }) },
   documentTypes: { path: "/api/v1/workspace/lookups/document-types", map: (r) => ({ value: str(r.id), label: str(r.name) }) },
   integrationCatalog: {
@@ -42,9 +42,9 @@ function timeZones(): Option[] {
   return zones.map((zone) => ({ value: zone, label: zone }));
 }
 
-type Props = { id: string; source: OptionSourceId; value: string; required?: boolean; disabled?: boolean; invalid?: boolean; describedBy?: string; onChange: (value: string) => void };
+type Props = { id: string; className?: string; source: OptionSourceId; value: string; required?: boolean; disabled?: boolean; invalid?: boolean; describedBy?: string; onChange: (value: string, label: string) => void };
 
-export default function ActionReferenceSelect({ id, source, value, required, disabled, invalid, describedBy, onChange }: Props) {
+export default function ActionReferenceSelect({ id, className, source, value, required, disabled, invalid, describedBy, onChange }: Props) {
   const { t } = useT();
   const remote = source === "timeZones" ? null : SOURCES[source];
   const { state } = useApiResource<Option[]>(disabled ? null : remote?.path ?? null, (payload) => (remote ? list(payload).map(remote.map).filter((o) => o.value) : []));
@@ -55,7 +55,7 @@ export default function ActionReferenceSelect({ id, source, value, required, dis
   const empty = !disabled && !loading && options.length === 0;
 
   return (
-    <select id={id} value={value} required={required} disabled={disabled || loading || empty} aria-invalid={invalid || undefined} aria-describedby={describedBy} onChange={(event) => onChange(event.target.value)}>
+    <select id={id} className={className} value={value} required={required} disabled={disabled || loading || empty} aria-invalid={invalid || undefined} aria-describedby={describedBy} onChange={(event) => onChange(event.target.value, options.find((option) => option.value === event.target.value)?.label ?? "")}>
       <option value="">
         {loading ? t(`${ACTION_NS}.text_options_loading`, "Loading options…") : empty ? t(`${ACTION_NS}.text_options_empty`, "No records available yet") : t(`${ACTION_NS}.content_text_5`, "Select")}
       </option>

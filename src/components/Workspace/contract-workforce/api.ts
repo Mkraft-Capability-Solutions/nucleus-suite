@@ -1,3 +1,5 @@
+import { userErrorMessage } from "@/lib/errors/user-message";
+import { currencyExponent } from "@/lib/travel-expense/money";
 /**
  * Client-side types and fetch helpers for the contract workforce console. Shapes mirror the route projections in
  * src/server/contractors/{workforce,agency-master,reconciliation}.ts. No business data lives here.
@@ -72,7 +74,7 @@ export async function postData<T>(url: string, body: unknown, idempotencyKey: st
   return { status: "ok", data: payload.data };
 }
 
-export const errorText = (error: unknown, fallback: string) => (error instanceof Error && error.message ? error.message : fallback);
+export const errorText = (error: unknown, fallback: string) => (userErrorMessage(error));
 
 export function formatMoney(locale: string | undefined, amount: number, currency: string): string {
   try {
@@ -82,6 +84,12 @@ export function formatMoney(locale: string | undefined, amount: number, currency
   }
 }
 
-export const formatMinor = (locale: string | undefined, minor: number, currency: string) => formatMoney(locale, minor / 100, currency);
+/** Minor units shown in major units; the exponent comes from Intl for the currency (JPY 0, INR 2, KWD 3). */
+export const formatMinor = (locale: string | undefined, minor: number, currency: string) =>
+  formatMoney(locale, minor / 10 ** (currencyExponent(currency) ?? 2), currency);
 export const formatNumber = (locale: string | undefined, value: number, digits = 1) =>
   new Intl.NumberFormat(locale || undefined, { maximumFractionDigits: digits }).format(value);
+
+/** A percentage figure (12.5 → "12.5%") with Intl, never a concatenated "%". */
+export const formatPercent = (locale: string | undefined, percent: number, digits = 2) =>
+  new Intl.NumberFormat(locale || undefined, { style: "percent", maximumFractionDigits: digits }).format(percent / 100);

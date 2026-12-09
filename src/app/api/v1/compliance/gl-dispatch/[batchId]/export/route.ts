@@ -6,12 +6,12 @@ import { fail, requestIdFrom } from "@/server/platform/http";
 
 export const dynamic = "force-dynamic";
 
-/** Downloads one GL batch as SAP IDoc XML, NetSuite CSV or Tally XML, built from stored lines and audited. */
+/** Downloads one GL batch as SAP IDoc XML, NetSuite CSV, Tally XML or a PALBON Suites JSON journal, built from stored lines and audited. */
 export async function GET(request: Request, context: { params: Promise<{ batchId: string }> }) {
   const requestId = requestIdFrom(request.headers);
   try {
     const access = await requireAccess(request);
-    const batchId = parseOrThrow(z.string().uuid(), (await context.params).batchId, "Invalid batch reference.");
+    const batchId = parseOrThrow(z.guid(), (await context.params).batchId, "Invalid batch reference.");
     const format = parseOrThrow(z.enum(GL_EXPORT_FORMATS), new URL(request.url).searchParams.get("format") ?? "", "Choose an export format.");
     const file = await exportGlBatch(access, batchId, format, requestId);
     return new Response(file.body, {

@@ -12,5 +12,13 @@
   "timeOrder": "La hora final debe ser posterior a la inicial.",
   "submission": "No se pudo completar la operación.",
   "requiredGeneric": "Por favor complete este campo obligatorio.",
-  "saving": "Guardando…"
+  "saving": "Guardando…",
+  "phone": "{label} debe ser un número de móvil o de teléfono válido.",
+  "mobileEmail": "{label} debe ser un número de móvil o una dirección de correo electrónico válidos.",
+  "pan": "{label} debe ser un PAN válido de 10 caracteres (p. ej., ABCDE1234F).",
+  "gstin": "{label} debe ser un GSTIN válido de 15 caracteres (p. ej., 29ABCDE1234F1Z5).",
+  "ifsc": "{label} debe ser un código IFSC válido de 11 caracteres (p. ej., HDFC0001234).",
+  "pin": "{label} debe ser un código PIN válido de 6 dígitos.",
+  "cin": "{label} debe ser un CIN o LLPIN válido.",
+  "pastDate": "{label} debe ser una fecha pasada."
 }

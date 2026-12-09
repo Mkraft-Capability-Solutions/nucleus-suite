@@ -9,10 +9,13 @@ import ForbiddenView from '@/components/ForbiddenView';
 import ApiIcon from '@mui/icons-material/Api';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import SearchIcon from '@mui/icons-material/Search';
+import { FilledField } from '@/components/Common/FilledField';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
+import styles from './page.module.css';
+import iconSize from "@/styles/icon-size.module.css";
 
 interface Operation {
   method: string;
@@ -252,7 +255,7 @@ export default function ApiDocsPage() {
 
   if (!isHydrated) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg, #0f172a)', color: 'var(--text, #f8fafc)' }}>
+      <div className={styles.dynMinHeightDisplay} >
         <p>{t("app.api-docs.page.text_verifying_super_administrator_clearance", "Verifying Super Administrator clearance...")}</p>
       </div>
     );
@@ -261,86 +264,32 @@ export default function ApiDocsPage() {
   if (!isSuperAdmin) {
     return (
       <main
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'var(--bg, #0f172a)',
-          color: 'var(--text, #f8fafc)',
-          padding: '2rem',
-          fontFamily: 'var(--font-sans, system-ui, sans-serif)',
-        }}
+        className={styles.dynMinHeightDisplay2} 
       >
         <div
-          style={{
-            maxWidth: '560px',
-            width: '100%',
-            background: 'var(--card, #1e293b)',
-            border: '1px solid var(--line, rgba(255, 255, 255, 0.08))',
-            borderRadius: '16px',
-            padding: '3rem 2.5rem',
-            textAlign: 'center',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '1.25rem',
-            boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
-          }}
+          className={styles.dynMaxWidthWidth} 
         >
           <div
-            style={{
-              width: '64px',
-              height: '64px',
-              borderRadius: '50%',
-              background: 'rgba(99, 102, 241, 0.12)',
-              border: '1px solid #6366f1',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#6366f1',
-            }}
+            className={styles.dynWidthHeight} 
           >
-            <ApiIcon sx={{ fontSize: 36 }} />
+            <ApiIcon className={iconSize.s36} />
           </div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0 }}>{t("app.api-docs.page.text_super_administrator_clearance_required", "Super Administrator Clearance Required")}</h1>
-          <p style={{ color: 'var(--text-2, #94a3b8)', margin: 0, fontSize: '0.925rem', lineHeight: 1.6 }}>
+          <h1 className={styles.dynFontSizeFontWeight} >{t("app.api-docs.page.text_super_administrator_clearance_required", "Super Administrator Clearance Required")}</h1>
+          <p className={styles.dynColorMargin} >
             
             {t("app.api-docs.page.text_the_api_specification_and_interactive_ex", "The API Specification and Interactive Explorer are restricted to Super Administrators. Please sign in with your administrator credentials (e.g.")} <code>{t("app.api-docs.page.text_dhanrajnucleuscom", "dhanraj@nucleus.com")}</code>{t("app.api-docs.page.text_to_unlock_full_api_documentation_and_tes", ") to unlock full API documentation and testing capabilities.")}
           </p>
-          <div style={{ display: 'flex', gap: '1rem', marginTop: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <div className={styles.dynDisplayGap} >
             <Link
               href="/login?callbackUrl=%2Fapi-docs"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.625rem 1.5rem',
-                borderRadius: '8px',
-                background: '#6366f1',
-                color: '#ffffff',
-                textDecoration: 'none',
-                fontWeight: 600,
-                fontSize: '0.875rem',
-              }}
+              className={styles.dynDisplayAlignItems} 
             >
               
               {t("app.api-docs.page.text_sign_in_as_super_admin", "Sign In as Super Admin")}
             </Link>
             <Link
               href="/workspace"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.625rem 1.5rem',
-                borderRadius: '8px',
-                background: '#334155',
-                color: '#f8fafc',
-                textDecoration: 'none',
-                fontWeight: 600,
-                fontSize: '0.875rem',
-              }}
+              className={styles.dynDisplayAlignItems2} 
             >
               
               {t("app.api-docs.page.text_return_to_workspace", "Return to Workspace")}
@@ -351,94 +300,44 @@ export default function ApiDocsPage() {
     );
   }
 
-  const methodColors: Record<string, string> = {
-    GET: '#10b981',
-    POST: '#6366f1',
-    PUT: '#f59e0b',
-    PATCH: '#8b5cf6',
-    DELETE: '#ef4444',
-  };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg, #0f172a)', color: 'var(--text, #f8fafc)', fontFamily: 'var(--font-sans, system-ui, -apple-system, sans-serif)' }}>
+    <div className={styles.dynMinHeightBackground} >
       {/* Top Header */}
       <header
-        style={{
-          borderBottom: '1px solid var(--line, rgba(255, 255, 255, 0.1))',
-          background: 'var(--card, #1e293b)',
-          padding: '1rem 2rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          position: 'sticky',
-          top: 0,
-          zIndex: 100,
-        }}
+        className={styles.dynBorderBottomBackground} 
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        <div className={styles.dynDisplayAlignItems3} >
           <div
-            style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '8px',
-              background: 'rgba(99, 102, 241, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: 'var(--signal, #6366f1)',
-            }}
+            className={styles.dynWidthHeight2} 
           >
-            <ApiIcon sx={{ fontSize: 24 }} />
+            <ApiIcon className={iconSize.s24} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <h1 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>{t("app.api-docs.page.text_nucleus_api_documentation", "Nucleus API Documentation")}</h1>
+            <div className={styles.dynDisplayAlignItems4} >
+              <h1 className={styles.dynFontSizeFontWeight2} >{t("app.api-docs.page.text_nucleus_api_documentation", "Nucleus API Documentation")}</h1>
               <span
-                style={{
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                  background: 'rgba(99, 102, 241, 0.2)',
-                  color: 'var(--signal, #6366f1)',
-                  padding: '0.15rem 0.5rem',
-                  borderRadius: '12px',
-                  textTransform: 'uppercase',
-                }}
+                className={styles.dynFontSizeFontWeight3} 
               >
                 
                 {t("app.api-docs.page.text_superadmin_access", "SUPERADMIN ACCESS")}
               </span>
             </div>
-            <p style={{ fontSize: '0.8125rem', color: 'var(--text-2, #94a3b8)', margin: '0.25rem 0 0' }}>
+            <p className={styles.dynFontSizeColor} >
               
               {t("app.api-docs.page.text_352_endpoints_441_handlers_openapi_303_v", "352 Endpoints • 441 Handlers • OpenAPI 3.0.3 Verified")}
             </p>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div className={styles.dynDisplayAlignItems5} >
           <div
-            style={{
-              display: 'flex',
-              background: 'var(--surface-2, #334155)',
-              borderRadius: '8px',
-              padding: '0.2rem',
-              border: '1px solid var(--line, rgba(255, 255, 255, 0.15))',
-            }}
+            className={styles.dynDisplayBackground} 
           >
             <button
               type="button"
               onClick={() => setViewMode('interactive')}
-              style={{
-                padding: '0.45rem 0.9rem',
-                borderRadius: '6px',
-                border: 'none',
-                background: viewMode === 'interactive' ? 'var(--signal, #6366f1)' : 'transparent',
-                color: viewMode === 'interactive' ? '#ffffff' : '#cbd5e1',
-                fontSize: '0.8125rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
+              className={styles.dynPaddingBorderRadius} data-active={viewMode === 'interactive'}
             >
               
               {t("app.api-docs.page.text_interactive_explorer", "Interactive Explorer")}
@@ -446,17 +345,7 @@ export default function ApiDocsPage() {
             <button
               type="button"
               onClick={() => setViewMode('swagger')}
-              style={{
-                padding: '0.45rem 0.9rem',
-                borderRadius: '6px',
-                border: 'none',
-                background: viewMode === 'swagger' ? 'var(--signal, #6366f1)' : 'transparent',
-                color: viewMode === 'swagger' ? '#ffffff' : '#cbd5e1',
-                fontSize: '0.8125rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
+              className={styles.dynPaddingBorderRadius2} data-active={viewMode === 'swagger'}
             >
               
               {t("app.api-docs.page.text_swagger_ui", "Swagger UI")}
@@ -466,38 +355,16 @@ export default function ApiDocsPage() {
           <a
             href="/openapi.json"
             download="nucleus-openapi.json"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              padding: '0.45rem 0.85rem',
-              borderRadius: '8px',
-              background: 'var(--surface-2, #334155)',
-              color: 'var(--text, #f8fafc)',
-              textDecoration: 'none',
-              fontSize: '0.8125rem',
-              fontWeight: 600,
-            }}
+            className={styles.dynDisplayAlignItems6} 
           >
-            <FileDownloadIcon sx={{ fontSize: 16 }} />  {t("app.api-docs.page.text_export_openapi_spec", "Export OpenAPI Spec")}
+            <FileDownloadIcon className={iconSize.s16} />  {t("app.api-docs.page.text_export_openapi_spec", "Export OpenAPI Spec")}
           </a>
 
           <Link
             href="/workspace"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              padding: '0.45rem 0.85rem',
-              borderRadius: '8px',
-              background: 'var(--signal, #6366f1)',
-              color: '#ffffff',
-              textDecoration: 'none',
-              fontSize: '0.8125rem',
-              fontWeight: 600,
-            }}
+            className={styles.dynDisplayAlignItems7} 
           >
-            <ArrowBackIcon sx={{ fontSize: 16 }} />  {t("app.api-docs.page.text_back_to_workspace", "Back to Workspace")}
+            <ArrowBackIcon className={iconSize.s16} />  {t("app.api-docs.page.text_back_to_workspace", "Back to Workspace")}
           </Link>
         </div>
       </header>
@@ -505,158 +372,115 @@ export default function ApiDocsPage() {
       {/* Global Style Override for Swagger UI to ensure text visibility and prevent body style pollution */}
       <style>{`
         body {
-          background: var(--bg, #0f172a) !important;
-          color: var(--text, #f8fafc) !important;
+          background: var(--bg) !important;
+          color: var(--text) !important;
         }
         .swagger-card-container {
-          background: #ffffff !important;
+          background: var(--palette-white) !important;
           border-radius: 12px;
           padding: 1.5rem;
           min-height: 750px;
-          color: #0f172a !important;
-          box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+          color: var(--palette-slate-900) !important;
+          box-shadow: 0 10px 30px var(--palette-black-a25);
         }
         .swagger-ui {
-          color: #1e293b !important;
+          color: var(--palette-slate-800) !important;
         }
         .swagger-ui .info .title,
         .swagger-ui .opblock-tag,
         .swagger-ui .opblock .opblock-summary-path,
         .swagger-ui .opblock .opblock-summary-path__deprecated,
         .swagger-ui .opblock .opblock-summary-operation-id {
-          color: #0f172a !important;
+          color: var(--palette-slate-900) !important;
         }
         .swagger-ui .opblock .opblock-summary-description {
-          color: #334155 !important;
+          color: var(--palette-slate-700) !important;
           font-weight: 500;
         }
         .swagger-ui table thead tr td,
         .swagger-ui table thead tr th,
         .swagger-ui .response-col_status,
         .swagger-ui .parameter__name {
-          color: #0f172a !important;
+          color: var(--palette-slate-900) !important;
         }
         .swagger-ui .parameter__type {
-          color: #475569 !important;
+          color: var(--palette-slate-600) !important;
         }
         .swagger-ui .tabli button {
-          color: #0f172a !important;
+          color: var(--palette-slate-900) !important;
         }
         .swagger-ui .btn {
-          border-color: #cbd5e1 !important;
-          color: #0f172a !important;
+          border-color: var(--palette-slate-300) !important;
+          color: var(--palette-slate-900) !important;
         }
         .swagger-ui select,
         .swagger-ui input[type=text] {
-          background-color: #ffffff !important;
-          color: #0f172a !important;
-          border: 1px solid #cbd5e1 !important;
+          background-color: var(--palette-white) !important;
+          color: var(--palette-slate-900) !important;
+          border: 1px solid var(--palette-slate-300) !important;
         }
         .swagger-ui .renderedMarkdown p {
-          color: #334155 !important;
+          color: var(--palette-slate-700) !important;
         }
       `}</style>
 
       {/* Main Content */}
-      <main style={{ padding: '2rem', maxWidth: '1400px', margin: '0 auto' }}>
+      <main className={styles.dynPaddingMaxWidth} >
         {/* Swagger UI View - Kept in DOM with display toggle */}
-        <div style={{ display: viewMode === 'swagger' ? 'block' : 'none' }}>
+        <div className={styles.dynDisplay} hidden={viewMode !== 'swagger'}>
           <div className="swagger-card-container">
             <div id="swagger-ui-container" />
           </div>
         </div>
 
         {/* Interactive Explorer View - Kept in DOM with display toggle */}
-        <div style={{ display: viewMode === 'interactive' ? 'block' : 'none' }}>
+        <div className={styles.dynDisplay2} hidden={viewMode !== 'interactive'}>
           {/* Filter and Search Bar */}
           <div
-            style={{
-              background: 'var(--card, #1e293b)',
-              border: '1px solid var(--line, rgba(255, 255, 255, 0.1))',
-              borderRadius: '12px',
-              padding: '1.25rem',
-              marginBottom: '1.5rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1rem',
-            }}
+            className={styles.dynBackgroundBorder} 
           >
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: '280px', position: 'relative' }}>
-                <SearchIcon
-                  sx={{
-                    position: 'absolute',
-                    left: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: 'var(--text-2, #94a3b8)',
-                    fontSize: 20,
-                  }}
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t("app.api-docs.page.placeholder_search_endpoints_modules_paths_eg_apiv1h", "Search endpoints, modules, paths (e.g. /api/v1/helpdesk, roster, attendance)...")}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 1rem 0.65rem 2.5rem',
-                    borderRadius: '8px',
-                    border: '1px solid var(--line, rgba(255, 255, 255, 0.15))',
-                    background: 'var(--surface-2, #334155)',
-                    color: '#ffffff',
-                    fontSize: '0.875rem',
-                  }}
-                />
-              </div>
+            <div className={styles.dynDisplayGap2} >
+              <FilledField
+                id="api-docs-search"
+                type="search"
+                compact
+                className={styles.searchField}
+                label={t("app.api-docs.page.label_search_endpoints", "Search endpoints")}
+                hint={t("app.api-docs.page.placeholder_search_endpoints_modules_paths_eg_apiv1h", "Search endpoints, modules, paths (e.g. /api/v1/helpdesk, roster, attendance)...")}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                endAdornment={<SearchIcon fontSize="small" aria-hidden="true" />}
+              />
 
-              <select
+              <FilledField
+                as="select"
+                id="api-docs-category"
+                compact
+                label={t("app.api-docs.page.label_category", "Category")}
                 value={selectedTag}
                 onChange={(e) => setSelectedTag(e.target.value)}
-                style={{
-                  padding: '0.65rem 1rem',
-                  borderRadius: '8px',
-                  border: '1px solid var(--line, rgba(255, 255, 255, 0.15))',
-                  background: 'var(--surface-2, #334155)',
-                  color: '#ffffff',
-                  fontSize: '0.875rem',
-                }}
               >
-                <option value="ALL">{t("app.api-docs.page.text_all_categories", "All Categories (")}{allTags.length})</option>
+                <option value="ALL">{t("app.api-docs.page.option_all_categories", "All categories ({count})", { count: allTags.length })}</option>
                 {allTags.map((tag) => (
                   <option key={tag} value={tag}>
                     {tag}
                   </option>
                 ))}
-              </select>
+              </FilledField>
             </div>
 
             {/* Method Filters */}
-            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div className={styles.dynDisplayGap3} >
               {['ALL', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE'].map((m) => (
                 <button
                   key={m}
                   onClick={() => setSelectedMethod(m)}
-                  style={{
-                    padding: '0.35rem 0.75rem',
-                    borderRadius: '6px',
-                    border: 'none',
-                    background:
-                      selectedMethod === m
-                        ? m === 'ALL'
-                          ? 'var(--signal, #6366f1)'
-                          : methodColors[m]
-                        : 'var(--surface-2, #334155)',
-                    color: '#ffffff',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
+                  className={styles.dynPaddingBorderRadius4} data-method={m} data-active={selectedMethod === m}
                 >
                   {m}
                 </button>
               ))}
-              <span style={{ marginLeft: 'auto', fontSize: '0.8125rem', color: 'var(--text-2, #94a3b8)', alignSelf: 'center' }}>
+              <span className={styles.dynMarginLeftFontSize} >
                 
                 {t("app.api-docs.page.text_showing", "Showing")} {filteredOps.length}  {t("app.api-docs.page.text_of", "of")} {operations.length}  {t("app.api-docs.page.text_endpoints", "endpoints")}
               </span>
@@ -664,64 +488,36 @@ export default function ApiDocsPage() {
           </div>
 
           {/* Endpoints List */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div className={styles.dynDisplayFlexDirection} >
             {filteredOps.map((op, idx) => {
               const isTesting = activeTest?.path === op.path && activeTest?.method === op.method;
               return (
                 <div
                   key={`${op.method}-${op.path}-${idx}`}
-                  style={{
-                    background: 'var(--card, #1e293b)',
-                    border: '1px solid var(--line, rgba(255, 255, 255, 0.08))',
-                    borderRadius: '8px',
-                    overflow: 'hidden',
-                  }}
+                  className={styles.dynBackgroundBorder2} 
                 >
                   <div
-                    style={{
-                      padding: '1rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '1rem',
-                      flexWrap: 'wrap',
-                    }}
+                    className={styles.dynPaddingDisplay} 
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1 }}>
+                    <div className={styles.dynDisplayAlignItems8} >
                       <span
-                        style={{
-                          padding: '0.3rem 0.6rem',
-                          borderRadius: '4px',
-                          background: `${methodColors[op.method]}25`,
-                          border: `1px solid ${methodColors[op.method]}`,
-                          color: methodColors[op.method],
-                          fontWeight: 800,
-                          fontSize: '0.75rem',
-                          minWidth: '60px',
-                          textAlign: 'center',
-                        }}
+                        className={styles.dynPaddingBorderRadius5} data-method={op.method}
                       >
                         {op.method}
                       </span>
                       <div>
-                        <div style={{ fontWeight: 600, fontSize: '0.9375rem', color: '#f8fafc', fontFamily: 'monospace' }}>
+                        <div className={styles.dynFontWeightFontSize} >
                           {op.path}
                         </div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-2, #94a3b8)', marginTop: '0.2rem' }}>
+                        <div className={styles.dynFontSizeColor2} >
                           {op.summary}
                         </div>
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <div className={styles.dynDisplayAlignItems4} >
                       <span
-                        style={{
-                          fontSize: '12.5px',
-                          padding: '0.2rem 0.5rem',
-                          borderRadius: '4px',
-                          background: 'rgba(255, 255, 255, 0.06)',
-                          color: 'var(--text-2, #94a3b8)',
-                        }}
+                        className={styles.dynFontSizePadding} 
                       >
                         {op.tags.join(', ')}
                       </span>
@@ -732,20 +528,9 @@ export default function ApiDocsPage() {
                           copyToClipboard(curl, `curl-${idx}`);
                         }}
                         title={t("app.api-docs.page.title_copy_curl_command", "Copy cURL Command")}
-                        style={{
-                          padding: '0.35rem 0.6rem',
-                          borderRadius: '6px',
-                          border: '1px solid var(--line, rgba(255, 255, 255, 0.1))',
-                          background: 'transparent',
-                          color: 'var(--text-2, #94a3b8)',
-                          fontSize: '0.75rem',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.3rem',
-                        }}
+                        className={styles.dynPaddingBorderRadius6} 
                       >
-                        {copiedId === `curl-${idx}` ? <CheckCircleIcon sx={{ fontSize: 14, color: 'var(--status-ok)' }} /> : <ContentCopyIcon sx={{ fontSize: 14 }} />}
+                        {copiedId === `curl-${idx}` ? <CheckCircleIcon className={`${iconSize.s14} ${styles.okIcon}`} /> : <ContentCopyIcon className={iconSize.s14} />}
                         
                         {t("app.api-docs.page.text_curl", "cURL")}
                       </button>
@@ -753,21 +538,9 @@ export default function ApiDocsPage() {
                       <button
                         onClick={() => handleRunTest(op)}
                         disabled={testLoading && isTesting}
-                        style={{
-                          padding: '0.35rem 0.75rem',
-                          borderRadius: '6px',
-                          border: 'none',
-                          background: 'var(--signal, #6366f1)',
-                          color: '#ffffff',
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.3rem',
-                        }}
+                        className={styles.dynPaddingBorderRadius7} 
                       >
-                        <PlayArrowIcon sx={{ fontSize: 14 }} />  {t("app.api-docs.page.text_test", "Test")}
+                        <PlayArrowIcon className={iconSize.s14} />  {t("app.api-docs.page.text_test", "Test")}
                       </button>
                     </div>
                   </div>
@@ -775,64 +548,36 @@ export default function ApiDocsPage() {
                   {/* Interactive Test Panel */}
                   {isTesting && (
                     <div
-                      style={{
-                        borderTop: '1px solid var(--line, rgba(255, 255, 255, 0.1))',
-                        padding: '1rem',
-                        background: 'rgba(0, 0, 0, 0.25)',
-                      }}
+                      className={styles.dynBorderTopPadding} 
                     >
                       {['POST', 'PUT', 'PATCH'].includes(op.method) && (
-                        <div style={{ marginBottom: '0.75rem' }}>
-                          <label style={{ fontSize: '0.75rem', color: 'var(--text-2, #94a3b8)', display: 'block', marginBottom: '0.3rem' }}>
-                            
-                            {t("app.api-docs.page.text_request_payload_json", "Request Payload (JSON):")}
-                          </label>
-                          <textarea
+                        <div className={styles.dynMarginBottom} >
+                          <FilledField
+                            as="textarea"
+                            id={`api-docs-payload-${op.method}-${op.path}`}
+                            label={t("app.api-docs.page.text_request_payload_json", "Request Payload (JSON):")}
                             value={testPayload}
                             onChange={(e) => setTestPayload(e.target.value)}
                             rows={3}
-                            style={{
-                              width: '100%',
-                              padding: '0.5rem',
-                              borderRadius: '6px',
-                              background: 'var(--surface-2, #334155)',
-                              color: '#ffffff',
-                              border: '1px solid rgba(255, 255, 255, 0.1)',
-                              fontFamily: 'monospace',
-                              fontSize: '0.8125rem',
-                            }}
                           />
                         </div>
                       )}
 
                       {testLoading ? (
-                        <div style={{ fontSize: '0.8125rem', color: 'var(--text-2, #94a3b8)' }}>{t("app.api-docs.page.text_executing_live_http_call", "Executing live HTTP call...")}</div>
+                        <div className={styles.dynFontSizeColor4} >{t("app.api-docs.page.text_executing_live_http_call", "Executing live HTTP call...")}</div>
                       ) : testResponse ? (
                         <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+                          <div className={styles.dynDisplayAlignItems9} >
                             <span
-                              style={{
-                                fontSize: '0.75rem',
-                                fontWeight: 700,
-                                color: testResponse.status < 400 ? 'var(--status-ok)' : '#ef4444',
-                              }}
+                              className={styles.dynFontSizeFontWeight4} data-ok={testResponse.status < 400}
                             >
                               
                               {t("app.api-docs.page.text_http", "HTTP")} {testResponse.status} {testResponse.statusText}
                             </span>
-                            <span style={{ fontSize: '0.75rem', color: 'var(--text-2, #94a3b8)' }}>{t("app.api-docs.page.text_time", "Time:")} {testResponse.duration}</span>
+                            <span className={styles.dynFontSizeColor5} >{t("app.api-docs.page.text_time", "Time:")} {testResponse.duration}</span>
                           </div>
                           <pre
-                            style={{
-                              margin: 0,
-                              padding: '0.75rem',
-                              borderRadius: '6px',
-                              background: '#0b0f19',
-                              color: '#a5f3fc',
-                              fontSize: '0.75rem',
-                              overflowX: 'auto',
-                              maxHeight: '250px',
-                            }}
+                            className={styles.dynMarginPadding} 
                           >
                             {JSON.stringify(testResponse.body, null, 2)}
                           </pre>

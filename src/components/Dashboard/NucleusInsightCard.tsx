@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Lightbulb, ChevronRight } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
 import styles from "./NucleusInsightCard.module.css";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /**
  * Nucleus AI insight beside the greeting (mockup `.insight`). The headline is the strongest live signal from the
@@ -36,7 +37,7 @@ export function NucleusInsightCard() {
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        setState({ status: "error", message: error instanceof Error ? error.message : "unavailable" });
+        setState({ status: "error", message: userErrorMessage(error)});
       });
     return () => controller.abort();
   }, []);
@@ -49,8 +50,8 @@ export function NucleusInsightCard() {
   return (
     <section className={styles.insight} aria-live="polite" aria-busy={state.status === "loading"}>
       <div className={styles.head}>
-        <span className={styles.tagHot}>{t("components.Dashboard.NucleusInsightCard.text_kicker", "Nucleus AI insight")}</span>
-        {top && <span className={styles.tag}>{top.area}</span>}
+        <span className={styles.tagHot} title={t("components.Dashboard.NucleusInsightCard.text_kicker", "Nucleus AI insight")}>{t("components.Dashboard.NucleusInsightCard.text_kicker", "Nucleus AI insight")}</span>
+        {top && <span className={styles.tag} title={top.area}>{top.area}</span>}
       </div>
       <span className={styles.ico} aria-hidden="true"><Lightbulb size={20} /></span>
       {state.status === "loading" && (
@@ -70,7 +71,7 @@ export function NucleusInsightCard() {
         </>
       )}
       <div className={styles.acts}>
-        <button type="button" className={styles.primary} onClick={explore}>
+        <button data-intent="primary" type="button" className={styles.primary} onClick={explore}>
           {t("components.Dashboard.NucleusInsightCard.text_explore", "Explore signal")}<ChevronRight size={16} />
         </button>
         <button type="button" className={styles.btn} onClick={() => setDismissed(true)}>

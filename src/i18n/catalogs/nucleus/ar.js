@@ -7,7 +7,7 @@
  * Description : "nucleus" catalog, Arabic (ar) translation of en.js.
  * =============================================================================
  */
-export default {
+const catalog = {
   meta: {
     title: 'Nucleus HRMS | موارد بشرية قائمة على الذكاء الاصطناعي من MultipliersKraft',
     description: 'يربط Nucleus التوظيف والتهيئة والحضور والرواتب والأداء والتعلم والتفاعل في نواة ذكية واحدة، مع Nucleus AI وVolt الصوتي. احجز عرضا توضيحيا مباشرا.',
@@ -532,6 +532,7 @@ export default {
     company: 'الشركة',
     companyPlaceholder: 'اسم الشركة',
     employees: 'الموظفون',
+    teamSizes: { upTo50: '1–50', upTo200: '51–200', upTo500: '201–500', over500: '500+' },
     focus: 'على ماذا نركز؟',
     focusAreas: { full: 'دورة الموارد البشرية كاملة', attendance: 'الحضور والإجازات والرواتب', performance: 'الأداء والتفاعل', volt: 'الوصول المبكر إلى Volt' },
     back: 'رجوع',
@@ -597,3 +598,5 @@ export default {
     skip: 'انتقل إلى المحتوى', // Machine translation; pending native-speaker review.
   },
 };
+
+export default catalog;

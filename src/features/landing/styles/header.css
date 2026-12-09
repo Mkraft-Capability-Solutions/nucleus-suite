@@ -23,7 +23,7 @@
   border-block-end: 1px solid var(--color-border-subtle);
   background-color: var(--color-bg);
   color: var(--color-text-secondary);
-  font-size: 0.8125rem;
+  font-size: var(--font-size-sm);
   text-align: center;
 }
 
@@ -43,7 +43,7 @@
   border-radius: var(--radius-md);
   background-color: var(--color-accent-default);
   color: var(--color-text-on-accent);
-  font-size: 12.5px;
+  font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--letter-spacing-caps);
 }
@@ -75,17 +75,20 @@
   block-size: calc(var(--lp-header-h) - 1px);
 }
 
+/* Fluid header row: brand | links | actions as one flex row whose gaps scale with the viewport (no fixed column
+   slots). What stays inline is decided by measurement (header-fit.ts sets data-fit on .lp-header). */
+.lp-header .lp-header-grid {
+  display: flex;
+  column-gap: clamp(var(--space-4), 2.2vw, var(--space-10));
+}
+
 .lp-brand {
-  grid-column: 1 / 4;
-  justify-self: start;
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
   color: var(--color-text-primary);
-  font-family: var(--font-display);
-  font-size: 1.3125rem;
-  font-weight: var(--font-weight-medium);
 }
 
 .lp-mark {
@@ -101,21 +104,27 @@
 }
 
 .lp-nav {
-  grid-column: 4 / 10;
-  justify-self: center;
+  flex: 1 1 auto;
+  display: flex;
+  justify-content: center;
+  min-inline-size: 0;
 }
 
 .lp-nav ul {
   display: flex;
-  gap: var(--space-8);
+  inline-size: max-content;
+  gap: clamp(var(--space-4), 2vw, var(--space-8));
 }
 
 .lp-nav a {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--control-height-md);
+  /* Menu links: body size (16px) and medium weight, so the menu never reads smaller than the page's text. */
   color: var(--color-text-secondary);
-  font-size: 0.90625rem;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
   transition: color var(--duration-fast) var(--ease-standard);
 }
 
@@ -129,12 +138,13 @@
 }
 
 .lp-actions {
-  grid-column: 10 / 13;
+  flex: none;
+  order: 2;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-6);
-  font-size: 0.90625rem;
+  gap: clamp(var(--space-3), 1.6vw, var(--space-6));
+  font-size: var(--font-size-md);
 }
 
 .lp-login {
@@ -166,10 +176,19 @@
 }
 
 .lp-menu {
+  /* Anchored to the menu button with CSS anchor positioning (no script, no inline style): top edge just below the
+     button's bottom, end edge aligned to the button's end. Width follows the content, bounded by the viewport. */
   position: fixed;
+  position-anchor: --lp-menu-button;
   inset: auto;
-  inset-block-start: calc(var(--lp-header-h) + var(--space-2));
-  inset-inline: var(--space-4);
+  inset-block-start: calc(anchor(bottom) + var(--space-3));
+  inset-inline-end: anchor(end);
+  position-try-fallbacks: flip-inline;
+  inline-size: max-content;
+  min-inline-size: calc(var(--space-16) * 4);
+  max-inline-size: calc(100vw - 2 * var(--space-4));
+  max-block-size: calc(100dvh - anchor(bottom) - var(--space-6));
+  overflow-y: auto;
   margin: 0;
   padding: var(--space-2);
   border: 0;
@@ -177,6 +196,44 @@
   background-color: var(--color-surface-raised);
   color: var(--color-text-primary);
   box-shadow: 0 24px 60px -24px var(--color-shadow), inset 0 0 0 1px var(--color-border-default);
+}
+
+.lp-menu-button {
+  anchor-name: --lp-menu-button;
+}
+
+.lp-menu a:not(.lp-btn) {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-medium);
+}
+
+.lp-menu a:not(.lp-btn):hover {
+  background-color: var(--color-accent-subtle);
+}
+
+/* Log in and the CTA, when they move into the menu: separated from the links, full-width tap targets. */
+.lp-menu-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border-subtle);
+}
+
+.lp-menu-actions > .lp-btn {
+  justify-content: center;
+}
+
+/* Phones: the panel spans the width between the page gutters. */
+@media (max-width: 479px) {
+  .lp-menu {
+    inset-inline-start: var(--space-4);
+    inset-inline-end: var(--space-4);
+    inline-size: auto;
+    min-inline-size: 0;
+  }
 }
 
 .lp-menu ul {
@@ -195,16 +252,6 @@
 .lp-menu a[aria-current="location"] {
   background-color: var(--color-accent-subtle);
   color: var(--color-accent-text);
-}
-
-.lp-menu-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-block-start: var(--space-2);
-  padding: var(--space-2);
-  border-block-start: 1px solid var(--color-border-subtle);
 }
 
 /* ── Scroll progress hairline ── */
@@ -265,37 +312,78 @@
   block-size: 22px;
 }
 
-/* ── Narrow layouts: section links move into the menu (< 1024 px); Log in and the CTA too (< 768 px). ── */
-@media (max-width: 1023px) {
-  .lp-brand {
-    grid-column: 1 / 7;
-  }
-
-  .lp-nav {
-    display: none;
-  }
-
-  .lp-actions {
-    grid-column: 6 / 12;
-    gap: var(--space-4);
-  }
-
-  .lp-menu-button {
-    display: grid;
-    grid-row: 1;
-    grid-column: 12 / 13;
-    justify-self: end;
-  }
+/* ── Measured fit (data-fit from header-fit.ts). Collapsed parts stay laid out but invisible and out of the flow,
+   so their natural widths can be re-measured on every resize. ── */
+.lp-menu-button {
+  order: 3;
+  flex: none;
 }
 
-@media (min-width: 768px) {
-  .lp-menu-actions {
+.lp-header[data-fit="compact"] .lp-nav,
+.lp-header[data-fit="tight"] .lp-nav,
+.lp-header[data-fit="tight"] .lp-actions > .lp-wide-only,
+.lp-header[data-fit="minimal"] .lp-nav,
+.lp-header[data-fit="minimal"] .lp-actions > .lp-wide-only,
+.lp-header[data-fit="full"] .lp-menu-button {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.lp-header[data-fit="compact"] .lp-menu-button,
+.lp-header[data-fit="tight"] .lp-menu-button,
+.lp-header[data-fit="minimal"] .lp-menu-button {
+  display: grid;
+}
+
+.lp-header[data-fit="full"] .lp-menu-button {
+  display: grid;
+}
+
+.lp-header:not([data-fit="tight"], [data-fit="minimal"]) .lp-menu-actions {
+  display: none;
+}
+
+.lp-header[data-fit="compact"] .lp-actions,
+.lp-header[data-fit="tight"] .lp-actions,
+.lp-header[data-fit="minimal"] .lp-actions {
+  margin-inline-start: auto;
+}
+
+/* Smallest phones: the lockup drops its tagline and uses the compact size (mark + name). */
+.lp-header[data-fit="minimal"] .lp-brand > span {
+  --lockup-name: var(--font-size-2xl);
+  --lockup-text-h: var(--space-8);
+}
+
+.lp-header[data-fit="minimal"] .lp-brand > span > span > span:last-child {
+  display: none;
+}
+
+/* Before the script runs (first paint, no JS): a conservative width rule. */
+@media (max-width: 1279px) {
+  .lp-header:not([data-fit]) .lp-nav {
     display: none;
+  }
+
+  .lp-header:not([data-fit]) .lp-menu-button {
+    display: grid;
+  }
+
+  .lp-header:not([data-fit]) .lp-actions {
+    margin-inline-start: auto;
   }
 }
 
 @media (max-width: 767px) {
-  .lp-wide-only {
+  .lp-header:not([data-fit]) .lp-wide-only {
     display: none;
   }
 }
+
+@media (min-width: 768px) {
+  .lp-header:not([data-fit]) .lp-menu-actions {
+    display: none;
+  }
+}
+

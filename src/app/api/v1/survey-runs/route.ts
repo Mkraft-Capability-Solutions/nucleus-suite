@@ -5,7 +5,7 @@ import { startSurveyRun } from "@/server/engagement/service";
 
 export const dynamic = "force-dynamic";
 
-const bodySchema = z.object({ surveyId: z.string().uuid(), audience: z.string().trim().max(120).optional() });
+const bodySchema = z.object({ surveyId: z.guid(), audience: z.string().trim().max(120).optional() });
 
 export async function POST(request: Request) {
   const requestId = requestIdFrom(request.headers);

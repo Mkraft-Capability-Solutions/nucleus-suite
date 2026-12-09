@@ -1,9 +1,11 @@
 import "server-only";
 
 import { sqlClient } from "@/lib/db";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { assertAttendanceEmployeeVisible, resolveAttendanceScope } from "@/server/attendance/service";
+import { missingText } from "@/lib/display/missing";
 
 export type AttendanceDayState = "computed" | "exception" | "locked";
 
@@ -35,10 +37,10 @@ export function deriveDayState(
  * there is nothing to show.
  */
 export function formatHoursLabel(minutes: number | null): string {
-  if (minutes === null || minutes === undefined) return "—";
-  if (!Number.isFinite(minutes) || minutes <= 0) return "—";
+  if (minutes === null || minutes === undefined) return missingText();
+  if (!Number.isFinite(minutes) || minutes <= 0) return missingText();
   const total = Math.trunc(minutes);
-  if (total <= 0) return "—";
+  if (total <= 0) return missingText();
   return `${Math.trunc(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
@@ -199,10 +201,13 @@ export async function getAttendanceDayRecord(access: Access, id: string) {
 
   let auditTrail: Array<Record<string, unknown>> = [];
   try {
+    const auditVisible = await activityVisibility(access);
     const [auditRows] = await tenantTx(access, [
       sqlClient`select id, action, reason, created_at::text as created_at from audit_events
         where tenant_id = ${access.tenantId} and entity_type in ('attendance_entry', 'attendance_day')
           and entity_id = ${id}
+          and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null
+            or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
         order by created_at desc limit 20`,
     ]);
     auditTrail = auditRows as Array<Record<string, unknown>>;

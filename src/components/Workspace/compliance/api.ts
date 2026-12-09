@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/context/I18nContext";
+import { userErrorMessage } from "@/lib/errors/user-message";
+import { useApiRefresh } from "@/lib/http/use-api-refresh";
+import { currencyExponent } from "./dialog-math";
 
 /** Client data helpers for the compliance workspace: honest load states and idempotent writes. */
 
@@ -38,13 +41,13 @@ export function useResource<T>(url: string | null, fallbackMessage: string): { s
       try {
         const response = await fetch(url, { signal, cache: "no-store" });
         const payload = (await response.json().catch(() => null)) as Envelope<T> | null;
-        if (!response.ok || !payload || payload.data === undefined) throw new Error(payload?.error?.message || fallbackMessage);
+        if (!response.ok || !payload || payload.data === undefined) throw Object.assign(new Error(userErrorMessage({ status: response.status })), { status: response.status });
         setState({ status: "ready", data: payload.data });
       } catch (error) {
-        if (!signal?.aborted) setState({ status: "error", message: error instanceof Error && error.message ? error.message : fallbackMessage });
+        if (!signal?.aborted) setState({ status: "error", message: userErrorMessage(error) });
       }
     },
-    [url, fallbackMessage],
+    [url],
   );
   useEffect(() => {
     const controller = new AbortController();
@@ -52,6 +55,7 @@ export function useResource<T>(url: string | null, fallbackMessage: string): { s
     return () => controller.abort();
   }, [load]);
   const reload = useCallback(() => load(), [load]);
+  useApiRefresh(url, () => { void load(); });
   return { state, reload };
 }
 
@@ -75,12 +79,12 @@ export function useSubmit() {
         });
         const payload = (await response.json().catch(() => null)) as Envelope<R> | null;
         if (!response.ok) {
-          return { ok: false, data: null, problem: { message: payload?.error?.message || fallbackMessage, details: payload?.error?.details ?? [], status: response.status } };
+          return { ok: false, data: null, problem: { message: userErrorMessage({ status: response.status }), details: payload?.error?.details ?? [], status: response.status } };
         }
         keyRef.current = null;
         return { ok: true, data: (payload?.data ?? null) as R | null, problem: null };
       } catch {
-        return { ok: false, data: null, problem: { message: fallbackMessage, details: [], status: null } };
+        return { ok: false, data: null, problem: { message: userErrorMessage(new TypeError(fallbackMessage)), details: [], status: null } };
       } finally {
         setPending(false);
       }
@@ -96,9 +100,12 @@ export function fieldErrors(problem: Problem | null): Record<string, string> {
   return map;
 }
 
+/** Integer minor units in `currency` (ISO 4217) as locale text; the exponent comes from Intl, never an assumed 2. */
 export function formatMoney(minor: number | null, currency: string | null, locale: string): string | null {
   if (minor === null || !currency) return null;
-  return new Intl.NumberFormat(locale || undefined, { style: "currency", currency, minimumFractionDigits: 2 }).format(minor / 100);
+  const digits = currencyExponent(currency);
+  if (digits === null) return null;
+  return new Intl.NumberFormat(locale || undefined, { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(minor / 10 ** digits);
 }
 
 export function formatNumber(value: number, locale: string, digits = 0): string {

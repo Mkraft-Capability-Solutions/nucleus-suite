@@ -102,7 +102,7 @@
 }
 
 .card {
-    background: var(--p-glass, var(--card));
+    background: var(--card-wash, var(--card));
     border-radius: var(--r-card);
     padding: 1.5rem;
     border: 1px solid var(--line);
@@ -156,19 +156,14 @@
 
 .ewaInputGroup {
     display: flex;
+    align-items: flex-start;
     gap: 0.75rem;
     margin-top: 1rem;
 }
 
 .ewaInput {
-    background: var(--hero-surface);
-    border: 1px solid var(--p-edge, var(--line));
-    color: var(--hero-text);
-    padding: 0.5rem 0.85rem;
-    border-radius: var(--r-control);
-    font-size: var(--t-small);
-    outline: none;
     flex: 1;
+    min-inline-size: 0;
 }
 
 .btnPrimary {
@@ -186,7 +181,7 @@
     transition: background 0.15s ease;
 }
 
-.btnPrimary:hover {
+.btnPrimary:not([data-intent]):hover {
     background: var(--signal-ink);
 }
 
@@ -202,7 +197,7 @@
     transition: all 0.15s ease;
 }
 
-.btnSecondary:hover {
+.btnSecondary:not([data-intent]):hover {
     background: var(--card-2);
     color: var(--text);
     border-color: var(--text-3);
@@ -219,60 +214,6 @@
     margin-bottom: 0.65rem;
 }
 
-/* --- Sprint 3: Subnavigation Tab Bar --- */
-.subTabsRow {
-    display: flex;
-    gap: 0.35rem;
-    border-bottom: 1px solid var(--line);
-    padding: 0.25rem 0.25rem 0.5rem;
-    overflow-x: auto;
-    overflow-y: hidden;
-    max-width: 100%;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line) transparent;
-    -webkit-overflow-scrolling: touch;
-    flex-wrap: nowrap;
-}
-
-.subTabsRow::-webkit-scrollbar {
-    height: 4px;
-}
-
-.subTabsRow::-webkit-scrollbar-thumb {
-    background: var(--line);
-    border-radius: 4px;
-}
-
-.subTabBtn {
-    background: transparent;
-    border: 1px solid transparent;
-    padding: 0.45rem 0.85rem;
-    font-size: var(--t-small);
-    font-weight: 500;
-    color: var(--text-2);
-    cursor: pointer;
-    border-radius: var(--r-control);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    transition: all 0.15s ease;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.subTabBtn:hover {
-    color: var(--text);
-    background: var(--card-2);
-}
-
-.subTabActive {
-    color: var(--signal-ink);
-    background: var(--signal-wash);
-    border: 1px solid var(--line-soft);
-    font-weight: 600;
-    box-shadow: var(--shadow-raise);
-}
-
 /* --- Badge Components --- */
 .badge {
     display: inline-flex;
@@ -280,7 +221,7 @@
     gap: 0.35rem;
     padding: 0.25rem 0.6rem;
     border-radius: 999px;
-    font-size: 0.75rem;
+    font-size: var(--fs-2xs);
     font-weight: 700;
 }
 
@@ -403,8 +344,8 @@
 .modalOverlay{
     position: fixed;
     inset: 0;
-    background: var(--overlay);
-    backdrop-filter: blur(4px);
+    background: var(--overlay); backdrop-filter: blur(var(--overlay-blur)); -webkit-backdrop-filter: blur(var(--overlay-blur));
+
     display: flex;
     align-items: center;
     justify-content: center;
@@ -444,27 +385,11 @@
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
+    /* Never wider than its row: a select sized by a long option otherwise pushes past the card on phones. */
+    min-width: 0;
+    max-width: 100%;
 }
 
-.formGroup label {
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--text-2);
-}
-
-.formInput {
-    padding: 0.6rem 0.85rem;
-    border-radius: var(--r-control, 6px);
-    border: 1px solid var(--line);
-    background: var(--card);
-    color: var(--text);
-    font-size: 0.88rem;
-    outline: none;
-}
-
-.formInput:focus {
-    border-color: var(--signal);
-}
 /* Reflow within the available workspace width, including an open navigation panel. */
 @container (max-width: 760px){
 .cardHeader, .headerRow{flex-wrap:wrap;gap:12px;min-width:0}
@@ -502,10 +427,10 @@
 .noticeError { background: var(--flag-wash); color: var(--flag); border-color: color-mix(in srgb, var(--flag) 30%, transparent); }
 .noticeOk { background: var(--status-ok-wash); color: var(--status-ok-ink); border-color: color-mix(in srgb, var(--status-ok-ink) 30%, transparent); }
 .fieldError { color: var(--flag); font-size: var(--t-micro); margin: 0; }
-.select { padding: 0.55rem 0.9rem; border-radius: var(--r-control); border: 1px solid var(--line); background: var(--card); color: var(--text); font-weight: 600; font-size: var(--t-small); }
+.entityField { min-inline-size: 16rem; max-inline-size: 100%; }
 .btnSmall { padding: 0.35rem 0.7rem; font-size: var(--t-micro); display: inline-flex; align-items: center; gap: 0.35rem; }
 .btnPrimary:disabled, .btnSecondary:disabled { opacity: 0.55; cursor: not-allowed; }
-.btnPrimary:focus-visible, .btnSecondary:focus-visible, .subTabBtn:focus-visible, .formInput:focus-visible, .select:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.btnPrimary:focus-visible, .btnSecondary:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 .code { font-family: var(--f-num); font-size: var(--t-micro); background: var(--card-2); padding: 0.2rem 0.4rem; border-radius: var(--r-data, 4px); border: 1px solid var(--line); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1rem; }
 .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 1rem; }
@@ -526,3 +451,15 @@
 .tableWrap { overflow-x: auto; }
 .pager { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; }
 @media (prefers-reduced-motion: reduce) { .payrollContainer { animation: none; } }
+
+/* Owner directive: a popup is as large as its content (up to 90% of the view) and never shows blank space. */
+.modalContent, .modalContent.modalWide {
+  inline-size: min(var(--overlay-w-lg), calc(100vw - var(--overlay-gutter)));
+  max-inline-size: calc(100vw - var(--overlay-gutter));
+  block-size: auto;
+  max-block-size: var(--overlay-h-max);
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  .modalContent, .modalContent.modalWide { inline-size: 100vw; max-inline-size: 100vw; block-size: auto; max-block-size: calc(100dvh - var(--overlay-gutter)); border-radius: var(--r-overlay, var(--r-card)); }
+}

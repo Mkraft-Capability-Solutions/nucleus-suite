@@ -1,0 +1,39 @@
+/* Transfer / promote summary parts (TransferPromoteParts.tsx). Tokens only; logical properties. */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.change {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.from {
+  color: var(--text-2);
+  font-weight: 500;
+  text-decoration: line-through;
+}
+
+.to {
+  color: var(--text);
+}
+
+.arrow {
+  flex: none;
+  color: var(--text-3);
+}
+
+[dir="rtl"] .arrow {
+  transform: scaleX(-1);
+}
+
+.same {
+  color: var(--text-2);
+}

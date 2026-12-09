@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql } from "@/server/organization/org-labels";
 import { enforce, recordAudit, tenantTx, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { isoOrNull, textOrNull } from "./route-support";
@@ -38,7 +39,7 @@ export const nomineeSchema = z.object({
 
 export const registerFormFSchema = z
   .object({
-    employeeId: z.string().uuid("Choose an employee."),
+    employeeId: z.guid("Choose an employee."),
     nominees: z.array(nomineeSchema).min(1, "Add at least one nominee.").max(10),
     witnesses: z
       .array(z.object({ name: z.string().trim().min(2, "Enter the witness's name.").max(160) }))
@@ -80,8 +81,9 @@ type EmployeeRow = { id: string; employee_code: string; first_name: string; last
 export async function loadFormF(access: Access, employeeId: string): Promise<FormFView> {
   enforce(access.context, "compliance.filing.read", { tenantId: access.tenantId });
   const [employeeRows, entityRows, dependantRows, registrationRows] = await tenantTx(access, [
-    sqlClient`select id, employee_code, first_name, last_name, department, designation, joining_date::text as joining_date, metadata
-      from employees where tenant_id = ${access.tenantId} and id = ${employeeId} limit 1`,
+    // The statutory form prints the department's name, never its code.
+    sqlClient`select e.id, e.employee_code, e.first_name, e.last_name, ${sqlClient.unsafe(departmentNameSql("e"))} as department, e.designation, e.joining_date::text as joining_date, e.metadata
+      from employees e where e.tenant_id = ${access.tenantId} and e.id = ${employeeId} limit 1`,
     sqlClient`select legal_name, attributes from legal_entities where tenant_id = ${access.tenantId} and status = 'active' order by created_at limit 1`,
     sqlClient`select attributes from dependants where tenant_id = ${access.tenantId} and employee_id = ${employeeId} order by created_at limit 50`,
     sqlClient`select id, data, created_at from vp_feature_records

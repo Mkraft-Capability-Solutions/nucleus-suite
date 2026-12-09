@@ -2,8 +2,17 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Building2, Plus } from "lucide-react";
-import { COMPANY_KIND_LABELS, COMPANY_KINDS, type Company } from "@/lib/career";
+import { useTranslation } from "@/context/I18nContext";
+import { COMPANY_KINDS, type Company } from "@/lib/career";
+import { companyKindLabel } from "./CareerHistory";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "./CareerHistory.module.css";
+import own from './GroupStructurePanel.module.css';
+import { userErrorMessage } from "@/lib/errors/user-message";
+
+const NS = "components.People.GroupStructure";
+const KNOWN_STATUSES = ["active", "inactive", "archived", "closed"];
+const HTTP_FORBIDDEN = 403;
 
 type CompanyRow = Company & { headcount: number };
 type TreeItem = CompanyRow & { children: TreeItem[] };
@@ -39,6 +48,8 @@ function descendantIds(companies: CompanyRow[], id: string): Set<string> {
  * company or move one under another parent; everyone with access to People can read it.
  */
 export default function GroupStructurePanel() {
+  const { t } = useTranslation();
+  const kindLabel = (kind: Company["kind"]) => companyKindLabel(t, kind);
   const [companies, setCompanies] = useState<CompanyRow[] | null>(null);
   const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
@@ -52,12 +63,12 @@ export default function GroupStructurePanel() {
       .then(async (response) => {
         const body = await response.json().catch(() => null);
         if (!active) return;
-        if (!response.ok) setError(body?.error?.message ?? "The group structure could not be loaded.");
+        if (!response.ok) setError(body?.error?.message ?? t(NS, "load_failed"));
         else setCompanies(body.data as CompanyRow[]);
       })
-      .catch(() => active && setError("The group structure could not be loaded."));
+      .catch(() => active && setError(t(NS, "load_failed")));
     return () => { active = false; };
-  }, [version]);
+  }, [version, t]);
 
   const tree = useMemo(() => buildTree(companies ?? []), [companies]);
 
@@ -67,8 +78,7 @@ export default function GroupStructurePanel() {
     const response = await fetch(url, { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     setBusy(false);
     if (!response?.ok) {
-      const json = await response?.json().catch(() => null);
-      setError(response?.status === 403 ? "Only owners and administrators can change the group structure." : json?.error?.message ?? "The change could not be saved.");
+      setError(response?.status === HTTP_FORBIDDEN ? t(NS, "forbidden") : userErrorMessage(response ?? new TypeError("network")));
       return false;
     }
     setAdding(false);
@@ -100,10 +110,10 @@ export default function GroupStructurePanel() {
   const renderItem = (item: TreeItem) => (
     <li key={item.id} className={styles.node}>
       <div className={`${styles.card} ${styles.cardCompany}`}>
-        <span className={styles.cardTitle}>{item.name}{item.code ? ` (${item.code})` : ""}</span>
+        <span className={styles.cardTitle}>{item.code ? t(NS, "name_with_code", { name: item.name, code: item.code }) : item.name}</span>
         <span className={styles.cardMeta}>
-          {[COMPANY_KIND_LABELS[item.kind], item.industry, `${item.headcount} active ${item.headcount === 1 ? "employee" : "employees"}`, item.status !== "active" ? item.status : null].filter(Boolean).join(" · ")}
-          {" · "}<button type="button" className={styles.link} onClick={() => { setMoving(item); setAdding(false); }}>Move</button>
+          {[kindLabel(item.kind), item.industry, t(NS, "active_employees", { count: item.headcount }), item.status !== "active" ? (KNOWN_STATUSES.includes(item.status) ? t(NS, `status_${item.status}`) : item.status) : null].filter(Boolean).join(" · ")}
+          {" · "}<button type="button" className={styles.link} onClick={() => { setMoving(item); setAdding(false); }}>{t(NS, "move")}</button>
         </span>
       </div>
       {item.children.length > 0 && <ul>{item.children.map(renderItem)}</ul>}
@@ -111,63 +121,55 @@ export default function GroupStructurePanel() {
   );
 
   return (
-    <section style={{ border: "1px solid var(--line)", borderRadius: 10, padding: "1rem 1.1rem", marginBottom: "1rem", background: "var(--card)" }} aria-labelledby="group-structure-title">
-      <div className={styles.toolbar} style={{ marginBottom: "0.75rem" }}>
+    <section className={own.dynBorderBorderRadius}  aria-labelledby="group-structure-title">
+      <div className={`${styles.toolbar ?? ''} ${own.toolbarDynMarginBottom}`} >
         <div>
-          <h3 id="group-structure-title" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: "1rem" }}><Building2 size={18} /> Group structure</h3>
-          <p className={styles.meta} style={{ margin: "0.2rem 0 0" }}>The parent company and the companies under it. Employee moves between these companies appear in each person&apos;s career history.</p>
+          <h3 id="group-structure-title" className={own.dynMarginDisplay} ><Building2 size={18} /> {t(NS, "title")}</h3>
+          <p className={`${styles.meta ?? ''} ${own.metaDynMargin}`} >{t(NS, "lead")}</p>
         </div>
-        <button type="button" className={styles.primary} onClick={() => { setAdding((value) => !value); setMoving(null); }}><Plus size={14} /> Add company</button>
+        <button data-intent="primary" type="button" className={styles.primary} onClick={() => { setAdding((value) => !value); setMoving(null); }}><Plus size={14} /> {t(NS, "add_company")}</button>
       </div>
-      {error && <div className={styles.alert} role="alert" style={{ marginBottom: "0.75rem" }}>{error}</div>}
+      {error && <div className={`${styles.alert ?? ''} ${own.toolbarDynMarginBottom}`} role="alert" >{error}</div>}
 
       {adding && (
-        <form className={styles.form} onSubmit={addCompany} style={{ marginBottom: "0.75rem" }} aria-label="Add a company">
+        <form className={`${styles.form ?? ''} ${own.toolbarDynMarginBottom}`} onSubmit={addCompany}  aria-label={t(NS, "add_aria")}>
           <div className={styles.grid}>
-            <label className={styles.field}>Company name<input name="name" required minLength={2} maxLength={200} /></label>
-            <label className={styles.field}>Code<input name="code" required maxLength={40} pattern="[A-Za-z0-9._\-]+" title="Letters, digits, dot, dash and underscore" /></label>
-            <label className={styles.field}>Kind
-              <select name="kind" defaultValue={companies?.length ? "subsidiary" : "holding"}>{COMPANY_KINDS.map((kind) => <option key={kind} value={kind}>{COMPANY_KIND_LABELS[kind]}</option>)}</select>
-            </label>
-            <label className={styles.field}>Parent company
-              <select name="parentId" defaultValue="">
-                <option value="">None (top of the group)</option>
-                {(companies ?? []).map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
-              </select>
-            </label>
-            <label className={styles.field}>Industry<input name="industry" maxLength={120} placeholder="For example: Hospitality" /></label>
+            <FilledField id="group-company-name" name="name" label={t(NS, "f_company_name")} required minLength={2} maxLength={200} />
+            <FilledField id="group-company-code" name="code" label={t(NS, "f_code")} required maxLength={40} pattern="[A-Za-z0-9._\-]+" title={t(NS, "code_title")} />
+            <FilledField as="select" id="group-company-kind" name="kind" label={t(NS, "f_kind")} defaultValue={companies?.length ? "subsidiary" : "holding"}>{COMPANY_KINDS.map((kind) => <option key={kind} value={kind}>{kindLabel(kind)}</option>)}</FilledField>
+            <FilledField as="select" id="group-company-parent" name="parentId" label={t(NS, "f_parent")} defaultValue="">
+              <option value="">{t(NS, "none_top")}</option>
+              {(companies ?? []).map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+            </FilledField>
+            <FilledField id="group-company-industry" name="industry" label={t(NS, "f_industry")} maxLength={120} hint={t(NS, "industry_ph")} />
           </div>
           <div className={styles.actions}>
-            <button type="button" className={styles.secondary} onClick={() => setAdding(false)}>Cancel</button>
-            <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Saving…" : "Add company"}</button>
+            <button type="button" className={styles.secondary} onClick={() => setAdding(false)}>{t(NS, "cancel")}</button>
+            <button data-intent="primary" type="submit" className={styles.primary} disabled={busy}>{busy ? t(NS, "saving") : t(NS, "add_company")}</button>
           </div>
         </form>
       )}
 
       {moving && (
-        <form className={styles.form} onSubmit={moveCompany} style={{ marginBottom: "0.75rem" }} aria-label={`Move ${moving.name}`}>
-          <h4>Move {moving.name}</h4>
+        <form className={`${styles.form ?? ''} ${own.toolbarDynMarginBottom}`} onSubmit={moveCompany}  aria-label={t(NS, "move_title", { name: moving.name })}>
+          <h4>{t(NS, "move_title", { name: moving.name })}</h4>
           <div className={styles.grid}>
-            <label className={styles.field}>Parent company
-              <select name="parentId" defaultValue={moving.parentId ?? ""}>
-                <option value="">None (top of the group)</option>
-                {(companies ?? []).filter((company) => !descendantIds(companies ?? [], moving.id).has(company.id)).map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
-              </select>
-            </label>
-            <label className={styles.field}>Kind
-              <select name="kind" defaultValue={moving.kind}>{COMPANY_KINDS.map((kind) => <option key={kind} value={kind}>{COMPANY_KIND_LABELS[kind]}</option>)}</select>
-            </label>
+            <FilledField as="select" id="group-move-parent" name="parentId" label={t(NS, "f_parent")} defaultValue={moving.parentId ?? ""}>
+              <option value="">{t(NS, "none_top")}</option>
+              {(companies ?? []).filter((company) => !descendantIds(companies ?? [], moving.id).has(company.id)).map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+            </FilledField>
+            <FilledField as="select" id="group-move-kind" name="kind" label={t(NS, "f_kind")} defaultValue={moving.kind}>{COMPANY_KINDS.map((kind) => <option key={kind} value={kind}>{kindLabel(kind)}</option>)}</FilledField>
           </div>
-          <label className={styles.field}>Reason<textarea name="reason" required minLength={5} maxLength={500} placeholder="For example: acquired by the holding company" /></label>
+          <FilledField as="textarea" id="group-move-reason" name="reason" label={t(NS, "f_reason")} required minLength={5} maxLength={500} hint={t(NS, "reason_ph")} />
           <div className={styles.actions}>
-            <button type="button" className={styles.secondary} onClick={() => setMoving(null)}>Cancel</button>
-            <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+            <button type="button" className={styles.secondary} onClick={() => setMoving(null)}>{t(NS, "cancel")}</button>
+            <button data-intent="success" type="submit" className={styles.primary} disabled={busy}>{busy ? t(NS, "saving") : t(NS, "save")}</button>
           </div>
         </form>
       )}
 
-      {companies === null && !error && <p className={styles.notice} role="status">Loading the group structure…</p>}
-      {companies !== null && companies.length === 0 && <p className={styles.notice}>No companies yet. Add the parent company first, then the companies under it.</p>}
+      {companies === null && !error && <p className={styles.notice} role="status">{t(NS, "loading")}</p>}
+      {companies !== null && companies.length === 0 && <p className={styles.notice}>{t(NS, "empty")}</p>}
       {tree.length > 0 && <ul className={styles.tree}>{tree.map(renderItem)}</ul>}
     </section>
   );

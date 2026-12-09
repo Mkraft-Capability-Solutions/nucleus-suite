@@ -42,6 +42,15 @@ describe("leave guards", () => {
     await expect(assertLeaveRequestAllowed(ctx(["leave.read"]), input)).rejects.toMatchObject({ code: "INSUFFICIENT_BALANCE" });
   });
 
+  it("accepts a negative balance only when the leave type's policy allows it, within its limit", async () => {
+    const input = { employeeId: "emp-1", leaveType: "CL", startsOn: "2026-02-02", endsOn: "2026-02-03", days: 2 };
+    const allowNegative = (limit: number) => [{ code: null, configuration: { allow_negative: true, negative_limit: limit } }];
+    mocks.tenantTx.mockResolvedValueOnce([[EMP]]).mockResolvedValueOnce([[], [{ transactionType: "credit", days: 1 }], [{ days: 0 }], allowNegative(1)]);
+    await expect(assertLeaveRequestAllowed(ctx(["leave.read"]), input)).resolves.toMatchObject({ id: "emp-1" });
+    mocks.tenantTx.mockResolvedValueOnce([[EMP]]).mockResolvedValueOnce([[], [{ transactionType: "credit", days: 1 }], [{ days: 0 }], allowNegative(0.5)]);
+    await expect(assertLeaveRequestAllowed(ctx(["leave.read"]), input)).rejects.toMatchObject({ code: "INSUFFICIENT_BALANCE" });
+  });
+
   it("refuses applying for another employee without HR rights", async () => {
     mocks.tenantTx.mockResolvedValueOnce([[{ ...EMP, id: "emp-2" }]]);
     await expect(assertLeaveRequestAllowed(ctx(["leave.read"]), { employeeId: "emp-2", leaveType: "CL", startsOn: "2026-02-02", endsOn: "2026-02-02", days: 1 })).rejects.toMatchObject({ status: 403 });

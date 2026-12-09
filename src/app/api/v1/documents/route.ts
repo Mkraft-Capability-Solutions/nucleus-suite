@@ -1,3 +1,4 @@
+import { workflowRecords } from "@/server/workflows/records";
 import { requireAccess } from "@/server/platform/access";
 import { checkIdempotency, storeIdempotency } from "@/server/platform/access";
 import { createHash } from "node:crypto";
@@ -5,6 +6,16 @@ import { fail, HttpError, ok, requestIdFrom, requireIdempotencyKey } from "@/ser
 import { createDocument, createDocumentSchema } from "@/server/organization/service";
 
 export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const requestId = requestIdFrom(request.headers);
+  try {
+    const access = await requireAccess(request);
+    return await workflowRecords(access, "documents", request, requestId);
+  } catch (error) {
+    return fail(error, requestId);
+  }
+}
 
 export async function POST(request: Request) {
   const requestId = requestIdFrom(request.headers);

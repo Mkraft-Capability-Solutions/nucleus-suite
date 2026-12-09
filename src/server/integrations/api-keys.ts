@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
+import { permissionSet } from "@/server/identity/full-access";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
@@ -74,7 +75,7 @@ export async function createApiKey(
     throw new HttpError({ status: 422, code: "INVALID_DATES", message: "The expiry must be a future date within one year.", details: [{ field: "expiresOn", issue: "range" }] });
   }
   const isSuperAdmin = access.context.roles.some((role) => role.toLowerCase().replace(/[-_]/g, "") === "superadmin");
-  const held = new Set(access.context.permissions);
+  const held = permissionSet(access.context.permissions);
   const escalated = input.scopes.filter((scope) => !held.has(scope));
   if (!isSuperAdmin && escalated.length > 0) {
     throw new HttpError({ status: 422, code: "POLICY_VIOLATION", message: `You cannot issue scopes you do not hold: ${escalated.join(", ")}.`, details: [{ field: "scopes", issue: "escalation" }] });
@@ -128,7 +129,7 @@ export async function createApiKey(
 
 export async function getApiKey(access: Access, id: string): Promise<ApiKeyView> {
   enforce(access.context, "tenant.manage", { tenantId: access.tenantId });
-  if (!z.string().uuid().safeParse(id).success) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The API key was not found." });
+  if (!z.guid().safeParse(id).success) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The API key was not found." });
   const [rows] = await tenantTx(access, [
     sqlClient`select id, record_status, attributes - 'key_hash' as attributes, created_at::text as created_at from api_keys where tenant_id = ${access.tenantId} and id = ${id} limit 1`,
   ]);

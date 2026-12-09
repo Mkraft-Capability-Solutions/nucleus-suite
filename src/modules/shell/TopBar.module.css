@@ -1,0 +1,4 @@
+/* Accent swatches: each dot shows its accent's fill token (src/design/redesign/theme.module.css), no inline colour. */
+.swatchDotDynBackground[data-accent="indigo"] { background: var(--palette-hex-4338ca); }
+.swatchDotDynBackground[data-accent="red"] { background: var(--palette-hex-e50914); }
+.swatchDotDynBackground[data-accent="sky"] { background: var(--palette-hex-cce5ff); }

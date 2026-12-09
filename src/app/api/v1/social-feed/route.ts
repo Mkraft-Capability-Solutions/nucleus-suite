@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { requireEntitlement } from "@/server/entitlements/service";
 import { NextResponse } from "next/server";
 import { checkIdempotency, requireAccess, storeIdempotency } from "@/server/platform/access";
 import { collection, fail, HttpError, ok, parsePagination, requestIdFrom, requireIdempotencyKey } from "@/server/platform/http";
@@ -12,6 +13,9 @@ import {
   wellbeingCheckinSchema,
   wellbeingForSelf,
 } from "@/server/engagement/experience";
+
+/** Entitlement key of the social wall (src/lib/entitlements/catalog.ts). */
+const SOCIAL_FEED = "engagement.social_feed";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +84,9 @@ export async function GET(request: Request) {
       });
     }
 
+    // The wall itself (posts, comments, reactions) is the optional social_feed sub-module.
+    await requireEntitlement(access, SOCIAL_FEED);
+
     const { page, pageSize } = parsePagination(params);
     const { items, hasMore } = await listSocialFeed(access, { page, pageSize });
     return collection({
@@ -130,6 +137,8 @@ export async function POST(request: Request) {
       await storeIdempotency(access, "engage.wellbeing_checkin", key, fingerprint, 201, result.id);
       return ok({ type: "wellbeing-checkin", id: result.id, version: 1, attributes: { ...result }, requestId, self: "/api/v1/social-feed?view=wellbeing" });
     }
+
+    await requireEntitlement(access, SOCIAL_FEED);
 
     if (view !== "feed") {
       throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "This view is read-only.", details: [{ field: "view", issue: "Only feed and wellbeing accept writes." }] });

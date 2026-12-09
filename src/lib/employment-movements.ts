@@ -32,13 +32,13 @@ const optionalText = (max: number) => z.string().trim().min(1).max(max).nullable
 /** Request body of POST /api/v1/employees/:id/movements. Omitted to* fields carry over from the current record. */
 export const createMovementSchema = z.object({
   movementType: z.enum(EMPLOYMENT_MOVEMENT_TYPES),
-  toCompanyId: z.string().uuid("Choose a company."),
+  toCompanyId: z.guid("Choose a company."),
   toDesignation: optionalText(120),
   toDepartment: optionalText(80),
   toCurrency: z.string().trim().regex(/^[A-Z]{3}$/, "Use a three-letter currency code such as INR.").nullable().optional(),
   effectiveDate: z.string().regex(DATE, "Use a date like 2025-04-01."),
   remarks: z.string().trim().max(1000).nullable().optional(),
-  approvedBy: z.string().uuid().nullable().optional(),
+  approvedBy: z.guid().nullable().optional(),
 }).strict();
 export type CreateMovementInput = z.infer<typeof createMovementSchema>;
 

@@ -7,6 +7,7 @@ import { DataState, NS, Unavailable, usePayrollT } from "./PayrollParts";
 import { departmentLabel, fnfStatusLabel } from "./payroll-labels";
 import { FNF_DEPARTMENTS, type FnfDepartment, type FnfSettlement } from "./payroll-types";
 import styles from "../PayrollView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 
 /**
  * Same-day F&F: settlements from GET /api/v1/fnf-settlements, the four department
@@ -82,7 +83,7 @@ export default function PayrollFnfTab({ settlements, notify }: {
         const current = rows.find((row) => row.id === selectedId) ?? rows[0];
         if (!current) return null;
         const attributes = current.attributes ?? {};
-        const name = [current.first_name, current.last_name].filter(Boolean).join(" ") || current.employee_code || "—";
+        const name = [current.first_name, current.last_name].filter(Boolean).join(" ") || current.employee_code || t("common.not_available", "Not available");
         const currency = current.currency ?? "INR";
         const amount = (key: string) => {
           const value = numberAttr(attributes, key);
@@ -103,16 +104,13 @@ export default function PayrollFnfTab({ settlements, notify }: {
                   <h3 id="fnf-title" className={styles.sectionTitle}><Award size={20} aria-hidden="true" />{t(`${NS}.text_fnf_title`, "Same-day F&F settlement and no-dues checklist")}</h3>
                   <p className={styles.intro}>{t(`${NS}.text_fnf_intro`, "Leave encashment and statutory gratuity minus notice shortfall and advances. Disbursement stays locked until HR, IT, finance and administration clear the exit.")}</p>
                 </div>
-                <div className={styles.formGroup}>
-                  <label htmlFor="fnf-select">{t(`${NS}.text_select_exit`, "Exiting employee")}</label>
-                  <select id="fnf-select" className={styles.select} value={current.id} onChange={(event) => setSelectedId(event.target.value)}>
-                    {rows.map((row) => (
-                      <option key={row.id} value={row.id}>
-                        {t(`${NS}.text_fnf_option`, "{name} · exit {date}", { name: [row.first_name, row.last_name].filter(Boolean).join(" ") || row.employee_code || "—", date: formatDate(row.exit_date, locale) ?? row.exit_date })}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <FilledField as="select" id="fnf-select" label={t(`${NS}.text_select_exit`, "Exiting employee")} value={current.id} onChange={(event) => setSelectedId(event.target.value)}>
+                  {rows.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {t(`${NS}.text_fnf_option`, "{name} · exit {date}", { name: [row.first_name, row.last_name].filter(Boolean).join(" ") || row.employee_code || t("common.not_available", "Not available"), date: formatDate(row.exit_date, locale) ?? row.exit_date })}
+                    </option>
+                  ))}
+                </FilledField>
               </div>
             </section>
 
@@ -139,16 +137,15 @@ export default function PayrollFnfTab({ settlements, notify }: {
                         <div className={styles.clearanceRemarks}>{clearance?.remarks || t(`${NS}.text_no_remarks`, "No remarks recorded.")}</div>
                       ) : (
                         <>
-                          <label className={styles.srOnly} htmlFor={`fnf-remarks-${dept}`}>{t(`${NS}.text_remarks_for`, "Remarks for {department}", { department: departmentLabel(t, dept) })}</label>
-                          <textarea id={`fnf-remarks-${dept}`} className={styles.formInput} maxLength={500} rows={2} value={remarks[dept] ?? ""} disabled={locked || pending !== null}
-                            placeholder={t(`${NS}.text_remarks_placeholder`, "Remarks (optional)")} onChange={(event) => setRemarks((value) => ({ ...value, [dept]: event.target.value }))} />
+                          <FilledField as="textarea" id={`fnf-remarks-${dept}`} label={t(`${NS}.text_remarks_for`, "Remarks for {department}", { department: departmentLabel(t, dept) })} hint={t(`${NS}.text_remarks_placeholder`, "Remarks (optional)")}
+                            maxLength={500} rows={2} value={remarks[dept] ?? ""} disabled={locked || pending !== null} onChange={(event) => setRemarks((value) => ({ ...value, [dept]: event.target.value }))} />
                         </>
                       )}
                       <div className={styles.row}>
-                        <button type="button" className={`${styles.btnSecondary} ${styles.btnSmall}`} disabled={isCleared || locked || pending !== null} onClick={() => void clear(current, dept)}>
+                        <button data-intent="success" type="button" className={`${styles.btnSecondary} ${styles.btnSmall}`} disabled={isCleared || locked || pending !== null} onClick={() => void clear(current, dept)}>
                           {pending === dept ? t(`${NS}.text_submitting`, "Submitting…") : t(`${NS}.text_mark_cleared`, "Mark cleared")}
                         </button>
-                        <button type="button" className={`${styles.btnSecondary} ${styles.btnSmall}`} disabled title={t(`${NS}.text_hold_unavailable`, "The settlement service has no hold action; a department stays pending until it clears.")}>
+                        <button data-intent="warning" type="button" className={`${styles.btnSecondary} ${styles.btnSmall}`} disabled title={t(`${NS}.text_hold_unavailable`, "The settlement service has no hold action; a department stays pending until it clears.")}>
                           {t(`${NS}.text_hold_pending`, "Hold / pending")}
                         </button>
                       </div>
@@ -191,9 +188,8 @@ export default function PayrollFnfTab({ settlements, notify }: {
                   <span className={`${styles.badge} ${styles.badgeSuccess}`}>{t(`${NS}.text_fnf_paid_on`, "Paid {date}", { date: formatDate(current.disbursed_at, locale) ?? "" })}</span>
                 ) : canDisburse ? (
                   <div className={styles.row}>
-                    <label className={styles.srOnly} htmlFor="fnf-payment-ref">{t(`${NS}.text_payment_ref`, "Bank payment reference")}</label>
-                    <input id="fnf-payment-ref" className={styles.formInput} maxLength={100} required aria-required="true" value={paymentRef} onChange={(event) => setPaymentRef(event.target.value)} placeholder={t(`${NS}.text_payment_ref`, "Bank payment reference")} disabled={pending !== null} />
-                    <button type="button" className={styles.btnPrimary} disabled={pending !== null} onClick={() => void disburse(current)}>
+                    <FilledField id="fnf-payment-ref" maxLength={100} required label={t(`${NS}.text_payment_ref`, "Bank payment reference")} value={paymentRef} onChange={(event) => setPaymentRef(event.target.value)} disabled={pending !== null} />
+                    <button data-intent="success" type="button" className={styles.btnPrimary} disabled={pending !== null} onClick={() => void disburse(current)}>
                       <Zap size={16} aria-hidden="true" />{pending === "disburse" ? t(`${NS}.text_submitting`, "Submitting…") : t(`${NS}.text_disburse_fnf`, "Disburse F&F")}
                     </button>
                   </div>

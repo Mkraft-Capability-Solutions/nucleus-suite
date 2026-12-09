@@ -6,7 +6,7 @@ import { issueAccessLink } from "@/server/documents/people";
 
 export const dynamic = "force-dynamic";
 
-const paramsSchema = z.object({ id: z.string().uuid(), docId: z.string().uuid() });
+const paramsSchema = z.object({ id: z.guid(), docId: z.guid() });
 
 /** A 5-minute signed link to view or download one vault document; every link is logged. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string; docId: string }> }) {

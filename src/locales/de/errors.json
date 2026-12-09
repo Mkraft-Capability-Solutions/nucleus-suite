@@ -10,5 +10,8 @@
   "page_not_found": "Seite nicht gefunden",
   "page_not_found_desc": "Die angeforderte Route konnte nicht gefunden werden.",
   "forbidden": "Zugriff eingeschränkt",
-  "forbidden_desc": "Sie verfügen nicht über die erforderliche Berechtigung für diese Ansicht."
+  "forbidden_desc": "Sie verfügen nicht über die erforderliche Berechtigung für diese Ansicht.",
+  "documents_file_too_large": "Diese Datei ist {used} groß, erlaubt sind höchstens {limit}.",
+  "documents_employee_quota": "Der Dokumentenspeicher dieses Mitarbeiters ist voll: {used} von {limit} belegt.",
+  "documents_tenant_quota": "Der Dokumentenspeicher Ihrer Organisation ist voll: {used} von {limit} belegt."
 }

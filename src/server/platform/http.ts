@@ -6,13 +6,16 @@ import { NextResponse } from "next/server";
  * pagination clamps, ETag preconditions, money views and request ids.
  */
 
+/** Field-level detail; `messageKey`, `used` and `limit` let the client localize quota-style errors. */
+export type ErrorDetail = { field: string; issue: string; messageKey?: string; used?: number; limit?: number };
+
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string;
   readonly retryable: boolean;
-  readonly details: Array<{ field: string; issue: string }>;
+  readonly details: ErrorDetail[];
 
-  constructor(args: { status: number; code: string; message: string; retryable?: boolean; details?: Array<{ field: string; issue: string }> }) {
+  constructor(args: { status: number; code: string; message: string; retryable?: boolean; details?: ErrorDetail[] }) {
     super(args.message);
     this.status = args.status;
     this.code = args.code;
@@ -51,11 +54,12 @@ export function collection<T>(args: {
   self: string;
   nextCursor: string | null;
   total?: number;
+  meta?: Record<string, unknown>;
 }): NextResponse {
   return NextResponse.json(
     {
       data: args.items.map((item) => ({ type: args.type, ...item })),
-      meta: { requestId: args.requestId, nextCursor: args.nextCursor, ...(args.total !== undefined ? { total: args.total } : {}) },
+      meta: { ...(args.meta ?? {}), requestId: args.requestId, nextCursor: args.nextCursor, ...(args.total !== undefined ? { total: args.total } : {}) },
       links: { self: args.self },
     },
     { headers: { "cache-control": "no-store", "x-request-id": args.requestId } },
@@ -83,7 +87,9 @@ export function fail(error: unknown, requestId: string): NextResponse {
     {
       error: {
         code: "INTERNAL_ERROR",
-        message: (error as Error)?.message || "The request could not be completed.",
+        // Never echo an unexpected error's own text: it can carry SQL, schema or stack details. The cause stays in
+        // the server log under this request id, which the client shows so support can find it.
+        message: "The request could not be completed. Quote reference " + requestId + " if it keeps happening.",
         status: 500,
         requestId,
         retryable: false,

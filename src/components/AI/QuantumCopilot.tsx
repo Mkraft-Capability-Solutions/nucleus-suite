@@ -1,53 +1,29 @@
 "use client";
 
-
 import { useTranslation } from '@/context/I18nContext';
-import React, { useState, useEffect, useRef, FormEvent } from "react";
-import {
-  Mic,
-  MicOff,
-  Send,
-  Sparkles,
-  X,
-  Minimize2,
-  Maximize2,
-  FileText,
-  Volume2,
-  Activity,
-  Square,
-  ShieldCheck,
-  CheckCircle2,
-} from "lucide-react";
+import React, { useState, useEffect, useId, useRef } from "react";
+import { Sparkles, X, Minimize2, Maximize2, PictureInPicture2 } from "lucide-react";
 import { useNucleusSession } from "@/context/NucleusSessionProvider";
 import styles from "./QuantumCopilot.module.css";
-import { NucleusDataBlock as DataBlock } from "./NucleusDataBlock";
-
-interface CitationDetail {
-  title: string;
-  section?: string;
-  text?: string;
-}
-
-interface MessageTurn {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  sources?: string[];
-  isVoice?: boolean;
-  data?: ChatDataBlock[];
-  opened?: string;
-}
-
-interface ChatDataBlock {
-  tool: string;
-  args: Record<string, unknown>;
-  result: unknown;
-}
+import { DraftCard } from "./DraftCard";
+import { NucleusOrb, type OrbState } from "./NucleusOrb";
+import { publishNavigateAndFill } from "@/lib/ai/action-bus";
+import { CopilotTimeline, type CitationDetail, type ChatDataBlock, type MessageTurn } from "./CopilotTimeline";
+import { CopilotComposer } from "./CopilotComposer";
+import { CopilotIsland } from "./CopilotIsland";
+import { useCopilotLayout } from "./useCopilotLayout";
+import { useFocusTrap } from "./useFocusTrap";
+import own from './QuantumCopilot.module.css';
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 interface ChatReply {
   answer: string;
   data: ChatDataBlock[];
   navigate: { tab: string; domain?: string; sub: string; label: string } | null;
+  /** An action the assistant prepared; shown as a confirmation card, never submitted automatically. */
+  draft?: { action: string; args: Record<string, unknown> } | null;
+  /** NAVIGATE_AND_FILL for a register form, published on the action bus. */
+  fill?: { screen: string; label: string; values: Record<string, string> } | null;
 }
 
 interface QuantumCopilotProps {
@@ -65,6 +41,37 @@ interface QuantumCopilotProps {
   shortcutEnabled?: boolean;
 }
 
+// Contextual suggestions for the screen behind the assistant.
+const CONTEXT_DIRECTIVES: Record<string, string[]> = {
+  attendance: [
+    "Explain the 15-minute shift grace rule",
+    "Show my attendance summary and overtime hours",
+    "Raise a missing-punch correction for yesterday",
+  ],
+  leaves: [
+    "What is my current leave balance?",
+    "Explain the Compensatory Off 60-day expiry rule",
+    "Apply casual leave for tomorrow",
+  ],
+  payroll: [
+    "Show recent payroll runs and anomaly findings",
+    "Explain employee loan borrowing ceiling",
+    "Show the company loan ledger",
+  ],
+};
+const DEFAULT_DIRECTIVES = [
+  "Explain 15-minute attendance grace rule",
+  "Show workforce attendance and overtime hours",
+  "Show my recent payslips",
+  "Explain employee loan borrowing limits",
+];
+/** Soundwave bands: [minimum, maximum, gain] in px. */
+const SOUNDWAVE = [[4, 24, 22], [6, 28, 26], [9, 32, 30], [12, 36, 34], [8, 26, 24], [5, 18, 16], [7, 22, 20], [11, 34, 32], [13, 38, 36], [10, 28, 26], [6, 20, 18], [4, 16, 14]] as const;
+
+/**
+ * Nucleus Assistant. Desktop: a docked, resizable canvas that splits the workspace. Below 1024px: a bottom sheet
+ * (peek / full). With the canvas closed during a voice session: a "Dynamic Island" pill with a live caption.
+ */
 export function QuantumCopilot({
   isOpen: controlledIsOpen,
   onClose,
@@ -76,47 +83,69 @@ export function QuantumCopilot({
   activeCompanyId = null,
   shortcutEnabled = true,
 }: QuantumCopilotProps) {
-    const { t } = useTranslation();
+  const { t } = useTranslation();
   const {
     status,
     turns: liveTurns,
     draft,
+    draftResult,
     confirmDraft,
     cancelDraft,
+    proposeDraft,
+    wakeListening,
     connect,
     disconnect,
     sendText: sendVoiceText,
     getLevels,
+    greeting,
   } = useNucleusSession();
 
   const [isOpen, setIsOpen] = useState(controlledIsOpen ?? false);
-  const [isExpanded, setIsExpanded] = useState(false);
   const [inputVal, setInputVal] = useState("");
   const [isSubmittingText, setIsSubmittingText] = useState(false);
   const [chatMessages, setChatMessages] = useState<MessageTurn[]>([
     {
       id: "initial-welcome",
       role: "assistant",
-      text: t("components.AI.QuantumCopilot.text_welcome_assistant", "Hello, I am Nucleus Assistant. Click the mic to speak, or type a question below."),
+      // Replaced at render by the personal greeting (see timelineMessages); kept empty so no fixed copy is stored.
+      text: "",
     },
   ]);
   const sessionIdRef = useRef<string>(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
-  const [selectedCitation, setSelectedCitation] = useState<CitationDetail | null>(null);
+  // Kept for the policy-citation detail view; set when a citation chip is chosen.
+  const [, setSelectedCitation] = useState<CitationDetail | null>(null);
 
-  // Audio level state for 60 FPS acoustic wave animation
   const [userLevel, setUserLevel] = useState(0);
   const [assistantLevel, setAssistantLevel] = useState(0);
   const animFrame = useRef<number | null>(null);
   const dialogueEndRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const statusId = useId();
+  const layout = useCopilotLayout(isOpen);
+  useFocusTrap(panelRef, isOpen && !layout.isDesktop);
 
-  // Sync controlled state
   useEffect(() => {
-    if (controlledIsOpen !== undefined) {
-      setIsOpen(controlledIsOpen);
-    }
+    if (controlledIsOpen !== undefined) setIsOpen(controlledIsOpen);
   }, [controlledIsOpen]);
 
-  // Global custom event listeners
+  // Close handler: always cleanly stops the audio stream.
+  const handleClose = async () => {
+    setIsOpen(false);
+    if (onClose) onClose();
+    if (status === "live" || status === "connecting") await disconnect();
+  };
+  /** Collapse to the island: the canvas closes but a running voice session keeps going. */
+  const handleMinimize = () => {
+    setIsOpen(false);
+    if (onClose) onClose();
+  };
+  const closeRef = useRef(handleClose);
+  useEffect(() => {
+    closeRef.current = handleClose;
+  });
+
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);
     const handleToggle = () => setIsOpen((prev) => !prev);
@@ -125,11 +154,8 @@ export function QuantumCopilot({
         e.preventDefault();
         setIsOpen((prev) => !prev);
       }
-      if (e.key === "Escape" && isOpen) {
-        handleClose();
-      }
+      if (e.key === "Escape" && isOpen) void closeRef.current();
     };
-
     window.addEventListener("nucleus:open_copilot", handleOpen);
     window.addEventListener("nucleus:toggle_copilot", handleToggle);
     window.addEventListener("keydown", handleKeyDown);
@@ -140,31 +166,36 @@ export function QuantumCopilot({
     };
   }, [isOpen, shortcutEnabled]);
 
-  // Sync live voice turns into dialogue stream
+  // Focus moves into the canvas on open and back to where it came from on close.
+  useEffect(() => {
+    if (isOpen) {
+      returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      const frame = requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
+      return () => cancelAnimationFrame(frame);
+    }
+    const target = returnFocusRef.current;
+    returnFocusRef.current = null;
+    if (target && target.isConnected) target.focus({ preventScroll: true });
+    return undefined;
+  }, [isOpen]);
+
+  // Sync live voice turns into the timeline.
   useEffect(() => {
     if (liveTurns.length > 0) {
-      const latestLive = liveTurns.map((t, idx) => ({
-        id: `live-${idx}-${t.role}`,
-        role: t.role,
-        text: t.text,
-        isVoice: true,
-      }));
-      setChatMessages((prev) => {
-        const textOnly = prev.filter((m) => !m.isVoice);
-        return [...textOnly, ...latestLive];
-      });
+      const latestLive = liveTurns.map((turn, idx) => ({ id: `live-${idx}-${turn.role}`, role: turn.role, text: turn.text, isVoice: true }));
+      setChatMessages((prev) => [...prev.filter((m) => !m.isVoice), ...latestLive]);
     }
   }, [liveTurns]);
 
-  // Audio reactivity loop
+  // Audio reactivity loop. Runs while connecting too: the microphone is already capturing, so the orb reacts to
+  // the person's voice from the moment of activation, not only once the socket is live.
   useEffect(() => {
-    if (status !== "live") {
+    if (status !== "live" && status !== "connecting") {
       setUserLevel(0);
       setAssistantLevel(0);
       if (animFrame.current) cancelAnimationFrame(animFrame.current);
       return;
     }
-
     let isRunning = true;
     const loop = () => {
       if (!isRunning) return;
@@ -173,7 +204,6 @@ export function QuantumCopilot({
       setAssistantLevel(levels.assistant);
       animFrame.current = requestAnimationFrame(loop);
     };
-
     animFrame.current = requestAnimationFrame(loop);
     return () => {
       isRunning = false;
@@ -181,79 +211,34 @@ export function QuantumCopilot({
     };
   }, [status, getLevels]);
 
-  // Auto-scroll on new turns
   useEffect(() => {
-    dialogueEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    dialogueEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [chatMessages, isSubmittingText]);
 
-  // Explicit Mic Toggle: Click once to activate, click back to stop
+  // Called directly in the click: connect() starts the microphone and speaker before any await.
   const handleToggleMic = async () => {
-    if (status === "live" || status === "connecting") {
-      await disconnect();
-    } else {
-      try {
-        await connect();
-      } catch (err) {
-        console.warn("Connection attempt failed:", err);
-      }
-    }
+    if (status === "live" || status === "connecting") await disconnect();
+    else await connect();
   };
 
-  // Close handler: Always cleanly stops audio hardware stream
-  const handleClose = async () => {
-    setIsOpen(false);
-    if (onClose) onClose();
-    if (status === "live" || status === "connecting") {
-      await disconnect();
-    }
-  };
+  const currentDirectives = CONTEXT_DIRECTIVES[activeTab] || DEFAULT_DIRECTIVES;
+  // The opening line greets the person by name; a voice session shows its own (spoken) greeting instead.
+  const hasVoiceTurns = chatMessages.some((m) => m.isVoice);
+  const timelineMessages = chatMessages
+    .filter((m) => !(hasVoiceTurns && m.id === "initial-welcome"))
+    .map((m) => (m.id === "initial-welcome" ? { ...m, text: greeting } : m));
 
-  // Directives suggestions
-  const contextDirectives: Record<string, string[]> = {
-    attendance: [
-      "Explain the 15-minute shift grace rule",
-      "Show my attendance summary and overtime hours",
-      "Who created you and who is your father?",
-    ],
-    leaves: [
-      "What is my current leave balance?",
-      "Explain the Compensatory Off 60-day expiry rule",
-      "Who created you and who is your father?",
-    ],
-    payroll: [
-      "Show recent payroll runs and anomaly findings",
-      "Explain employee loan borrowing ceiling",
-      "Who created you and who is your father?",
-    ],
-  };
-
-  const currentDirectives = contextDirectives[activeTab] || [
-    "Explain 15-minute attendance grace rule",
-    "Show workforce attendance and overtime hours",
-    "Who created you and who is your father?",
-    "Explain employee loan borrowing limits",
-  ];
-
-  // Text submit handler
   const handleSendText = async (textToSend?: string) => {
     const query = (textToSend || inputVal).trim();
     if (!query || isSubmittingText) return;
-
     setInputVal("");
-
+    layout.setSheet("full");
     if (status === "live") {
       sendVoiceText(query);
       return;
     }
-
-    const userMsg: MessageTurn = {
-      id: crypto.randomUUID(),
-      role: "user",
-      text: query,
-    };
-    setChatMessages((prev) => [...prev, userMsg]);
+    setChatMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "user", text: query }]);
     setIsSubmittingText(true);
-
     try {
       const history = chatMessages
         .filter((m) => m.id !== "initial-welcome" && m.text)
@@ -274,6 +259,9 @@ export function QuantumCopilot({
       if (!res.ok || !payload?.data) throw new Error(payload?.error?.message || t("components.AI.QuantumCopilot.text_request_failed", "The assistant could not answer right now."));
       const reply = payload.data;
       if (reply.navigate && onNavigate) onNavigate(reply.navigate.tab, reply.navigate.domain, reply.navigate.sub);
+      // The card only appears when the prepared values pass validation; otherwise the answer explains what is missing.
+      if (reply.draft) proposeDraft(reply.draft.action, reply.draft.args);
+      if (reply.fill) publishNavigateAndFill(reply.fill.screen, reply.fill.values, "fill_form");
       setChatMessages((prev) => [
         ...prev,
         {
@@ -285,315 +273,214 @@ export function QuantumCopilot({
         },
       ]);
     } catch (e: unknown) {
-      const err = e instanceof Error ? e.message : t("components.AI.QuantumCopilot.text_request_failed", "The assistant could not answer right now.");
+      const err = userErrorMessage(e);
       setChatMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", text: err }]);
     } finally {
       setIsSubmittingText(false);
     }
   };
 
-  if (!isOpen) return null;
-
   const isLive = status === "live";
   const isConnecting = status === "connecting";
   const isSpeaking = assistantLevel > 0.05;
   const isUserSpeaking = userLevel > 0.05;
   const activeLevel = Math.max(userLevel, assistantLevel);
+  // Optimistic listening: while the session connects the orb already shows listening (the badge still says Connecting…).
+  const orbState: OrbState = isLive ? (isSpeaking ? "speaking" : "listening") : isConnecting ? "listening" : wakeListening ? "wake" : "idle";
+  const assistantName = t("components.AI.QuantumCopilot.text_nucleus_assistant", "Nucleus Volt Assistant");
+  const statusText = isLive
+    ? isSpeaking
+      ? t("components.AI.QuantumCopilot.text_assistant_speaking", "Nucleus Volt Assistant is speaking")
+      : isUserSpeaking
+        ? t("components.AI.QuantumCopilot.text_listening_voice", "Listening…")
+        : t("components.AI.QuantumCopilot.text_live_speak", "Live — speak freely")
+    : isConnecting
+      ? t("components.AI.QuantumCopilot.text_connecting", "Connecting…")
+      : t("components.AI.QuantumCopilot.text_scope_subtitle", "Think it. Say it. Done.");
 
-  // Equalizer soundwave heights (12 fluid bands)
-  const soundwaveHeights = [
-    Math.max(4, Math.min(24, 4 + activeLevel * 22)),
-    Math.max(6, Math.min(28, 6 + activeLevel * 26)),
-    Math.max(9, Math.min(32, 9 + activeLevel * 30)),
-    Math.max(12, Math.min(36, 12 + activeLevel * 34)),
-    Math.max(8, Math.min(26, 8 + activeLevel * 24)),
-    Math.max(5, Math.min(18, 5 + activeLevel * 16)),
-    Math.max(7, Math.min(22, 7 + activeLevel * 20)),
-    Math.max(11, Math.min(34, 11 + activeLevel * 32)),
-    Math.max(13, Math.min(38, 13 + activeLevel * 36)),
-    Math.max(10, Math.min(28, 10 + activeLevel * 26)),
-    Math.max(6, Math.min(20, 6 + activeLevel * 18)),
-    Math.max(4, Math.min(16, 4 + activeLevel * 14)),
-  ];
+  if (!isOpen) {
+    if (!isLive && !isConnecting) return null;
+    const lastTurn = liveTurns[liveTurns.length - 1];
+    return <CopilotIsland orbState={orbState} level={activeLevel} caption={lastTurn?.text || statusText} onExpand={() => setIsOpen(true)} />;
+  }
+
+  const isPeek = !layout.isDesktop && layout.sheet === "peek";
+  const panelClass = [
+    styles.canvas,
+    layout.isDesktop ? styles.canvasDocked : styles.sheet,
+    isPeek ? styles.sheetPeek : "",
+    layout.isDesktop && layout.isWide ? styles.canvasWide : "",
+    layout.isDesktop ? own.sized : "",
+  ].join(" ");
 
   return (
     <>
-      {/* Screen-Perimeter Apple Intelligence Chromatic Aura */}
-      {isLive && <div className={styles.chromaticAuraOverlay} />}
+    {!layout.isDesktop && <div className={styles.sheetScrim} aria-hidden="true" onClick={() => void handleClose()} />}
+    <section
+      ref={panelRef}
+      className={panelClass}
+      role="dialog"
+      aria-modal={layout.isDesktop ? undefined : true}
+      aria-label={assistantName}
+      aria-describedby={statusId}
+      data-state={orbState}
+      style={layout.isDesktop ? { '--ic-1': `${layout.width}px` } : undefined}
+    >
+      {layout.isDesktop ? (
+        <div
+          className={styles.resizeHandle}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t("components.AI.QuantumCopilot.aria-label_resize", "Resize the assistant")}
+          aria-valuenow={layout.width}
+          aria-valuemin={layout.minWidth}
+          aria-valuemax={Math.round(layout.maxWidth)}
+          tabIndex={0}
+          {...layout.resizeHandlers}
+        />
+      ) : (
+        <button
+          type="button"
+          className={styles.sheetHandle}
+          aria-expanded={!isPeek}
+          aria-label={isPeek ? t("components.AI.QuantumCopilot.aria-label_sheet_expand", "Show the conversation") : t("components.AI.QuantumCopilot.aria-label_sheet_peek", "Shrink the assistant")}
+          {...layout.sheetHandlers}
+        >
+          <span aria-hidden="true" />
+        </button>
+      )}
 
-
-      {/* Floating Apple Dynamic Neural Capsule */}
-      <aside
-        className={`${styles.copilotIsland} ${isExpanded ? styles.expandedIsland : ""}`}
-        role="dialog"
-        aria-label={t("components.AI.QuantumCopilot.text_nucleus_assistant", "Nucleus Assistant")}
-      >
-        {/* Top Bar with Fluid Header */}
-        <div className={styles.islandHeader}>
-          <div className={styles.brandGroup}>
-            <div className={styles.headerTitleSection}>
-              <div className={styles.systemTitleRow}>
-                <h3 className={styles.systemTitle}>{t("components.AI.QuantumCopilot.text_nucleus_assistant", "Nucleus Assistant")}</h3>
-                <span className={styles.versionBadge}>{t("components.AI.QuantumCopilot.text_live", "Live")}</span>
-              </div>
-              <span className={styles.systemSubtext}>
-                <span
-                  className={`${styles.statusIndicatorDot} ${
-                    isLive
-                      ? styles.statusIndicatorDotLive
-                      : isConnecting
-                      ? styles.statusIndicatorDotConnecting
-                      : ""
-                  }`}
-                />
-                {isLive
-                  ? isSpeaking
-                    ? t("components.AI.QuantumCopilot.text_assistant_speaking", "Nucleus Assistant is speaking")
-                    : isUserSpeaking
-                    ? "Listening to your voice…"
-                    : "Live Audio Connected — Speak freely"
-                  : isConnecting
-                  ? "Connecting 24kHz HD live stream…"
-                  : "Mathematical Policy Invariant Intelligence"}
+      <header className={styles.canvasHeader}>
+        <button
+          type="button"
+          className={styles.headerOrb}
+          onClick={() => void handleToggleMic()}
+          title={isLive ? "Active: Click to Stop Listening" : "Inactive: Click to Start Speaking"}
+          aria-label={isLive ? "Stop Listening" : "Start Speaking"}
+          aria-pressed={isLive || isConnecting}
+        >
+          {(isLive || isConnecting) && <span className={styles.orbRing} aria-hidden="true" />}
+          <NucleusOrb size={48} level={activeLevel} state={orbState} />
+        </button>
+        <div className={styles.headerTitleSection}>
+          <div className={styles.systemTitleRow}>
+            <h2 className={styles.systemTitle}>{assistantName}</h2>
+            {/* Status: "Connecting…" while the voice session opens; "Live" with a shining green dot once it is live. */}
+            {isConnecting && <span className={`${styles.versionBadge} ${styles.statusConnecting}`} role="status">{t("components.AI.QuantumCopilot.text_connecting_badge", "Connecting…")}</span>}
+            {isLive && (
+              <span className={`${styles.versionBadge} ${styles.statusLive}`} role="status">
+                <span className={styles.liveDot} aria-hidden="true" />
+                {t("components.AI.QuantumCopilot.text_live", "Live")}
               </span>
-            </div>
+            )}
           </div>
-
-          <div className={styles.headerControls}>
-            <button
-              type="button"
-              className={styles.controlBtn}
-              onClick={() => setIsExpanded((prev) => !prev)}
-              title={isExpanded ? "Collapse View" : "Expand View"}
-              aria-label={t("components.AI.QuantumCopilot.aria-label_toggle_expand", "Toggle Expand")}
-            >
-              {isExpanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-            </button>
-            <button
-              type="button"
-              className={styles.controlBtn}
-              onClick={handleClose}
-              title={t("components.AI.QuantumCopilot.title_close_esc", "Close (Esc)")}
-              aria-label={t("components.AI.QuantumCopilot.aria-label_close", "Close")}
-            >
-              <X size={15} />
-            </button>
-          </div>
+          <span id={statusId} className={styles.systemSubtext} aria-live="polite">
+            <span className={`${styles.statusIndicatorDot} ${isLive ? styles.statusIndicatorDotLive : isConnecting ? styles.statusIndicatorDotConnecting : ""}`} aria-hidden="true" />
+            {statusText}
+          </span>
         </div>
-
-        {/* Hero Acoustic Stage (The Centerpiece Apple Neural Orb) */}
-        <div className={styles.acousticStage}>
+        <div className={styles.headerControls}>
+          {layout.isDesktop && (
+            <button
+              type="button"
+              className={styles.controlBtn}
+              onClick={layout.toggleWide}
+              title={layout.isWide ? "Collapse View" : "Expand View"}
+              aria-label={t("components.AI.QuantumCopilot.aria-label_toggle_expand", "Toggle Expand")}
+              aria-pressed={layout.isWide}
+            >
+              {layout.isWide ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
+            </button>
+          )}
+          {(isLive || isConnecting) && (
+            <button
+              type="button"
+              className={styles.controlBtn}
+              onClick={handleMinimize}
+              title={t("components.AI.QuantumCopilot.title_minimise_island", "Keep talking in the island")}
+              aria-label={t("components.AI.QuantumCopilot.title_minimise_island", "Keep talking in the island")}
+            >
+              <PictureInPicture2 size={16} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
-            className={styles.acousticOrbButton}
-            onClick={handleToggleMic}
-            title={
-              isLive
-                ? "Active: Click to Stop Listening"
-                : "Inactive: Click to Start Speaking"
-            }
-            aria-label={isLive ? "Stop Listening" : "Start Speaking"}
+            className={styles.controlBtn}
+            onClick={() => void handleClose()}
+            title={t("components.AI.QuantumCopilot.title_close_esc", "Close (Esc)")}
+            aria-label={t("components.AI.QuantumCopilot.aria-label_close", "Close")}
           >
-            {isLive && <div className={styles.acousticRingWave} />}
-            {isLive && <div className={styles.acousticRingWaveSecond} />}
-
-            <div
-              className={`${styles.neuralSphereCore} ${
-                isLive
-                  ? isSpeaking
-                    ? styles.neuralSphereSpeaking
-                    : styles.neuralSphereListening
-                  : ""
-              }`}
-            >
-              {isLive ? (
-                isSpeaking ? (
-                  <Volume2 size={28} className="drop-shadow-sm" />
-                ) : (
-                  <Square size={22} className="drop-shadow-sm fill-current" />
-                )
-              ) : (
-                <Mic size={26} className="drop-shadow-sm" />
-              )}
-            </div>
+            <X size={16} aria-hidden="true" />
           </button>
+        </div>
+      </header>
 
-          <span className={styles.acousticPromptText}>
-            {isLive ? (
-              isSpeaking ? (
-                t("components.AI.QuantumCopilot.text_assistant_answering", "Nucleus Assistant is answering…")
-              ) : (
-                <>
-                  <span style={{ color: "#ef4444" }}>{t("components.AI.QuantumCopilot.text_listening", "● Listening")}</span>  {t("components.AI.QuantumCopilot.text_click_to_stop", "— Click to Stop")}
-                </>
-              )
+      <div className={styles.voiceStrip}>
+        <span className={styles.acousticPromptText}>
+          {isLive ? (
+            isSpeaking ? (
+              t("components.AI.QuantumCopilot.text_assistant_answering", "Nucleus Volt Assistant is answering…")
             ) : (
-              t("components.AI.QuantumCopilot.text_click_to_speak_assistant", "Click to speak with Nucleus Assistant")
-            )}
-          </span>
-
-          <span className={styles.acousticPromptHint}>
-            {isLive
-              ? "Voice input active. Tap the orb anytime to stop."
-              : "Microphone is idle. Click orb or use input bar to talk."}
-          </span>
-
-          {/* Real-Time Acoustic Waveform Ribbon */}
-          {isLive && (
-            <div className={styles.soundwaveRibbon} aria-hidden="true">
-              {soundwaveHeights.map((h, i) => (
-                <span
-                  key={i}
-                  className={styles.soundwaveBar}
-                  style={{
-                    height: `${h}px`,
-                    background: isSpeaking
-                      ? "linear-gradient(180deg, #10b981 0%, #06b6d4 100%)"
-                      : "linear-gradient(180deg, #ec4899 0%, #8b5cf6 100%)",
-                  }}
-                />
-              ))}
-            </div>
+              <>
+                <span className={styles.listeningMark}>{t("components.AI.QuantumCopilot.text_listening", "● Listening")}</span> {t("components.AI.QuantumCopilot.text_click_to_stop", "— Click to Stop")}
+              </>
+            )
+          ) : wakeListening ? (
+            t("components.AI.QuantumCopilot.text_say_hey_nucleus", "Say “Hey Nucleus” — or tap the orb")
+          ) : (
+            t("components.AI.QuantumCopilot.text_click_to_speak_assistant", "Click to speak with Nucleus Volt Assistant")
           )}
-        </div>
+        </span>
+        <span className={styles.acousticPromptHint}>
+          {isLive
+            ? t("components.AI.QuantumCopilot.text_hint_live", "Voice input active. Tap the orb anytime to stop.")
+            : wakeListening
+              ? t("components.AI.QuantumCopilot.text_hint_wake", "Hands-free is on: start with “Hey Nucleus”, then say what you need.")
+              : t("components.AI.QuantumCopilot.text_hint_idle", "Microphone is idle. Click the orb or use the input bar to talk.")}
+        </span>
+        {isLive && (
+          <div className={styles.soundwaveRibbon} aria-hidden="true">
+            {SOUNDWAVE.map(([min, max, gain], i) => (
+              <span
+                key={i}
+                className={`${styles.soundwaveBar} ${isSpeaking ? styles.soundwaveSpeaking : styles.soundwaveListening} ${own.soundwaveListeningDynHeight}`}
+                style={{ '--ic-1': `${Math.max(min, Math.min(max, min + activeLevel * gain))}px` }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
 
-        {/* Main Dialogue Stage (Executive Typography Flow) */}
+      {!isPeek && (
         <div className={styles.dialogueStage}>
-          {chatMessages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`${styles.turnCard} ${
-                msg.role === "user" ? styles.turnCardUser : styles.turnCardAssistant
-              }`}
-            >
-              <div className={styles.turnCardHeader}>
-                <span>{msg.role === "user" ? t("components.AI.QuantumCopilot.text_you", "You") : t("components.AI.QuantumCopilot.text_nucleus_assistant", "Nucleus Assistant")}</span>
-                {msg.isVoice && (
-                  <span className={styles.voiceTag}>
-                    <Volume2 size={10} />
-                    
-                    {t("components.AI.QuantumCopilot.text_voice", "Voice")}
-                  </span>
-                )}
-              </div>
-
-              {msg.role === "user" ? (
-                <div className={styles.userQueryPill}>{msg.text}</div>
-              ) : (
-                <div className={styles.assistantContentCard}>
-                  <p style={{ margin: 0, whiteSpace: "pre-line" }}>{msg.text}</p>
-
-                  {/* Policy Verification Citations */}
-                  {msg.sources && msg.sources.length > 0 && (
-                    <div className={styles.citationGroup}>
-                      {msg.sources.map((src, i) => (
-                        <span
-                          key={i}
-                          className={styles.citationPill}
-                          onClick={() =>
-                            setSelectedCitation({
-                              title: src,
-                              section: "Company Governance Invariant",
-                              text: `Clause referenced from authoritative policy register: ${src}. Policy rules strictly guard operational and legal consistency.`,
-                            })
-                          }
-                          title={t("components.AI.QuantumCopilot.title_verified_corporate_policy_clause", "Verified Corporate Policy Clause")}
-                        >
-                          <ShieldCheck size={12} />
-                          {src}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {msg.opened && (
-                    <span className={styles.openedChip}>{t("components.AI.QuantumCopilot.text_opened_in_workspace", "Open in workspace")}: {msg.opened}</span>
-                  )}
-                  {msg.data?.map((block, i) => <DataBlock key={`${msg.id}-${i}`} block={block} onNavigate={onNavigate} />)}
-                </div>
-              )}
-            </div>
-          ))}
-
-          {isSubmittingText && (
-            <div className={`${styles.turnCard} ${styles.turnCardAssistant}`}>
-              <div className={styles.turnCardHeader}>
-                <span>{t("components.AI.QuantumCopilot.text_nucleus_assistant", "Nucleus Assistant")}</span>
-              </div>
-              <div className={styles.assistantContentCard}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#6366f1" }}>
-                  <Sparkles size={16} className="animate-spin" />
-                  <span>{t("components.AI.QuantumCopilot.text_synthesizing_verified_policy_and_telemet", "Synthesizing verified policy and telemetry answer…")}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div ref={dialogueEndRef} />
+          <CopilotTimeline messages={timelineMessages} isThinking={isSubmittingText} onNavigate={onNavigate} onCitation={setSelectedCitation} endRef={dialogueEndRef} />
         </div>
+      )}
 
-        {/* Adaptive Directives Quick Bar */}
-        <div className={styles.directivesBar}>
+      {!isPeek && (
+        <div className={styles.directivesBar} role="group" aria-label={t("components.AI.QuantumCopilot.aria-label_suggestions", "Suggestions for this screen")}>
           {currentDirectives.map((directive, i) => (
-            <button
-              key={i}
-              type="button"
-              className={styles.directiveChip}
-              onClick={() => handleSendText(directive)}
-            >
-              <Sparkles size={11} className="text-indigo-500" />
+            <button key={i} type="button" className={styles.directiveChip} onClick={() => void handleSendText(directive)}>
+              <Sparkles size={12} aria-hidden="true" />
               {directive}
             </button>
           ))}
         </div>
+      )}
 
-        {/* Bottom Omnibar Glass Capsule */}
-        <div className={styles.omnibarFooter}>
-          <form
-            className={styles.omnibarForm}
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              void handleSendText();
-            }}
-          >
-            <input
-              type="text"
-              className={styles.omnibarInput}
-              placeholder={
-                isLive
-                  ? "Live audio active… Speak freely or type a policy inquiry…"
-                  : "Type a policy inquiry or click the mic to talk…"
-              }
-              value={inputVal}
-              onChange={(e) => setInputVal(e.target.value)}
-            />
+      <DraftCard draft={draft} result={draftResult} onConfirm={confirmDraft} onCancel={cancelDraft} />
 
-            {/* Explicit Mic Toggle Button */}
-            <button
-              type="button"
-              className={`${styles.micActionButton} ${
-                isLive ? styles.micActionButtonActive : ""
-              }`}
-              onClick={handleToggleMic}
-              title={isLive ? "Click to Stop Listening" : "Click to Start Speaking"}
-              aria-label={isLive ? "Stop Listening" : "Start Speaking"}
-            >
-              {isLive ? <Square size={16} className="fill-current" /> : <Mic size={18} />}
-            </button>
-
-            {/* Send Button */}
-            <button
-              type="submit"
-              className={styles.sendActionButton}
-              disabled={!inputVal.trim() || isSubmittingText}
-              title={t("components.AI.QuantumCopilot.title_send_inquiry", "Send Inquiry")}
-              aria-label={t("components.AI.QuantumCopilot.aria-label_send", "Send")}
-            >
-              <Send size={15} />
-            </button>
-          </form>
-        </div>
-      </aside>
+      <CopilotComposer
+        value={inputVal}
+        onChange={setInputVal}
+        onSubmit={() => void handleSendText()}
+        onToggleMic={() => void handleToggleMic()}
+        isLive={isLive}
+        isConnecting={isConnecting}
+        isBusy={isSubmittingText}
+        inputRef={inputRef}
+      />
+    </section>
     </>
   );
 }

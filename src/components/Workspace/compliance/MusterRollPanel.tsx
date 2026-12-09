@@ -1,8 +1,10 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useState } from "react";
 import { Download, FileSpreadsheet } from "lucide-react";
 import { downloadCSV } from "@/utils/exportUtils";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "../ComplianceView.module.css";
 import { NS, formatNumber, useResource, useT } from "./api";
 import type { MusterMark, MusterRoll } from "./types";
@@ -38,17 +40,11 @@ export default function MusterRollPanel({ notify }: { notify: (title: string, me
   return (
     <div>
       <div className={styles.toolbar}>
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>{t(`${NS}.mr_month`, "Wage month")}</span>
-          <input type="month" className={styles.input} value={month} onChange={(e) => setMonth(e.target.value)} />
-        </label>
-        <label className={styles.field}>
-          <span className={styles.fieldLabel}>{t(`${NS}.mr_location`, "Factory / location")}</span>
-          <select className={styles.input} value={location} onChange={(e) => setLocation(e.target.value)} disabled={locations.state.status !== "ready"}>
-            <option value="">{t(`${NS}.mr_all_locations`, "All locations")}</option>
-            {locations.state.status === "ready" && locations.state.data.items.map((l) => <option key={l.id} value={l.code}>{l.name} ({l.code})</option>)}
-          </select>
-        </label>
+        <FilledField compact id="mr-month" type="month" label={t(`${NS}.mr_month`, "Wage month")} value={month} onChange={(e) => setMonth(e.target.value)} />
+        <FilledField compact as="select" id="mr-location" label={t(`${NS}.mr_location`, "Factory / location")} value={location} onChange={(e) => setLocation(e.target.value)} disabled={locations.state.status !== "ready"}>
+          <option value="">{t(`${NS}.mr_all_locations`, "All locations")}</option>
+          {locations.state.status === "ready" && locations.state.data.items.map((l) => <option key={l.id} value={l.code}>{l.name} ({l.code})</option>)}
+        </FilledField>
       </div>
 
       {muster.state.status === "loading" && <p className={styles.stateNote}>{t(`${NS}.mr_loading`, "Building the muster roll from attendance…")}</p>}
@@ -101,7 +97,7 @@ export default function MusterRollPanel({ notify }: { notify: (title: string, me
               {roll.workers.length === 0 ? (
                 <p className={styles.stateNote}>{t(`${NS}.mr_empty`, "No workers were employed in this period for the selected location.")}</p>
               ) : (
-                <div className={styles.musterTableWrap}>
+                <PagedRows rows={roll.workers}>{(pageRows, pager) => (<><div className={styles.musterTableWrap}>
                   <table className={styles.musterTable}>
                     <thead>
                       <tr>
@@ -116,7 +112,7 @@ export default function MusterRollPanel({ notify }: { notify: (title: string, me
                       </tr>
                     </thead>
                     <tbody>
-                      {roll.workers.map((w) => (
+                      {pageRows.map((w) => (
                         <tr key={w.employeeId}>
                           <td><strong>{w.name}</strong><div className={styles.metaLine}>{w.tokenNo}{w.sex ? ` · ${w.sex}` : ""}</div></td>
                           <td>{w.relay ? <span className={styles.tagBlue}>{w.relay}</span> : <span className={styles.unavailable}>{t(`${NS}.not_recorded`, "Not recorded")}</span>}</td>
@@ -141,7 +137,7 @@ export default function MusterRollPanel({ notify }: { notify: (title: string, me
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </div>{pager}</>)}</PagedRows>
               )}
             </div>
           </>

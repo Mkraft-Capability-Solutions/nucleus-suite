@@ -2,10 +2,12 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { listComponents, type ComponentKind } from "./components";
 import { displayRunCode, formatPeriodLabel, scopeLabel } from "./service";
+import { missingText } from "@/lib/display/missing";
 
 /**
  * SCR-053 Payslips — retrieval, line breakdown and distribution state.
@@ -327,6 +329,8 @@ export type PayslipSummary = {
   grossMinor: number;
   deductionsMinor: number;
   netMinor: number;
+  /** Whether the run stored totals for this payslip; when false the amounts above are not calculated yet (not zero). */
+  totalsRecorded: boolean;
   state: PayslipState;
   generatedAt: string | null;
 };
@@ -356,12 +360,13 @@ function minor(value: unknown): number {
   return Number.isFinite(parsed) ? Math.trunc(parsed) : 0;
 }
 
-function totalsOf(row: PayslipRow): { grossMinor: number; deductionsMinor: number; netMinor: number } {
+function totalsOf(row: PayslipRow): { grossMinor: number; deductionsMinor: number; netMinor: number; totalsRecorded: boolean } {
   const attributes = record(row.attributes);
   const stored = record(attributes.totals);
   const fallback = record(row.member_attributes);
   const pick = (key: string): number => minor(stored[key] ?? fallback[key] ?? 0);
-  return { grossMinor: pick("gross_minor"), deductionsMinor: pick("deductions_minor"), netMinor: pick("net_minor") };
+  const recorded = ["gross_minor", "net_minor"].some((key) => Number.isFinite(Number(stored[key] ?? fallback[key] ?? Number.NaN)));
+  return { grossMinor: pick("gross_minor"), deductionsMinor: pick("deductions_minor"), netMinor: pick("net_minor"), totalsRecorded: recorded };
 }
 
 function summaryOf(row: PayslipRow): PayslipSummary {
@@ -373,7 +378,7 @@ function summaryOf(row: PayslipRow): PayslipSummary {
     version: minor(row.version ?? 1) || 1,
     displayCode: displayPayslipCode(row.period, row.id),
     employeeId: row.employee_id,
-    employeeCode: row.employee_code ?? "—",
+    employeeCode: row.employee_code ?? missingText(),
     employeeName: name || row.employee_code || "Unnamed employee",
     period: row.period,
     periodLabel: formatPeriodLabel(row.period),
@@ -385,6 +390,7 @@ function summaryOf(row: PayslipRow): PayslipSummary {
     grossMinor: totals.grossMinor,
     deductionsMinor: totals.deductionsMinor,
     netMinor: totals.netMinor,
+    totalsRecorded: totals.totalsRecorded,
     state: normalizePayslipState(attributes.state),
     generatedAt: typeof attributes.generated_at === "string" ? attributes.generated_at : row.created_at,
   };
@@ -482,6 +488,7 @@ export async function getPayslipDetail(access: Access, payslipId: string): Promi
   }
 
   const components = await listComponents(access);
+  const auditVisible = await activityVisibility(access);
   const [lineRows, calculationRows, auditRows] = await tenantTx(access, [
     sqlClient`
       select pay_component_id, (attributes->>'code') as code, (attributes->>'kind') as kind, (attributes->>'amount_minor')::bigint as amount
@@ -498,7 +505,7 @@ export async function getPayslipDetail(access: Access, payslipId: string): Promi
     sqlClient`
       select action, reason, created_at
       from audit_events
-      where tenant_id = ${access.tenantId} and entity_type = 'payslip' and entity_id = ${payslipId}
+      where tenant_id = ${access.tenantId} and entity_type = 'payslip' and entity_id = ${payslipId} and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
       order by created_at desc limit 8
     `,
   ]);

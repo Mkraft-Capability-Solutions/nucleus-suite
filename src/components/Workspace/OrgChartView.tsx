@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { Building2, Eye, Maximize2, Minimize2, Search, Users } from "lucide-react";
+import { useHRMS } from "@/context/HRMSContext";
 import { useTranslation } from "@/context/I18nContext";
 import EmployeeDossierModal from "./EmployeeDossierModal";
 import TreeNode from "./org-chart/TreeNode";
@@ -9,12 +11,14 @@ import { ALL_DEPTS, deptSummary, filterTree, flatten, fullName, matches, toDossi
 import { label } from "./org-chart/labels";
 import { useOrgChart } from "./org-chart/useOrgChart";
 import styles from "./OrgChartView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 
 type View = "tree" | "dept";
 
 /** Org chart from stored manager links (GET /api/v1/org-chart); no inferred hierarchy or placeholder people. */
 export default function OrgChartView() {
   const { t } = useTranslation();
+  const { showToast } = useHRMS() as { showToast: (title: string, message: string, type?: string) => void };
   const { state, reload } = useOrgChart();
   const [view, setView] = useState<View>("tree");
   const [searchQuery, setSearchQuery] = useState("");
@@ -50,28 +54,18 @@ export default function OrgChartView() {
         <div className={styles.titleBlock}>
           <h2>
             <Users size={24} className={styles.signalIcon} aria-hidden="true" />
-            {label(t, "title")}
+            <NavPageTitle fallback={label(t, "title")} />
           </h2>
           <p>{label(t, "subtitle", { employees: employees.length, departments: depts.length })}</p>
         </div>
         <div className={styles.toolbar}>
-          <div className={styles.searchBox}>
-            <Search size={15} aria-hidden="true" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={label(t, "search")}
-              aria-label={label(t, "search")}
-              className={styles.searchInput}
-            />
-          </div>
-          <select className={styles.selectFilter} value={activeDept} onChange={(e) => setActiveDept(e.target.value)} aria-label={label(t, "deptView")}>
+          <FilledField id="org-chart-search" type="search" compact className={styles.searchField} label={label(t, "search")} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} endAdornment={<Search size={15} aria-hidden="true" />} />
+          <FilledField as="select" id="org-chart-department" compact className={styles.selectFilter} label={label(t, "deptView")} value={activeDept} onChange={(e) => setActiveDept(e.target.value)}>
             <option value={ALL_DEPTS}>{label(t, "allDepartments", { count: employees.length })}</option>
             {depts.map((d) => (
               <option key={d.name} value={d.name}>{deptName(d.name)} ({d.count})</option>
             ))}
-          </select>
+          </FilledField>
           <button type="button" className={`${styles.actionBtn} ${styles.toolbarBtn}`} onClick={() => setForceExpanded((prev) => prev !== true)}>
             {forceExpanded === true ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
             {label(t, forceExpanded === true ? "collapseAll" : "expandAll")}
@@ -159,7 +153,7 @@ export default function OrgChartView() {
         </div>
       )}
 
-      {dossier && <EmployeeDossierModal employee={toDossier(dossier)} onClose={() => setDossier(null)} onEdit={undefined} />}
+      {dossier && <EmployeeDossierModal employee={toDossier(dossier)} onClose={() => setDossier(null)} onEdit={undefined} showToast={showToast} />}
     </div>
   );
 }

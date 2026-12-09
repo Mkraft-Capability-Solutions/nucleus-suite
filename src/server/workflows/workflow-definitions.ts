@@ -4,6 +4,7 @@ import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { stepRuleSchema } from "@/server/modules/workflow/schema";
 
 /**
  * Workflow automation studio (WorkflowBuilderModal) over the existing workflow tables:
@@ -21,6 +22,27 @@ export type StepType = (typeof STEP_TYPES)[number];
 export const CONDITION_OPERATORS = ["in", "equals", "greater", "less"] as const;
 export const SUBJECT_TYPES = ["employee", "leave_request", "attendance", "payroll_run", "expense_claim", "requisition", "offboarding", "document"] as const;
 export const MAX_STEPS = 30;
+/** Primary approver rule a studio user can pick per approval step; executed by the workflow engine (ADR-0016). */
+export const APPROVER_OPTIONS = [
+  "reporting_manager", "skip_level", "department_head", "hrbp",
+  "role:hr-manager", "role:hr-admin", "role:finance-approver", "role:payroll-admin", "role:time-office", "role:it-admin", "role:asset-admin",
+] as const;
+export type ApproverOption = (typeof APPROVER_OPTIONS)[number];
+
+/** Engine rule for a studio-chosen approver: the pick first, then HR fallbacks; escalation defaults apply. */
+export function engineRuleFor(option: ApproverOption | null, kind: "approval" | "task"): Record<string, unknown> {
+  const primary = option === null ? [{ type: kind === "approval" ? "reporting_manager" : "role", ...(kind === "task" ? { role: "hr-admin" } : {}) }]
+    : option.startsWith("role:") ? [{ type: "role", role: option.slice("role:".length) }] : [{ type: option }];
+  return stepRuleSchema.parse({ approvers: [...primary, { type: "role", role: "hr-manager" }, { type: "role", role: "hr-admin" }] });
+}
+
+export function approverOptionOf(rule: unknown): ApproverOption | null {
+  const parsed = stepRuleSchema.safeParse(rule);
+  const first = parsed.success ? parsed.data.approvers[0] : undefined;
+  if (!first) return null;
+  const option = first.type === "role" ? `role:${first.role}` : first.type;
+  return (APPROVER_OPTIONS as readonly string[]).includes(option) ? (option as ApproverOption) : null;
+}
 
 const stepSchema = z.object({
   key: z.string().trim().regex(/^[a-z0-9_-]{1,40}$/).optional(),
@@ -29,6 +51,7 @@ const stepSchema = z.object({
   description: z.string().trim().max(300).default(""),
   slaHours: z.number().int().min(1).max(720).nullable().default(null),
   operator: z.enum(CONDITION_OPERATORS).nullable().default(null),
+  approver: z.enum(APPROVER_OPTIONS).nullable().optional(),
 });
 
 export type WorkflowStepInput = z.infer<typeof stepSchema>;
@@ -47,7 +70,7 @@ export const createWorkflowSchema = z.object({
 
 export const setStatusSchema = z.object({ status: z.enum(["active", "draft", "retired"]) });
 
-export type WorkflowStep = { id: string; key: string; type: StepType; title: string; description: string; slaHours: number | null; operator: string | null };
+export type WorkflowStep = { id: string; key: string; type: StepType; title: string; description: string; slaHours: number | null; operator: string | null; approver: ApproverOption | null };
 
 export type WorkflowView = {
   id: string;
@@ -122,7 +145,7 @@ export function assertSavable(steps: ReadonlyArray<Pick<WorkflowStep, "key" | "t
 
 type DefinitionRow = { id: string; code: string; name: string; subject_type: string; status: "draft" | "active" | "retired"; updated_at: string | Date };
 type VersionRow = { id: string; workflow_definition_id: string; version: number; definition: Record<string, unknown>; published_at: string | Date | null };
-type StepRow = { id: string; workflow_version_id: string; step_key: string; name: string; sla_minutes: number | null };
+type StepRow = { id: string; workflow_version_id: string; step_key: string; name: string; sla_minutes: number | null; assignee_rule?: unknown };
 
 const iso = (value: string | Date) => (value instanceof Date ? value.toISOString() : new Date(value).toISOString());
 
@@ -139,7 +162,7 @@ export function assembleWorkflow(definition: DefinitionRow, versions: VersionRow
       const row = byKey.get(entry.key);
       if (!row) return null;
       const type = (STEP_TYPES as readonly string[]).includes(entry.type ?? "") ? (entry.type as StepType) : "action";
-      return { id: row.id, key: row.step_key, type, title: row.name, description: entry.description ?? "", slaHours: row.sla_minutes ? Math.round(row.sla_minutes / 60) : null, operator: entry.operator ?? null };
+      return { id: row.id, key: row.step_key, type, title: row.name, description: entry.description ?? "", slaHours: row.sla_minutes ? Math.round(row.sla_minutes / 60) : null, operator: entry.operator ?? null, approver: approverOptionOf(row.assignee_rule) };
     })
     .filter((step): step is WorkflowStep => step !== null);
   return {
@@ -178,7 +201,7 @@ async function load(access: Access, definitionId: string | null): Promise<Workfl
       where v.tenant_id = ${access.tenantId} and (${definitionId}::uuid is null or v.workflow_definition_id = ${definitionId}::uuid)
     `,
     sqlClient`
-      select s.id, s.workflow_version_id, s.step_key, s.name, s.sla_minutes from workflow_steps s
+      select s.id, s.workflow_version_id, s.step_key, s.name, s.sla_minutes, s.assignee_rule from workflow_steps s
         join workflow_versions v on v.tenant_id = s.tenant_id and v.id = s.workflow_version_id
       where s.tenant_id = ${access.tenantId} and (${definitionId}::uuid is null or v.workflow_definition_id = ${definitionId}::uuid)
         and v.version = (select max(v2.version) from workflow_versions v2 where v2.tenant_id = v.tenant_id and v2.workflow_definition_id = v.workflow_definition_id)
@@ -201,6 +224,30 @@ export async function getWorkflow(access: Access, id: string): Promise<WorkflowV
   return workflow;
 }
 
+/** Engine step kind for a studio step type: approvals decide, actions/integrations are owned tasks. */
+function engineKind(type: StepType): "trigger" | "condition" | "approval" | "task" {
+  if (type === "approval") return "approval";
+  if (type === "action" || type === "integration") return "task";
+  return type;
+}
+
+/**
+ * Engine rule for a saved step. When the chosen primary approver is unchanged, the previous version's full rule is
+ * kept (thresholds, segregation of duties, escalation chain); otherwise the rule is rebuilt from the pick.
+ */
+function ruleSql(definitionId: string, step: WorkflowStepInput & { key: string }) {
+  const kind = engineKind(step.type);
+  if (kind !== "approval" && kind !== "task") return sqlClient`'{}'::jsonb`;
+  const computed = engineRuleFor(step.approver ?? null, kind);
+  const primary = (computed.approvers as unknown[])[0];
+  return sqlClient`coalesce((
+    select p.assignee_rule from workflow_steps p
+    join workflow_versions pv on pv.tenant_id = p.tenant_id and pv.id = p.workflow_version_id
+    where pv.workflow_definition_id = ${definitionId}::uuid and p.step_key = ${step.key} and p.assignee_rule->'approvers'->0 = ${JSON.stringify(primary)}::jsonb
+    order by pv.version desc limit 1
+  ), ${JSON.stringify(computed)}::jsonb)`;
+}
+
 /** Statements that write version `versionNumber` with its steps and linear transitions. */
 function versionStatements(access: Access, definitionId: string, versionNumber: number, description: string, steps: Array<WorkflowStepInput & { key: string }>) {
   const versionId = crypto.randomUUID();
@@ -212,9 +259,10 @@ function versionStatements(access: Access, definitionId: string, versionNumber: 
       values (${versionId}, ${access.tenantId}, ${definitionId}, ${versionNumber}, 1, ${JSON.stringify(definition)}::jsonb)
     `,
     ...steps.map((step, index) => sqlClient`
-      insert into workflow_steps (id, tenant_id, workflow_version_id, step_key, name, assignee_rule, sla_minutes)
-      values (${stepIds[index]}, ${access.tenantId}, ${versionId}, ${step.key}, ${step.title},
-        ${JSON.stringify(step.type === "approval" ? { kind: "approval" } : {})}::jsonb, ${step.type === "approval" && step.slaHours ? step.slaHours * 60 : null})
+      insert into workflow_steps (id, tenant_id, workflow_version_id, step_key, name, kind, position, assignee_rule, sla_minutes)
+      values (${stepIds[index]}, ${access.tenantId}, ${versionId}, ${step.key}, ${step.title}, ${engineKind(step.type)}, ${index},
+        ${ruleSql(definitionId, step)},
+        ${step.slaHours ? step.slaHours * 60 : null})
     `),
     ...steps.slice(0, -1).map((_, index) => sqlClient`
       insert into workflow_transitions (tenant_id, workflow_version_id, from_step_id, to_step_id, event, condition, priority)

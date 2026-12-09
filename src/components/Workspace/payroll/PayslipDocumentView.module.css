@@ -1,0 +1,536 @@
+/* Printable payslip — layout from design/nucleus_payslip_ui_sample_E0001.html, colours from theme tokens only. */
+
+.dialog {
+  width: min(920px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: var(--r-card);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-overlay);
+  overflow: hidden;
+  display: none;
+  flex-direction: column;
+}
+
+.dialog[open] {
+  display: flex;
+}
+
+/* Only the sheet scrolls; the toolbar stays at the top of the popup. */
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+}
+
+.dialog::backdrop {
+  background: color-mix(in oklch, var(--text) 55%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+/* Toolbar (screen only) */
+.toolbar {
+  flex-shrink: 0;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.toolbarMeta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.toolbarActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.statusDot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: var(--r-pill);
+  background: var(--status-ok);
+  box-shadow: 0 0 0 4px var(--status-ok-wash);
+}
+
+.toolbarTitle {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.toolbarSub {
+  font-size: 12.5px;
+  color: var(--text-3);
+  margin-top: 1px;
+}
+
+/* Gradient look comes from the app-wide action button rule (class contains "btnPrint"). */
+.btnPrint {
+  min-height: 40px;
+  padding: 0 18px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.closeButton {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+/* A4 sheet */
+.sheet {
+  position: relative;
+  max-width: 840px;
+  margin: 0 auto;
+  background: var(--card);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-overlay);
+  overflow: hidden;
+  padding: 44px 48px 40px;
+}
+
+.sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: linear-gradient(90deg, oklch(from var(--signal) calc(l - 0.12) c h) 0%, var(--signal) 50%, oklch(from var(--signal) calc(l + 0.12) c h) 100%);
+}
+
+.watermark {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-28deg);
+  font-family: var(--f-heading);
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: color-mix(in oklch, var(--signal) 4%, transparent);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.content {
+  position: relative;
+}
+
+/* Header */
+.docHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+
+.brandLockup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brandMark {
+  flex-shrink: 0;
+  border-radius: var(--r-control);
+}
+
+.brandWordmark {
+  display: flex;
+  flex-direction: column;
+}
+
+.brandName {
+  font-family: var(--f-heading);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1.05;
+}
+
+.brandTagline {
+  font-family: var(--f-heading);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  color: var(--text-3);
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+.companyAddress {
+  font-size: 12.5px;
+  color: var(--text-3);
+  margin-top: 8px;
+  line-height: 1.45;
+}
+
+.titleBlock {
+  text-align: end;
+}
+
+.docBadge {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--signal-ink);
+  background: var(--signal-wash);
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  margin-bottom: 8px;
+}
+
+.payPeriod {
+  font-family: var(--f-heading);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.ref {
+  font-size: 12.5px;
+  color: var(--text-3);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ref strong {
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+/* Employee strip */
+.employeeStrip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 24px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.metaLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.metaValue,
+.metaValueSubtle {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.metaValueSubtle {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+/* Compensation band */
+.summaryBand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: linear-gradient(135deg, var(--signal-wash) 0%, color-mix(in oklch, var(--signal-wash) 70%, var(--signal) 8%) 100%);
+  border-radius: var(--r-card);
+  padding: 22px 28px;
+  margin: 26px 0 30px;
+}
+
+.summaryMetrics {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+
+.metricGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.metricLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.metricAmount,
+.metricAmountDeduction {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.metricAmountDeduction {
+  color: var(--flag);
+}
+
+.metricDivider {
+  width: 1px;
+  height: 36px;
+  background: var(--line);
+}
+
+.netHero {
+  text-align: end;
+  padding-inline-start: 24px;
+  border-inline-start: 2px solid var(--signal);
+}
+
+.netLabel {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--signal-ink);
+}
+
+.netValue {
+  font-family: var(--f-heading);
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--signal-ink);
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ledgers */
+.ledgerColumns {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 40px;
+  margin-bottom: 26px;
+}
+
+.ledgerTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid var(--text);
+  margin-bottom: 6px;
+}
+
+.ledgerTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ledgerTable td {
+  padding: 10px 0;
+  font-size: 13.5px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.ledgerTable tr:last-child td {
+  border-bottom: none;
+}
+
+.ledgerEmpty {
+  padding: 10px 0;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.compName {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.compNote {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-3);
+  font-weight: 400;
+  margin-top: 1px;
+}
+
+.compAmount {
+  text-align: end;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.subtotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  margin-top: 6px;
+  border-top: 1.5px solid var(--line);
+  border-bottom: 1.5px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Net take-home bar */
+.takeHomeBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: var(--signal-ink);
+  color: var(--on-signal);
+  border-radius: var(--r-card);
+  padding: 18px 24px;
+  margin-top: 8px;
+}
+
+.wordsBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wordsLabel,
+.takeHomeLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in oklch, var(--on-signal) 75%, transparent);
+}
+
+.wordsText {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.takeHomeTotal {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.takeHomeAmount {
+  font-family: var(--f-heading);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+/* Footer */
+.docFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.footerNote {
+  font-style: italic;
+}
+
+@media (max-width: 720px) {
+  .dialog { width: 100vw; max-height: 100dvh; border-radius: 0; }
+  .scroller { padding: 8px; }
+  .toolbar { flex-wrap: wrap; }
+  .sheet { padding: 28px 22px; }
+  .docHeader { flex-direction: column; }
+  .titleBlock { text-align: start; }
+  .employeeStrip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summaryBand { flex-direction: column; align-items: flex-start; }
+  .summaryMetrics { gap: 20px; }
+  .netHero { text-align: start; padding-inline-start: 0; border-inline-start: none; border-top: 2px solid var(--signal); padding-top: 14px; width: 100%; }
+  .ledgerColumns { grid-template-columns: 1fr; gap: 28px; }
+  .takeHomeBar { flex-direction: column; align-items: flex-start; }
+  .takeHomeTotal { text-align: start; }
+  .docFooter { flex-direction: column; align-items: flex-start; }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  :global(body[data-printing-payslip]) > :not(.dialog) {
+    display: none !important;
+  }
+  .dialog {
+    position: static;
+    display: block;
+    width: auto;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    box-shadow: none;
+    background: none;
+  }
+  .scroller {
+    overflow: visible;
+    padding: 0;
+  }
+  .dialog::backdrop {
+    display: none;
+  }
+  .toolbar {
+    display: none;
+  }
+  .sheet {
+    box-shadow: none;
+    border-radius: 0;
+    max-width: 100%;
+    padding: 24px 28px;
+    print-color-adjust: exact;
+  }
+}

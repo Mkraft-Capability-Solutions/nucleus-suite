@@ -3,7 +3,8 @@
 
 import { useTranslation } from '@/context/I18nContext';
 import React, { useEffect, useState, useRef } from "react";
-import { Mic, Loader2, Radio, Sparkles } from "lucide-react";
+import { Radio } from "lucide-react";
+import { NucleusOrb } from "./NucleusOrb";
 import { useNucleusSession } from "@/context/NucleusSessionProvider";
 import styles from "./NeuralSonicBeacon.module.css";
 
@@ -14,7 +15,7 @@ interface NeuralSonicBeaconProps {
 
 export function NeuralSonicBeacon({ onOpenCopilot, className }: NeuralSonicBeaconProps) {
     const { t } = useTranslation();
-  const { status, getLevels } = useNucleusSession();
+  const { status, getLevels, wakeListening } = useNucleusSession();
   const [userLevel, setUserLevel] = useState(0);
   const [assistantLevel, setAssistantLevel] = useState(0);
   const animFrame = useRef<number | null>(null);
@@ -22,8 +23,6 @@ export function NeuralSonicBeacon({ onOpenCopilot, className }: NeuralSonicBeaco
   // Audio reactive loop
   useEffect(() => {
     if (status !== "live") {
-      setUserLevel(0);
-      setAssistantLevel(0);
       if (animFrame.current) cancelAnimationFrame(animFrame.current);
       return;
     }
@@ -57,7 +56,8 @@ export function NeuralSonicBeacon({ onOpenCopilot, className }: NeuralSonicBeaco
   const isConnecting = status === "connecting";
 
   // Dynamic 7-ribbon spectrum heights
-  const activeLevel = Math.max(userLevel, assistantLevel);
+  // Levels from the last live session are ignored once the session is no longer live.
+  const activeLevel = isLive ? Math.max(userLevel, assistantLevel) : 0;
   const barHeights = [
     Math.max(4, Math.min(16, 4 + activeLevel * 14)),
     Math.max(6, Math.min(20, 6 + activeLevel * 22)),
@@ -82,32 +82,13 @@ export function NeuralSonicBeacon({ onOpenCopilot, className }: NeuralSonicBeaco
             : ""
         }`}
         title={t("components.AI.NeuralSonicBeacon.title_open_nucleus_neural_intelligence_voice_p", "Open Nucleus Neural Intelligence (Voice & Policy Intelligence) — Shortcut: ⌘K")}
-        aria-label={t("components.AI.NeuralSonicBeacon.aria-label_nucleus_assistance", "Nucleus Assistance")}
+        aria-label={t("components.AI.NeuralSonicBeacon.aria-label_nucleus_assistant", "Nucleus Volt Assistant")}
       >
-        {isConnecting ? (
-          <Loader2 className="animate-spin text-amber-500" size={15} />
-        ) : isLive ? (
-          <div className={styles.spectrumBarGroup} aria-hidden="true">
-            {barHeights.map((h, i) => (
-              <span
-                key={i}
-                className={styles.spectrumBar}
-                style={{
-                  height: `${h}px`,
-                  background:
-                    assistantLevel > userLevel
-                      ? "linear-gradient(180deg, #10b981 0%, #059669 100%)"
-                      : "linear-gradient(180deg, #6366f1 0%, #4f46e5 100%)",
-                }}
-              />
-            ))}
-          </div>
-        ) : (
-          <div className={styles.staticPillIcon}>
-            <Sparkles size={15} />
-            <span className={styles.subtlePulseDot} />
-          </div>
-        )}
+        <NucleusOrb
+          size={30}
+          level={activeLevel}
+          state={isLive ? (assistantLevel > userLevel ? "speaking" : "listening") : isConnecting ? "connecting" : wakeListening ? "wake" : "idle"}
+        />
 
         <div className={styles.labelSection}>
           <span className={styles.beaconPrimaryText}>

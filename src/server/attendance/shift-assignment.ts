@@ -56,7 +56,7 @@ export async function listShiftCatalog(access: Access): Promise<ShiftOption[]> {
 }
 
 export const createShiftAssignmentSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   shiftCode: z.string().trim().min(1).max(24),
   effectiveDate: z.iso.date(),
   reason: z.string().trim().min(5, "Give a reason of at least 5 characters.").max(500),

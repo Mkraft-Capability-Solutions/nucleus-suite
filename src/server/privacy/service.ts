@@ -7,7 +7,7 @@ import { HttpError } from "@/server/platform/http";
 
 export const openRightsSchema = z.object({
   kind: z.enum(["access", "rectify", "erase", "nominate"]),
-  subjectEmployeeId: z.string().uuid().optional(),
+  subjectEmployeeId: z.guid().optional(),
   details: z.string().trim().min(1).max(2000),
   identityProofRef: z.string().trim().min(1).max(200),
 });

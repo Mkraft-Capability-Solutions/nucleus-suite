@@ -9,6 +9,9 @@ vi.mock("@/lib/db", () => {
   return { sqlClient };
 });
 vi.mock("@/server/platform/access", () => ({ enforce: mocks.enforce, tenantTx: mocks.tenantTx, uuidOrNull: (v: string) => v }));
+// The workflow engine is covered by src/server/modules/workflow/*.test.ts; here the legacy chain is under test.
+vi.mock("@/server/modules/workflow/repository", () => ({ loadInstanceBySubject: async () => null, loadTasks: async () => [], delegatorsOf: async () => new Set() }));
+vi.mock("@/server/modules/workflow/service", () => ({ engineMode: async () => "legacy", planStart: async () => null, decideTask: async () => null, delegationScopes: () => [] }));
 vi.mock("@/server/attendance/service", () => ({ assertAttendanceEmployeeVisible: mocks.assertVisible, resolveAttendanceScope: mocks.scope }));
 
 const ledger = await import("@/server/attendance/time-office-ledger");

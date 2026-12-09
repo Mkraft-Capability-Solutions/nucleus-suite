@@ -47,7 +47,7 @@ type ColumnRow = {
   is_nullable: "YES" | "NO";
 };
 
-config({ path: [".env.local", ".env"], quiet: true });
+config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local"], quiet: true });
 
 const signature = (
   childTable: string,

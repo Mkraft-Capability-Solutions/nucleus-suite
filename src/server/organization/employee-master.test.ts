@@ -33,9 +33,17 @@ const defs = [
 
 beforeEach(() => { vi.clearAllMocks(); mocks.authorize.mockReturnValue({ allowed: false }); });
 
+const REASON = "Visa renewed by the embassy";
+
 describe("employee master validation", () => {
+  it("requires a change reason of at least ten characters", () => {
+    expect(patchEmployeeMasterSchema.safeParse({ currency: { baseCurrency: "USD" } }).success).toBe(false);
+    expect(patchEmployeeMasterSchema.safeParse({ reason: "too short", currency: { baseCurrency: "USD" } }).success).toBe(false);
+    expect(patchEmployeeMasterSchema.safeParse({ reason: REASON, currency: { baseCurrency: "USD" } }).success).toBe(true);
+  });
+
   it("requires host country and visa fields for an expatriate", () => {
-    const input = patchEmployeeMasterSchema.parse({ visa: { isExpatriate: true } });
+    const input = patchEmployeeMasterSchema.parse({ reason: REASON, visa: { isExpatriate: true } });
     expect(() => validatePatch(baseRow, input, [])).toThrow(expect.objectContaining({ status: 422 }));
     try { validatePatch(baseRow, input, []); } catch (error) {
       const fields = (error as { details: Array<{ field: string }> }).details.map((d) => d.field);
@@ -44,21 +52,21 @@ describe("employee master validation", () => {
   });
 
   it("rejects an expiry date that is not after the issue date", () => {
-    const input = patchEmployeeMasterSchema.parse({ visa: { visaIssueDate: "2025-05-01", visaExpiryDate: "2025-05-01" } });
+    const input = patchEmployeeMasterSchema.parse({ reason: REASON, visa: { visaIssueDate: "2025-05-01", visaExpiryDate: "2025-05-01" } });
     expect(() => validatePatch(baseRow, input, [])).toThrow(expect.objectContaining({ status: 422 }));
   });
 
   it("rejects bad ISO codes at the schema", () => {
-    expect(patchEmployeeMasterSchema.safeParse({ currency: { baseCurrency: "RUPEE" } }).success).toBe(false);
-    expect(patchEmployeeMasterSchema.safeParse({ visa: { hostCountry: "IND" } }).success).toBe(false);
-    expect(patchEmployeeMasterSchema.parse({ currency: { baseCurrency: "usd" } }).currency?.baseCurrency).toBe("USD");
+    expect(patchEmployeeMasterSchema.safeParse({ reason: REASON, currency: { baseCurrency: "RUPEE" } }).success).toBe(false);
+    expect(patchEmployeeMasterSchema.safeParse({ reason: REASON, visa: { hostCountry: "IND" } }).success).toBe(false);
+    expect(patchEmployeeMasterSchema.parse({ reason: REASON, currency: { baseCurrency: "usd" } }).currency?.baseCurrency).toBe("USD");
   });
 
   it("types custom values and rejects unknown keys and invalid options", () => {
-    const ok = validatePatch(baseRow, patchEmployeeMasterSchema.parse({ customFields: { blood_bank_donor: true, shirt_size: "M" } }), defs);
+    const ok = validatePatch(baseRow, patchEmployeeMasterSchema.parse({ reason: REASON, customFields: { blood_bank_donor: true, shirt_size: "M" } }), defs);
     expect(ok.map((w) => w.value)).toEqual([true, "M"]);
-    expect(() => validatePatch(baseRow, patchEmployeeMasterSchema.parse({ customFields: { shirt_size: "XL" } }), defs)).toThrow(expect.objectContaining({ status: 422 }));
-    expect(() => validatePatch(baseRow, patchEmployeeMasterSchema.parse({ customFields: { nope: "x" } }), defs)).toThrow(expect.objectContaining({ status: 422 }));
+    expect(() => validatePatch(baseRow, patchEmployeeMasterSchema.parse({ reason: REASON, customFields: { shirt_size: "XL" } }), defs)).toThrow(expect.objectContaining({ status: 422 }));
+    expect(() => validatePatch(baseRow, patchEmployeeMasterSchema.parse({ reason: REASON, customFields: { nope: "x" } }), defs)).toThrow(expect.objectContaining({ status: 422 }));
   });
 });
 
@@ -78,7 +86,7 @@ describe("visa number protection", () => {
   });
 
   it("never puts the plain visa number in the update SQL", () => {
-    const update = buildEmployeeUpdate("t-1", ID, patchEmployeeMasterSchema.parse({ visa: { visaNumber: "P1234567", visaType: "Work" } }), { bytes: Buffer.from([1]), last4: "4567" });
+    const update = buildEmployeeUpdate("t-1", ID, patchEmployeeMasterSchema.parse({ reason: REASON, visa: { visaNumber: "P1234567", visaType: "Work" } }), { bytes: Buffer.from([1]), last4: "4567" });
     expect(update.values).not.toContain("P1234567");
     expect(update.text).toMatch(/visa_type = \$1, visa_number_ciphertext = \$2, visa_number_last4 = \$3/);
     expect(update.text).toMatch(/where tenant_id = \$4 and id = \$5/);
@@ -91,21 +99,23 @@ describe("patchEmployeeMaster", () => {
       .mockResolvedValueOnce([[baseRow], [{ id: "d-1", field_key: "blood_bank_donor", label: "Donor", field_type: "BOOLEAN", is_required: false, options: [], sort_order: 1 }], []])
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([[{ ...baseRow, version: 4 }], [], []]);
-    await patchEmployeeMaster(access, ID, patchEmployeeMasterSchema.parse({ version: 3, visa: { visaExpiryDate: "2030-01-01" }, customFields: { blood_bank_donor: true } }), "req");
+    await patchEmployeeMaster(access, ID, patchEmployeeMasterSchema.parse({ reason: REASON, version: 3, visa: { visaExpiryDate: "2030-01-01" }, customFields: { blood_bank_donor: true } }), "req");
     const write = mocks.tenantTx.mock.calls[1][1] as Array<{ text: string }>;
     expect(write.map((s) => s.text).join(" ")).toMatch(/update employees[\s\S]*custom_field_values[\s\S]*audit_events[\s\S]*transactional_outbox/);
+    const audit = write.find((s) => s.text.includes("insert into audit_events")) as unknown as { values: unknown[] };
+    expect(audit.values).toContain(REASON);
     expect(mocks.enforce).toHaveBeenCalledWith(access.context, "employee.write", { tenantId: "t-1" });
     expect(mocks.recompute).toHaveBeenCalledWith(access, ID);
   });
 
   it("returns 409 on a stale version", async () => {
     mocks.tenantTx.mockResolvedValueOnce([[baseRow], [], []]);
-    await expect(patchEmployeeMaster(access, ID, { version: 2 }, "req")).rejects.toMatchObject({ status: 409 });
+    await expect(patchEmployeeMaster(access, ID, { version: 2, reason: REASON }, "req")).rejects.toMatchObject({ status: 409 });
   });
 
   it("rejects a sponsor entity outside the tenant", async () => {
     mocks.tenantTx.mockResolvedValueOnce([[baseRow], [], []]);
-    await expect(patchEmployeeMaster(access, ID, patchEmployeeMasterSchema.parse({ visa: { sponsorEntityId: "22222222-2222-4222-8222-222222222222" } }), "req")).rejects.toMatchObject({ status: 422 });
+    await expect(patchEmployeeMaster(access, ID, patchEmployeeMasterSchema.parse({ reason: REASON, visa: { sponsorEntityId: "22222222-2222-4222-8222-222222222222" } }), "req")).rejects.toMatchObject({ status: 422 });
   });
 });
 

@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   try {
     const access = await requireAccess(request);
     const employeeId = new URL(request.url).searchParams.get("employeeId");
-    if (employeeId && !z.string().uuid().safeParse(employeeId).success) {
+    if (employeeId && !z.guid().safeParse(employeeId).success) {
       throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid employee reference.", details: [{ field: "employeeId", issue: "must be a uuid" }] });
     }
     const rows = await listShiftAssignments(access, employeeId || null);

@@ -11,6 +11,7 @@ import { useLandingText } from '../i18n/use-landing-text';
 import { useSectionMotion } from '../motion/use-section-motion';
 import { CONTACT_EMAIL, CONTACT_PHONE, FOCUS_IDS, slotLabel, TEAM_SIZES, useDemoBooking, weekdayNames } from '../demo-booking/use-demo-booking';
 import { SectionHeader } from '../section-kit/section-header';
+import { FilledField, FilledFieldFrame } from '@/components/Common/FilledField';
 
 const POINTS = ['mapped', 'preview', 'plan', 'obligation'] as const;
 
@@ -151,41 +152,32 @@ export function DemoBookingSection(): ReactNode {
                 <p className="muted">{t('demo.slotAt', { date: booking.dateLabel, time: slotText })}</p>
                 <div className="fld">
                   <div className="two">
-                    <label>
-                      {t('demo.name')}
-                      <input ref={firstField} autoComplete="name" placeholder={t('demo.namePlaceholder')} value={form.name} onChange={booking.field('name')} aria-invalid={invalid.name ?? undefined} maxLength={120} />
-                    </label>
-                    <label>
-                      {t('demo.email')}
-                      <input type="email" dir="ltr" autoComplete="email" placeholder={t('demo.emailPlaceholder')} value={form.email} onChange={booking.field('email')} aria-invalid={invalid.email ?? undefined} maxLength={254} />
-                    </label>
+                    <FilledFieldFrame id="demo-name" label={t('demo.name')}>
+                      {(control) => <input {...control} ref={firstField} autoComplete="name" value={form.name} onChange={booking.field('name')} aria-invalid={invalid.name ?? undefined} maxLength={120} />}
+                    </FilledFieldFrame>
+                    <FilledFieldFrame id="demo-email" label={t('demo.email')} hint={t('demo.emailPlaceholder')}>
+                      {(control) => <input {...control} type="email" dir="ltr" autoComplete="email" value={form.email} onChange={booking.field('email')} aria-invalid={invalid.email ?? undefined} maxLength={254} />}
+                    </FilledFieldFrame>
                   </div>
                   <div className="two">
-                    <label>
-                      {t('demo.company')}
-                      <input autoComplete="organization" placeholder={t('demo.companyPlaceholder')} value={form.company} onChange={booking.field('company')} aria-invalid={invalid.company ?? undefined} maxLength={160} />
-                    </label>
-                    <label>
-                      {t('demo.employees')}
-                      <select value={form.teamSize} onChange={booking.field('teamSize')}>
-                        {TEAM_SIZES.map((size) => (
-                          <option key={size} value={size}>
-                            {size}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                  <label>
-                    {t('demo.focus')}
-                    <select value={form.focus} onChange={booking.field('focus')}>
-                      {FOCUS_IDS.map((id) => (
-                        <option key={id} value={id}>
-                          {t(`demo.focusAreas.${id}`)}
+                    <FilledFieldFrame id="demo-company" label={t('demo.company')}>
+                      {(control) => <input {...control} autoComplete="organization" value={form.company} onChange={booking.field('company')} aria-invalid={invalid.company ?? undefined} maxLength={160} />}
+                    </FilledFieldFrame>
+                    <FilledField as="select" id="demo-team-size" label={t('demo.employees')} value={form.teamSize} onChange={booking.field('teamSize')}>
+                      {TEAM_SIZES.map((size) => (
+                        <option key={size} value={size}>
+                          {t(`demo.teamSizes.${size}`)}
                         </option>
                       ))}
-                    </select>
-                  </label>
+                    </FilledField>
+                  </div>
+                  <FilledField as="select" id="demo-focus" label={t('demo.focus')} value={form.focus} onChange={booking.field('focus')}>
+                    {FOCUS_IDS.map((id) => (
+                      <option key={id} value={id}>
+                        {t(`demo.focusAreas.${id}`)}
+                      </option>
+                    ))}
+                  </FilledField>
                 </div>
                 {error ? (
                   <p className="book-error" role="alert">

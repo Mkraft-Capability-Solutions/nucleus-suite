@@ -1,4 +1,4 @@
-import { requireAccess } from "@/server/platform/access";
+import { requireStudioTenantAccess } from "@/server/access/studio-scope";
 import { fail, ok, rejectCrossOrigin, requestIdFrom } from "@/server/platform/http";
 import { idempotent, parseBody } from "@/server/access/idempotent";
 import { clearMemberOverrides, clearOverridesSchema, getMemberAccess, setMemberOverrides, setOverridesSchema } from "@/server/access/member-access";
@@ -12,7 +12,7 @@ export async function POST(request: Request, { params }: Params) {
   const requestId = requestIdFrom(request.headers);
   try {
     rejectCrossOrigin(request);
-    const access = await requireAccess(request);
+    const access = await requireStudioTenantAccess(request);
     const { id } = await params;
     const input = await parseBody(request, setOverridesSchema);
     const detail = await idempotent({
@@ -37,7 +37,7 @@ export async function DELETE(request: Request, { params }: Params) {
   const requestId = requestIdFrom(request.headers);
   try {
     rejectCrossOrigin(request);
-    const access = await requireAccess(request);
+    const access = await requireStudioTenantAccess(request);
     const { id } = await params;
     const input = await parseBody(request, clearOverridesSchema);
     const detail = await clearMemberOverrides(access, id, input, requestId);

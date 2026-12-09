@@ -65,7 +65,7 @@ export async function createBenefitOption(access: Access, input: z.infer<typeof 
 }
 
 export const enrollBenefitSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   optionCode: z.string().trim().min(1).max(40),
 });
 
@@ -98,7 +98,7 @@ export async function enrollBenefit(access: Access, input: z.infer<typeof enroll
 }
 
 export const claimBenefitSchema = z.object({
-  enrollmentId: z.string().uuid(),
+  enrollmentId: z.guid(),
   amountMinor: z.number().int().positive(),
   diagnosis: z.string().trim().min(1).max(300),
 });

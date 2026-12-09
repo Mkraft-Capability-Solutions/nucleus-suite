@@ -2,15 +2,13 @@
 .label { font-size: 12.5px; font-weight: 600; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
 .req { color: var(--flag); }
 .optional { font-weight: 500; color: var(--text-3); }
-.inputWrap, .chip {
+.chip {
   display: flex; align-items: center; gap: 8px; min-block-size: 42px; padding-inline: 12px;
   border-radius: var(--r-control); border: 1px solid var(--p-edge, var(--line));
   background: var(--p-glass, var(--card)); color: var(--text);
 }
-.inputWrap:focus-within { border-color: var(--signal); box-shadow: 0 0 0 3px var(--signal-wash); }
 .bad { border-color: var(--flag); box-shadow: 0 0 0 3px var(--flag-wash); }
 .icon { color: var(--text-3); flex-shrink: 0; }
-.input { flex: 1; min-inline-size: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 14px; outline: none; block-size: 40px; }
 .chip { justify-content: space-between; padding-block: 6px; }
 .chipText { display: flex; flex-direction: column; min-inline-size: 0; }
 .chipText strong { font-size: 14px; color: var(--text); }

@@ -479,7 +479,7 @@ export async function loadObjectiveTree(access: Access): Promise<OkrTreeView> {
   const [objectiveRows, keyResultRows, linkRows] = await tenantTx(access, [
     sqlClient`select id, parent_objective_id, owner_employee_id, goal_cycle_id, attributes, created_at from objectives where tenant_id = ${access.tenantId} order by created_at asc, id asc`,
     sqlClient`select id, objective_id, owner_employee_id, attributes from key_results where tenant_id = ${access.tenantId} order by created_at asc, id asc`,
-    sqlClient`select child_objective_id, parent_objective_id from goal_links where tenant_id = ${access.tenantId}`,
+    sqlClient`select child_objective_id, parent_objective_id from goal_links where tenant_id = ${access.tenantId} and record_status = 'active'`,
   ]);
 
   const objectives = objectiveRows as ObjectiveRow[];
@@ -556,8 +556,8 @@ export const cascadeKeyResultSchema = z.object({
 export const createCascadingObjectiveSchema = z.object({
   mode: z.literal("create"),
   title: z.string().trim().min(1).max(200),
-  ownerEmployeeId: z.string().uuid(),
-  parentObjectiveId: z.string().uuid().optional(),
+  ownerEmployeeId: z.guid(),
+  parentObjectiveId: z.guid().optional(),
   weightPct: weightPctSchema.optional(),
   ownWeightPct: weightPctSchema.optional(),
   keyResults: z.array(cascadeKeyResultSchema).max(20).default([]),
@@ -565,8 +565,8 @@ export const createCascadingObjectiveSchema = z.object({
 
 export const linkObjectiveSchema = z.object({
   mode: z.literal("link"),
-  objectiveId: z.string().uuid(),
-  parentObjectiveId: z.string().uuid().nullable(),
+  objectiveId: z.guid(),
+  parentObjectiveId: z.guid().nullable(),
   weightPct: weightPctSchema.optional(),
   ownWeightPct: weightPctSchema.optional(),
 });

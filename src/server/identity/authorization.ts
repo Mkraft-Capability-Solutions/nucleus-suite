@@ -1,10 +1,15 @@
+import { permissionSet } from "@/server/identity/full-access";
 export type AuthorizationContext = {
   actorUserId: string;
+  /** The real (demo) user when viewing as `actorUserId` (migration 0078); recorded on every audit row. */
+  viewedBy?: string | null;
   membershipId: string;
   tenantId: string;
   employeeId?: string | null;
   permissions: readonly string[];
   roles: readonly string[];
+  /** Role code and stored name pairs, for display only. */
+  roleDetails?: ReadonlyArray<{ code: string; name: string }>;
 };
 
 export type AuthorizationRequest = {
@@ -34,15 +39,9 @@ export function authorize(
     return { allowed: false, reasonCode: "TENANT_CONTEXT_MISMATCH", allowedFields: [] };
   }
 
-  // Universal Super Admin Bypass
-  const isSuperAdmin = (context.roles || []).some(
-    (r) => r.toUpperCase() === "SUPER_ADMIN" || r.toLowerCase() === "super_admin",
-  );
-  if (isSuperAdmin) {
-    return { allowed: true, reasonCode: "ALLOWED", allowedFields: [...(request.requestedFields ?? [])] };
-  }
-
-  const permissions = new Set(context.permissions);
+  // No role-code bypass (ADR NEW_0018 D5): tenant roles coded super_admin/admin are retired and reserved; owners get
+  // every permission through tenant-context, so the permission set below is the only source of truth.
+  const permissions = permissionSet(context.permissions);
   if (!permissions.has(request.action)) {
     return { allowed: false, reasonCode: "ACTION_FORBIDDEN", allowedFields: [] };
   }

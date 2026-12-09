@@ -619,8 +619,8 @@ export function mergeMappings(input: {
 
 export const upsertGlAccountSchema = z
   .object({
-    id: z.string().uuid().optional(),
-    legalEntityId: z.string().uuid(),
+    id: z.guid().optional(),
+    legalEntityId: z.guid(),
     code: z.string().trim().min(1).max(40),
     name: z.string().trim().min(1).max(200),
     type: z.enum(GL_ACCOUNT_TYPES),

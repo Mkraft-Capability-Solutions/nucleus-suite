@@ -63,7 +63,7 @@
 }
 
 .statCard {
-    background: var(--p-glass, var(--card));
+    background: var(--card-wash, var(--card));
     border: 1px solid var(--p-edge, var(--line));
     border-radius: var(--r-card);
     padding-block: 1.25rem;
@@ -154,7 +154,7 @@
 }
 
 .card {
-    background: var(--p-glass, var(--card));
+    background: var(--card-wash, var(--card));
     border: 1px solid var(--p-edge, var(--line));
     border-radius: var(--r-card);
     padding: 1.25rem;
@@ -271,27 +271,7 @@
 
 .noticeError { border-style: solid; border-color: var(--flag); color: var(--flag); background: var(--flag-wash); }
 
-.field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-
-.field label, .fieldLabel {
-    font-size: var(--t-micro);
-    color: var(--text-2);
-    font-weight: 600;
-}
-
-.input, .select {
-    inline-size: 100%;
-    padding-block: 0.6rem;
-    padding-inline: 0.75rem;
-    min-block-size: 36px;
-    border-radius: var(--r-control);
-    border: 1px solid var(--line);
-    background: var(--card-2);
-    color: var(--text);
-    font-size: var(--t-small);
-}
-
-.input:focus-visible, .select:focus-visible, .tabBtn:focus-visible, .btnPrimary:focus-visible, .btnSecondary:focus-visible {
+.tabBtn:focus-visible, .btnPrimary:focus-visible, .btnSecondary:focus-visible {
     outline: 2px solid var(--signal);
     outline-offset: 2px;
 }
@@ -307,8 +287,10 @@
 
 .range { inline-size: 100%; accent-color: var(--signal); }
 
-.askForm { display: flex; gap: 0.5rem; margin-block-end: 1.25rem; flex-wrap: wrap; }
-.askForm .input { flex: 1 1 260px; inline-size: auto; }
+.askForm { display: flex; align-items: flex-start; gap: 0.5rem; margin-block-end: 1.25rem; flex-wrap: wrap; }
+.askField { flex: 1 1 260px; min-inline-size: 0; }
+.btnIcon { font-size: 16px; }
+.filterField { min-inline-size: 12rem; }
 
 .answer {
     padding: 1.25rem;
@@ -385,16 +367,17 @@
 }
 
 .btnPrimary { background: var(--signal); color: var(--on-signal); border: none; font-weight: 600; }
-.btnPrimary:hover { background: var(--signal-ink); }
+.btnPrimary:not([data-intent]):hover { background: var(--signal-ink); }
 .btnSecondary { background: var(--card); color: var(--text-2); border: 1px solid var(--line); font-weight: 500; }
 .btnSecondary:hover { color: var(--text); border-color: var(--signal); }
 .btnPrimary:disabled, .btnSecondary:disabled { opacity: 0.55; cursor: not-allowed; }
 
-.srOnly {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+.barFill {
+  inline-size: calc(var(--w) * 1%);
 }
+
+.rowValue {
+  color: var(--c);
+}
+
+.signalIcon.signalIcon { color: var(--signal); }

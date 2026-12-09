@@ -2,6 +2,7 @@
 
 import { useCallback, useRef } from "react";
 import { useTranslation } from "@/context/I18nContext";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /**
  * Small client helpers shared by the helpdesk, CMS, workflow studio and experience screens:
@@ -29,7 +30,7 @@ type ErrorEnvelope = { error?: { message?: string; details?: FieldIssue[] } };
 async function parse<T>(response: Response): Promise<ApiResult<T>> {
   const body = (await response.json().catch(() => null)) as (T & ErrorEnvelope) | null;
   if (!response.ok) {
-    return { ok: false, status: response.status, message: body?.error?.message ?? "", details: Array.isArray(body?.error?.details) ? body.error.details : [] };
+    return { ok: false, status: response.status, message: userErrorMessage({ status: response.status }), details: Array.isArray(body?.error?.details) ? body.error.details : [] };
   }
   return { ok: true, status: response.status, body: body as T, message: "", details: [] };
 }

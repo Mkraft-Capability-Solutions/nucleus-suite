@@ -13,8 +13,10 @@ import { submitDemo } from './submit-demo';
 export const CONTACT_EMAIL = 'consult@multiplierskraft.com';
 export const CONTACT_PHONE = { display: '+91-9611058522', tel: '+919611058522' } as const;
 export const DEMO_SLOTS = ['10:00 AM', '11:30 AM', '2:00 PM', '4:00 PM', '5:30 PM'] as const;
-/** Must match the server's demo schema. */
-export const TEAM_SIZES = ['1–50', '51–200', '201–500', '500+'] as const;
+/** Team-size bands; labels live in the landing catalog (`demo.teamSizes.<id>`) and the English label is what the demo API receives. */
+export const TEAM_SIZES = ['upTo50', 'upTo200', 'upTo500', 'over500'] as const;
+export type TeamSizeId = (typeof TEAM_SIZES)[number];
+const DEFAULT_TEAM_SIZE: TeamSizeId = 'upTo500';
 export const FOCUS_IDS = ['full', 'attendance', 'performance', 'volt'] as const;
 export type FocusId = (typeof FOCUS_IDS)[number];
 
@@ -25,13 +27,13 @@ export interface DemoForm {
   readonly name: string;
   readonly email: string;
   readonly company: string;
-  readonly teamSize: string;
+  readonly teamSize: TeamSizeId;
   readonly focus: FocusId;
 }
 type Field = keyof DemoForm;
 type Invalid = Partial<Record<'name' | 'email' | 'company', boolean>>;
 
-const EMPTY_FORM: DemoForm = { name: '', email: '', company: '', teamSize: '201–500', focus: 'full' };
+const EMPTY_FORM: DemoForm = { name: '', email: '', company: '', teamSize: DEFAULT_TEAM_SIZE, focus: 'full' };
 
 const longDate = (date: Date, code?: string): string => formatDate(date, LONG_DATE, code);
 
@@ -154,7 +156,7 @@ export function useDemoBooking(messages: DemoMessages, firstField: RefObject<HTM
     setBusy(true);
     setError('');
     try {
-      await submitDemo({ name: form.name.trim(), email: form.email.trim(), company: form.company.trim(), teamSize: form.teamSize, message: demoMessage(date, slot, form.focus) });
+      await submitDemo({ name: form.name.trim(), email: form.email.trim(), company: form.company.trim(), teamSize: landingText()(`demo.teamSizes.${form.teamSize}`), message: demoMessage(date, slot, form.focus) });
       if (alive.current) setStep(2);
     } catch {
       // One localized message for every failure (network, timeout, server); details stay out of the UI.

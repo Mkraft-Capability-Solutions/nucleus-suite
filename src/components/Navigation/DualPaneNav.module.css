@@ -33,9 +33,9 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 
-    0 24px 64px rgba(6, 13, 24, 0.35),
-    0 4px 16px rgba(0, 0, 0, 0.4),
-    0 0 0 1px rgba(45, 212, 168, 0.1);
+    0 24px 64px color-mix(in srgb, var(--text) 35%, transparent),
+    0 4px 16px color-mix(in srgb, var(--text) 40%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--signal) 10%, transparent);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -75,8 +75,8 @@
   width: 30px;
   height: 30px;
   border-radius: 6px;
-  background: rgba(45, 212, 168, 0.12);
-  border: 1px solid rgba(45, 212, 168, 0.3);
+  background: color-mix(in srgb, var(--signal) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--signal) 30%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -129,7 +129,7 @@
 .searchInput:focus {
   outline: none;
   border-color: var(--signal);
-  box-shadow: 0 0 0 2px rgba(45, 212, 168, 0.18);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--signal) 18%, transparent);
 }
 
 .searchInput::placeholder {
@@ -232,26 +232,26 @@
 }
 
 .moduleItem:hover {
-  background: rgba(45, 212, 168, 0.07);
+  background: color-mix(in srgb, var(--signal) 7%, transparent);
   color: var(--text);
   border-left-color: var(--signal);
   transform: translateX(3px);
 }
 
 .moduleItemActive {
-  background: rgba(45, 212, 168, 0.12);
+  background: color-mix(in srgb, var(--signal) 12%, transparent);
   color: var(--text);
-  border-color: rgba(45, 212, 168, 0.25);
+  border-color: color-mix(in srgb, var(--signal) 25%, transparent);
   border-left-color: var(--signal);
   font-weight: 600;
-  box-shadow: inset 0 0 12px rgba(45, 212, 168, 0.08);
+  box-shadow: inset 0 0 12px color-mix(in srgb, var(--signal) 8%, transparent);
 }
 
 .moduleIconWrap {
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--card-2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -262,7 +262,7 @@
 
 .moduleItem:hover .moduleIconWrap,
 .moduleItemActive .moduleIconWrap {
-  background: rgba(45, 212, 168, 0.16);
+  background: color-mix(in srgb, var(--signal) 16%, transparent);
   color: var(--signal);
   transform: scale(1.08);
 }
@@ -340,9 +340,9 @@
 
 .paneBadge {
   font-size: var(--fs-2xs);
-  color: #9B8CFF;
-  background: rgba(155, 140, 255, 0.12);
-  border: 1px solid rgba(155, 140, 255, 0.25);
+  color: var(--hue-5);
+  background: color-mix(in srgb, var(--hue-5) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--hue-5) 25%, transparent);
   padding: 0.15rem 0.5rem;
   border-radius: 4px;
   font-weight: 600;
@@ -438,11 +438,11 @@
 
 .subCard:hover {
   background: var(--card-2);
-  border-color: rgba(45, 212, 168, 0.4);
+  border-color: color-mix(in srgb, var(--signal) 40%, transparent);
   transform: translateY(-2px);
   box-shadow: 
-    0 6px 16px rgba(6, 13, 24, 0.45),
-    0 0 0 1px rgba(45, 212, 168, 0.15);
+    0 6px 16px color-mix(in srgb, var(--text) 45%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--signal) 15%, transparent);
 }
 
 .subCardActive {
@@ -455,20 +455,20 @@
   width: 32px;
   height: 32px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(28, 52, 80, 0.6);
+  background: var(--card-2);
+  border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #4FB6F5;
+  color: var(--info);
   flex-shrink: 0;
   transition: all 140ms ease;
 }
 
 .subCard:hover .subCardIconWrap {
-  background: rgba(45, 212, 168, 0.15);
-  border-color: rgba(45, 212, 168, 0.3);
-  color: #2DD4A8;
+  background: color-mix(in srgb, var(--signal) 15%, transparent);
+  border-color: color-mix(in srgb, var(--signal) 30%, transparent);
+  color: var(--status-ok);
   transform: scale(1.06);
 }
 
@@ -521,8 +521,8 @@
   font-size: var(--fs-2xs);
   font-weight: 700;
   color: var(--signal);
-  background: rgba(45, 212, 168, 0.1);
-  border: 1px solid rgba(45, 212, 168, 0.25);
+  background: color-mix(in srgb, var(--signal) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--signal) 25%, transparent);
   padding: 0.1rem 0.35rem;
   border-radius: 3px;
   text-transform: uppercase;
@@ -531,15 +531,15 @@
 }
 
 .cardTagViolet {
-  color: #9B8CFF;
-  background: rgba(155, 140, 255, 0.1);
-  border-color: rgba(155, 140, 255, 0.25);
+  color: var(--hue-5);
+  background: color-mix(in srgb, var(--hue-5) 10%, transparent);
+  border-color: color-mix(in srgb, var(--hue-5) 25%, transparent);
 }
 
 .cardTagAmber {
-  color: #F2A93B;
-  background: rgba(242, 169, 59, 0.1);
-  border-color: rgba(242, 169, 59, 0.25);
+  color: var(--pending);
+  background: color-mix(in srgb, var(--pending) 10%, transparent);
+  border-color: color-mix(in srgb, var(--pending) 25%, transparent);
 }
 
 .subCardArrow {
@@ -683,4 +683,9 @@
  .subCardTitle{white-space:normal;overflow:visible;overflow-wrap:anywhere}
  .subCardDesc{display:block;-webkit-line-clamp:unset;overflow:visible}
  .paneHeader{flex-wrap:wrap;gap:8px}
+}
+
+/* Classes added after the last commit. */
+.dynAnimationDelay {
+  animation-delay: var(--ic-1);
 }

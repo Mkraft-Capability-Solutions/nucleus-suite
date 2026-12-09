@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useEffect, useRef, useState } from "react";
 import { CheckSquare, History, RefreshCw, Sliders, Timer } from "lucide-react";
 import styles from "../AttendanceView.module.css";
@@ -8,6 +9,7 @@ import { useResource, type Resource } from "./useResource";
 import { formatDate, type Tr } from "./useAttendanceText";
 import StateNote from "./StateNote";
 import PunchTimeline from "./PunchTimeline";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 type Notify = (title: string, message: string, tone: "success" | "error" | "info") => void;
 export type LedgerAction = "regularize" | "overtime" | "timeline" | "shift";
@@ -56,7 +58,7 @@ export default function TimeOfficeLedgerTab({ tr, locale, ledger, onReload, onAc
         reason: tr("text_recompute_reason", "Recompute requested from the time-office ledger"),
       }, queueKey.current.key, tr("text_recompute_failed", "The recompute could not be queued."));
       queueKey.current = null;
-      notify(tr("text_recompute_queued_title", "Recompute queued"), tr("text_recompute_queued", "{name} · {date} is queued for recomputation.", { name: inspected.employee_name ?? inspected.employee_code ?? "—", date: formatDate(locale, inspected.date) ?? inspected.date }), "success");
+      notify(tr("text_recompute_queued_title", "Recompute queued"), tr("text_recompute_queued", "{name} · {date} is queued for recomputation.", { name: inspected.employee_name ?? inspected.employee_code ?? tr("text_not_available", "Not available"), date: formatDate(locale, inspected.date) ?? inspected.date }), "success");
     } catch (error) {
       notify(tr("text_recompute_failed_title", "Recompute not queued"), errorMessage(error, tr("text_recompute_failed", "The recompute could not be queued.")), "error");
     } finally {
@@ -83,7 +85,7 @@ export default function TimeOfficeLedgerTab({ tr, locale, ledger, onReload, onAc
         {ledger.status !== "ready" ? <StateNote tr={tr} state={ledger} onRetry={onReload} /> : rows.length === 0 ? (
           <p className={styles.note}>{tr("text_ledger_empty", "No computed attendance days are available yet.")}</p>
         ) : (
-          <div className={styles.tableWrapper}>
+          <PagedRows rows={rows}>{(pageRows, pager) => (<><div className={styles.tableWrapper}>
             <table className={styles.table}>
               <thead>
                 <tr>
@@ -100,23 +102,23 @@ export default function TimeOfficeLedgerTab({ tr, locale, ledger, onReload, onAc
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {pageRows.map((row) => (
                   <tr key={row.id}>
-                    <td><strong>{row.employee_name ?? row.employee_code ?? "—"}</strong><div className={styles.tiny}>{row.designation ?? ""}</div></td>
-                    <td>{row.worker_category_code ? <span className={`${styles.badge} ${categoryClass(row.worker_category_code)}`}>{row.worker_category_code}</span> : "—"}</td>
-                    <td>{formatDate(locale, row.date) ?? "—"}</td>
+                    <td><strong>{row.employee_name ?? row.employee_code ?? <NotAvailable />}</strong><div className={styles.tiny}>{row.designation ?? ""}</div></td>
+                    <td>{row.worker_category_code ? <span className={`${styles.badge} ${categoryClass(row.worker_category_code)}`}>{row.worker_category_code}</span> : tr("text_not_available", "Not available")}</td>
+                    <td>{formatDate(locale, row.date) ?? <NotAvailable />}</td>
                     <td>
-                      <div className={styles.segmentValue}>{row.shift_applied ?? row.shift_assigned ?? "—"}</div>
-                      {row.shift_inferred && <span className={`${styles.badge} ${styles.badgeTeal}`}>{tr("text_inferred_from", "Inferred (assigned {shift})", { shift: row.shift_assigned ?? "—" })}</span>}
+                      <div className={styles.segmentValue}>{row.shift_applied ?? row.shift_assigned ?? <NotAvailable />}</div>
+                      {row.shift_inferred && <span className={`${styles.badge} ${styles.badgeTeal}`}>{tr("text_inferred_from", "Inferred (assigned {shift})", { shift: row.shift_assigned ?? tr("text_not_available", "Not available") })}</span>}
                     </td>
-                    <td><strong>{formatMinutes(row.gross_minutes) ?? "—"}</strong></td>
+                    <td><strong>{formatMinutes(row.gross_minutes) ?? <NotAvailable />}</strong></td>
                     <td>
                       {row.break_minutes ? <div className={`${styles.tiny} ${styles.dangerText}`}>{tr("text_break_minus", "−{minutes} min break", { minutes: row.break_minutes })}</div> : null}
                       {row.gate_pass_minutes ? <div className={`${styles.tiny} ${styles.okText}`}>{tr("text_gate_pass_plus", "+{minutes} min gate pass", { minutes: row.gate_pass_minutes })}</div> : null}
-                      {!row.break_minutes && !row.gate_pass_minutes && "—"}
+                      {!row.break_minutes && !row.gate_pass_minutes && <NotAvailable />}
                     </td>
-                    <td className={styles.signalText}>{formatMinutes(row.net_minutes) ?? "—"}</td>
-                    <td>{row.ot_minutes ? <strong className={styles.okText}>{formatMinutes(row.ot_minutes)}</strong> : "—"}</td>
+                    <td className={styles.signalText}>{formatMinutes(row.net_minutes) ?? <NotAvailable />}</td>
+                    <td>{row.ot_minutes ? <strong className={styles.okText}>{formatMinutes(row.ot_minutes)}</strong> : tr("text_not_available", "Not available")}</td>
                     <td>
                       <span className={`${styles.badge} ${isPresent(row.status) ? styles.badgeTeal : styles.badgeCoral}`}>{row.status ?? tr("text_not_recorded", "Not recorded")}</span>
                       {row.status_reason && <div className={styles.reasonCell}>{row.status_reason}</div>}
@@ -139,7 +141,7 @@ export default function TimeOfficeLedgerTab({ tr, locale, ledger, onReload, onAc
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>{pager}</>)}</PagedRows>
         )}
       </div>
 
@@ -149,7 +151,7 @@ export default function TimeOfficeLedgerTab({ tr, locale, ledger, onReload, onAc
             <div>
               <h4 className={styles.signalText}>{tr("text_inspector_title", "Shift Inspector: punch evidence & break report")}</h4>
               <p className={styles.muted}>
-                {tr("text_inspector_sub", "{name} · {date} · shift {shift}", { name: inspected.employee_name ?? inspected.employee_code ?? "—", date: formatDate(locale, inspected.date) ?? "—", shift: inspected.shift_applied ?? inspected.shift_assigned ?? "—" })}
+                {tr("text_inspector_sub", "{name} · {date} · shift {shift}", { name: inspected.employee_name ?? inspected.employee_code ?? tr("text_not_available", "Not available"), date: formatDate(locale, inspected.date) ?? tr("text_not_available", "Not available"), shift: inspected.shift_applied ?? inspected.shift_assigned ?? tr("text_not_available", "Not available") })}
               </p>
             </div>
             <button type="button" className={styles.btnSecondary} onClick={() => { void queueRecompute(); }} disabled={queueing || !inspected.date}>
@@ -157,12 +159,12 @@ export default function TimeOfficeLedgerTab({ tr, locale, ledger, onReload, onAc
             </button>
           </div>
           <div className={styles.segmentGrid}>
-            <div className={styles.segment}><span className={styles.segmentLabel}>{tr("text_first_in", "First in")}</span><span className={styles.segmentValue}>{detail.status === "ready" ? detail.data.first_in ?? "—" : "…"}</span></div>
-            <div className={styles.segment}><span className={styles.segmentLabel}>{tr("text_breaks_deducted", "Breaks deducted")}</span><span className={`${styles.segmentValue} ${styles.dangerText}`}>{formatMinutes(inspected.break_minutes) ?? "—"}</span></div>
-            <div className={styles.segment}><span className={styles.segmentLabel}>{tr("text_last_out", "Last out")}</span><span className={styles.segmentValue}>{detail.status === "ready" ? detail.data.last_out ?? "—" : "…"}</span></div>
+            <div className={styles.segment}><span className={styles.segmentLabel}>{tr("text_first_in", "First in")}</span><span className={styles.segmentValue}>{detail.status === "ready" ? detail.data.first_in ?? tr("text_not_available", "Not available") : "…"}</span></div>
+            <div className={styles.segment}><span className={styles.segmentLabel}>{tr("text_breaks_deducted", "Breaks deducted")}</span><span className={`${styles.segmentValue} ${styles.dangerText}`}>{formatMinutes(inspected.break_minutes) ?? <NotAvailable />}</span></div>
+            <div className={styles.segment}><span className={styles.segmentLabel}>{tr("text_last_out", "Last out")}</span><span className={styles.segmentValue}>{detail.status === "ready" ? detail.data.last_out ?? tr("text_not_available", "Not available") : "…"}</span></div>
             <div className={`${styles.segment} ${styles.segmentSummary}`}>
               <span className={styles.segmentLabel}>{tr("text_final_summary", "Final summary")}</span>
-              <span className={styles.segmentValue}>{tr("text_net_ot_summary", "Net {net} · OT {ot}", { net: formatMinutes(inspected.net_minutes) ?? "—", ot: formatMinutes(inspected.ot_minutes) ?? "—" })}</span>
+              <span className={styles.segmentValue}>{tr("text_net_ot_summary", "Net {net} · OT {ot}", { net: formatMinutes(inspected.net_minutes) ?? tr("text_not_available", "Not available"), ot: formatMinutes(inspected.ot_minutes) ?? tr("text_not_available", "Not available") })}</span>
             </div>
           </div>
           <PunchTimeline tr={tr} row={inspected} detail={detail} onRetry={reloadDetail} />

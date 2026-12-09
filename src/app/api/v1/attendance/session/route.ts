@@ -7,6 +7,7 @@ import {
   getGatePassQuota,
 } from "@/server/attendance/engine-console";
 import { getGatePassAllowance } from "@/server/attendance/gate-pass-allowance";
+import { employeeOrSelf } from "@/server/platform/query-defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
   try {
     const access = await requireAccess(request);
     const params = new URL(request.url).searchParams;
-    const employeeId = (params.get("employeeId") ?? "").trim();
+    const employeeId = employeeOrSelf(access, params.get("employeeId")) ?? "";
     const period = (params.get("period") ?? "").trim();
     if (!UUID.test(employeeId)) {
       throw new HttpError({
@@ -40,8 +41,9 @@ export async function GET(request: Request) {
         details: [{ field: "period", issue: "must be YYYY-MM" }],
       });
     }
-    const gatePassAllowance = await getGatePassAllowance(access, employeeId, period);
-    const [session, shift, gatePassQuota] = await Promise.all([
+    // Independent reads: one parallel batch (each still runs its own visibility check).
+    const [gatePassAllowance, session, shift, gatePassQuota] = await Promise.all([
+      getGatePassAllowance(access, employeeId, period),
       getCurrentSession(access, employeeId),
       getActiveShiftAssignment(access, employeeId),
       getGatePassQuota(access, employeeId, period),

@@ -12,5 +12,13 @@
   "timeOrder": "Die Endzeit muss nach der Startzeit liegen.",
   "submission": "Der Vorgang konnte nicht abgeschlossen werden.",
   "requiredGeneric": "Bitte füllen Sie dieses Pflichtfeld aus.",
-  "saving": "Wird gespeichert…"
+  "saving": "Wird gespeichert…",
+  "phone": "{label} muss eine gültige Mobil- oder Telefonnummer sein.",
+  "mobileEmail": "{label} muss eine gültige Mobilnummer oder E-Mail-Adresse sein.",
+  "pan": "{label} muss eine gültige 10-stellige PAN sein (z. B. ABCDE1234F).",
+  "gstin": "{label} muss eine gültige 15-stellige GSTIN sein (z. B. 29ABCDE1234F1Z5).",
+  "ifsc": "{label} muss ein gültiger 11-stelliger IFSC-Code sein (z. B. HDFC0001234).",
+  "pin": "{label} muss eine gültige 6-stellige PIN sein.",
+  "cin": "{label} muss eine gültige CIN oder LLPIN sein.",
+  "pastDate": "{label} muss ein Datum in der Vergangenheit sein."
 }

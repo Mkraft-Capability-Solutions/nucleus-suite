@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getJson, invalidateGetRequest } from "@/lib/client-api";
 import type { TeamHistoryPayload } from "./data";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 export type HistoryState =
   | { status: "loading" }
@@ -25,7 +26,7 @@ export function useTeamHistory(from: string, to: string) {
         setState(data && Array.isArray(data.rows) ? { status: "ready", data, loadedAt: new Date() } : { status: "error", message: "" });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setState({ status: "error", message: error instanceof Error ? error.message : "" });
+        if (!cancelled) setState({ status: "error", message: userErrorMessage(error)});
       });
     return () => {
       cancelled = true;

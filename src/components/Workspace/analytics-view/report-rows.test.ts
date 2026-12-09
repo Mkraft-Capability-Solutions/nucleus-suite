@@ -41,6 +41,6 @@ describe("buildReportRows", () => {
       payroll: { available: true, value: { runId: "r", period: "2026-11", currency: "INR", grossMinor: 500000, employees: 2, basicWageCompliance: null, statutoryMinor: 6000, advancesMinor: 0, advanceDrawdown: 0, bridge: { available: false, reason: "no_prior_run" } } },
     };
     const { rows } = buildReportRows(payload, "compensation", t, f);
-    expect(rows.map((row) => row[3])).toEqual(["INR 5000", "—", "INR 60", "0%"]);
+    expect(rows.map((row) => row[3])).toEqual(["INR 5000", "Not available", "INR 60", "0%"]);
   });
 });

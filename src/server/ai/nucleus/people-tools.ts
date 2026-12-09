@@ -2,15 +2,17 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { locationNameSql } from "@/server/organization/org-labels";
 import { resolveScreen } from "@/server/ai/nucleus/app-knowledge";
 import { listLibrary } from "@/server/documents/library";
 import { authorize } from "@/server/identity/authorization";
+import { activityVisibility, redactActors } from "@/server/identity/visibility";
 import { getCareer } from "@/server/organization/job-history";
 import { tenantTx, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
 /**
- * People-management read tools for the Nucleus Assistant.
+ * People-management read tools for the Nucleus Volt Assistant.
  *
  * Every tool runs under the caller's own access: the tenant comes from the session, the company filter comes from a
  * company the caller was already checked against (see resolveActiveCompany), and every statement runs through
@@ -136,7 +138,7 @@ async function searchEmployees(access: Access, query: string, scope: PeopleScope
     sqlClient.query(
       `select e.id, e.employee_code, trim(coalesce(e.first_name, '') || ' ' || coalesce(e.last_name, '')) as name,
           coalesce(jp.attributes->>'title', e.designation) as designation, coalesce(dep.attributes->>'name', e.department) as department,
-          e.location, e.status, e.joining_date::text as joining_date, e.work_email,
+          ${locationNameSql("e")} as location, e.status, e.joining_date::text as joining_date, e.work_email,
           ${hasCompany ? "le.id::text as company_id, le.legal_name as company_name" : "null::text as company_id, null::text as company_name"},
           case when mgr.id is null then null else trim(coalesce(mgr.first_name, '') || ' ' || coalesce(mgr.last_name, '')) end as manager_name
           ${numberCol ? `, e.${ident(numberCol)}::text as visa_number` : ""}
@@ -333,6 +335,10 @@ export async function movementHistory(access: Access, employee: string, scope: P
   const { rows, columns } = await resolveOne(access, employee, scope);
   if (rows.length > 1) return ambiguousResult(rows);
   const person = rows[0];
+  // Activity ladder: the assistant never returns the movement history of someone above the caller; on a visible
+  // employee's entries an actor is named only within the approver-naming rule (visible, or at most two levels up).
+  const visible = await activityVisibility(access);
+  if (!visible.employeeIds.includes(person.id)) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "No employee matched in your scope." });
   const header = { id: person.id, employeeCode: person.employee_code, name: person.name, company: person.company_name };
   const actions = [link("core_people", PEOPLE_LINK)];
   const logColumns = columns.get("employment_movement_logs");
@@ -349,7 +355,16 @@ export async function movementHistory(access: Access, employee: string, scope: P
     ]);
     return {
       employee: header,
-      movements: { available: true, value: (logRows as Array<{ entry: Record<string, unknown> }>).map((row) => row.entry), origin: "employment_movement_logs" },
+      movements: {
+        available: true,
+        value: await (async () => {
+          // Approver naming: actors the caller may see, or within two levels above it, are named; others withheld.
+          const users = new Set(visible.approvers.nameableUserIds);
+          const memberships = new Set([access.context.membershipId, ...visible.approvers.nameableMembershipIds]);
+          return (logRows as Array<{ entry: Record<string, unknown> }>).map((row) => redactActors(row.entry, users, memberships));
+        })(),
+        origin: "employment_movement_logs",
+      },
       actions,
     };
   }

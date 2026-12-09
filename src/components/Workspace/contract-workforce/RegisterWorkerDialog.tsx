@@ -1,29 +1,35 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ShieldCheck, X } from "lucide-react";
-import styles from "../ContractWorkforceView.module.css";
-import { NS, WORKER_CATEGORIES, errorText, getData, postData, type ContractOption, type Loadable, type LocationOption, type Translate, type WorkerCategory } from "./api";
-import { categoryLabel, categoryRule } from "./labels";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Building2, UserPlus } from "lucide-react";
+import { useTranslation } from "@/context/I18nContext";
+import {
+  DialogBody, DialogButton, DialogFrame, EmptyState, InlineError, KitDialog, SkeletonStack, type FootStatusValue,
+} from "@/components/ui/dialog-kit";
+import { NS, errorText, getData, postData, type ContractOption, type Loadable, type LocationOption, type Translate } from "./api";
+import { WorkerSections, WorkerSummary, type WorkerErrors } from "./RegisterWorkerParts";
 import { validateWorker, type WorkerForm } from "./validation";
 
 /**
  * Register contract worker: contracts from GET /api/v1/contractors/contracts, sites from GET /api/v1/organization/locations,
  * submit to POST /api/v1/contractors/assignments with one Idempotency-Key per submit (reused on retry, renewed on edit).
+ * Form archetype: numbered sections on the start side, the registration summary and checks on the end side.
  */
 
 type Options = { contracts: ContractOption[]; locations: LocationOption[] };
 const today = () => new Date().toISOString().slice(0, 10);
 const EMPTY: WorkerForm = { personName: "", agencyId: "", contractId: "", category: "contract", role: "", dailyWage: "", uan: "", esicNumber: "", aadhaar: "", locationId: "", startsOn: today() };
+const REQUIRED: ReadonlyArray<keyof WorkerForm> = ["personName", "role", "agencyId", "contractId", "locationId", "startsOn", "dailyWage"];
+const TITLE_ID = "cw-register-title";
 
 export default function RegisterWorkerDialog({ t, onClose, onRegistered }: { t: Translate; onClose: () => void; onRegistered: (name: string) => void }) {
+  const { locale } = useTranslation();
   const [options, setOptions] = useState<Loadable<Options>>({ status: "loading" });
   const [form, setForm] = useState<WorkerForm>(EMPTY);
-  const [errors, setErrors] = useState<Partial<Record<keyof WorkerForm, string>>>({});
+  const [errors, setErrors] = useState<WorkerErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const keyRef = useRef<string | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
   const dirty = form !== EMPTY;
 
   useEffect(() => {
@@ -43,19 +49,15 @@ export default function RegisterWorkerDialog({ t, onClose, onRegistered }: { t: 
     onClose();
   };
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
   const agencies = useMemo(() => {
     if (options.status !== "ready") return [];
     const seen = new Map<string, string>();
-    for (const c of options.data.contracts) if (!seen.has(c.agencyId)) seen.set(c.agencyId, c.agencyName ?? c.agencyId);
+    for (const c of options.data.contracts) if (!seen.has(c.agencyId)) seen.set(c.agencyId, c.agencyName ?? t(`${NS}.text_agency_unnamed`, "Unnamed agency"));
     return [...seen.entries()].map(([id, name]) => ({ id, name }));
-  }, [options]);
+  }, [options, t]);
   const contracts = options.status === "ready" ? options.data.contracts.filter((c) => c.agencyId === form.agencyId) : [];
+  const locations = options.status === "ready" ? options.data.locations : [];
+  const usable = options.status === "ready" && agencies.length > 0 && locations.length > 0;
 
   const set = <K extends keyof WorkerForm>(name: K, value: WorkerForm[K]) => {
     keyRef.current = null;
@@ -68,13 +70,13 @@ export default function RegisterWorkerDialog({ t, onClose, onRegistered }: { t: 
     });
   };
 
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || !usable) return;
     const found = validateWorker(t, form);
     setErrors(found);
     const first = Object.keys(found)[0];
-    if (first) { formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus(); return; }
+    if (first) { document.getElementById(`cw-${first}`)?.focus(); return; }
     keyRef.current ??= crypto.randomUUID();
     setBusy(true);
     const body = {
@@ -85,88 +87,59 @@ export default function RegisterWorkerDialog({ t, onClose, onRegistered }: { t: 
     setBusy(false);
     if (result.status === "error") {
       setServerError(result.message);
-      setErrors(result.fields as Partial<Record<keyof WorkerForm, string>>);
+      setErrors(result.fields as WorkerErrors);
       return;
     }
     onRegistered(form.personName.trim());
   };
 
-  const field = (name: keyof WorkerForm, label: string, input: React.ReactNode, full = false) => (
-    <div className={`${styles.formGroup} ${full ? styles.formFieldFull : ""}`}>
-      <label htmlFor={`cw-${name}`}>{label}</label>
-      {input}
-      {errors[name] && <span id={`cw-${name}-err`} className={styles.fieldError}>{errors[name]}</span>}
-    </div>
-  );
-  const aria = (name: keyof WorkerForm, required = false) => ({
-    id: `cw-${name}`, name, "aria-invalid": Boolean(errors[name]), "aria-describedby": errors[name] ? `cw-${name}-err` : undefined, ...(required ? { "aria-required": true } : {}),
-  });
-  const req = (text: string) => `${text} *`;
-  const opt = (text: string) => t(`${NS}.text_optional_label`, "{label} (optional)", { label: text });
+  const live = validateWorker(t, form);
+  const missing = REQUIRED.filter((name) => live[name]).length;
+  const agencyName = agencies.find((a) => a.id === form.agencyId)?.name ?? null;
+  const contract = contracts.find((c) => c.id === form.contractId) ?? null;
+  const location = locations.find((l) => l.id === form.locationId) ?? null;
+  const status = ((): FootStatusValue => {
+    if (serverError) return { tone: "failed", text: serverError };
+    if (options.status === "loading") return { tone: "loading", text: t(`${NS}.text_options_loading`, "Loading contracts and work sites…") };
+    if (!usable) return { tone: "block", text: t(`${NS}.text_foot_blocked`, "Workers can be registered once an agency contract and a work site exist.") };
+    if (Object.keys(live).length > 0) return { tone: "idle", text: t(`${NS}.text_foot_missing`, "Fill in the required details to register the worker.") };
+    return { tone: "ready", text: t(`${NS}.text_foot_ready`, "Registers {name} with {agency} at {site}.", { name: form.personName.trim(), agency: agencyName ?? "", site: location?.name ?? "" }) };
+  })();
 
   return (
-    <div className={styles.modalOverlay} onClick={close}>
-      <div className={styles.modalContainer} role="dialog" aria-modal="true" aria-labelledby="cw-register-title" onClick={(event) => event.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <h3 id="cw-register-title">{t(`${NS}.text_register_contract_worker`, "Register Contract Worker")}</h3>
-          <button type="button" className={styles.modalCloseBtn} onClick={close} disabled={busy} aria-label={t(`${NS}.text_close`, "Close")}><X size={18} /></button>
-        </div>
-        {options.status === "loading" && <p className={styles.stateNote}>{t(`${NS}.text_options_loading`, "Loading contracts and work sites…")}</p>}
-        {options.status === "error" && <p className={styles.stateError} role="alert">{options.message}</p>}
-        {options.status === "ready" && (agencies.length === 0 || options.data.locations.length === 0) && (
-          <p className={styles.stateError} role="alert">
-            {agencies.length === 0
-              ? t(`${NS}.text_no_contracts`, "No agency contract exists yet. Create the agency and its contract before registering workers.")
-              : t(`${NS}.text_no_locations`, "No work site exists yet. Add a location in the organisation masters first.")}
-          </p>
+    <KitDialog archetype="form" open onClose={close} labelledBy={TITLE_ID} busy={busy}>
+      <DialogFrame titleId={TITLE_ID} icon={UserPlus} hue={3} onSubmit={(event) => void submit(event)} onClose={close} closeDisabled={busy}
+        closeLabel={t(`${NS}.text_close`, "Close")}
+        title={t(`${NS}.text_register_contract_worker`, "Register Contract Worker")}
+        subtitle={t(`${NS}.text_register_subtitle`, "Adds the worker to an agency contract at a work site, with their category and daily wage.")}
+        status={status}
+        actions={(
+          <>
+            <DialogButton onClick={close} disabled={busy}>{t(`${NS}.text_cancel`, "Cancel")}</DialogButton>
+            <DialogButton type="submit" variant="primary" intent="success" busy={busy} disabled={!usable}>
+              {busy ? t(`${NS}.text_registering`, "Registering…") : t(`${NS}.text_register_worker`, "Register worker")}
+            </DialogButton>
+          </>
+        )}>
+        {options.status === "loading" && <DialogBody><SkeletonStack shapes={["title", "block", "block", "card", "block"]} label={t(`${NS}.text_options_loading`, "Loading contracts and work sites…")} /></DialogBody>}
+        {options.status === "error" && <DialogBody><InlineError message={options.message} /></DialogBody>}
+        {options.status === "ready" && !usable && (
+          <DialogBody>
+            <EmptyState icon={Building2} tone="warn"
+              title={agencies.length === 0 ? t(`${NS}.text_no_contracts_title`, "No agency contract yet") : t(`${NS}.text_no_locations_title`, "No work site yet")}
+              body={agencies.length === 0
+                ? t(`${NS}.text_no_contracts`, "No agency contract exists yet. Create the agency and its contract before registering workers.")
+                : t(`${NS}.text_no_locations`, "No work site exists yet. Add a location in the organisation masters first.")} />
+          </DialogBody>
         )}
-        {options.status === "ready" && agencies.length > 0 && options.data.locations.length > 0 && (
-          <form ref={formRef} onSubmit={submit} noValidate>
-            <div className={styles.formGrid}>
-              {field("personName", req(t(`${NS}.text_worker_full_name_label`, "Worker full name")),
-                <input type="text" maxLength={120} autoComplete="off" value={form.personName} onChange={(e) => set("personName", e.target.value)} {...aria("personName", true)} />, true)}
-              {field("agencyId", req(t(`${NS}.text_contractor_agency_label`, "Contractor / agency")),
-                <select value={form.agencyId} onChange={(e) => set("agencyId", e.target.value)} {...aria("agencyId", true)}>
-                  <option value="">{t(`${NS}.text_choose`, "Choose…")}</option>
-                  {agencies.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>)}
-              {field("contractId", req(t(`${NS}.text_contract_label`, "Contract")),
-                <select value={form.contractId} onChange={(e) => set("contractId", e.target.value)} disabled={!form.agencyId} {...aria("contractId", true)}>
-                  <option value="">{form.agencyId ? t(`${NS}.text_choose`, "Choose…") : t(`${NS}.text_choose_agency_first`, "Choose the agency first")}</option>
-                  {contracts.map((c) => <option key={c.id} value={c.id}>{[c.code ?? c.id.slice(0, 8), c.status, c.startsOn && c.endsOn ? `${c.startsOn} – ${c.endsOn}` : null].filter(Boolean).join(" · ")}</option>)}
-                </select>)}
-              {field("category", req(t(`${NS}.text_worker_category_label`, "Worker category & rest day rules")),
-                <select value={form.category} onChange={(e) => set("category", e.target.value as WorkerCategory)} {...aria("category", true)}>
-                  {WORKER_CATEGORIES.map((value) => <option key={value} value={value}>{categoryLabel(t, value)}</option>)}
-                </select>)}
-              <div className={styles.restDayBanner}><ShieldCheck size={16} aria-hidden="true" /><span>{categoryRule(t, form.category)}</span></div>
-              {field("role", req(t(`${NS}.text_role_trade_label`, "Role / trade")),
-                <input type="text" maxLength={80} value={form.role} onChange={(e) => set("role", e.target.value)} placeholder={t(`${NS}.placeholder_eg_loom_maintenance_specialist`, "e.g. Loom Maintenance Specialist")} {...aria("role", true)} />)}
-              {field("dailyWage", req(t(`${NS}.text_daily_wage_label`, "Daily wage rate")),
-                <input type="number" min="0.01" step="0.01" inputMode="decimal" value={form.dailyWage} onChange={(e) => set("dailyWage", e.target.value)} {...aria("dailyWage", true)} />)}
-              {field("uan", opt(t(`${NS}.text_uan_12_digits`, "UAN (12 digits)")),
-                <input type="text" inputMode="numeric" maxLength={12} value={form.uan} onChange={(e) => set("uan", e.target.value)} {...aria("uan")} />)}
-              {field("esicNumber", opt(t(`${NS}.text_esic_number_label`, "ESIC number (10 to 17 digits)")),
-                <input type="text" inputMode="numeric" maxLength={17} value={form.esicNumber} onChange={(e) => set("esicNumber", e.target.value)} {...aria("esicNumber")} />)}
-              {field("aadhaar", opt(t(`${NS}.text_aadhaar_12_digits`, "Aadhaar (12 digits)")),
-                <input type="text" inputMode="numeric" maxLength={12} autoComplete="off" value={form.aadhaar} onChange={(e) => set("aadhaar", e.target.value)} {...aria("aadhaar")} />)}
-              {field("locationId", req(t(`${NS}.text_work_site_label`, "Work site / plant location")),
-                <select value={form.locationId} onChange={(e) => set("locationId", e.target.value)} {...aria("locationId", true)}>
-                  <option value="">{t(`${NS}.text_choose`, "Choose…")}</option>
-                  {options.data.locations.map((l) => <option key={l.id} value={l.id}>{l.name} ({l.code})</option>)}
-                </select>)}
-              {field("startsOn", req(t(`${NS}.text_assignment_start_label`, "Assignment start date")),
-                <input type="date" value={form.startsOn} onChange={(e) => set("startsOn", e.target.value)} {...aria("startsOn", true)} />)}
-            </div>
-            <p className={styles.formHint}>{t(`${NS}.text_aadhaar_note`, "Only the last four digits of Aadhaar are stored.")}</p>
-            {serverError && <p className={styles.stateError} role="alert">{serverError}</p>}
-            <div className={styles.modalActions}>
-              <button type="button" className={styles.btnSecondary} onClick={close} disabled={busy}>{t(`${NS}.text_cancel`, "Cancel")}</button>
-              <button type="submit" className={styles.btnPrimary} disabled={busy}>{busy ? t(`${NS}.text_registering`, "Registering…") : t(`${NS}.text_register_worker`, "Register worker")}</button>
-            </div>
-          </form>
+        {usable && (
+          <DialogBody asideLabel={t(`${NS}.text_summary`, "Registration summary")}
+            aside={<WorkerSummary form={form} t={t} locale={locale} agencyName={agencyName} contract={contract} location={location} missing={missing} />}>
+            {serverError && <InlineError message={serverError} />}
+            <WorkerSections form={form} errors={errors} set={set} t={t} agencies={agencies} contracts={contracts} locations={locations} locale={locale} />
+          </DialogBody>
         )}
-      </div>
-    </div>
+      </DialogFrame>
+    </KitDialog>
   );
 }

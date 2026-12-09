@@ -6,10 +6,10 @@ import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/ac
 import { HttpError } from "@/server/platform/http";
 
 export const enrollParticipantSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   cycleCode: z.string().trim().min(1).max(40),
   templateCode: z.string().trim().min(1).max(40).default("STD-360"),
-  managerEmployeeId: z.string().uuid().optional(),
+  managerEmployeeId: z.guid().optional(),
 });
 
 async function ensureTemplate(access: Access, code: string): Promise<string> {
@@ -53,7 +53,7 @@ export async function enrollParticipant(access: Access, input: z.infer<typeof en
 }
 
 export const submitResponseSchema = z.object({
-  participantId: z.string().uuid(),
+  participantId: z.guid(),
   relationship: z.enum(["self", "manager", "peer", "report"]),
   ratings: z.record(z.string(), z.number().int().min(1).max(5)).refine((value) => Object.keys(value).length > 0, "At least one rating is required."),
   summary: z.string().trim().min(1).max(2000),

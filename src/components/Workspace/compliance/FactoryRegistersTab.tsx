@@ -8,6 +8,7 @@ import AccidentPanel from "./AccidentPanel";
 import InspectionPanel from "./InspectionPanel";
 import MusterRollPanel from "./MusterRollPanel";
 import type { FactoryRegisters } from "./types";
+import OverflowTabs from "@/components/Common/OverflowTabs";
 
 /** Factories Act registers: Form 28 (derived muster roll), Form 18 and Form 36 (GET/POST /api/v1/compliance). */
 
@@ -46,7 +47,7 @@ export default function FactoryRegistersTab({ notify }: { notify: Notify }) {
         </div>
       </div>
 
-      <div className={styles.subTabsNav} role="tablist" aria-label={t(`${NS}.fr_title`, "Factory registers")}>
+      <OverflowTabs className={styles.subTabsNav} aria-label={t(`${NS}.fr_title`, "Factory registers")}>
         <button type="button" role="tab" aria-selected={sub === "form28"} className={`${styles.subTabBtn} ${sub === "form28" ? styles.activeSubTab : ""}`} onClick={() => setSub("form28")}>
           <FileSpreadsheet size={15} aria-hidden="true" />{t(`${NS}.fr_tab_28`, "Form 28: Muster roll")}
         </button>
@@ -56,7 +57,7 @@ export default function FactoryRegistersTab({ notify }: { notify: Notify }) {
         <button type="button" role="tab" aria-selected={sub === "form36"} className={`${styles.subTabBtn} ${sub === "form36" ? styles.activeSubTab : ""}`} onClick={() => setSub("form36")}>
           <FileText size={15} aria-hidden="true" />{t(`${NS}.fr_tab_36`, "Form 36: Inspection book")}{count(data?.inspections.length)}
         </button>
-      </div>
+      </OverflowTabs>
 
       {sub === "form28" && <MusterRollPanel notify={notify} />}
       {sub !== "form28" && registers.state.status === "loading" && <p className={styles.stateNote}>{t(`${NS}.fr_loading`, "Loading registers…")}</p>}

@@ -11,4 +11,5 @@
 import '@fontsource-variable/noto-serif-jp/wght.css';
 
 /** Locale these fonts serve. */
-export default 'ja';
+const locale = 'ja';
+export default locale;

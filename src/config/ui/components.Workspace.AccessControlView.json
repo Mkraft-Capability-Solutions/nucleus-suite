@@ -112,7 +112,7 @@
   "COCKPIT_REGISTRY_2": [
     {
       "id": "S1",
-      "name": "People Command Centre",
+      "name": "Command Centre",
       "persona": "CHRO / Executive",
       "color": "var(--status-ok)",
       "desc": "Boardroom metrics, workforce runway, macro attrition"

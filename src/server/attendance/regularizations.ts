@@ -123,8 +123,8 @@ export async function decideRegularization(access: Access, id: string, approve: 
 }
 
 export const requestShiftSwapSchema = z.object({
-  requesterEmployeeId: z.string().uuid(),
-  counterpartyEmployeeId: z.string().uuid(),
+  requesterEmployeeId: z.guid(),
+  counterpartyEmployeeId: z.guid(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   reason: z.string().trim().min(1).max(500),
 });

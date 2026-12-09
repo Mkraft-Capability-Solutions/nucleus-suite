@@ -4,21 +4,27 @@
  * a panel with no records says so instead of showing a made-up figure.
  */
 
-export const BOARD_IDS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"] as const;
+export const BOARD_IDS = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11"] as const;
 export type BoardId = (typeof BOARD_IDS)[number];
 
 export type ValueFormat = "count" | "percent" | "hours" | "days" | "money" | "decimal" | "years" | "text" | "date";
 
+export const KPI_HINT_KEYS = ["hint_no_offers_answered", "hint_no_progress", "hint_needs_headcount_history", "hint_no_workdays", "hint_approvals_unavailable"] as const;
+export type KpiHintKey = (typeof KPI_HINT_KEYS)[number];
+
 export type Kpi = {
   id: string;
   label: string;
-  /** null = not measurable yet (no underlying records); the tile shows "—" with the hint. */
+  /** null = not measurable yet (no underlying records); the tile shows the localised "Not available" with the hint. */
   value: number | string | null;
   format: ValueFormat;
   /** Shown as "value / of" (e.g. team present 12 / 14). */
   of?: number | null;
   /** Short qualifier under the label: period, source or why the value is missing. */
   hint?: string;
+  /** Locale key (under `modules.dashboards.DashboardWorkspace`) explaining a missing value; `hint` stays the English fallback. */
+  hintKey?: KpiHintKey;
+  hintParams?: Record<string, string | number>;
   tone?: "positive" | "risk" | "attention" | "neutral";
   target?: string;
   /** Change against a comparison point; `better` says which direction is good (colour), "neutral" when neither is. */
@@ -110,7 +116,12 @@ export type Board = {
   evidence?: string[];
   /** Board-level message, e.g. the account is not linked to an employee record. */
   notice?: string;
+  /** Stable code of `notice` the client localises (`not_linked`: no employee record in this organisation). */
+  noticeCode?: BoardNoticeCode;
 };
+
+export const BOARD_NOTICE_CODES = ["not_linked"] as const;
+export type BoardNoticeCode = (typeof BOARD_NOTICE_CODES)[number];
 
 /**
  * A finding the board leads with. `tone` ranks it (risk first); `figure` is its headline number;

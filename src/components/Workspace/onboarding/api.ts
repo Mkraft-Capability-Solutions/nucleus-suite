@@ -1,3 +1,4 @@
+import { userErrorMessage } from "@/lib/errors/user-message";
 /**
  * Small typed client for the legacy `/api/v1` envelope used by the onboarding workspace and
  * the employee wizard: `{ data, meta }` on success, `{ error: { code, message, details } }`
@@ -34,10 +35,10 @@ function issuesOf(details: unknown): FieldIssue[] {
 }
 
 async function parse<T>(response: Response | null, fallback: string): Promise<{ data: T; meta: Envelope<T>["meta"] }> {
-  if (!response) throw new ApiError(fallback, 0, "NETWORK", []);
+  if (!response) throw new ApiError(userErrorMessage(new TypeError(fallback)), 0, "NETWORK", []);
   const payload = (await response.json().catch(() => null)) as Envelope<T> | null;
   if (!response.ok || !payload || payload.data === undefined) {
-    throw new ApiError(payload?.error?.message || fallback, response.status, payload?.error?.code ?? null, issuesOf(payload?.error?.details));
+    throw new ApiError(userErrorMessage({ status: response.status }), response.status, payload?.error?.code ?? null, issuesOf(payload?.error?.details));
   }
   return { data: payload.data, meta: payload.meta };
 }
@@ -64,7 +65,7 @@ export async function sendJson<T>(
   try {
     return { ok: true, data: (await parse<T>(response, init.fallback)).data, error: null };
   } catch (error) {
-    return { ok: false, data: null, error: error instanceof ApiError ? error : new ApiError(init.fallback, 0, null, []) };
+    return { ok: false, data: null, error: error instanceof ApiError ? error : new ApiError(userErrorMessage(new TypeError(init.fallback)), 0, null, []) };
   }
 }
 

@@ -3,7 +3,7 @@
     flex-direction: column;
     gap: 1.25rem;
     animation: fadeIn 0.25s ease-out;
-    font-family: var(--f-ui, 'Archivo', sans-serif);
+    font-family: var(--f-ui);
 }
 
 @keyframes fadeIn {
@@ -16,10 +16,10 @@
     justify-content: space-between;
     align-items: center;
     padding: 1.25rem 1.5rem;
-    background: var(--card, #FFFFFF);
+    background: var(--card, var(--palette-white));
     border-radius: var(--r-card, 7px);
-    border: 1px solid var(--line, #D8DEDA);
-    box-shadow: var(--shadow-raise, 0 1px 2px rgba(16,34,47,.06));
+    border: 1px solid var(--line, var(--palette-hex-d8deda));
+    box-shadow: var(--shadow-raise, 0 1px 2px var(--palette-rgb-16-34-47-a06));
 }
 
 .titleBlock h2 {
@@ -93,11 +93,11 @@
 }
 
 .card {
-    background: var(--card, #FFFFFF);
-    border: 1px solid var(--line, #D8DEDA);
+    background: var(--card, var(--palette-white));
+    border: 1px solid var(--line, var(--palette-hex-d8deda));
     border-radius: var(--r-card, 7px);
     padding: 1.5rem;
-    box-shadow: var(--shadow-raise, 0 1px 2px rgba(16,34,47,.06));
+    box-shadow: var(--shadow-raise, 0 1px 2px var(--palette-rgb-16-34-47-a06));
 }
 
 .cardHeader {
@@ -130,25 +130,25 @@
 .nineBoxCell {
     border-radius: var(--r-control, 5px);
     padding: 0.85rem;
-    border: 1px solid var(--line, #D8DEDA);
-    background: var(--card-2, #F6F8F6);
+    border: 1px solid var(--line, var(--palette-hex-d8deda));
+    background: var(--card-2, var(--palette-hex-f6f8f6));
     display: flex;
     flex-direction: column;
     justify-content: space-between;
 }
 
 .nineBoxHigh {
-    background: var(--signal-wash, #E4F0EC);
-    border-color: rgba(15, 110, 92, 0.25);
+    background: var(--signal-wash, var(--palette-hex-e4f0ec));
+    border-color: var(--palette-rgb-15-110-92-a25);
 }
 
 .nineBoxTop {
     background: var(--agent-wash, var(--agent-wash));
-    border-color: rgba(91, 63, 168, 0.25);
+    border-color: var(--palette-rgb-91-63-168-a25);
 }
 
 .cellTitle {
-    font-size: 0.78rem;
+    font-size: var(--fs-2xs);
     font-weight: 700;
     color: var(--text, var(--ink));
     text-transform: uppercase;
@@ -163,11 +163,11 @@
 }
 
 .talentChip {
-    background: var(--card, #FFFFFF);
-    border: 1px solid var(--line, #D8DEDA);
+    background: var(--card, var(--palette-white));
+    border: 1px solid var(--line, var(--palette-hex-d8deda));
     border-radius: var(--r-data, 3px);
     padding: 0.25rem 0.5rem;
-    font-size: 0.76rem;
+    font-size: var(--fs-2xs);
     font-weight: 600;
     color: var(--text, var(--ink));
     display: flex;
@@ -176,16 +176,16 @@
 }
 
 .okrItem {
-    border: 1px solid var(--line, #D8DEDA);
+    border: 1px solid var(--line, var(--palette-hex-d8deda));
     padding: 1rem 1.25rem;
     border-radius: var(--r-control, 5px);
-    background: var(--card-2, #F6F8F6);
+    background: var(--card-2, var(--palette-hex-f6f8f6));
     margin-bottom: 0.75rem;
 }
 
 .progressTrack {
     height: 6px;
-    background: var(--line, #D8DEDA);
+    background: var(--line, var(--palette-hex-d8deda));
     border-radius: var(--r-pill, 100px);
     overflow: hidden;
     flex: 1;
@@ -193,16 +193,16 @@
 
 .progressBar {
     height: 100%;
-    background: var(--signal, #0F6E5C);
+    background: var(--signal, var(--palette-hex-0f6e5c));
     border-radius: var(--r-pill, 100px);
 }
 
 .btnPrimary {
-    background: var(--signal, #0F6E5C);
+    background: var(--signal, var(--palette-hex-0f6e5c));
     color: var(--on-signal);
     padding: 0.5rem 1.1rem;
     border-radius: var(--r-control, 5px);
-    border: 1px solid var(--signal-ink, #0A5546);
+    border: 1px solid var(--signal-ink, var(--palette-hex-0a5546));
     font-weight: 600;
     font-size: 0.84rem;
     cursor: pointer;
@@ -213,13 +213,13 @@
 }
 
 .btnPrimary:hover {
-    background: var(--signal-ink, #0A5546);
+    background: var(--signal-ink, var(--palette-hex-0a5546));
 }
 
 .btnSecondary {
-    background: var(--card, #FFFFFF);
+    background: var(--card, var(--palette-white));
     color: var(--text, var(--ink));
-    border: 1px solid var(--line, #D8DEDA);
+    border: 1px solid var(--line, var(--palette-hex-d8deda));
     padding: 0.5rem 1.1rem;
     border-radius: var(--r-control, 5px);
     font-weight: 600;
@@ -229,8 +229,8 @@
 }
 
 .btnSecondary:hover {
-    background: var(--card-2, #F6F8F6);
-    border-color: var(--slate-2, #8395A1);
+    background: var(--card-2, var(--palette-hex-f6f8f6));
+    border-color: var(--slate-2, var(--palette-hex-8395a1));
 }
 /* Reflow within the available workspace width, including an open navigation panel. */
 .tabNav{max-width:100%;overflow-x:auto;flex-wrap:nowrap}
@@ -251,3 +251,11 @@
 .krPct { inline-size: 4rem; text-align: end; font-size: 0.82rem; color: var(--text); }
 .notice { background: var(--agent-wash); border: 1px solid var(--line); border-radius: var(--r-card); padding: 1.25rem; color: var(--text); }
 .flagNotice { background: var(--flag-wash); border: 1px solid var(--line); border-radius: var(--r-card); padding: 1.25rem; color: var(--text); }
+
+.okrItem {
+  margin-inline-start: calc(var(--depth) * 1.25rem);
+}
+
+.progressBar {
+  width: calc(var(--w) * 1%);
+}

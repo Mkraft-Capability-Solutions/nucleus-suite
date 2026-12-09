@@ -9,7 +9,7 @@
  *
  * Safety: refuses to run against anything but a local database (127.0.0.1 / localhost) unless
  * --allow-remote is given, and refuses without --confirm. The super admin's password is taken from
- * DEMO_PASSWORD; the email must also be listed in PLATFORM_ADMIN_EMAILS to reach /platform.
+ * DEMO_PASSWORD; grant the super_admin role (scripts/admin/grant-platform-role.ts) to reach /platform.
  * Connects with MIGRATION_DATABASE_URL (owner role). Take a backup first (pg_dump).
  */
 import { randomUUID } from "node:crypto";
@@ -17,7 +17,7 @@ import { config } from "dotenv";
 import { Pool } from "pg";
 import { hashPassword } from "better-auth/crypto";
 
-config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local", ".env"], quiet: true });
+config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local"], quiet: true });
 
 /** Reference tables installed by migrations; every other table in `public` is emptied. */
 export const KEEP_TABLES = ["permissions", "countries", "currencies", "jurisdictions"] as const;
@@ -41,6 +41,7 @@ async function main() {
   }
 
   const pool = new Pool({ connectionString: url, max: 1 });
+    pool.on("error", (error) => console.warn(`  database connection dropped and will be reopened (${(error as { code?: string }).code ?? error.message})`));
   const client = await pool.connect();
   try {
     const { rows } = await client.query<{ name: string }>(
@@ -48,7 +49,19 @@ async function main() {
       [KEEP_TABLES],
     );
     await client.query("begin");
+    // Tables guarded against truncation (permanent records such as employment movement logs). A full reset may lift a
+    // guard only with --lift-guards, only inside this transaction, and re-arms it before commit (a failure rolls both back).
+    const guards = (await client.query<{ tbl: string; trigger: string }>(
+      `select c.relname as tbl, t.tgname as trigger from pg_trigger t join pg_class c on c.oid = t.tgrelid
+         join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and not t.tgisinternal and (t.tgtype & 32) <> 0 and c.relname <> all($1::text[])`, [KEEP_TABLES])).rows;
+    if (guards.length && !flags.has("--lift-guards")) {
+      throw new Error(`Truncate-guarded tables: ${guards.map((g) => g.tbl).join(", ")}. Re-run with --lift-guards to reset them too.`);
+    }
+    for (const g of guards) await client.query(`alter table public."${g.tbl}" disable trigger "${g.trigger}"`);
     await client.query(`truncate table ${rows.map((row) => `public."${row.name}"`).join(", ")} restart identity cascade`);
+    for (const g of guards) await client.query(`alter table public."${g.tbl}" enable trigger "${g.trigger}"`);
+    if (guards.length) console.info(`Truncate guards lifted for the reset and re-armed: ${guards.map((g) => `${g.tbl}.${g.trigger}`).join(", ")}.`);
     const userId = randomUUID();
     await client.query(`insert into "user" (id, name, email, email_verified, status) values ($1, $2, $3, true, 'active')`, [userId, name, email]);
     await client.query(
@@ -57,7 +70,7 @@ async function main() {
     );
     await client.query("commit");
     console.info(`Emptied ${rows.length} tables; kept ${KEEP_TABLES.join(", ")}.`);
-    console.info(`Created the platform super admin ${email}. Make sure it is in PLATFORM_ADMIN_EMAILS.`);
+    console.info(`Created the platform super admin ${email}. Grant it the super_admin role with scripts/admin/grant-platform-role.ts.`);
   } catch (error) {
     await client.query("rollback").catch(() => {});
     throw error;

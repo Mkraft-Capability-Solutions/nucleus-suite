@@ -1,0 +1,8 @@
+.searchDynFlex {
+  flex: 1;
+}
+
+.helpDynCaptionSidePadding {
+  caption-side: bottom;
+  padding: 0.5rem;
+}

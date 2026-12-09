@@ -6,6 +6,7 @@ import type { Source } from "@/lib/cockpits/source-types";
 import type { TriageItem } from "@/lib/cockpits/manager-cockpit-types";
 import { formatNumber, useT } from "../cockpit/CockpitParts";
 import shared from "../DashboardShared.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "./ManagerCockpit.module.css";
 
 /**
@@ -123,10 +124,10 @@ export default function TriageList({ source, onDecided }: { source: Source<Triag
                   <div className={styles.triageActions}>
                     <span className={`${shared.pillBadge} ${shared.pillSlate}`}>{item.kindLabel}</span>
                     {item.amountMinor !== null && item.currency && <span className={styles.amount}>{formatMoney(item.amountMinor, item.currency, locale)}</span>}
-                    <button type="button" className={`${shared.btnRowAction} ${styles.approveBtn}`} onClick={() => open(item.id, "approve")} aria-expanded={isOpen && pending?.decision === "approve"}>
+                    <button data-intent="success" type="button" className={`${shared.btnRowAction} ${styles.approveBtn}`} onClick={() => open(item.id, "approve")} aria-expanded={isOpen && pending?.decision === "approve"}>
                       {t(`${NS}.text_approve`, "Approve")}
                     </button>
-                    <button type="button" className={`${shared.btnRowAction} ${styles.rejectBtn}`} onClick={() => open(item.id, "reject")} aria-expanded={isOpen && pending?.decision === "reject"}>
+                    <button data-intent="danger" type="button" className={`${shared.btnRowAction} ${styles.rejectBtn}`} onClick={() => open(item.id, "reject")} aria-expanded={isOpen && pending?.decision === "reject"}>
                       {t(`${NS}.text_reject`, "Reject")}
                     </button>
                     <button type="button" className={`${shared.btnRowAction} ${styles.rerouteBtn}`} disabled title={t(`${NS}.text_reroute_unavailable`, "Re-routing to another approver is not available yet.")}>
@@ -136,25 +137,20 @@ export default function TriageList({ source, onDecided }: { source: Source<Triag
                 </div>
                 {isOpen && pending && (
                   <form className={styles.decisionForm} onSubmit={(event) => { event.preventDefault(); void submit(item, pending.decision); }}>
-                    <label htmlFor={`${reasonId}-${item.id}`} className={styles.reasonLabel}>
-                      {pending.decision === "approve" ? t(`${NS}.text_reason_approve`, "Reason for approving") : t(`${NS}.text_reason_reject`, "Reason for rejecting")} *
-                    </label>
-                    <textarea
+                    <FilledField
+                      as="textarea"
                       id={`${reasonId}-${item.id}`}
-                      className={styles.reasonInput}
+                      required
+                      label={pending.decision === "approve" ? t(`${NS}.text_reason_approve`, "Reason for approving") : t(`${NS}.text_reason_reject`, "Reason for rejecting")}
                       value={reason}
                       onChange={(event) => setReason(event.target.value)}
                       rows={2}
                       maxLength={1000}
-                      required
-                      aria-required="true"
-                      aria-invalid={error !== ""}
-                      aria-describedby={error ? `${reasonId}-${item.id}-error` : undefined}
+                      error={error || undefined}
                     />
-                    {error && <p id={`${reasonId}-${item.id}-error`} className={styles.error} role="alert">{error}</p>}
                     <div className={styles.formActions}>
                       <button type="button" className={shared.btnRowAction} onClick={() => setPending(null)} disabled={busy}>{t(`${NS}.text_cancel`, "Cancel")}</button>
-                      <button type="submit" className={`${shared.btnRowAction} ${pending.decision === "approve" ? styles.approveBtn : styles.rejectBtn}`} disabled={busy}>
+                      <button data-intent={pending.decision === "approve" ? "success" : "danger"} type="submit" className={`${shared.btnRowAction} ${pending.decision === "approve" ? styles.approveBtn : styles.rejectBtn}`} disabled={busy}>
                         {busy ? t(`${NS}.text_sending`, "Sending…") : pending.decision === "approve" ? t(`${NS}.text_confirm_approve`, "Confirm approval") : t(`${NS}.text_confirm_reject`, "Confirm rejection")}
                       </button>
                     </div>

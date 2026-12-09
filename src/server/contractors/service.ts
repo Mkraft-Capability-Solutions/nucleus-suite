@@ -41,7 +41,7 @@ export async function createAgency(access: Access, input: z.infer<typeof createA
 }
 
 export const createContractSchema = z.object({
-  agencyId: z.string().uuid(),
+  agencyId: z.guid(),
   code: z.string().trim().min(1).max(40),
   startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   endsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -72,7 +72,7 @@ export async function createContract(access: Access, input: z.infer<typeof creat
 }
 
 export const submitInvoiceSchema = z.object({
-  contractId: z.string().uuid(),
+  contractId: z.guid(),
   contractedMinor: z.number().int().positive(),
   billedMinor: z.number().int().positive(),
   period: z.string().regex(/^\d{4}-\d{2}$/),
@@ -112,7 +112,7 @@ export async function listInvoices(access: Access, contractId: string | null) {
 }
 
 export const assignWorkerSchema = z.object({
-  contractId: z.string().uuid().optional(),
+  contractId: z.guid().optional(),
   vendorName: z.string().trim().optional(),
   personName: z.string().trim().min(1).max(120),
   category: z.enum(["contract", "third-party-employee", "third-party-helper"]).default("contract"),

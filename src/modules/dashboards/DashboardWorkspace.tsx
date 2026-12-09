@@ -11,26 +11,31 @@ import { CustomiseQuickActions, QuickActionsBar, useQuickActions } from "@/modul
 import { usePreference } from "@/modules/shell/quick-actions";
 import { formatCompact, formatDate } from "./format";
 import styles from "./Dashboards.module.css";
+import { NavPageTitle } from "@/lib/nav-page-title";
+import { useTranslation } from "@/context/I18nContext";
+import NotAvailable from "@/components/Common/NotAvailable";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
-/** The consoles, in menu order. Who may open each is decided by the server (permissions) and the plan. */
-export const CONSOLES: Array<{ id: BoardId; code: string; title: string; description: string }> = [
-  { id: "s1", code: "S1", title: "People command centre", description: "Headcount, movement, attrition and workforce mix." },
-  { id: "s2", code: "S2", title: "HR operations", description: "Today's attendance, joiners, exits and work waiting on HR." },
-  { id: "s3", code: "S3", title: "Attendance & shifts", description: "Attendance rate, hours, overtime and exceptions." },
-  { id: "s4", code: "S4", title: "Talent acquisition", description: "Requisitions, pipeline, interviews and offers." },
-  { id: "s5", code: "S5", title: "Payroll control room", description: "Run totals, anomalies and statutory deadlines." },
-  { id: "s6", code: "S6", title: "Performance & talent", description: "Reviews, ratings, goals, recognition and succession." },
-  { id: "s7", code: "S7", title: "Manager cockpit", description: "Your direct reports today and what waits on you." },
-  { id: "s8", code: "S8", title: "My home", description: "Your attendance, leave, learning and things to do." },
-  { id: "s9", code: "S9", title: "Capability", description: "Skills coverage and learning completions." },
-  { id: "s10", code: "S10", title: "Workspace governance", description: "Access, plan, audit activity and integrations." },
+/** The consoles, in menu order; their names and descriptions are locale keys `console_<id>_title` / `_description`. Who may open each is decided by the server (permissions) and the plan. */
+export const CONSOLES: Array<{ id: BoardId; code: string }> = [
+  { id: "s1", code: "S1" },
+  { id: "s2", code: "S2" },
+  { id: "s3", code: "S3" },
+  { id: "s4", code: "S4" },
+  { id: "s5", code: "S5" },
+  { id: "s6", code: "S6" },
+  { id: "s7", code: "S7" },
+  { id: "s8", code: "S8" },
+  { id: "s9", code: "S9" },
+  { id: "s10", code: "S10" },
+  { id: "s11", code: "S11" },
 ];
 
 const BOARD_FILTERS: Record<BoardId, { workforce: boolean; period: boolean }> = {
   s1: { workforce: true, period: true }, s2: { workforce: true, period: false }, s3: { workforce: true, period: false },
   s4: { workforce: false, period: true }, s5: { workforce: false, period: false }, s6: { workforce: true, period: true },
   s7: { workforce: false, period: false }, s8: { workforce: false, period: false }, s9: { workforce: true, period: true },
-  s10: { workforce: false, period: false },
+  s10: { workforce: false, period: false }, s11: { workforce: false, period: false },
 };
 
 type Announcement = { id: string | number; title?: string; content?: string; author?: string; date?: string; pinned?: boolean };
@@ -54,15 +59,28 @@ type Scope = "all" | "location" | "department" | "custom";
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { cache: "no-store", credentials: "same-origin" });
   const body = await response.json().catch(() => null);
-  if (!response.ok) throw Object.assign(new Error(body?.error?.message ?? "The dashboard could not be loaded."), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(body?.error?.message ?? ""), { status: response.status });
   return body.data as T;
 }
 
-function greeting(hour: number) {
-  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+const NS = "modules.dashboards.DashboardWorkspace";
+
+/** Consoles about the signed-in person's own employee record (s7 direct reports, s8 own records). */
+const PERSONAL_CONSOLES: ReadonlySet<string> = new Set(["s7", "s8"]);
+
+const GREETING_NS = "components.Dashboard.GreetingHero";
+
+function greetingKey(hour: number): [string, string] {
+  if (hour < 12) return ["text_good_morning", "Good morning, {name}"];
+  if (hour < 17) return ["text_good_afternoon", "Good afternoon, {name}"];
+  return ["text_good_evening", "Good evening, {name}"];
 }
 
 export default function DashboardWorkspace({ activeConsole, permittedConsoles, onSelectConsole, onNavigate, onOpenNav, userName, announcements = [], onOpenAnnouncements, personal }: Props) {
+  const { t, locale } = useTranslation();
+  const w = (key: string, params?: Record<string, string | number>) => t(NS, key, params);
+  const errorText = (error: unknown) => (userErrorMessage(error));
+  const consoleTitle = (id: string) => w(`console_${id}_title`);
   const [now] = useState(() => new Date());
   const [filters, setFilters] = useState({ location: "", department: "", months: "12" });
   const [scopePreset, setScopePreset] = useState<Scope>("all");
@@ -120,26 +138,28 @@ export default function DashboardWorkspace({ activeConsole, permittedConsoles, o
   const filtersActive = Boolean(filters.location || filters.department || filters.months !== "12");
   const firstName = (userName ?? "").split(" ")[0];
 
+  const [greetKey, greetFallback] = greetingKey(now.getHours());
+  const greetingText = t(`${GREETING_NS}.${greetKey}`, greetFallback, { name: firstName });
+
   const header = (
     <PageHeader
-      eyebrow={[data?.scope.organisation, data?.scope.today ? formatDate(data.scope.today) : null].filter(Boolean).join(" · ") || "Dashboards"}
-      title={<>{greeting(now.getHours())}{firstName ? <>, <span className={ui.gradientText}>{firstName}</span></> : null}</>}
-      description={current ? `${current.code} · ${current.title}. ${current.description}` : "No dashboard is available for your role."}
+      eyebrow={[data?.scope.organisation, data?.scope.today ? formatDate(data.scope.today, locale) : null].filter(Boolean).join(" · ") || w("eyebrowFallback")}
+      title={<NavPageTitle fallback={current ? consoleTitle(current.id) : greetingText} />}
+      description={current ? w("headerDescription", { greeting: greetingText, description: w(`console_${current.id}_description`) }) : w("noDashboardForRole")}
       actions={
         <>
           {personal && (
-            <div className={ui.pills} role="group" aria-label="Dashboard view">
-              <button type="button" className={ui.pill} aria-pressed={view === "console"} onClick={() => setView("console")}>Console</button>
-              <button type="button" className={ui.pill} aria-pressed={view === "widgets"} onClick={() => setView("widgets")}><LayoutGrid size={14} aria-hidden="true" />My widgets</button>
+            <div className={ui.pills} role="group" aria-label={w("viewLabel")}>
+              <button type="button" className={ui.pill} aria-pressed={view === "console"} onClick={() => setView("console")}>{w("viewConsole")}</button>
+              <button type="button" className={ui.pill} aria-pressed={view === "widgets"} onClick={() => setView("widgets")}><LayoutGrid size={14} aria-hidden="true" />{w("viewWidgets")}</button>
             </div>
           )}
           {allowed.length > 1 && view === "console" && (
-            <label className={styles.consolePicker}>
-              <span className={styles.srOnly}>Dashboard</span>
-              <Select value={current?.id ?? ""} onChange={(event) => { const next = allowed.find((console) => console.id === event.target.value); if (next) onSelectConsole?.(next.code); }}>
-                {allowed.map((console) => <option key={console.id} value={console.id}>{console.code} · {console.title}{console.id === myDefault ? " (my default)" : ""}</option>)}
+            <div className={styles.consolePicker}>
+              <Select label={w("dashboard")} compact value={current?.id ?? ""} onChange={(event) => { const next = allowed.find((console) => console.id === event.target.value); if (next) onSelectConsole?.(next.code); }}>
+                {allowed.map((console) => <option key={console.id} value={console.id}>{w(console.id === myDefault ? "consoleOptionDefault" : "consoleOption", { code: console.code, title: consoleTitle(console.id) })}</option>)}
               </Select>
-            </label>
+            </div>
           )}
           {allowed.length > 1 && view === "console" && current && (
             <Button
@@ -147,12 +167,12 @@ export default function DashboardWorkspace({ activeConsole, permittedConsoles, o
               aria-pressed={current.id === myDefault}
               className={current.id === myDefault ? styles.isDefault : undefined}
               onClick={() => void defaultDashboard.save(current.id === myDefault ? null : current.id)}
-              title={current.id === myDefault ? "This opens first when you sign in. Click to stop." : "Open this dashboard first when you sign in"}
+              title={current.id === myDefault ? w("defaultOnHint") : w("defaultOffHint")}
             >
-              {current.id === myDefault ? "My default" : "Make default"}
+              {current.id === myDefault ? w("myDefault") : w("makeDefault")}
             </Button>
           )}
-          {view === "console" && current && <Button icon={RotateCw} onClick={() => void board.mutate()} loading={board.isValidating && !board.isLoading} aria-label="Refresh the dashboard">Refresh</Button>}
+          {view === "console" && current && <Button icon={RotateCw} onClick={() => void board.mutate()} loading={board.isValidating && !board.isLoading} aria-label={w("refreshAria")}>{w("refresh")}</Button>}
         </>
       }
     />
@@ -165,83 +185,95 @@ export default function DashboardWorkspace({ activeConsole, permittedConsoles, o
 
         {view === "widgets" && personal ? (
           <>
-            <Alert tone="info">My widgets is the customisable layout from the classic interface. Its widgets have not been redesigned yet; some show illustrative examples rather than your organisation&apos;s records.</Alert>
+            <Alert tone="info">{w("widgetsNotice")}</Alert>
             <div>{personal}</div>
           </>
         ) : !current ? (
-          <Panel><p className={ui.pageDescription}>Your role has no dashboards in this organisation. Ask an administrator if you expected one.</p></Panel>
+          <Panel><p className={ui.pageDescription}>{w("noDashboards")}</p></Panel>
         ) : (
           <>
             {onOpenNav && <QuickActionsBar quick={quick} onCustomise={() => setCustomising(true)} />}
 
             {usesFilters && (
-              <div className={styles.filterRow} role="group" aria-label="Dashboard filters">
+              <div className={styles.filterRow} role="group" aria-label={w("filtersLabel")}>
                 {filterSet.workforce && (
-                  <div className={ui.pills} role="group" aria-label="Who to include">
-                    <button type="button" className={ui.pill} aria-pressed={scopePreset === "all"} onClick={() => chooseScope("all")}>Whole organisation</button>
-                    {options.data?.mine?.location && <button type="button" className={ui.pill} aria-pressed={scopePreset === "location"} onClick={() => chooseScope("location")}>My location</button>}
-                    {options.data?.mine?.department && <button type="button" className={ui.pill} aria-pressed={scopePreset === "department"} onClick={() => chooseScope("department")}>My department</button>}
+                  <div className={ui.pills} role="group" aria-label={w("whoLabel")}>
+                    <button type="button" className={ui.pill} aria-pressed={scopePreset === "all"} onClick={() => chooseScope("all")}>{w("wholeOrg")}</button>
+                    {options.data?.mine?.location && <button type="button" className={ui.pill} aria-pressed={scopePreset === "location"} onClick={() => chooseScope("location")}>{w("myLocation")}</button>}
+                    {options.data?.mine?.department && <button type="button" className={ui.pill} aria-pressed={scopePreset === "department"} onClick={() => chooseScope("department")}>{w("myDepartment")}</button>}
                   </div>
                 )}
                 {filterSet.period && (
-                  <Select aria-label="Period" value={filters.months} onChange={(event) => setFilters({ ...filters, months: event.target.value })}>
-                    <option value="1">Last month</option>
-                    <option value="3">Last 3 months</option>
-                    <option value="6">Last 6 months</option>
-                    <option value="12">Last 12 months</option>
+                  <Select aria-label={w("period")} value={filters.months} onChange={(event) => setFilters({ ...filters, months: event.target.value })}>
+                    <option value="1">{w("lastMonths", { count: 1 })}</option>
+                    <option value="3">{w("lastMonths", { count: 3 })}</option>
+                    <option value="6">{w("lastMonths", { count: 6 })}</option>
+                    <option value="12">{w("lastMonths", { count: 12 })}</option>
                   </Select>
                 )}
                 {filterSet.workforce && !moreFilters && (
-                  <Button variant="ghost" icon={SlidersHorizontal} onClick={() => setMoreFilters(true)}>More filters</Button>
+                  <Button variant="ghost" icon={SlidersHorizontal} onClick={() => setMoreFilters(true)}>{w("moreFilters")}</Button>
                 )}
                 {filterSet.workforce && moreFilters && (
                   <>
-                    <Select aria-label="Location" value={filters.location} onChange={(event) => { setScopePreset("custom"); setFilters({ ...filters, location: event.target.value }); }}>
-                      <option value="">All locations</option>
+                    <Select aria-label={w("location")} value={filters.location} onChange={(event) => { setScopePreset("custom"); setFilters({ ...filters, location: event.target.value }); }}>
+                      <option value="">{w("allLocations")}</option>
                       {(options.data?.locations ?? []).map((value) => <option key={value} value={value}>{value}</option>)}
                     </Select>
-                    <Select aria-label="Department" value={filters.department} onChange={(event) => { setScopePreset("custom"); setFilters({ ...filters, department: event.target.value }); }}>
-                      <option value="">All departments</option>
+                    <Select aria-label={w("department")} value={filters.department} onChange={(event) => { setScopePreset("custom"); setFilters({ ...filters, department: event.target.value }); }}>
+                      <option value="">{w("allDepartments")}</option>
                       {(options.data?.departments ?? []).map((value) => <option key={value} value={value}>{value}</option>)}
                     </Select>
                   </>
                 )}
-                {filtersActive && <Button variant="ghost" icon={X} onClick={() => { setFilters({ location: "", department: "", months: "12" }); setScopePreset("all"); setMoreFilters(false); }}>Clear</Button>}
+                {filtersActive && <Button variant="ghost" icon={X} onClick={() => { setFilters({ location: "", department: "", months: "12" }); setScopePreset("all"); setMoreFilters(false); }}>{w("clear")}</Button>}
                 {data?.scope.employeesInScope !== null && data?.scope.employeesInScope !== undefined && (
-                  <span className={styles.scopeNote} aria-live="polite">{data.scope.employeesInScope.toLocaleString("en-IN")} active {data.scope.employeesInScope === 1 ? "employee" : "employees"} in scope</span>
+                  <span className={styles.scopeNote} aria-live="polite">{w("scopeNote", { count: data.scope.employeesInScope })}</span>
                 )}
               </div>
             )}
 
             {board.error && !data ? (
-              <ErrorState message={(board.error as Error).message} onRetry={() => void board.mutate()} />
+              <ErrorState message={errorText(board.error)} onRetry={() => void board.mutate()} />
             ) : !data ? (
               <div className={styles.loading}><Panel><SkeletonRows rows={2} columns={6} /></Panel><Panel><SkeletonRows rows={6} columns={4} /></Panel></div>
             ) : (
               <div className={cx(styles.board, board.isValidating && styles.refreshing)} aria-busy={board.isValidating}>
-                {data.notice ? <Alert tone="info">{data.notice}</Alert> : null}
-                {board.error && <Alert tone="warning">The latest figures could not be loaded; showing the previous ones. {(board.error as Error).message}</Alert>}
+                {data.noticeCode === "not_linked" ? (
+                  <div className={styles.notLinked} role="status">
+                    <Alert tone="info">{w("notLinked")}</Alert>
+                    {onSelectConsole && allowed.some((option) => option.id !== current?.id && !PERSONAL_CONSOLES.has(option.id)) && (
+                      <nav aria-label={w("notLinkedConsoles")} className={styles.notLinkedActions}>
+                        <span>{w("notLinkedConsoles")}</span>
+                        {allowed.filter((option) => option.id !== current?.id && !PERSONAL_CONSOLES.has(option.id)).map((option) => (
+                          <Button key={option.id} variant="secondary" onClick={() => onSelectConsole(option.id.toUpperCase())}>{consoleTitle(option.id)}</Button>
+                        ))}
+                      </nav>
+                    )}
+                  </div>
+                ) : data.notice ? <Alert tone="info">{data.notice}</Alert> : null}
+                {board.error && <Alert tone="warning">{w("staleFigures", { reason: errorText(board.error) })}</Alert>}
 
                 {data.kpis.length > 0 && (
-                  <ul className={styles.kpis} aria-label="Key figures">
+                  <ul className={styles.kpis} aria-label={w("keyFigures")}>
                     {data.kpis.map((kpi) => {
-                      const value = kpi.value === null ? "—" : kpi.format === "text" ? String(kpi.value) : formatCompact(kpi.value as number, kpi.format, currency);
+                      const value = kpi.value === null ? <NotAvailable /> : kpi.format === "text" ? String(kpi.value) : formatCompact(kpi.value as number, kpi.format, currency, locale);
                       const content = (
                         <>
                           <span className={styles.kpiLabel}>{kpi.label}</span>
-                          <span className={styles.kpiValue}>{value}{kpi.of !== null && kpi.of !== undefined && kpi.value !== null && <span className={styles.kpiOf}> / {kpi.of.toLocaleString("en-IN")}</span>}</span>
+                          <span className={styles.kpiValue}>{value}{kpi.of !== null && kpi.of !== undefined && kpi.value !== null && <span className={styles.kpiOf}> / {kpi.of.toLocaleString(locale)}</span>}</span>
                           {kpi.delta && kpi.value !== null && (() => {
                             const { value: change, better } = kpi.delta;
                             const good = better === "neutral" || change === 0 ? "neutral" : (change > 0) === (better === "up") ? "good" : "bad";
                             const Icon = change > 0 ? ArrowUpRight : change < 0 ? ArrowDownRight : ArrowRight;
-                            const amount = `${change > 0 ? "+" : change < 0 ? "−" : ""}${formatCompact(Math.abs(change), kpi.delta.format, currency)}${kpi.delta.unit ?? ""}`;
+                            const amount = `${change > 0 ? "+" : change < 0 ? "−" : ""}${formatCompact(Math.abs(change), kpi.delta.format, currency, locale)}${kpi.delta.unit ?? ""}`;
                             return (
                               <span className={cx(styles.kpiDelta, good === "good" ? styles.deltaGood : good === "bad" ? styles.deltaBad : styles.deltaNeutral)}>
                                 <Icon size={13} aria-hidden="true" />{amount} <span className={styles.deltaLabel}>{kpi.delta.label}</span>
                               </span>
                             );
                           })()}
-                          {kpi.hint && <span className={styles.kpiHint}>{kpi.hint}</span>}
+                          {kpi.hint && <span className={styles.kpiHint}>{kpi.hintKey ? t(`modules.dashboards.DashboardWorkspace.${kpi.hintKey}`, kpi.hint, kpi.hintParams) : kpi.hint}</span>}
                         </>
                       );
                       return (
@@ -262,12 +294,12 @@ export default function DashboardWorkspace({ activeConsole, permittedConsoles, o
             )}
 
             {announcements.length > 0 && (
-              <Panel title="Announcements" subtitle="From the organisation's broadcasts" actions={onOpenAnnouncements ? <Button size="sm" icon={Megaphone} onClick={onOpenAnnouncements}>Manage</Button> : undefined} flush>
+              <Panel title={w("announcements")} subtitle={w("announcementsSubtitle")} actions={onOpenAnnouncements ? <Button size="sm" icon={Megaphone} onClick={onOpenAnnouncements}>{w("manage")}</Button> : undefined} flush>
                 <ul className={styles.list}>
                   {announcements.slice(0, 4).map((item) => (
                     <li key={String(item.id)}>
                       <div className={styles.listRow}>
-                        <span className={styles.listText}><span className={styles.listLabel}>{item.title ?? "Announcement"}</span>{item.content && <span className={styles.listDetail}>{item.content}</span>}</span>
+                        <span className={styles.listText}><span className={styles.listLabel}>{item.title ?? w("announcementFallback")}</span>{item.content && <span className={styles.listDetail}>{item.content}</span>}</span>
                         <span className={styles.listDetail}>{[item.author, item.date].filter(Boolean).join(" · ")}</span>
                       </div>
                     </li>

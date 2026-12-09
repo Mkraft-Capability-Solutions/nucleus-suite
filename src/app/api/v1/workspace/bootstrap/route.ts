@@ -4,10 +4,13 @@ import { auth } from "@/lib/auth";
 import { databaseConfigured } from "@/lib/db";
 import { getSettings } from "@/server/admin/service";
 import { listTenantMemberships, resolveAuthorizationContext } from "@/server/identity/tenant-context";
-import { isPlatformAdminEmail } from "@/server/platform-admin/access";
+import { PLATFORM_PERSONA } from "@/lib/personas";
+import { isPlatformAdmin } from "@/server/platform-admin/access";
 import { listNotifications } from "@/server/notifications/service";
 import { ACTIVE_TENANT_COOKIE, type Access } from "@/server/platform/access";
 import { fail, requestIdFrom } from "@/server/platform/http";
+import { composeRoleLabels, platformRoleRefs } from "@/server/identity/role-labels";
+import { personaOptions } from "@/server/identity/view-as";
 
 export const dynamic = "force-dynamic";
 
@@ -36,23 +39,29 @@ export async function GET(request: Request) {
       ? await resolveAuthorizationContext(request.headers, activeMembership.tenantId)
       : null;
 
-    let settings: Awaited<ReturnType<typeof getSettings>> | null = null;
-    let notifications: Awaited<ReturnType<typeof listNotifications>> = { items: [], unread: 0 };
-    if (context) {
-      const access: Access = { context, tenantId: context.tenantId };
-      if (context.permissions.includes("tenant.read")) {
-        settings = await getSettings(access).catch(() => null);
-      }
-      if (context.permissions.includes("employee.read")) {
-        notifications = await listNotifications(access, false).catch(() => ({ items: [], unread: 0 }));
-      }
-    }
-
+    // Independent reads run in parallel (each is its own database round trip); results are identical to the
+    // sequential form, so permissions and fallbacks are unchanged.
+    const access: Access | null = context ? { context, tenantId: context.tenantId } : null;
+    const [settings, notifications, viewOptions, platformAdmin] = await Promise.all([
+      access && access.context.permissions.includes("tenant.read") ? getSettings(access).catch(() => null) : Promise.resolve(null),
+      access && access.context.permissions.includes("employee.read")
+        ? listNotifications(access, false).catch(() => ({ items: [], unread: 0 }))
+        : Promise.resolve<Awaited<ReturnType<typeof listNotifications>>>({ items: [], unread: 0 }),
+      // Demo "view as" (migration 0078): show the member being viewed; `viewAs` drives the footer switcher.
+      context ? personaOptions(context.viewedBy ?? context.actorUserId, context.tenantId) : Promise.resolve([]),
+      isPlatformAdmin(session.user),
+    ]);
+    const viewed = context?.viewedBy ? viewOptions.find((option) => option.membershipId === context.membershipId) : undefined;
+    const shownUser = viewed ? { id: context?.actorUserId ?? session.user.id, name: viewed.name, email: viewed.email } : { id: session.user.id, name: session.user.name, email: session.user.email };
+    const platformRoles = platformAdmin ? await platformRoleRefs(session.user.id) : [];
     return NextResponse.json(
       {
         data: {
-          user: { id: session.user.id, name: session.user.name, email: session.user.email },
-          platformAdmin: isPlatformAdminEmail(session.user.email),
+          user: shownUser,
+          viewAs: viewOptions.length > 0 ? { current: context?.membershipId ?? null, options: viewOptions } : null,
+          platformAdmin,
+          ...composeRoleLabels(platformRoles, context?.roleDetails),
+          persona: platformAdmin && memberships.length === 0 ? PLATFORM_PERSONA : null,
           memberships,
           context,
           settings,

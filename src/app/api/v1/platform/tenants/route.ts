@@ -19,7 +19,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const requestId = requestIdFrom(request.headers);
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requirePlatformAdmin(request, "tenants.create");
     const parsed = createTenantSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Company details are invalid.", details: parsed.error.issues.map((issue) => ({ field: issue.path.join("."), issue: issue.message })) });

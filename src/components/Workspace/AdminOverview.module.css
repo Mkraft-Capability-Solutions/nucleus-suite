@@ -1,0 +1,13 @@
+/* Admin landing. MUI spacing unit = var(--space-2); doubled classes outrank MUI emotion rules. */
+.root.root { width: 100%; min-width: 0; padding: var(--space-2); }
+.lead.lead { margin-block: var(--space-4); }
+.grid.grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
+.card.card { padding: var(--space-6); }
+.cardTitle.cardTitle { margin-block-start: var(--space-2); }
+.live.live { margin-block-end: var(--space-4); }
+
+/* MUI "md" breakpoint (900px). */
+@media (min-width: 900px) {
+  .root.root { padding: var(--space-6); }
+  .grid.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

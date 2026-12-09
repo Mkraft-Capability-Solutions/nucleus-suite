@@ -1,4 +1,4 @@
-import { requireAccess } from "@/server/platform/access";
+import { requireStudioTenantAccess } from "@/server/access/studio-scope";
 import { fail, ok, rejectCrossOrigin, requestIdFrom } from "@/server/platform/http";
 import { idempotent, parseBody } from "@/server/access/idempotent";
 import { getRole, resetRoleUiAccess, roleUiAccessSchema, setRoleUiAccess } from "@/server/access/role-admin";
@@ -12,7 +12,7 @@ export async function PUT(request: Request, { params }: Params) {
   const requestId = requestIdFrom(request.headers);
   try {
     rejectCrossOrigin(request);
-    const access = await requireAccess(request);
+    const access = await requireStudioTenantAccess(request);
     const { id } = await params;
     const input = await parseBody(request, roleUiAccessSchema);
     const role = await idempotent({
@@ -37,7 +37,7 @@ export async function DELETE(request: Request, { params }: Params) {
   const requestId = requestIdFrom(request.headers);
   try {
     rejectCrossOrigin(request);
-    const access = await requireAccess(request);
+    const access = await requireStudioTenantAccess(request);
     const { id } = await params;
     const role = await resetRoleUiAccess(access, id, requestId);
     return ok({ type: "role", id: role.id, version: 1, attributes: role, requestId, self: `/api/v1/roles/${role.id}` });

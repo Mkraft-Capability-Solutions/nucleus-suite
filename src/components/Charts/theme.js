@@ -31,6 +31,21 @@ export function chartTokenColors(themeKey) {
     return value;
 }
 
+/**
+ * Heat-map colour ramp from the active theme: starts at the card surface (so empty cells match the card in
+ * light and dark themes), then positive → warning → alert. `steps` 3 or 5. Also returns the cell border.
+ */
+export function heatRampColors(steps = 5) {
+    if (typeof window === 'undefined' || typeof getComputedStyle !== 'function') return { ramp: [], border: 'transparent' };
+    const style = getComputedStyle(document.documentElement);
+    const token = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
+    const surface = token('--card-2', token('--card', 'transparent'));
+    const okWash = token('--status-ok-wash', surface);
+    const ok = token('--status-ok', token('--signal', surface));
+    const ramp = steps === 3 ? [surface, okWash, ok] : [surface, okWash, ok, token('--pending', ok), token('--flag', ok)];
+    return { ramp, border: token('--card', 'transparent') };
+}
+
 // Fixed Categorical Series Order: Electric Cyan -> Royal Sapphire -> Electric Violet -> Amber -> Crisp Jade -> Coral -> Slate
 export const NUCLEUS_SERIES_COLORS = [
     NUCLEUS_COLORS.cyan,

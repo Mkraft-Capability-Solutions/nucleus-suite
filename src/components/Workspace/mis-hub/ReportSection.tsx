@@ -1,10 +1,13 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useMemo, useState } from "react";
-import { Download, Eye, Filter, Search, ShieldCheck, X } from "lucide-react";
+import { Download, Eye, Search, ShieldCheck } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
 import { filterRecords, summarize, type MisRecord } from "./data";
 import { label } from "./labels";
+import { FilledField } from "@/components/Common/FilledField";
+import EmployeeReportPanel from "./EmployeeReportPanel";
 import styles from "../MisReportingHub.module.css";
 
 type Props = {
@@ -41,17 +44,12 @@ export default function ReportSection({ records, masked, onExport }: Props) {
         <article><span>{label(t, "kpiRisk")}</span><strong>{label(t, "unavailable")}</strong><small>{label(t, "riskUnavailable")}</small></article>
       </div>
       <section className={styles.filters}>
-        <label>
-          <Filter size={15} aria-hidden="true" />{label(t, "department")}
-          <select value={dept} onChange={(e) => setDept(e.target.value)}>
-            <option value="all">{label(t, "allDepartments")}</option>
-            {departments.map((d) => <option key={d} value={d}>{deptName(d)}</option>)}
-          </select>
-        </label>
-        <label className={styles.search}>
-          <Search size={15} aria-hidden="true" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={label(t, "search")} aria-label={label(t, "search")} />
-        </label>
+        <FilledField as="select" compact id="mis-dept" className={styles.deptFilter} label={label(t, "department")} value={dept} onChange={(e) => setDept(e.target.value)}>
+          <option value="all">{label(t, "allDepartments")}</option>
+          {departments.map((d) => <option key={d} value={d}>{deptName(d)}</option>)}
+        </FilledField>
+        <FilledField compact id="mis-search" type="search" className={styles.search} label={label(t, "search")} value={query} onChange={(e) => setQuery(e.target.value)}
+          endAdornment={<Search size={15} aria-hidden="true" />} />
         <button className={styles.secondaryButton} type="button" onClick={() => onExport("csv", rows)} disabled={!rows.length}>
           <Download size={15} aria-hidden="true" />{label(t, "exportCsv")}
         </button>
@@ -64,7 +62,7 @@ export default function ReportSection({ records, masked, onExport }: Props) {
         {rows.length === 0 ? (
           <p className={styles.empty}>{label(t, records.length ? "noMatches" : "empty")}</p>
         ) : (
-          <div className={styles.tableWrap}>
+          <PagedRows rows={rows}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
             <table>
               <thead>
                 <tr>
@@ -73,7 +71,7 @@ export default function ReportSection({ records, masked, onExport }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {pageRows.map((r) => (
                   <tr key={r.employeeId}>
                     <td>{r.empId}</td>
                     <td>{r.name}</td>
@@ -92,29 +90,10 @@ export default function ReportSection({ records, masked, onExport }: Props) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>{pager}</>)}</PagedRows>
         )}
       </section>
-      {selected && (
-        <div className={styles.drawerOverlay} onMouseDown={() => setSelected(null)}>
-          <aside className={styles.drawer} role="dialog" aria-modal="true" aria-label={selected.name} onMouseDown={(e) => e.stopPropagation()}>
-            <div className={styles.cardTitle}>
-              <div><h2>{selected.name}</h2><p>{selected.empId}</p></div>
-              <button type="button" className={styles.iconBtn} onClick={() => setSelected(null)} aria-label={label(t, "close")}><X size={16} aria-hidden="true" /></button>
-            </div>
-            <dl className={styles.detailGrid}>
-              <dt>{label(t, "colDept")}</dt><dd>{deptName(selected.dept)}</dd>
-              <dt>{label(t, "colLocation")}</dt><dd>{selected.location ?? label(t, "notRecorded")}</dd>
-              <dt>{label(t, "colDays")}</dt><dd>{selected.recordedDays}</dd>
-              <dt>{label(t, "colAttendance")}</dt><dd>{pct(selected.attendancePct)}</dd>
-              <dt>{label(t, "colOvertime")}</dt><dd>{selected.overtimeHrs}</dd>
-              <dt>{label(t, "colBasic")}</dt><dd>{money(selected.basicSalary)}</dd>
-              <dt>{label(t, "colRating")}</dt><dd>{label(t, "ratingUnavailable")}</dd>
-              <dt>{label(t, "colRisk")}</dt><dd>{label(t, "riskUnavailable")}</dd>
-            </dl>
-          </aside>
-        </div>
-      )}
+      <EmployeeReportPanel record={selected} masked={masked} onClose={() => setSelected(null)} t={t} locale={locale} />
     </>
   );
 }

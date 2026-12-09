@@ -2,6 +2,7 @@ import publicContent from '@/config/public-site.json';
 import englishInterface from '@/locales/en/interface.json';
 import { locales, defaultLocale, type SupportedLocale } from '@/locales';
 import { publicTranslations } from '@/locales/translations';
+import { formatMessage } from '@/lib/icu-format';
 
 export type Messages = Record<string, any>;
 export type TranslationParams = Record<string, string | number>;
@@ -67,6 +68,16 @@ function getEnglishReverseMap(): Map<string, Array<{ namespace: string; key: str
   }
   englishReverseMap = map;
   return map;
+}
+
+/** A string at a dotted path through nested message objects (`a.b.c.d`), or undefined. */
+function readNestedMessage(messages: Messages, path: string): string | undefined {
+  let node: unknown = messages;
+  for (const part of path.split('.')) {
+    if (!node || typeof node !== 'object' || !Object.hasOwn(node, part)) return undefined;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return typeof node === 'string' ? node : undefined;
 }
 
 export function translate(
@@ -155,6 +166,11 @@ export function translate(
         defaultMessages[namespaceOrKey]?.[key];
     }
 
+    if (!template && namespaceOrKey.includes('.')) {
+      // Nested keys deeper than namespace.key (e.g. navigation.menu.home.label): walk the path from the root.
+      template = readNestedMessage(messages, namespaceOrKey) ?? readNestedMessage(defaultMessages, namespaceOrKey);
+    }
+
     if (!template) {
       template = fallback || `${namespace}.${key}`;
     }
@@ -168,9 +184,7 @@ export function translate(
         )?.[1];
       if (translated) template = translated;
     }
-    return template.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (match, name) =>
-      Object.hasOwn(actualParams, name) ? String(actualParams[name]) : match,
-    );
+    return formatMessage(template, actualParams, String(messages.meta?.locale || defaultLocale));
   }
 
   // Case 3: Direct or phrase lookup
@@ -180,18 +194,14 @@ export function translate(
   // 3a. Check public translations dictionary for current locale
   if (publicTranslations[activeLocale]?.[query]) {
     const template = publicTranslations[activeLocale][query];
-    return template.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (match, name) =>
-      Object.hasOwn(actualParams, name) ? String(actualParams[name]) : match,
-    );
+    return formatMessage(template, actualParams, String(messages.meta?.locale || defaultLocale));
   }
   if (publicTranslations[activeLocale]) {
     const dict = publicTranslations[activeLocale];
     const ql = query.toLowerCase();
     for (const [k, v] of Object.entries(dict)) {
       if (k.toLowerCase() === ql) {
-        return v.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (match, name) =>
-          Object.hasOwn(actualParams, name) ? String(actualParams[name]) : match,
-        );
+        return formatMessage(v, actualParams, String(messages.meta?.locale || defaultLocale));
       }
     }
   }
@@ -199,9 +209,7 @@ export function translate(
   // 3b. Check in publicStrings or publicContent
   const publicCandidate = messages.publicStrings?.[query] ?? (typeof messages.publicContent?.[query] === 'string' ? messages.publicContent[query] : undefined);
   if (publicCandidate) {
-    return publicCandidate.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (match: string, name: string) =>
-      Object.hasOwn(actualParams, name) ? String(actualParams[name]) : match,
-    );
+    return formatMessage(String(publicCandidate), actualParams, String(messages.meta?.locale || defaultLocale));
   }
 
   // 3c. Direct lookup in enums namespace
@@ -215,9 +223,7 @@ export function translate(
   for (const [ns, dict] of Object.entries(messages)) {
     if (dict && typeof dict === 'object' && ns !== 'meta' && Object.hasOwn(dict, queryLower)) {
       const template = dict[queryLower];
-      return template.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (match, name) =>
-        Object.hasOwn(actualParams, name) ? String(actualParams[name]) : match,
-      );
+      return formatMessage(template, actualParams, String(messages.meta?.locale || defaultLocale));
     }
   }
 
@@ -229,16 +235,12 @@ export function translate(
   if (found) {
     const template = messages[found.namespace]?.[found.key] ?? defaultMessages[found.namespace]?.[found.key];
     if (template) {
-      return template.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (match, name) =>
-        Object.hasOwn(actualParams, name) ? String(actualParams[name]) : match,
-      );
+      return formatMessage(template, actualParams, String(messages.meta?.locale || defaultLocale));
     }
   }
 
   // 3e. If not found, return the clean string formatted with params
-  return query.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g, (match, name) =>
-    Object.hasOwn(actualParams, name) ? String(actualParams[name]) : match,
-  );
+  return formatMessage(query, actualParams, String(messages.meta?.locale || defaultLocale));
 }
 
 /** Server/static fallback. Client components use useTranslation for locale updates. */

@@ -14,5 +14,640 @@
   "contractors": "Prestataires externes",
   "analytics": "Analytique & Rapports",
   "settings": "Paramètres du système",
-  "accessControl": "Accès & Permissions"
+  "accessControl": "Accès & Permissions",
+  "platformConsole": "Console de la plateforme",
+  "allCompanies": "Toutes les entreprises",
+  "companyUsers": "Utilisateurs de l’entreprise",
+  "allCompaniesDesc": "Chaque entreprise cliente, son statut, ses modules et fonctionnalités",
+  "companyUsersDesc": "Membres et rôles de chaque entreprise cliente",
+  "organisation": "Organisation",
+  "screenBeingBuilt": "Cet écran est en cours de création",
+  "screenBeingBuiltBody": "{label} n’est pas encore disponible. Rien n’est affiché sur cette page tant que l’écran n’est pas prêt.",
+  "studioCompaniesFailed": "Les entreprises n’ont pas pu être chargées.",
+  "studioCompany": "Entreprise",
+  "studioOwnCompany": "Mon organisation",
+  "studioNoCompanies": "Aucune entreprise pour le moment.",
+  "studioStatus": "Statut",
+  "studioMembers": "Membres",
+  "studioMembersFailed": "Les membres n’ont pas pu être chargés.",
+  "studioRolesFailed": "Les rôles n’ont pas pu être chargés.",
+  "studioReadOnly": "Vous consultez une autre entreprise. Ses propres administrateurs modifient ses accès ; votre consultation est enregistrée dans le journal d’audit.",
+  "studioRoles": "Rôles",
+  "studioRole": "Rôle",
+  "studioLoading": "Chargement…",
+  "studioRetry": "Réessayer",
+  "studioNoMembers": "Cette entreprise n’a pas encore de membres.",
+  "studioName": "Nom",
+  "studioEmail": "E-mail",
+  "workflowStudioSubtitle": "Concevez et exécutez les workflows de votre organisation.",
+  "workflowStepsNotAvailable": "Étapes non disponibles · déclencheur : nouvel arrivant",
+  "masterData": "Données de référence",
+  "masterDataDesc": "Créer les données de référence dont une entreprise a besoin pour fonctionner",
+  "accessRestricted": "Accès restreint",
+  "platformOnly": "Cet espace est réservé au super-administrateur.",
+  "tenantRequired": "Créez ou sélectionnez une entreprise pour utiliser ce module.",
+  "menu": {
+    "home": {
+      "label": "Accueil",
+      "categories": {
+        "dashboards": "Tableaux de bord",
+        "area_dashboards": "Tableaux de bord par domaine"
+      },
+      "screens": {
+        "my_day": {
+          "label": "Ma journée",
+          "description": "Vos tâches, présences et congés"
+        },
+        "my_team": {
+          "label": "Mon équipe",
+          "description": "Approbations et statut de l'équipe"
+        },
+        "hr_operations": {
+          "label": "Opérations RH",
+          "description": "File RH quotidienne et anomalies"
+        },
+        "executive_overview": {
+          "label": "Vue de direction",
+          "description": "KPI de l'entreprise"
+        },
+        "attendance": {
+          "label": "Présences",
+          "description": "Présence et couverture des postes"
+        },
+        "hiring": {
+          "label": "Recrutement",
+          "description": "Pipeline et offres"
+        },
+        "payroll": {
+          "label": "Paie",
+          "description": "Statut des traitements et coût"
+        },
+        "performance": {
+          "label": "Performance",
+          "description": "Objectifs et évaluations"
+        },
+        "skills": {
+          "label": "Compétences",
+          "description": "Cartographie des compétences"
+        },
+        "governance": {
+          "label": "Gouvernance",
+          "description": "Santé des accès et de l'audit"
+        }
+      }
+    },
+    "people": {
+      "label": "Collaborateurs",
+      "categories": {
+        "employees": "Salariés",
+        "joining_to_exit": "De l'arrivée au départ",
+        "organisation": "Organisation",
+        "company_setup": "Paramétrage de l'entreprise",
+        "documents_help": "Documents et aide",
+        "reports": "Rapports"
+      },
+      "screens": {
+        "employee_directory": {
+          "label": "Annuaire des salariés",
+          "description": "Rechercher et filtrer tout le monde"
+        },
+        "employee_profile": {
+          "label": "Profil du salarié",
+          "description": "Dossier complet d'un salarié"
+        },
+        "employee_alerts": {
+          "label": "Alertes salariés",
+          "description": "Avertissements et signalements"
+        },
+        "onboarding": {
+          "label": "Intégration",
+          "description": "Nouveaux arrivants et tâches"
+        },
+        "probation_reviews": {
+          "label": "Fins de période d'essai",
+          "description": "Confirmations à venir"
+        },
+        "resignations": {
+          "label": "Démissions",
+          "description": "Préavis et demandes de départ"
+        },
+        "exit_clearance": {
+          "label": "Formalités de départ",
+          "description": "Passation et quitus"
+        },
+        "org_structure": {
+          "label": "Organigramme",
+          "description": "Services et rattachements"
+        },
+        "positions": {
+          "label": "Postes",
+          "description": "Chaque poste et son titulaire"
+        },
+        "headcount_plan": {
+          "label": "Plan d'effectifs",
+          "description": "Approuvés vs pourvus"
+        },
+        "workforce_planning": {
+          "label": "Planification des effectifs",
+          "description": "Planifier les effectifs futurs"
+        },
+        "job_policy_assignment": {
+          "label": "Affectation poste et politique",
+          "description": "Grade, politique et site"
+        },
+        "legal_entities": {
+          "label": "Entités juridiques",
+          "description": "Sociétés immatriculées"
+        },
+        "locations_sites": {
+          "label": "Sites et établissements",
+          "description": "Bureaux, usines, sites"
+        },
+        "documents": {
+          "label": "Documents",
+          "description": "Fichiers salariés et entreprise"
+        },
+        "letters": {
+          "label": "Courriers",
+          "description": "Courriers émis"
+        },
+        "policy_acknowledgements": {
+          "label": "Accusés de lecture des politiques",
+          "description": "Qui a lu quoi"
+        },
+        "announcements": {
+          "label": "Annonces",
+          "description": "Actualités de l'entreprise"
+        },
+        "hr_help_desk": {
+          "label": "Assistance RH",
+          "description": "Questions et tickets"
+        },
+        "self_service_requests": {
+          "label": "Demandes en libre-service",
+          "description": "Demandes courantes des salariés"
+        },
+        "people_reports": {
+          "label": "Rapports sur les collaborateurs",
+          "description": "Fichier des employés et effectifs"
+        }
+      }
+    },
+    "time": {
+      "label": "Temps et présences",
+      "categories": {
+        "my_attendance": "Mes présences",
+        "team_control": "Équipe et contrôle",
+        "shifts": "Horaires",
+        "time_tracking": "Suivi du temps",
+        "reports": "Rapports"
+      },
+      "screens": {
+        "check_in_out": {
+          "label": "Pointer arrivée / départ",
+          "description": "Pointer avec localisation"
+        },
+        "my_attendance": {
+          "label": "Mes présences",
+          "description": "Mes jours et heures"
+        },
+        "day_detail": {
+          "label": "Détail de la journée",
+          "description": "Pointages d'une journée"
+        },
+        "attendance_overview": {
+          "label": "Vue des présences",
+          "description": "Aujourd'hui et tendances"
+        },
+        "team_attendance": {
+          "label": "Présences de l'équipe",
+          "description": "Historique de mon équipe"
+        },
+        "exceptions": {
+          "label": "Anomalies",
+          "description": "Pointages manquants, retards, départs anticipés"
+        },
+        "recalculation": {
+          "label": "Recalcul",
+          "description": "Recalculer les présences"
+        },
+        "overtime": {
+          "label": "Heures supplémentaires",
+          "description": "Heures en plus et approbations"
+        },
+        "gate_passes": {
+          "label": "Autorisations de sortie",
+          "description": "Sorties courtes pendant le travail"
+        },
+        "shifts": {
+          "label": "Horaires",
+          "description": "Horaires et règles des postes"
+        },
+        "rosters_calendar": {
+          "label": "Plannings et calendrier",
+          "description": "Qui travaille sur quel poste"
+        },
+        "timesheets": {
+          "label": "Feuilles de temps",
+          "description": "Heures sur les projets"
+        },
+        "field_staff": {
+          "label": "Personnel itinérant",
+          "description": "Personnel en déplacement"
+        },
+        "travel_on_duty": {
+          "label": "Déplacements et missions",
+          "description": "Voyages et jours de mission"
+        },
+        "time_reports": {
+          "label": "Rapports de temps",
+          "description": "Présences, pauses et heures supplémentaires"
+        }
+      }
+    },
+    "leave": {
+      "label": "Congés",
+      "categories": {
+        "requests": "Demandes",
+        "balances_rules": "Soldes et règles",
+        "reports": "Rapports"
+      },
+      "screens": {
+        "leave_overview": {
+          "label": "Vue des congés",
+          "description": "Absents, demandes en attente"
+        },
+        "leave_requests": {
+          "label": "Demandes de congé",
+          "description": "Demander, approuver, annuler"
+        },
+        "comp_off": {
+          "label": "Récupération",
+          "description": "Repos pour jours travaillés en plus"
+        },
+        "leave_encashment": {
+          "label": "Monétisation des congés",
+          "description": "Convertir des congés en salaire"
+        },
+        "leave_balances": {
+          "label": "Soldes de congés",
+          "description": "Solde et historique"
+        },
+        "leave_policies": {
+          "label": "Règles de congés",
+          "description": "Types, acquisition, report"
+        },
+        "leave_reports": {
+          "label": "Rapports sur les congés",
+          "description": "Utilisation et tendances des congés"
+        }
+      }
+    },
+    "hiring": {
+      "label": "Recrutement",
+      "categories": {
+        "recruitment": "Recrutement externe",
+        "internal_moves": "Mobilité interne",
+        "reports": "Rapports"
+      },
+      "screens": {
+        "hiring_overview": {
+          "label": "Vue du recrutement",
+          "description": "Pipeline en un coup d'œil"
+        },
+        "job_requisitions": {
+          "label": "Demandes de recrutement",
+          "description": "Postes ouverts approuvés"
+        },
+        "candidates": {
+          "label": "Candidats",
+          "description": "Candidatures et profils"
+        },
+        "interview_feedback": {
+          "label": "Retours d'entretien",
+          "description": "Grilles d'évaluation"
+        },
+        "offers": {
+          "label": "Offres",
+          "description": "Lettres d'offre et approbations"
+        },
+        "referrals": {
+          "label": "Cooptations",
+          "description": "Cooptations des salariés"
+        },
+        "internal_jobs": {
+          "label": "Offres internes",
+          "description": "Postes ouverts aux salariés"
+        },
+        "succession": {
+          "label": "Succession",
+          "description": "Successeurs prêts"
+        },
+        "hiring_reports": {
+          "label": "Rapports de recrutement",
+          "description": "Entonnoir et talents"
+        }
+      }
+    },
+    "payroll": {
+      "label": "Paie",
+      "categories": {
+        "run_payroll": "Traiter la paie",
+        "pay_setup": "Paramétrage de la paie",
+        "claims_loans": "Notes de frais et prêts",
+        "tax_statutory": "Impôts et obligations légales",
+        "accounting_exits": "Comptabilité et départs",
+        "reports": "Rapports"
+      },
+      "screens": {
+        "payroll_overview": {
+          "label": "Vue de la paie",
+          "description": "Statut de chaque traitement"
+        },
+        "payroll_run": {
+          "label": "Traitement de paie",
+          "description": "Calculer, vérifier, verrouiller"
+        },
+        "pre_payroll_checks": {
+          "label": "Contrôles avant paie",
+          "description": "Détecter les problèmes avant le traitement"
+        },
+        "bank_payments": {
+          "label": "Virements bancaires",
+          "description": "Fichiers de virement des salaires"
+        },
+        "reconciliation": {
+          "label": "Rapprochement",
+          "description": "Rapprocher la paie et la banque"
+        },
+        "payslips": {
+          "label": "Bulletins de paie",
+          "description": "Consulter et télécharger"
+        },
+        "salary_components": {
+          "label": "Éléments de rémunération",
+          "description": "Gains et retenues"
+        },
+        "salary_structures": {
+          "label": "Structures de rémunération",
+          "description": "Modéliser un coût employeur"
+        },
+        "compensation_benefits": {
+          "label": "Rémunération et avantages",
+          "description": "Fourchettes et avantages"
+        },
+        "expense_claims": {
+          "label": "Notes de frais",
+          "description": "Remboursements"
+        },
+        "loans_advances": {
+          "label": "Prêts et avances",
+          "description": "Prêts, avances, acomptes"
+        },
+        "tax_statutory": {
+          "label": "Impôts et obligations légales",
+          "description": "PF, ESI, PT, TDS"
+        },
+        "tax_declarations": {
+          "label": "Déclarations fiscales",
+          "description": "Investissements et projection"
+        },
+        "statutory_forms": {
+          "label": "Formulaires légaux",
+          "description": "Registres et déclarations"
+        },
+        "compliance_status": {
+          "label": "Statut de conformité",
+          "description": "À déposer et déposé"
+        },
+        "gl_journals": {
+          "label": "Grand livre et écritures",
+          "description": "Comptabiliser la paie"
+        },
+        "full_final": {
+          "label": "Solde de tout compte",
+          "description": "Règlement au départ"
+        },
+        "payroll_reports": {
+          "label": "Rapports de paie",
+          "description": "Paie, bulletins de paie et obligations légales"
+        }
+      }
+    },
+    "perf": {
+      "label": "Performance et développement",
+      "categories": {
+        "performance": "Performance",
+        "learning_skills": "Formation et compétences"
+      },
+      "screens": {
+        "goals_reviews": {
+          "label": "Objectifs et évaluations",
+          "description": "OKR, points d'étape, entretiens annuels"
+        },
+        "recognition": {
+          "label": "Reconnaissance",
+          "description": "Prix et félicitations"
+        },
+        "learning": {
+          "label": "Formation",
+          "description": "Cours et programmes"
+        },
+        "my_learning": {
+          "label": "Ma formation",
+          "description": "Mes cours"
+        },
+        "skills": {
+          "label": "Compétences",
+          "description": "Compétences et écarts"
+        }
+      }
+    },
+    "ops": {
+      "label": "Opérations",
+      "categories": {
+        "approvals": "Approbations",
+        "assets": "Équipements",
+        "contract_workforce": "Main-d'œuvre externe",
+        "projects": "Projets"
+      },
+      "screens": {
+        "approvals_inbox": {
+          "label": "Approbations en attente",
+          "description": "Tout ce qui vous attend"
+        },
+        "assets": {
+          "label": "Équipements",
+          "description": "Attribuer, restituer, suivre"
+        },
+        "contractors": {
+          "label": "Prestataires",
+          "description": "Agences et personnel externe"
+        },
+        "contractor_invoices": {
+          "label": "Factures des prestataires",
+          "description": "Vérifier et approuver les factures"
+        },
+        "projects_teams": {
+          "label": "Projets et équipes",
+          "description": "Qui travaille sur quoi"
+        }
+      }
+    },
+    "insights": {
+      "label": "Analyses",
+      "categories": {
+        "analytics": "Analytique",
+        "reports": "Rapports",
+        "ai_assistant": "Assistant IA"
+      },
+      "screens": {
+        "executive_analytics": {
+          "label": "Analytique de direction",
+          "description": "Vue niveau conseil"
+        },
+        "people_analytics": {
+          "label": "Analytique RH",
+          "description": "Diversité, ancienneté, départs"
+        },
+        "workforce_analytics": {
+          "label": "Analytique des effectifs",
+          "description": "Capacité et utilisation"
+        },
+        "payroll_analytics": {
+          "label": "Analytique de la paie",
+          "description": "Coût et écarts"
+        },
+        "hiring_talent_analytics": {
+          "label": "Analytique recrutement et talents",
+          "description": "Entonnoir et qualité"
+        },
+        "reports": {
+          "label": "Rapports",
+          "description": "Rapports prêts à l'emploi"
+        },
+        "report_builder": {
+          "label": "Générateur de rapports",
+          "description": "Créez le vôtre"
+        },
+        "assistant": {
+          "label": "Assistant",
+          "description": "Demandez et agissez en langage courant"
+        },
+        "assistant_activity": {
+          "label": "Activité de l'assistant",
+          "description": "Ce qu'a fait l'assistant"
+        }
+      }
+    },
+    "admin": {
+      "label": "Administration",
+      "categories": {
+        "company_settings": "Paramètres de l'entreprise",
+        "access_security": "Accès et sécurité",
+        "automation_integrations": "Automatisation et intégrations",
+        "compliance_rules": "Règles de conformité",
+        "design": "Conception"
+      },
+      "screens": {
+        "settings": {
+          "label": "Paramètres",
+          "description": "Préférences de l'entreprise"
+        },
+        "notifications": {
+          "label": "Notifications",
+          "description": "Alertes et canaux"
+        },
+        "roles_permissions": {
+          "label": "Rôles et autorisations",
+          "description": "Qui peut faire quoi"
+        },
+        "access_scopes": {
+          "label": "Périmètres d'accès",
+          "description": "Données visibles par chaque utilisateur"
+        },
+        "security": {
+          "label": "Sécurité",
+          "description": "Connexion et sessions"
+        },
+        "audit_log": {
+          "label": "Journal d'audit",
+          "description": "Chaque modification, de façon permanente"
+        },
+        "workflows": {
+          "label": "Flux de travail",
+          "description": "Circuits d'approbation et règles"
+        },
+        "integrations": {
+          "label": "Intégrations",
+          "description": "Systèmes connectés"
+        },
+        "sync_monitor": {
+          "label": "Suivi des synchronisations",
+          "description": "Exécutions d'intégration"
+        },
+        "rule_packs": {
+          "label": "Jeux de règles",
+          "description": "Règles légales par État"
+        },
+        "test_cases": {
+          "label": "Cas de test",
+          "description": "Résultats attendus des règles"
+        },
+        "compliance_calendar": {
+          "label": "Calendrier de conformité",
+          "description": "Échéances de dépôt"
+        },
+        "ui_components": {
+          "label": "Composants d'interface",
+          "description": "Tous les composants du produit"
+        },
+        "menu_map": {
+          "label": "Correspondance des menus",
+          "description": "Anciens et nouveaux noms de menu"
+        }
+      }
+    },
+    "platform": {
+      "label": "Plateforme",
+      "categories": {
+        "platform": "Plateforme"
+      },
+      "screens": {
+        "companies": {
+          "label": "Sociétés",
+          "description": "Toutes les sociétés"
+        },
+        "company_users": {
+          "label": "Utilisateurs de la société",
+          "description": "Utilisateurs d'une société"
+        },
+        "demo_data": {
+          "label": "Données de démonstration",
+          "description": "Charger ou supprimer les données de démonstration"
+        },
+        "master_data": {
+          "label": "Données de référence",
+          "description": "Listes de référence partagées"
+        }
+      }
+    },
+    "reports": {
+      "label": "Rapports",
+      "categories": {
+        "library": "Bibliothèque"
+      },
+      "screens": {
+        "report_library": {
+          "label": "Bibliothèque de rapports",
+          "description": "Tous les rapports que vous pouvez exécuter"
+        }
+      }
+    }
+  },
+  "menu_rail": "Menu principal",
+  "menu_caption": "Menu",
+  "menu_expand": "Déplier le menu",
+  "menu_collapse": "Replier le menu",
+  "menu_feature_catalog": "Catalogue des fonctionnalités"
 }

@@ -65,14 +65,15 @@ export type PayrollRun = {
 
 export type DisbursementBatch = { id: string; payrollRunId: string; fileName: string; fileReference: string; state: string; totalAmountMinor: number; currency: string };
 
-export type LoanGuarantor = { employeeId: string; name: string; code: string; status: string; sequence: number };
+export type LoanGuarantor = { employeeId: string; name: string | null; code: string | null; status: string; sequence: number };
 
 export type LoanRegisterRow = {
   id: string;
   employeeId: string;
-  borrowerName: string;
-  borrowerCode: string;
+  borrowerName: string | null;
+  borrowerCode: string | null;
   department: string | null;
+  departmentName: string | null;
   designation: string | null;
   status: string;
   currency: string;
@@ -133,6 +134,8 @@ export type WageRow = {
   designation: string | null;
   department: string | null;
   location: string | null;
+  departmentName: string | null;
+  locationName: string | null;
   category: string | null;
   shift: string | null;
   payableOtMinutes: number;
@@ -178,3 +181,37 @@ export type LegalEntity = { id: string; code: string; legal_name: string; curren
 
 export const FNF_DEPARTMENTS = ["hr", "it", "finance", "admin"] as const;
 export type FnfDepartment = (typeof FNF_DEPARTMENTS)[number];
+
+/** One printed ledger line of the payslip document, with how its pay component is calculated. */
+export type PayslipDocumentLine = {
+  code: string;
+  label: string;
+  amountMinor: number;
+  method: "fixed_amount" | "percentage_of_component" | "formula" | "slab_table" | "attendance_driven" | "rate_x_quantity" | null;
+  percentageOf: string | null;
+  percentageValue: number | null;
+};
+
+/** GET /api/v1/payslips/:id/document — the printable payslip (design/nucleus_payslip_ui_sample_E0001.html). */
+export type PayslipDocument = {
+  id: string;
+  version: number;
+  displayCode: string;
+  period: string;
+  currency: string;
+  state: string;
+  generatedAt: string | null;
+  employer: { name: string; location: string | null };
+  employee: { code: string; name: string; department: string | null; designation: string | null };
+  payDate: string | null;
+  paidDays: number | null;
+  lopDays: number | null;
+  taxRegime: "old_regime" | "new_regime" | null;
+  financialYear: string;
+  paymentMode: "bank_transfer" | null;
+  earnings: PayslipDocumentLine[];
+  deductions: PayslipDocumentLine[];
+  grossMinor: number;
+  deductionsMinor: number;
+  netMinor: number;
+};

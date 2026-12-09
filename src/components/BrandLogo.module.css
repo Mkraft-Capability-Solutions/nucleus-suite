@@ -1,0 +1,5 @@
+.dynObjectFitBackground {
+  object-fit: contain;
+  background: var(--brand-logo-surface);
+  border-radius: var(--radius-control);
+}

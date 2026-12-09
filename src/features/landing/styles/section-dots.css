@@ -55,7 +55,7 @@
   border-radius: var(--radius-full);
   background-color: var(--color-surface-raised);
   box-shadow: inset 0 0 0 1px var(--color-border-subtle);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
   opacity: 0;
@@ -97,4 +97,14 @@
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
   border-radius: var(--radius-full);
+}
+
+/* The current section's label stays visible only where the page margin can hold rail + label without covering
+   content: margin = max(40px, (100vw - 1536px) / 2) must reach about 120px, i.e. a viewport of at least 1776px.
+   Below that the label shows on hover and keyboard focus only. */
+@media (width < 1776px) {
+  .lp-dots a[aria-current]:not(:hover, :focus-visible) .lp-dots-label {
+    opacity: 0;
+    visibility: hidden;
+  }
 }

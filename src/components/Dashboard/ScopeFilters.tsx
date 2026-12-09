@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Building2, CalendarDays, LayoutGrid, MapPin, RotateCcw } from "lucide-react";
+import { CalendarDays, RotateCcw } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "./ScopeFilters.module.css";
 
 /**
@@ -56,22 +57,18 @@ export default function ScopeFilters({ value, onChange }: { value: DashboardScop
   const changed = value.locationId || value.departmentId || value.legalEntityId || value.months !== DEFAULT_SCOPE.months;
   const all = t(`${NS}.text_all`, "All");
 
-  const chip = (icon: React.ReactNode, label: string, current: string | null, list: Option[], key: "locationId" | "departmentId" | "legalEntityId") => (
-    <label className={styles.chip}>
-      <span className={styles.icon} aria-hidden="true">{icon}</span>
-      <span className={styles.label}>{label}</span>
-      <select className={styles.select} value={current ?? ""} onChange={(event) => set({ [key]: event.target.value || null } as Partial<DashboardScope>)} disabled={!tree} aria-label={label}>
-        <option value="">{all}</option>
-        {list.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-      </select>
-    </label>
+  const chip = (label: string, current: string | null, list: Option[], key: "locationId" | "departmentId" | "legalEntityId") => (
+    <FilledField as="select" compact className={styles.filter} label={label} value={current ?? ""} onChange={(event) => set({ [key]: event.target.value || null } as Partial<DashboardScope>)} disabled={!tree}>
+      <option value="">{all}</option>
+      {list.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+    </FilledField>
   );
 
   return (
     <div className={styles.row} role="group" aria-label={t(`${NS}.text_group`, "Workforce scope")}>
-      {chip(<MapPin size={16} />, t(`${NS}.text_location`, "Location"), value.locationId, options.locations, "locationId")}
-      {chip(<LayoutGrid size={16} />, t(`${NS}.text_department`, "Department"), value.departmentId, options.departments, "departmentId")}
-      {chip(<Building2 size={16} />, t(`${NS}.text_entity`, "Entity"), value.legalEntityId, options.entities, "legalEntityId")}
+      {chip(t(`${NS}.text_location`, "Location"), value.locationId, options.locations, "locationId")}
+      {chip(t(`${NS}.text_department`, "Department"), value.departmentId, options.departments, "departmentId")}
+      {chip(t(`${NS}.text_entity`, "Entity"), value.legalEntityId, options.entities, "legalEntityId")}
       <div className={styles.seg} role="radiogroup" aria-label={t(`${NS}.text_timeframe`, "Timeframe")}>
         <CalendarDays size={16} className={styles.icon} aria-hidden="true" />
         {PERIODS.map((months) => (

@@ -759,7 +759,7 @@ export const simulateStructureSchema = z
     basicMinor: z.number().int().min(0).nullable().default(null),
     /** Annual CTC; the basic is derived from the proposed lines so the gross lands on CTC/12. */
     ctcMinor: z.number().int().min(0).nullable().default(null),
-    employeeIds: z.array(z.string().uuid()).max(MAX_SIMULATION_POPULATION).nullable().default(null),
+    employeeIds: z.array(z.guid()).max(MAX_SIMULATION_POPULATION).nullable().default(null),
   })
   .strict()
   .refine((value) => value.basicMinor === null || value.ctcMinor === null, {
@@ -772,7 +772,7 @@ export type SimulateStructureInput = z.infer<typeof simulateStructureSchema>;
 export const simulationActionSchema = z
   .object({
     action: z.enum(["submit", "adopt"]),
-    simulationId: z.string().uuid(),
+    simulationId: z.guid(),
     reason: z.string().trim().max(500).nullable().default(null),
   })
   .strict();

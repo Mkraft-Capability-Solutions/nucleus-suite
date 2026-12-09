@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useEffect, useState } from "react";
 import { Building2, Calendar as CalIcon, CheckCircle, Clock, FileText, KeyRound, RefreshCw, ShieldCheck, TrendingUp, UploadCloud, UserCheck } from "lucide-react";
 import { useHRMS } from "@/context/HRMSContext";
@@ -18,12 +19,14 @@ import AnomalyModal, { isOpenAnomaly } from "./attendance/AnomalyModal";
 import OvertimeModal from "./attendance/OvertimeModal";
 import ShiftOverrideModal from "./attendance/ShiftOverrideModal";
 import TimelineModal from "./attendance/TimelineModal";
+import OverflowTabs from "@/components/Common/OverflowTabs";
+import FieldStaffScreen from "./timetracking/field/FieldStaffScreen";
 
 type Tab = "monthly_ledger" | "gate_pass" | "regularization" | "time_office_ledger" | "worker_categories";
 type Tone = "success" | "error" | "info";
 
 const SUB_FEATURE_TAB: Record<string, Tab> = {
-  check_in_out: "monthly_ledger", my_attendance: "monthly_ledger", attendance_detail: "monthly_ledger", monthly_ledger: "monthly_ledger",
+  attendance_workspace: "monthly_ledger", check_in_out: "monthly_ledger", my_attendance: "monthly_ledger", attendance_detail: "monthly_ledger", monthly_ledger: "monthly_ledger",
   gate_passes: "gate_pass", gate_pass: "gate_pass",
   regularizations: "regularization", attendance_regularization: "regularization", regularization: "regularization",
   overtime_register: "time_office_ledger", attendance_exceptions: "time_office_ledger", recompute_monitor: "time_office_ledger", time_office_ledger: "time_office_ledger",
@@ -89,7 +92,7 @@ const AttendanceView = ({ onNavigate, onSelectConsole, activeSubFeature }: {
   const strip = session.state.status === "ready" ? session.state.data : null;
   const openAnomalies = mapResource(anomalies.state, (rows) => rows.filter(isOpenAnomaly).length);
   const pendingRegs = regs.state.status === "ready" ? regs.state.data.filter((row) => row.status === "submitted" || row.status === "supervisor_approved").length : null;
-  const ownName = me?.name ?? me?.employeeCode ?? "—";
+  const ownName = me?.name ?? me?.employeeCode ?? tr("text_not_available", "Not available");
   const ruleVersion = engine.state.status === "ready" ? engine.state.data.engine.rulePackVersion : null;
 
   const exportTimesheet = () => {
@@ -109,7 +112,7 @@ const AttendanceView = ({ onNavigate, onSelectConsole, activeSubFeature }: {
 
   const onLedgerAction = (action: LedgerAction, row: LedgerRow) => {
     switch (action) {
-      case "regularize": setRegTarget({ employeeId: row.employee_id, employeeName: row.employee_name ?? row.employee_code ?? "—", date: row.date }); break;
+      case "regularize": setRegTarget({ employeeId: row.employee_id, employeeName: row.employee_name ?? row.employee_code ?? tr("text_not_available", "Not available"), date: row.date }); break;
       case "overtime": setOtRow(row); break;
       case "timeline": setTimelineRow(row); break;
       case "shift": setShiftRow(row); break;
@@ -129,11 +132,13 @@ const AttendanceView = ({ onNavigate, onSelectConsole, activeSubFeature }: {
     { id: "worker_categories", icon: <Building2 size={15} aria-hidden="true" />, label: tr("text_tab_categories", "Worker Categories") },
   ];
 
+  if (activeSubFeature === "ops_field") return <FieldStaffScreen />;
+
   return (
     <div className={styles.attendanceContainer}>
       <div className={styles.headerRow}>
         <div className={styles.titleBlock}>
-          <h2>{tr("AttendanceView_text_4", "Leave & Time-Office Engine")}</h2>
+          <h2><NavPageTitle fallback={tr("AttendanceView_text_4", "Leave & Time-Office Engine")} /></h2>
           <p>{tr("AttendanceView_text_5", "Cross-midnight punch pairing, break reports, gate-pass quota validation, and multi-plant category rules.")}</p>
         </div>
         <div className={styles.headerActions}>
@@ -190,13 +195,13 @@ const AttendanceView = ({ onNavigate, onSelectConsole, activeSubFeature }: {
         </button>
       </div>
 
-      <div className={styles.subnavTabs} role="tablist">
+      <OverflowTabs className={styles.subnavTabs}>
         {tabs.map((tab) => (
           <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id} className={`${styles.tabBtn} ${activeTab === tab.id ? styles.tabBtnActive : ""}`} onClick={() => setActiveTab(tab.id)}>
             {tab.icon}{tab.label}{tab.badge && <span className={`${styles.badge} ${tab.badgeClass ?? ""}`}>{tab.badge}</span>}
           </button>
         ))}
-      </div>
+      </OverflowTabs>
 
       {profile.state.status === "error" && <div className={styles.errorNote} role="alert"><span>{profile.state.message}</span><button type="button" className={`${styles.btnSecondary} ${styles.smallBtn}`} onClick={profile.reload}>{tr("text_retry", "Retry")}</button></div>}
 

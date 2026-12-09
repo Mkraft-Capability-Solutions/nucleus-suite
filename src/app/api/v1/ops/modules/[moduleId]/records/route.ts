@@ -1,6 +1,6 @@
 import { requireAccess } from "@/server/platform/access";
 import { collection, fail, ok, parsePagination, rejectCrossOrigin, requestIdFrom, requireIdempotencyKey } from "@/server/platform/http";
-import { createRecord, getRecord, listRecords } from "@/server/ops-modules/records";
+import { createRecord, getRecord, listRecords, moduleWritable } from "@/server/ops-modules/records";
 import { idempotent, parseModulePayload } from "@/server/ops-modules/payload";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +23,7 @@ export async function GET(request: Request, { params }: Params) {
       self: `/api/v1/ops/modules/${moduleId}/records`,
       nextCursor: page * pageSize < total ? Buffer.from(JSON.stringify({ page: page + 1 }), "utf8").toString("base64url") : null,
       total,
+      meta: { writable: moduleWritable(moduleId) },
     });
   } catch (error) {
     return fail(error, requestId);

@@ -173,9 +173,9 @@ export function applyAnonymityFloor<T extends { respondentCount: number | null; 
 }
 
 export const recordPlacementSchema = z.object({
-  calibrationSessionId: z.string().uuid(),
-  employeeId: z.string().uuid(),
-  reviewSummaryId: z.string().uuid().optional(),
+  calibrationSessionId: z.guid(),
+  employeeId: z.guid(),
+  reviewSummaryId: z.guid().optional(),
   performanceBand: z.enum(NINE_BOX_BANDS),
   potentialBand: z.enum(NINE_BOX_BANDS),
   rationale: z.string().trim().min(1).max(1000),
@@ -377,13 +377,13 @@ export type CoachingStatus = (typeof COACHING_STATUSES)[number];
 
 export const recordCoachingNoteSchema = z
   .object({
-    managerEmployeeId: z.string().uuid(),
-    subjectEmployeeId: z.string().uuid(),
+    managerEmployeeId: z.guid(),
+    subjectEmployeeId: z.guid(),
     note: z.string().trim().min(1).max(4000),
     suggestedGrowthAction: z.string().trim().min(1).max(500).optional(),
     origin: z.enum(COACHING_ORIGINS).default("human"),
     /** Required when the note came from a model run, so provenance is never lost. */
-    aiRunId: z.string().uuid().optional(),
+    aiRunId: z.guid().optional(),
   })
   .refine((value) => value.origin !== "model-generated" || value.aiRunId !== undefined, {
     message: "A model-generated note must carry the ai_run_id it came from.",
@@ -477,7 +477,7 @@ export async function listCoachingNotes(access: Access, subjectEmployeeId: strin
 }
 
 export const applyGrowthActionSchema = z.object({
-  coachingNoteId: z.string().uuid(),
+  coachingNoteId: z.guid(),
   action: z.string().trim().min(1).max(500),
   dueDate: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
@@ -710,10 +710,10 @@ export async function listSuccessionBench(access: Access): Promise<SuccessionPla
  * gives a candidate its own identity, assessor and timestamp.
  */
 export const recordSuccessionCandidateSchema = z.object({
-  successionPlanId: z.string().uuid(),
-  employeeId: z.string().uuid(),
+  successionPlanId: z.guid(),
+  employeeId: z.guid(),
   readiness: readinessSchema,
-  assessedByEmployeeId: z.string().uuid().optional(),
+  assessedByEmployeeId: z.guid().optional(),
   gaps: z.array(z.string().trim().min(1).max(120)).max(20).default([]),
   rationale: z.string().trim().min(1).max(1000),
 });

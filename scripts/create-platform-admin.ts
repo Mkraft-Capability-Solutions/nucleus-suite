@@ -4,15 +4,15 @@
  *   npm run platform:create-admin -- operator@example.com "Full Name"
  *
  * Connects with MIGRATION_DATABASE_URL (owner role). Prints a one-time password once; the operator
- * signs in at /login and lands on /platform. The email must also be listed in PLATFORM_ADMIN_EMAILS
- * in the deployment's environment, which is what grants platform access.
+ * signs in at /login. Platform access is a control-plane role: grant it with
+ * `npx tsx scripts/admin/grant-platform-role.ts` (ADR NEW_0015).
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { config } from "dotenv";
 import { Pool } from "pg";
 import { hashPassword } from "better-auth/crypto";
 
-config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local", ".env"], quiet: true });
+config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local"], quiet: true });
 
 async function main() {
   const [emailArg, ...nameParts] = process.argv.slice(2);
@@ -45,7 +45,7 @@ async function main() {
       await client.query("commit");
       console.info(`${existing.rows[0] ? "Reset" : "Created"} ${email}.`);
       console.info(`One-time password (shown once): ${password}`);
-      console.info("Make sure the email is in PLATFORM_ADMIN_EMAILS for the deployment, then sign in at /login.");
+      console.info("Grant platform access with: npx tsx scripts/admin/grant-platform-role.ts, then sign in at /login.");
     } catch (error) {
       await client.query("rollback");
       throw error;

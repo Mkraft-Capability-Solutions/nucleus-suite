@@ -1,73 +1,114 @@
+/* Shared workspace notifications: intent-coloured cards that stack bottom-right; tokens only. */
 .toastContainer {
     position: fixed;
-    inset-block-end: 2rem;
-    inset-inline-end: 2rem;
-    z-index: var(--z-toast, 990); /* Notifications must not cover modal actions. */
+    inset-block-end: 1.5rem;
+    inset-inline-end: 1.5rem;
+    z-index: var(--z-toast);
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    align-items: flex-end;
+    gap: 0.625rem;
     pointer-events: none;
+    max-inline-size: calc(100vw - 2rem);
 }
 
 .toast {
-    background: var(--card);
-    backdrop-filter: blur(10px);
-    border: 1px solid var(--line);
-    border-inline-start: 4px solid var(--info);
-    padding: 1rem 1.25rem;
-    border-radius: var(--r-overlay);
-    box-shadow: var(--shadow-overlay);
-    display: flex;
-    align-items: center;
+    --toast-tone: var(--info);
+    --toast-wash: var(--info-wash);
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
     gap: 0.75rem;
-    min-inline-size: 300px;
-    max-inline-size: min(420px, calc(100vw - 32px));
-    animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    inline-size: min(400px, calc(100vw - 2rem));
+    padding: 0.875rem 0.875rem 1rem 0.875rem;
+    background: linear-gradient(90deg, var(--toast-wash) 0, var(--card) 72px);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-inline-start: 4px solid var(--toast-tone);
+    border-radius: var(--r-overlay, var(--r-card));
+    box-shadow: var(--shadow-overlay);
     pointer-events: auto;
+    animation: toastIn 320ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.success { border-inline-start-color: var(--status-ok, var(--signal)); }
-.success .icon { color: var(--status-ok, var(--signal)); }
-.warning { border-inline-start-color: var(--pending); }
-.warning .icon { color: var(--pending); }
-.error { border-inline-start-color: var(--flag); }
-.error .icon { color: var(--flag); }
-.info { border-inline-start-color: var(--info); }
-.info .icon { color: var(--info); }
+.success { --toast-tone: var(--status-ok); --toast-wash: var(--status-ok-wash); }
+.warning { --toast-tone: var(--pending); --toast-wash: var(--pending-wash); }
+.error { --toast-tone: var(--flag); --toast-wash: var(--flag-wash); }
+.info { --toast-tone: var(--info); --toast-wash: var(--info-wash); }
 
 .icon {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    inline-size: 36px;
+    block-size: 36px;
+    border-radius: 50%;
+    color: var(--toast-tone);
+    background: var(--toast-wash);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--toast-tone) 25%, transparent);
 }
 
 .content {
     display: flex;
     flex-direction: column;
+    gap: 0.2rem;
     min-inline-size: 0;
     overflow-wrap: anywhere;
 }
 
+.headRow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
 .title {
-    font-weight: 600;
-    font-size: 15px;
+    font-weight: 650;
+    font-size: var(--t-body, 14px);
     color: var(--text);
     font-family: var(--f-sans);
+    text-transform: none;
+}
+
+.time {
+    flex: none;
+    font-size: var(--t-micro, 12.5px);
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
 }
 
 .message {
-    font-size: 14px;
+    font-size: var(--t-small, 13px);
+    line-height: 1.45;
     color: var(--text-2);
     font-family: var(--f-sans);
 }
 
+.action {
+    align-self: flex-start;
+    margin-block-start: 0.35rem;
+    padding: 0.3rem 0.7rem;
+    font: inherit;
+    font-size: var(--t-small, 13px);
+    font-weight: 600;
+    color: var(--toast-tone);
+    background: var(--toast-wash);
+    border: 1px solid color-mix(in oklch, var(--toast-tone) 35%, transparent);
+    border-radius: var(--r-control);
+    cursor: pointer;
+}
+
+.action:hover { background: color-mix(in oklch, var(--toast-tone) 18%, var(--card)); }
+
 .dismiss {
-    margin-inline-start: auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-inline-size: 24px;
-    min-block-size: 24px;
+    min-inline-size: 28px;
+    min-block-size: 28px;
     background: none;
     border: none;
     cursor: pointer;
@@ -75,19 +116,44 @@
     border-radius: var(--r-control);
 }
 
-.dismiss:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+.dismiss:hover { color: var(--text); background: var(--card-2); }
+.dismiss:focus-visible, .action:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
 
-@keyframes slideIn {
-    from { opacity: 0; transform: translateY(20px) scale(0.95); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+/* Auto-dismiss countdown; pauses while hovered or focused. */
+.progress {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 3px;
+    background: var(--toast-tone);
+    opacity: 0.7;
+    transform-origin: left center;
+    animation-name: toastProgress;
+    animation-duration: var(--toast-duration);
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+}
+
+[dir="rtl"] .progress { transform-origin: right center; }
+.toast[data-paused] .progress { animation-play-state: paused; }
+
+@keyframes toastIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes toastProgress {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .toast { animation: none; }
+    .progress { animation: none; opacity: 0; }
 }
 
 @media (max-width: 640px) {
-    .toastContainer { inset-inline: 12px; inset-block-end: 32px; }
-    .toast { min-inline-size: 0; inline-size: 100%; max-inline-size: 100%; padding: 0.75rem; }
-    .toastContainer .toast:not(:last-child) { display: none; }
+    .toastContainer { inset-inline: 0.75rem; inset-block-end: 1rem; align-items: stretch; }
+    .toast { inline-size: 100%; }
+    .toastContainer .toast:not(:nth-last-child(-n + 2)) { display: none; }
 }

@@ -6,6 +6,7 @@ import { loanEligibility } from "@/lib/hr-rules";
 import { LOAN_PURPOSES, LOAN_PURPOSES_REQUIRING_DOCUMENT } from "@/lib/loan-constants";
 import { picklistValues } from "@/lib/picklists";
 import { DEFAULT_RULE_PACK_CODE, rulePack } from "@/server/payroll/rule-pack";
+import { activityVisibility, assertEmployeeActivityVisible } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import {
@@ -199,7 +200,7 @@ const monthKey = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "A month must be YY
  */
 export const applyLoanSchema = z
   .object({
-    employeeId: z.string().uuid(),
+    employeeId: z.guid(),
     principalMinor: z.number().int().positive().max(100_000_000_00),
     tenureMonths: z.number().int().min(1).max(84),
     annualRatePct: z.number().min(0).max(36),
@@ -218,7 +219,7 @@ export const applyLoanSchema = z
       .refine((value) => (LOAN_PURPOSES as readonly string[]).includes(value.toLowerCase()), {
         message: `Purpose must be one of the configured values: ${LOAN_PURPOSES.join(", ")}.`,
       }),
-    guarantorEmployeeIds: z.array(z.string().uuid()).min(2).max(3),
+    guarantorEmployeeIds: z.array(z.guid()).min(2).max(3),
     /**
      * Commercial term of the loan product. Optional at capture (an application
      * can be taken before the product is settled), but a loan with no method
@@ -230,7 +231,7 @@ export const applyLoanSchema = z
     moratoriumMonths: z.number().int().min(0).max(6).optional(),
     moratoriumInterest: z.enum(MORATORIUM_INTEREST_TREATMENTS).optional(),
     repaymentStartMonth: monthKey.optional(),
-    supportingDocumentId: z.string().uuid().optional(),
+    supportingDocumentId: z.guid().optional(),
     /** FRM-CMB-01 "Disbursement mode" is PL_PAYMENT_MODE. */
     disbursementMode: z.enum(picklistValues("PL_PAYMENT_MODE")).optional(),
     disbursementDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "A date must be YYYY-MM-DD.").optional(),
@@ -700,13 +701,15 @@ async function currentEligibility(access: Access, loan: LoanRow) {
 export async function getLoan(access: Access, loanId: string) {
   enforce(access.context, "payroll.read", { tenantId: access.tenantId });
   const loan = await loadLoan(access, loanId);
+  await assertEmployeeActivityVisible(access, loan.employee_id);
+  const auditVisible = await activityVisibility(access);
   const [guarantorRows, scheduleRows, txRows, auditRows] = await tenantTx(access, [
     sqlClient`select id, guarantor_employee_id, sequence, status from loan_guarantors where tenant_id = ${access.tenantId} and employee_loan_id = ${loanId} order by sequence`,
     sqlClient`select id, attributes from loan_schedules where tenant_id = ${access.tenantId} and employee_loan_id = ${loanId} order by created_at desc limit 1`,
     sqlClient`select attributes, created_at from loan_transactions where tenant_id = ${access.tenantId} and employee_loan_id = ${loanId} order by created_at`,
     sqlClient`
       select action, reason, created_at from audit_events
-      where tenant_id = ${access.tenantId} and entity_id = ${loanId} and entity_type in ('employee_loan', 'loan')
+      where tenant_id = ${access.tenantId} and entity_id = ${loanId} and entity_type in ('employee_loan', 'loan') and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
       order by created_at
     `,
   ]);
@@ -731,6 +734,7 @@ export async function getLoan(access: Access, loanId: string) {
 export async function getLoanSchedule(access: Access, loanId: string) {
   enforce(access.context, "payroll.read", { tenantId: access.tenantId });
   const loan = await loadLoan(access, loanId);
+  await assertEmployeeActivityVisible(access, loan.employee_id);
   const [scheduleRows, txRows] = await tenantTx(access, [
     sqlClient`select id, attributes, created_at from loan_schedules where tenant_id = ${access.tenantId} and employee_loan_id = ${loanId} order by created_at desc limit 1`,
     sqlClient`select attributes, created_at from loan_transactions where tenant_id = ${access.tenantId} and employee_loan_id = ${loanId} order by created_at`,
@@ -780,14 +784,15 @@ export async function listLoans(access: Access, args: { employeeId?: string | nu
   const offset = (args.page - 1) * args.pageSize;
   const statusFilter = args.status ?? null;
   const employeeFilter = args.employeeId ?? null;
+  const visible = await activityVisibility(access);
   const [countRows, rows] = await tenantTx(access, [
     sqlClient`
-      select count(*)::int as total from employee_loans where tenant_id = ${access.tenantId}
+      select count(*)::int as total from employee_loans where tenant_id = ${access.tenantId} and employee_id = any(${visible.employeeIds}::uuid[])
         and (${employeeFilter}::uuid is null or employee_id = ${args.employeeId})
         and (${statusFilter}::text is null or attributes->>'status' = ${args.status})
     `,
     sqlClient`
-      select id, employee_id, attributes from employee_loans where tenant_id = ${access.tenantId}
+      select id, employee_id, attributes from employee_loans where tenant_id = ${access.tenantId} and employee_id = any(${visible.employeeIds}::uuid[])
         and (${employeeFilter}::uuid is null or employee_id = ${args.employeeId})
         and (${statusFilter}::text is null or attributes->>'status' = ${args.status})
       order by created_at desc limit ${args.pageSize} offset ${offset}

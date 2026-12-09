@@ -21,7 +21,7 @@ import { picklistValues } from "@/lib/picklists";
  * Duplicating any of them here would be a second field for the same fact.
  */
 
-const documentRef = () => z.string().uuid();
+const documentRef = () => z.guid();
 
 const educationSchema = z.object({
   level: z.string().trim().optional(),

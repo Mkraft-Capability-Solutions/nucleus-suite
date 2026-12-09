@@ -21,7 +21,7 @@
 .stageDot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stageFigures { display: flex; align-items: center; gap: 0.35rem; flex-shrink: 0; }
-.stageFigures strong { color: var(--text); font-size: 0.76rem; }
+.stageFigures strong { color: var(--text); font-size: var(--fs-2xs); }
 .stageFigures span { color: var(--text-2); font-size: 12.5px; }
 
 .yieldRow {
@@ -42,3 +42,18 @@
 }
 
 @media (max-width: 640px) { .funnelGrid { grid-template-columns: 1fr; } }
+
+/* Classes added after the last commit. */
+.dynHeightWidth {
+  height: 200px;
+  width: 100%;
+}
+
+.stageDotDynBackgroundColor {
+  background-color: var(--ic-1);
+}
+
+.dynHeightWidth2 {
+  height: 280px;
+  width: 100%;
+}

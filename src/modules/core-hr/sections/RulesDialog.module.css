@@ -1,0 +1,125 @@
+/*
+ * Warning and alert rules popup (RulesDialog.tsx). Renders in a portal, so it uses the global tokens the dialog kit
+ * uses (never --hr-*). Logical properties only.
+ */
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.rule[data-off="true"] {
+  background: var(--surface-2);
+}
+
+.rule[data-invalid="true"] {
+  border-color: var(--flag);
+}
+
+.ruleHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.ruleTitle {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.ruleText {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.ruleSource {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 40px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.switch input {
+  inline-size: 36px;
+  block-size: 20px;
+  accent-color: var(--signal);
+  cursor: pointer;
+}
+
+.switch input:disabled {
+  cursor: not-allowed;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.rule[data-off="true"] .fields {
+  opacity: 0.6;
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-end: var(--space-1);
+  border-radius: 50%;
+}
+
+.dot[data-tone="alert"] {
+  background: var(--flag);
+}
+
+.dot[data-tone="warning"] {
+  background: var(--pending);
+}
+
+.unit {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.ruleNote {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+@container dialog-main (max-width: 600px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

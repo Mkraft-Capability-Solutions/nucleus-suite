@@ -6,6 +6,7 @@ import {
 } from "../compose";
 import { can, plain, runAll, scoped, type Row, type Scope } from "../query";
 import type { HeatmapPanel, Insight, ListItem, MatrixCell, Panel, PanelState } from "../types";
+import { missingText } from "@/lib/display/missing";
 
 /**
  * The panels each classic console had beyond the redesign's first cut, now computed from the
@@ -16,7 +17,7 @@ import type { HeatmapPanel, Insight, ListItem, MatrixCell, Panel, PanelState } f
 
 const rowsOf = (rows: Row[] | null) => rows ?? [];
 const first = (rows: Row[] | null): Row => rows?.[0] ?? {};
-const text = (value: unknown, fallback = "—") => (value === null || value === undefined || value === "" ? fallback : String(value));
+const text = (value: unknown, fallback: string = missingText()) => (value === null || value === undefined || value === "" ? fallback : String(value));
 const NUMBER = `'^-?[0-9]+(\\.[0-9]+)?$'`;
 const DATE = `'^\\d{4}-\\d{2}-\\d{2}'`;
 const OPEN_EXIT = `coalesce(o.attributes->>'status', '') not in ('settled', 'closed', 'completed', 'cancelled', 'withdrawn')`;
@@ -485,7 +486,7 @@ export async function talentExtras(scope: Scope): Promise<Panel[]> {
       from candidates c left join applications a on a.tenant_id = c.tenant_id and a.candidate_id = c.id
       where c.tenant_id = $1::uuid group by 1 order by 2 desc`),
     shortlist: plain(scope, `
-      select coalesce(c.attributes->>'name', 'Candidate') as name, coalesce(r.attributes->>'title', '—') as role, coalesce(a.attributes->>'stage', 'applied') as stage,
+      select coalesce(c.attributes->>'name', 'Candidate') as name, r.attributes->>'title' as role, coalesce(a.attributes->>'stage', 'applied') as stage,
         case when a.attributes->>'match_score' ~ ${NUMBER} then (a.attributes->>'match_score')::float end as score,
         a.attributes->>'match_reason' as reason
       from applications a join candidates c on c.tenant_id = a.tenant_id and c.id = a.candidate_id

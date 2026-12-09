@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 export const projectWorkforceSchema = z.object({
-  id: z.string().uuid().optional(),
-  tenantId: z.string().uuid(),
+  id: z.guid().optional(),
+  tenantId: z.guid(),
   projectId: z.string().min(1),
   projectName: z.string().min(3),
   status: z.enum(['PLANNING', 'ACTIVE', 'COMPLETED', 'ON_HOLD']),

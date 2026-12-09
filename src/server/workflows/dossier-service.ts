@@ -20,7 +20,7 @@ export async function listDossier(access: Access, resource: string, params: URLS
   const definition = definitionFor(access, resource);
   const { page, pageSize } = parsePagination(params);
   const reference = params.get(resource === "assignments" ? "employmentId" : "employeeId");
-  if (reference && !z.string().uuid().safeParse(reference).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Choose a valid employee or employment reference." });
+  if (reference && !z.guid().safeParse(reference).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Choose a valid employee or employment reference." });
   const column = resource === "assignments" ? "employment_id" : "employee_id";
   const [result, counted] = await tenantTx(access, [
     sqlClient.query('select id,version,attributes,record_status from "' + definition.table + '" where tenant_id=$1 and ($2::uuid is null or "' + column + '"=$2::uuid) order by created_at desc,id desc limit $3 offset $4', [access.tenantId, reference, pageSize + 1, (page - 1) * pageSize]),

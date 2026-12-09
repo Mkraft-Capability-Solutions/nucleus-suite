@@ -5,6 +5,7 @@ import { useApiResource } from "../workspace-views/api";
 import type { OkrTree } from "./types";
 import { NS, Status } from "./parts";
 import styles from "../PerformanceView.module.css";
+import type { CSSProperties } from "react";
 
 function pctOf(current: number, target: number): number | null {
   return target > 0 ? Math.max(0, Math.min(100, (current / target) * 100)) : null;
@@ -25,7 +26,7 @@ export default function OkrSection() {
       <Status state={state} reload={reload} empty={state.status === "ready" && state.data.nodes.length === 0} emptyText={t(`${NS}.okr_empty`, "No objectives have been set yet.")} />
       {state.status === "ready" &&
         state.data.nodes.map((node) => (
-          <div key={node.id} className={styles.okrItem} style={{ marginInlineStart: `${node.depth * 1.25}rem` }}>
+          <div key={node.id} className={styles.okrItem} style={{ "--depth": node.depth } as CSSProperties}>
             <div className={styles.okrHead}>
               <strong>{node.title}</strong>
               <div className={styles.okrScore}>
@@ -45,7 +46,7 @@ export default function OkrSection() {
                   <div key={kr.id} className={styles.krRow}>
                     <span className={styles.krLabel}>{kr.title}</span>
                     <div className={styles.progressTrack}>
-                      <div className={styles.progressBar} style={{ width: `${pct ?? 0}%` }} />
+                      <div className={styles.progressBar} style={{ "--w": pct ?? 0 } as CSSProperties} />
                     </div>
                     <strong className={styles.krPct}>{fmt(pct)}</strong>
                   </div>

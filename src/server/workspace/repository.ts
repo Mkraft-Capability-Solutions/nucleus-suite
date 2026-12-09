@@ -10,10 +10,26 @@ const CACHE_TTL_MS = 60_000; // 60 seconds cache
  * In JSON mode: returns canonical UI manifest.
  * In Database mode: overlays UI configuration stored in system_configuration_values (global, not tenant data).
  */
+let refreshing: Promise<unknown> | null = null;
+
+/**
+ * Global UI configuration (no tenant data). Stale-while-revalidate: once loaded, an expired copy is
+ * served at once and reloaded in the background (single-flight), so no request waits on the database
+ * for it after the first.
+ */
 export async function getWorkspaceData() {
-    if (cachedWorkspaceData && Date.now() < cachedWorkspaceData.expiresAt) {
+    if (cachedWorkspaceData) {
+        if (Date.now() >= cachedWorkspaceData.expiresAt && !refreshing) {
+            refreshing = loadWorkspaceData().catch(() => undefined).finally(() => { refreshing = null; });
+        }
         return cachedWorkspaceData.data;
     }
+    if (!refreshing) refreshing = loadWorkspaceData().finally(() => { refreshing = null; });
+    await refreshing;
+    return cachedWorkspaceData ? (cachedWorkspaceData as { data: unknown }).data : loadWorkspaceData();
+}
+
+async function loadWorkspaceData() {
 
     const mode = process.env.APP_DATA_MODE || 'database';
     const liveResources = { ...workspaceResources };

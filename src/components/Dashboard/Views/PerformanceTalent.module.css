@@ -1,7 +1,6 @@
 /* S6 Performance & Calibration: layout and the nine-box grid. Tokens only. */
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.toolbar label { display: inline-flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text-3); }
 .toolbarSpacer { flex: 1; }
 .actionError { margin: 0; font-size: 13px; color: var(--flag); }
 .actionStatus { margin: 0; font-size: 13px; color: var(--text-2); }
@@ -41,14 +40,19 @@
 .linkBtn:disabled { color: var(--text-3); cursor: not-allowed; }
 
 .moveForm { display: flex; flex-direction: column; gap: 8px; padding-block: 10px; border-block-end: 1px solid var(--line); }
-.moveForm label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--text-2); }
-.moveForm select, .moveForm textarea {
-  border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card); color: var(--text);
-  font: 13px var(--f-ui); padding: 6px 8px;
-}
-.moveForm textarea { min-height: 64px; resize: vertical; }
 .formActions { display: flex; gap: 8px; justify-content: flex-end; }
 .empty { margin: 0; font-size: 13.5px; color: var(--text-2); }
 
 @media (prefers-reduced-motion: reduce) { .cell { transition: none; } }
 @media (max-width: 640px) { .toolbarSpacer { display: none; } }
+
+/* Classes added after the last commit. */
+.dynHeightWidth {
+  height: 260px;
+  width: 100%;
+}
+
+.dynHeightWidth2 {
+  height: 280px;
+  width: 100%;
+}

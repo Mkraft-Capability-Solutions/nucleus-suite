@@ -57,8 +57,9 @@ export const FONT_FAMILY = {
  * display sizes are fluid (clamp) and only for marketing and page heroes.
  */
 export const FONT_SIZE = {
-  '2xs': '0.6875rem',
-  xs: '0.75rem',
+  /** Owner rule: no text below 12.5px anywhere (2xs is that floor). */
+  '2xs': '0.78125rem',
+  xs: '0.8125rem',
   sm: '0.875rem',
   md: '1rem',
   lg: '1.125rem',
@@ -79,8 +80,8 @@ export const FONT_SIZE = {
 
 /** Pixel equivalents for React Native (display sizes use their maximum). */
 export const FONT_SIZE_PX = {
-  '2xs': 11,
-  xs: 12,
+  '2xs': 12.5,
+  xs: 13,
   sm: 14,
   md: 16,
   lg: 18,

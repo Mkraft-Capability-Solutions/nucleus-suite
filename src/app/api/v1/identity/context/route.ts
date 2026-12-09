@@ -9,8 +9,9 @@ import {
 import { recordAudit } from "@/server/platform/access";
 import { requestIdFrom } from "@/server/platform/http";
 
-import { ACTIVE_TENANT_COOKIE } from "@/server/identity/active-tenant";
-const bodySchema = z.object({ tenantId: z.uuid() });
+import { ACTIVE_TENANT_COOKIE, LAST_TENANT_COOKIE, lastTenantCookieOptions, lastTenantValue } from "@/server/identity/active-tenant";
+import { VIEW_AS_COOKIE } from "@/server/identity/view-as";
+const bodySchema = z.object({ tenantId: z.guid() });
 const headers = { "cache-control": "no-store" };
 
 function failure(error: unknown) {
@@ -54,6 +55,10 @@ export async function POST(request: Request) {
       path: "/",
       maxAge: 60 * 60 * 12,
     });
+    // Remembered for the next sign-in on this browser (sign-out clears only the active-tenant cookie).
+    response.cookies.set(LAST_TENANT_COOKIE, lastTenantValue(context.actorUserId, context.tenantId), lastTenantCookieOptions());
+    // Switching company ends any demo "view as": the persona belongs to the previous company.
+    response.cookies.set(VIEW_AS_COOKIE, "", { path: "/", maxAge: 0 });
     await recordAudit(
       { context, tenantId: context.tenantId },
       { action: "tenant.switch", entityType: "tenant", entityId: context.tenantId, reason: "Active tenant selected", requestId: requestIdFrom(request.headers) },

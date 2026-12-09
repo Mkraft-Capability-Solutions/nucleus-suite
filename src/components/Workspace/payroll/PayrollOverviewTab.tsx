@@ -1,14 +1,15 @@
 "use client";
 
 import { Download, FileText, PieChart, ShieldCheck, Sparkles } from "lucide-react";
-import { downloadPrintableDocument } from "@/utils/exportUtils";
 import { formatDate, formatMoney, formatPeriod, type Resource } from "./payroll-client";
-import { getPayslipDetail } from "./payroll-api";
+import { usePayslipViewer } from "./payslip-print";
+import PayslipDocumentView from "./PayslipDocumentView";
 import { advanceBlockedReason, obligationStatusLabel, payslipStateLabel } from "./payroll-labels";
 import { DataState, NS, Unavailable, usePayrollT } from "./PayrollParts";
 import EwaCard from "./EwaCard";
-import type { ComplianceObligation, PayrollOverview, PayslipDetail, PayslipSummary } from "./payroll-types";
+import type { ComplianceObligation, PayrollOverview, PayslipSummary } from "./payroll-types";
 import styles from "../PayrollView.module.css";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 type Props = {
   overview: Resource<PayrollOverview>;
@@ -19,43 +20,19 @@ type Props = {
   notify: (title: string, message: string, tone: "success" | "error" | "info") => void;
 };
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
-}
-
 export default function PayrollOverviewTab({ overview, obligations, packLabel, onReload, onOpenControlRoom, notify }: Props) {
   const { t, locale } = usePayrollT();
   const money = (minor: number, currency: string) => formatMoney(minor, currency, locale);
 
+  const viewer = usePayslipViewer();
   const printPayslip = async (summary: PayslipSummary) => {
-    const result = await getPayslipDetail(summary.id);
-    if (!result.ok || !result.data) {
-      notify(t(`${NS}.text_payslip_title`, "Payslip"), result.message, "error");
-      return;
-    }
-    const detail: PayslipDetail = result.data;
-    const row = (label: string, kind: string, minor: number) => [escapeHtml(label), escapeHtml(kind), escapeHtml(money(minor, detail.currency))];
-    downloadPrintableDocument(
-      `Payslip_${detail.period}_${detail.employeeCode}`,
-      {
-        [escapeHtml(t(`${NS}.text_period`, "Period"))]: escapeHtml(formatPeriod(detail.period, locale) ?? detail.period),
-        [escapeHtml(t(`${NS}.text_employee_name`, "Employee name"))]: escapeHtml(detail.employeeName),
-        [escapeHtml(t(`${NS}.text_employee_code`, "Employee code"))]: escapeHtml(detail.employeeCode),
-        [escapeHtml(t(`${NS}.text_payslip_code`, "Payslip"))]: escapeHtml(detail.displayCode),
-        [escapeHtml(t(`${NS}.text_gross_pay`, "Gross pay"))]: escapeHtml(money(detail.lines.earningsMinor, detail.currency)),
-        [escapeHtml(t(`${NS}.text_net_pay`, "Net pay"))]: escapeHtml(money(detail.lines.netMinor, detail.currency)),
-      },
-      [t(`${NS}.text_component`, "Component"), t(`${NS}.text_type`, "Type"), t(`${NS}.text_amount`, "Amount")].map(escapeHtml),
-      [
-        ...detail.lines.earnings.map((line) => row(line.label, t(`${NS}.text_earning`, "Earning"), line.amountMinor)),
-        ...detail.lines.deductions.map((line) => row(line.label, t(`${NS}.text_deduction`, "Deduction"), line.amountMinor)),
-        ...detail.lines.informational.map((line) => row(line.label, t(`${NS}.text_information`, "Information"), line.amountMinor)),
-        row(t(`${NS}.text_net_take_home`, "Net take-home pay"), t(`${NS}.text_net_pay`, "Net pay"), detail.lines.netMinor),
-      ],
-    );
+    const message = await viewer.open(summary.id);
+    if (message) notify(t(`${NS}.text_payslip_title`, "Payslip"), message, "error");
   };
 
   return (
+    <>
+    {viewer.document && <PayslipDocumentView document={viewer.document} t={t} locale={locale} onClose={viewer.close} />}
     <DataState resource={overview} onRetry={onReload}>
       {(data) => {
         const slip = data.latestPayslip;
@@ -169,7 +146,7 @@ export default function PayrollOverviewTab({ overview, obligations, packLabel, o
                       <div className={styles.stackTight}>
                         {rows.slice(0, 6).map((row) => (
                           <div key={row.id} className={styles.complianceItem}>
-                            <span>{row.attributes.title ?? row.attributes.form_code ?? "—"}</span>
+                            <span>{row.attributes.title ?? row.attributes.form_code ?? <NotAvailable />}</span>
                             <span className={styles.numeric}>
                               {obligationStatusLabel(t, row.attributes.status ?? "scheduled")}
                               {row.attributes.due_date ? ` · ${formatDate(row.attributes.due_date, locale) ?? ""}` : ""}
@@ -186,5 +163,6 @@ export default function PayrollOverviewTab({ overview, obligations, packLabel, o
         );
       }}
     </DataState>
+    </>
   );
 }

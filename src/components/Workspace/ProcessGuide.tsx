@@ -4,6 +4,7 @@ import MenuBookOutlined from "@mui/icons-material/MenuBookOutlined";
 import { useT } from "@/hooks/useT";
 import { processGuideFor } from "@/lib/process-guide";
 import styles from "./ProcessGuide.module.css";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 /** Collapsible process-workbook reference for an operational screen (documentation, not records). */
 const NS = "components.Workspace.ProcessGuide";
@@ -25,11 +26,11 @@ export default function ProcessGuide({ screenId }: { screenId: string }) {
       <p>{t(`${NS}.text_intro`, "Reference workflow from the Nucleus process workbook for this screen.")}</p>
       <dl>
         <dt>{t(`${NS}.text_purpose`, "Purpose")}</dt>
-        <dd>{screen.Purpose || "—"}</dd>
+        <dd>{screen.Purpose || <NotAvailable />}</dd>
         <dt>{t(`${NS}.text_actors`, "Who uses this")}</dt>
-        <dd>{screen.Persona || "—"}</dd>
+        <dd>{screen.Persona || <NotAvailable />}</dd>
         <dt>{t(`${NS}.text_actions`, "Required actions")}</dt>
-        <dd>{screen["Key actions"] || "—"}</dd>
+        <dd>{screen["Key actions"] || t("common.not_available", "Not available")}</dd>
       </dl>
       <h3>{t(`${NS}.text_fields`, "Form requirements")}</h3>
       {guide.formFields.length ? (

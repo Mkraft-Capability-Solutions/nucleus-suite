@@ -82,7 +82,7 @@
     transition: background 0.15s ease;
 }
 
-.btnPrimary:hover {
+.btnPrimary:not([data-intent]):hover {
     background: var(--signal-ink);
 }
 
@@ -559,8 +559,8 @@
 .modalOverlay{
     position: fixed;
     inset: 0;
-    background: var(--overlay);
-    backdrop-filter: blur(4px);
+    background: var(--overlay); backdrop-filter: blur(var(--overlay-blur)); -webkit-backdrop-filter: blur(var(--overlay-blur));
+
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1163,8 +1163,8 @@
 .modalOverlay{
     position: fixed;
     inset: 0;
-    background: var(--overlay);
-    backdrop-filter: blur(4px);
+    background: var(--overlay); backdrop-filter: blur(var(--overlay-blur)); -webkit-backdrop-filter: blur(var(--overlay-blur));
+
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1199,7 +1199,6 @@
     color: var(--text);
 }
 
-
 /* Reflow within the available workspace width, including an open navigation panel. */
 .tabsRow{max-width:100%;overflow-x:auto;flex-wrap:nowrap}
 .tabsRow > *{flex-shrink:0}
@@ -1230,7 +1229,6 @@
     font-size: var(--t-micro);
     font-weight: 600;
 }
-
 
 /* --- API-backed states, forms and shared controls --- */
 .stateNote {
@@ -1281,14 +1279,6 @@
     margin-block-end: 1rem;
 }
 
-.field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    font-size: var(--t-small);
-    color: var(--text-2);
-}
-
 .fieldWide {
     grid-column: 1 / -1;
 }
@@ -1296,31 +1286,6 @@
 .fieldLabel {
     font-weight: 600;
     color: var(--text-2);
-}
-
-.required::after {
-    content: " *";
-    color: var(--flag);
-}
-
-.input {
-    inline-size: 100%;
-    min-block-size: 2.25rem;
-    padding: 0.5rem 0.65rem;
-    border-radius: var(--r-control);
-    border: 1px solid var(--p-edge, var(--line));
-    background: var(--card);
-    color: var(--text);
-    font: inherit;
-}
-
-.input:focus-visible {
-    outline: 2px solid var(--signal);
-    outline-offset: 1px;
-}
-
-.input[aria-invalid="true"] {
-    border-color: var(--flag);
 }
 
 .fieldError {
@@ -1409,3 +1374,15 @@
 
 .textOk { color: var(--status-ok-ink); font-weight: 600; }
 .textWarn { color: var(--pending); font-weight: 600; }
+
+/* Owner directive: a popup is as large as its content (up to 90% of the view) and never shows blank space. */
+.modalContent {
+  inline-size: min(var(--overlay-w-lg), calc(100vw - var(--overlay-gutter)));
+  max-inline-size: calc(100vw - var(--overlay-gutter));
+  block-size: auto;
+  max-block-size: var(--overlay-h-max);
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  .modalContent { inline-size: 100vw; max-inline-size: 100vw; block-size: auto; max-block-size: calc(100dvh - var(--overlay-gutter)); border-radius: var(--r-overlay, var(--r-card)); }
+}

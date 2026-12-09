@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import {
@@ -744,6 +745,7 @@ export async function getMyLearningDetail(access: Access, enrollmentId: string, 
     throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
   }
 
+  const auditVisible = await activityVisibility(access);
   const [completionRows, courseRows, pathRows, certificationRows, heldRows, auditRows] = await tenantTx(access, [
     sqlClient`select id, enrollment_id, document_id, attributes, created_at from learning_completions where tenant_id = ${access.tenantId} and enrollment_id = ${enrollmentId} limit 1`,
     sqlClient`select id, attributes, created_at from courses where tenant_id = ${access.tenantId} order by created_at`,
@@ -753,6 +755,7 @@ export async function getMyLearningDetail(access: Access, enrollmentId: string, 
     sqlClient`
       select action, reason, created_at from audit_events
       where tenant_id = ${access.tenantId} and entity_type = 'enrollment' and entity_id = ${enrollmentId}
+        and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
       order by created_at desc limit 12
     `,
   ]);
@@ -811,8 +814,8 @@ export async function getMyLearningDetail(access: Access, enrollmentId: string, 
 
 /** Query contract for GET /api/v1/my-learning. Exported for the route handler. */
 export const myLearningQuerySchema = z.object({
-  employeeId: z.string().uuid().optional(),
-  enrollmentId: z.string().uuid().optional(),
+  employeeId: z.guid().optional(),
+  enrollmentId: z.guid().optional(),
   state: z.enum(MY_LEARNING_STATES).optional(),
   overdue: z.enum(["true", "false"]).optional(),
   q: z.string().trim().max(120).optional(),

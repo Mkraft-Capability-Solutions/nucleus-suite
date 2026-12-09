@@ -25,14 +25,38 @@ export async function source<T>(
 ): Promise<Source<T>> {
   try {
     return { value: await operation(), available: true, origin };
-  } catch {
+  } catch (error) {
+    // Never swallowed silently: the feed's failure is logged (code only, no PII) and marked, so a dashboard snapshot
+    // built on it is not cached and the next read recomputes instead of showing "not available" for the whole day.
+    console.warn(JSON.stringify({ event: "cockpit_source_failed", origin: origin ?? null, code: errorCode(error) }));
     return {
       value: fallback,
       available: false,
       message: "This source is unavailable for your role or is not configured for this tenant.",
       origin,
+      failed: true,
     };
   }
+}
+
+/** Stable, PII-free code of a thrown error (HTTP code, Postgres SQLSTATE or the error class). */
+export function errorCode(error: unknown): string {
+  if (typeof error === "object" && error !== null) {
+    const record = error as { code?: unknown; status?: unknown; name?: unknown };
+    if (typeof record.code === "string" && record.code) return record.code;
+    if (typeof record.status === "number") return `HTTP_${record.status}`;
+    if (typeof record.name === "string" && record.name) return record.name;
+  }
+  return "UNKNOWN";
+}
+
+/** True when any feed inside a cockpit payload failed (bounded walk over plain objects and arrays). */
+export function hasFailedSource(payload: unknown, depth = 0): boolean {
+  if (depth > 6 || payload === null || typeof payload !== "object") return false;
+  if (Array.isArray(payload)) return payload.some((item) => hasFailedSource(item, depth + 1));
+  const record = payload as Record<string, unknown>;
+  if (record.failed === true) return true;
+  return Object.values(record).some((value) => hasFailedSource(value, depth + 1));
 }
 
 /** Wraps a value that was derived locally rather than fetched. */

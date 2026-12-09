@@ -1,0 +1,10 @@
+.canvasDynFilter {
+  filter: var(--ic-1);
+}
+
+.box {
+  left: var(--ic-1);
+  top: var(--ic-2);
+  width: var(--ic-3);
+  height: var(--ic-4);
+}

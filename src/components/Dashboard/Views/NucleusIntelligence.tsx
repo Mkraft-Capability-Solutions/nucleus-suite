@@ -14,6 +14,7 @@ import shared from "../DashboardShared.module.css";
 import styles from "./NucleusIntelligence.module.css";
 import ReviewQueue from "./NucleusIntelligenceReviewQueue";
 import { NS, humanise, toneBadge, useStamp } from "./nucleus-intelligence-format";
+import own from './NucleusIntelligence.module.css';
 
 /**
  * Nucleus Intelligence (Workspace Governance / AI governance console). Every row comes from
@@ -75,7 +76,7 @@ export default function NucleusIntelligence({ onNavigate }: { onNavigate?: (tab:
         </div>
         <div className={styles.headerActions}>
           <button type="button" className={shared.secondaryBtn} onClick={() => onNavigate?.("settings")}>{t(`${NS}.content_text_19`, "Audit Log")}</button>
-          <button type="button" className={shared.primaryBtn} onClick={() => launchAction("widget")}>{t(`${NS}.content_text_20`, "+ New Analysis")}</button>
+          <button data-intent="primary" type="button" className={shared.primaryBtn} onClick={() => launchAction("widget")}>{t(`${NS}.content_text_20`, "+ New Analysis")}</button>
         </div>
       </header>
 
@@ -96,7 +97,7 @@ export default function NucleusIntelligence({ onNavigate }: { onNavigate?: (tab:
         </ChartCard>
 
         <ChartCard span={7} title={t(`${NS}.text_card_suites`, "Evaluation suites")} subtitle={t(`${NS}.text_card_suites_sub`, "Recorded safety-evaluation cases per suite")} source={d.evaluationSuites} minHeight={280}>
-          {suitesRun && chart && <NucleusChart option={chart} style={{ height: 240, width: "100%" }} />}
+          {suitesRun && chart && <NucleusChart option={chart} className={own.dynHeightWidth}  />}
           {d.evaluationSuites.value.length === 0 ? (
             <p className={styles.empty}>{t(`${NS}.text_suites_empty`, "No evaluation suite is defined.")}</p>
           ) : (

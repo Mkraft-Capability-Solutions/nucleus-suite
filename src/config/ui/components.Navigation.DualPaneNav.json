@@ -68,7 +68,7 @@
   },
   "items_fields_5": {
     "id": "s1",
-    "label": "People Command Centre",
+    "label": "Command Centre",
     "targetTab": "dashboard"
   },
   "items_fields_6": {
@@ -338,7 +338,7 @@
     "targetTab": "payroll"
   },
   "items_fields_71": {
-    "desc": "Employee expense reports, fuel claims & receipt OCR"
+    "desc": "Employee expense reports, fuel claims & receipt scanning"
   },
   "items_fields_72": {
     "id": "payroll_ewa",

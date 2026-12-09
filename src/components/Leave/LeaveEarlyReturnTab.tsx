@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { RotateCcw } from "lucide-react";
 import { LeaveStatusBadge, ResourceView } from "./LeaveBits";
 import styles from "./Leave.module.css";
@@ -65,7 +66,7 @@ export default function LeaveEarlyReturnTab({ ctx, onEarlyReturn }: { ctx: Leave
         <div className={styles.cardHead}><h3>{t(`${NS}.text_eligible_title`, "Approved leave open for early return")}</h3></div>
         <ResourceView resource={approved.state} onRetry={approved.reload} isEmpty={(rows) => rows.every((row) => row.actual_return_date)} empty={t(`${NS}.text_no_eligible`, "No approved leave is open.")}>
           {(rows) => (
-            <div className={styles.tableWrap}>
+            <PagedRows rows={rows.filter((row) => !row.actual_return_date)}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead>
                   <tr>
@@ -78,7 +79,7 @@ export default function LeaveEarlyReturnTab({ ctx, onEarlyReturn }: { ctx: Leave
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.filter((row) => !row.actual_return_date).map((row) => (
+                  {pageRows.map((row) => (
                     <tr key={row.id}>
                       <td>{row.employee_name ?? row.employee_code}</td>
                       <td>{row.leave_type_name ?? row.leave_type}</td>
@@ -98,7 +99,7 @@ export default function LeaveEarlyReturnTab({ ctx, onEarlyReturn }: { ctx: Leave
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div>{pager}</>)}</PagedRows>
           )}
         </ResourceView>
       </div>
@@ -107,7 +108,7 @@ export default function LeaveEarlyReturnTab({ ctx, onEarlyReturn }: { ctx: Leave
         <div className={styles.cardHead}><h3>{t(`${NS}.text_recorded_title`, "Early returns recorded")}</h3></div>
         <ResourceView resource={returns.state} onRetry={returns.reload} isEmpty={(rows) => rows.length === 0} empty={t(`${NS}.text_no_returns`, "No early returns have been recorded.")}>
           {(rows) => (
-            <div className={styles.tableWrap}>
+            <PagedRows rows={rows}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead>
                   <tr>
@@ -119,7 +120,7 @@ export default function LeaveEarlyReturnTab({ ctx, onEarlyReturn }: { ctx: Leave
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => (
+                  {pageRows.map((row) => (
                     <tr key={row.id}>
                       <td>{row.employeeName ?? row.employeeCode}</td>
                       <td>{row.leaveType}</td>
@@ -130,7 +131,7 @@ export default function LeaveEarlyReturnTab({ ctx, onEarlyReturn }: { ctx: Leave
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div>{pager}</>)}</PagedRows>
           )}
         </ResourceView>
       </div>

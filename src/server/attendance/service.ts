@@ -10,6 +10,8 @@ import {
 } from "@/lib/hr-rules";
 import { picklistLabel, picklistValues } from "@/lib/picklists";
 import { RECOMPUTE_QUEUE_ACTION } from "@/server/attendance/recompute-monitor";
+import { activityVisibility } from "@/server/identity/visibility";
+import { departmentNameSql, locationNameSql } from "@/server/organization/org-labels";
 import { enforce, recordAudit, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { entitlementConfig, isEntitled } from "@/server/entitlements/service";
@@ -46,28 +48,17 @@ export function attendanceScopeKind(context: Pick<Access["context"], "permission
 export async function resolveAttendanceScope(access: Access): Promise<{ kind: AttendanceScopeKind; rootEmployeeId: string | null; employeeIds: string[] }> {
   enforce(access.context, "attendance.read", { tenantId: access.tenantId });
   const kind = attendanceScopeKind(access.context);
-  if (kind === "tenant") {
-    const [rows] = await tenantTx(access, [
-      sqlClient`select id from employees where tenant_id = ${access.tenantId} and status = 'active' order by employee_code`,
-    ]);
-    return { kind, rootEmployeeId: access.context.employeeId ?? null, employeeIds: (rows as Array<{ id: string }>).map((row) => row.id) };
-  }
-
-  const rootEmployeeId = access.context.employeeId;
-  if (!rootEmployeeId) {
+  const rootEmployeeId = access.context.employeeId ?? null;
+  if (kind === "hierarchy" && !rootEmployeeId) {
     throw new HttpError({ status: 403, code: "FORBIDDEN", message: "This account is not linked to an employee reporting hierarchy." });
   }
-  const [rows] = await tenantTx(access, [sqlClient`
-    with recursive visible_employee(id) as (
-      select id from employees where tenant_id = ${access.tenantId} and id = ${rootEmployeeId} and status = 'active'
-      union
-      select employee.id
-      from employees employee
-      join visible_employee manager on employee.manager_employee_id = manager.id
-      where employee.tenant_id = ${access.tenantId} and employee.status = 'active'
-    )
-    select id from visible_employee
-  `]);
+  // Activity ladder (src/server/identity/visibility.ts): tenant-wide attendance roles keep every department, but
+  // nobody sees the registers of anyone ranked above them; everyone else sees self plus the downward subtree of
+  // their own department, inside the companies of their scope.
+  const visible = await activityVisibility(access, { orgWide: kind === "tenant" });
+  const [rows] = await tenantTx(access, [
+    sqlClient`select id from employees where tenant_id = ${access.tenantId} and status = 'active' and id = any(${visible.employeeIds}::uuid[]) order by employee_code`,
+  ]);
   return { kind, rootEmployeeId, employeeIds: (rows as Array<{ id: string }>).map((row) => row.id) };
 }
 
@@ -85,6 +76,8 @@ type AttendanceTeamRow = {
   last_name: string;
   designation: string;
   department: string;
+  department_name: string | null;
+  location_name: string | null;
   location: string;
   manager_employee_id: string | null;
   manager_name: string | null;
@@ -105,6 +98,7 @@ export async function summarizeAttendanceTeam(access: Access, args: { from: stri
   const [rows] = await tenantTx(access, [sqlClient`
     select employee.id, employee.employee_code, employee.first_name, employee.last_name, employee.designation,
            employee.department, employee.location, employee.manager_employee_id,
+           ${sqlClient.unsafe(departmentNameSql("employee"))} as department_name, ${sqlClient.unsafe(locationNameSql("employee"))} as location_name,
            nullif(trim(coalesce(manager.first_name, '') || ' ' || coalesce(manager.last_name, '')), '') as manager_name,
            count(day.id)::int as recorded_days,
            (count(day.id) filter (where replace(lower(day.status), ' ', '_') in ('present', 'locked')))::int as present,
@@ -143,6 +137,8 @@ export async function summarizeAttendanceTeam(access: Access, args: { from: stri
       designation: employee.designation,
       department: employee.department,
       location: employee.location,
+      departmentName: employee.department_name ?? employee.department,
+      locationName: employee.location_name ?? employee.location,
       managerEmployeeId: employee.manager_employee_id,
       managerName: employee.manager_name,
       recordedDays: employee.recorded_days,
@@ -217,7 +213,7 @@ const punchSchema = z
   });
 
 export const ingestPunchesSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   workDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   shiftCode: z.enum(["A", "B", "C"]).default("A"),
   punches: z.array(punchSchema).min(2).max(32),
@@ -599,7 +595,7 @@ function minutesBetween(from: string, to: string): number {
 
 export const requestGatePassSchema = z
   .object({
-    employeeId: z.string().uuid(),
+    employeeId: z.guid(),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     fromTime: z.string().regex(TIME_OF_DAY).optional(),
     toTime: z.string().regex(TIME_OF_DAY).optional(),

@@ -9,14 +9,14 @@
  * - Birla: the default modules and only its owner admin@birla.com, nothing else: a company that
  *   has just been signed up and has not started onboarding.
  *
- * Run after `npm run demo:reset`. The super admin must be in PLATFORM_ADMIN_EMAILS.
+ * Run after `npm run demo:reset`. The super admin needs the super_admin control-plane role (scripts/admin/grant-platform-role.ts).
  */
 import { config } from "dotenv";
 import { Pool } from "pg";
 import { hashPassword } from "better-auth/crypto";
 import { MODULE_CATALOG } from "../../src/lib/entitlements/catalog";
 
-config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local", ".env"], quiet: true });
+config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local"], quiet: true });
 
 const BASE = process.env.DEMO_BASE_URL ?? "http://localhost:3000";
 const SUPER_ADMIN = process.env.DEMO_SUPER_ADMIN ?? "superadmin@mkraft.com";
@@ -79,6 +79,7 @@ async function main() {
 
   // Provisioning issues one-time passwords; the demo uses one known password for everyone.
   const pool = new Pool({ connectionString: url, max: 1 });
+    pool.on("error", (error) => console.warn(`  database connection dropped and will be reopened (${(error as { code?: string }).code ?? error.message})`));
   try {
     const hash = await hashPassword(password);
     const result = await pool.query(`update account set password = $1, updated_at = now() where provider_id = 'credential'`, [hash]);

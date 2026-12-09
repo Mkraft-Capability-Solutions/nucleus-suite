@@ -14,5 +14,640 @@
   "contractors": "ஒப்பந்தப் பணியாளர்கள்",
   "analytics": "நிர்வாகத் தரவு & பகுப்பாய்வு",
   "settings": "கணினி அமைப்புகள்",
-  "accessControl": "அணுகல் & அனுமதிகள்"
+  "accessControl": "அணுகல் & அனுமதிகள்",
+  "platformConsole": "தளக் கட்டுப்பாட்டகம்",
+  "allCompanies": "அனைத்து நிறுவனங்கள்",
+  "companyUsers": "நிறுவன பயனர்கள்",
+  "allCompaniesDesc": "ஒவ்வொரு வாடிக்கையாளர் நிறுவனம், அதன் நிலை, தொகுதிகள் மற்றும் அம்சங்கள்",
+  "companyUsersDesc": "ஒவ்வொரு வாடிக்கையாளர் நிறுவனத்தின் உறுப்பினர்கள் மற்றும் பாத்திரங்கள்",
+  "organisation": "நிறுவனம்",
+  "screenBeingBuilt": "இந்தத் திரை உருவாக்கப்படுகிறது",
+  "screenBeingBuiltBody": "{label} இன்னும் கிடைக்கவில்லை. திரை தயாராகும் வரை இந்தப் பக்கத்தில் எதுவும் காட்டப்படாது.",
+  "studioCompaniesFailed": "நிறுவனங்களை ஏற்ற முடியவில்லை.",
+  "studioCompany": "நிறுவனம்",
+  "studioOwnCompany": "என் நிறுவனம்",
+  "studioNoCompanies": "இன்னும் நிறுவனங்கள் இல்லை.",
+  "studioStatus": "நிலை",
+  "studioMembers": "உறுப்பினர்கள்",
+  "studioMembersFailed": "உறுப்பினர்களை ஏற்ற முடியவில்லை.",
+  "studioRolesFailed": "பாத்திரங்களை ஏற்ற முடியவில்லை.",
+  "studioReadOnly": "நீங்கள் வேறொரு நிறுவனத்தைப் பார்க்கிறீர்கள். அதன் அணுகலை அதன் சொந்த நிர்வாகிகள் மாற்றுவர்; உங்கள் பார்வை தணிக்கைப் பதிவில் சேமிக்கப்படும்.",
+  "studioRoles": "பங்குகள்",
+  "studioRole": "பாத்திரம்",
+  "studioLoading": "ஏற்றுகிறது…",
+  "studioRetry": "மீண்டும் முயலவும்",
+  "studioNoMembers": "இந்த நிறுவனத்தில் இன்னும் உறுப்பினர்கள் இல்லை.",
+  "studioName": "பெயர்",
+  "studioEmail": "மின்னஞ்சல்",
+  "workflowStudioSubtitle": "உங்கள் நிறுவனம் முழுவதும் பயன்படும் பணிப்பாய்வுகளை வடிவமைத்து இயக்குங்கள்.",
+  "workflowStepsNotAvailable": "படிகள் கிடைக்கவில்லை · தூண்டல்: புதிய பணியாளர்",
+  "masterData": "முதன்மை தரவு",
+  "masterDataDesc": "ஒரு நிறுவனம் இயங்கத் தேவையான குறிப்பு மற்றும் முதன்மை தரவை உருவாக்கவும்",
+  "accessRestricted": "அணுகல் கட்டுப்படுத்தப்பட்டுள்ளது",
+  "platformOnly": "இந்தப் பகுதி சூப்பர் நிர்வாகிக்கானது.",
+  "tenantRequired": "இந்த மொடியூலைப் பயன்படுத்த நிறுவனத்தை உருவாக்கவும் அல்லது தேர்ந்தெடுக்கவும்.",
+  "menu": {
+    "home": {
+      "label": "முகப்பு",
+      "categories": {
+        "dashboards": "டாஷ்போர்டுகள்",
+        "area_dashboards": "பிரிவு டாஷ்போர்டுகள்"
+      },
+      "screens": {
+        "my_day": {
+          "label": "என் நாள்",
+          "description": "உங்கள் பணிகள், வருகை, விடுப்பு"
+        },
+        "my_team": {
+          "label": "என் குழு",
+          "description": "ஒப்புதல்கள் மற்றும் குழு நிலை"
+        },
+        "hr_operations": {
+          "label": "HR செயல்பாடுகள்",
+          "description": "தினசரி HR வரிசை மற்றும் விதிவிலக்குகள்"
+        },
+        "executive_overview": {
+          "label": "நிர்வாகச் சுருக்கம்",
+          "description": "நிறுவனம் முழுவதுமான KPI"
+        },
+        "attendance": {
+          "label": "வருகை",
+          "description": "வருகை மற்றும் ஷிஃப்ட் நிலை"
+        },
+        "hiring": {
+          "label": "பணியமர்த்தல்",
+          "description": "பைப்லைன் மற்றும் சலுகைகள்"
+        },
+        "payroll": {
+          "label": "சம்பளப் பட்டியல்",
+          "description": "ரன் நிலை மற்றும் செலவு"
+        },
+        "performance": {
+          "label": "செயல்திறன்",
+          "description": "இலக்குகள் மற்றும் மதிப்பாய்வுகள்"
+        },
+        "skills": {
+          "label": "திறன்கள்",
+          "description": "திறன் வரைபடம்"
+        },
+        "governance": {
+          "label": "ஆளுகை",
+          "description": "அணுகல் மற்றும் தணிக்கை நிலை"
+        }
+      }
+    },
+    "people": {
+      "label": "பணியாளர்கள்",
+      "categories": {
+        "employees": "பணியாளர்கள்",
+        "joining_to_exit": "சேர்தல் முதல் விலகல் வரை",
+        "organisation": "நிறுவனம்",
+        "company_setup": "நிறுவன அமைப்புகள்",
+        "documents_help": "ஆவணங்கள் & உதவி",
+        "reports": "அறிக்கைகள்"
+      },
+      "screens": {
+        "employee_directory": {
+          "label": "பணியாளர் கோப்பகம்",
+          "description": "அனைவரையும் தேடி வடிகட்டவும்"
+        },
+        "employee_profile": {
+          "label": "பணியாளர் சுயவிவரம்",
+          "description": "ஒரு பணியாளரின் முழுப் பதிவு"
+        },
+        "employee_alerts": {
+          "label": "பணியாளர் எச்சரிக்கைகள்",
+          "description": "எச்சரிக்கைகள் மற்றும் குறிகள்"
+        },
+        "onboarding": {
+          "label": "பணியமர்த்தல்",
+          "description": "புதிய பணியாளர்கள் மற்றும் பணிகள்"
+        },
+        "probation_reviews": {
+          "label": "தகுதிகாண் மதிப்பாய்வுகள்",
+          "description": "நிலுவை உறுதிப்படுத்தல்கள்"
+        },
+        "resignations": {
+          "label": "ராஜினாமாக்கள்",
+          "description": "அறிவிப்பு மற்றும் விலகல் கோரிக்கைகள்"
+        },
+        "exit_clearance": {
+          "label": "விலகல் அனுமதி",
+          "description": "ஒப்படைப்பு மற்றும் நிலுவையின்மை"
+        },
+        "org_structure": {
+          "label": "நிறுவன கட்டமைப்பு",
+          "description": "துறைகள் மற்றும் அறிக்கையிடல்"
+        },
+        "positions": {
+          "label": "பதவிகள்",
+          "description": "ஒவ்வொரு பதவியும் அதை வகிப்பவரும்"
+        },
+        "headcount_plan": {
+          "label": "பணியாளர் எண்ணிக்கைத் திட்டம்",
+          "description": "அனுமதி மற்றும் நிரப்பப்பட்டவை"
+        },
+        "workforce_planning": {
+          "label": "பணியாளர் திட்டமிடல்",
+          "description": "எதிர்கால எண்ணிக்கையைத் திட்டமிடுக"
+        },
+        "job_policy_assignment": {
+          "label": "பணி & கொள்கை ஒதுக்கீடு",
+          "description": "கிரேடு, கொள்கை, இருப்பிடம்"
+        },
+        "legal_entities": {
+          "label": "சட்ட நிறுவனங்கள்",
+          "description": "பதிவுசெய்த நிறுவனங்கள்"
+        },
+        "locations_sites": {
+          "label": "இருப்பிடங்கள் & தளங்கள்",
+          "description": "அலுவலகங்கள், ஆலைகள், பணித்தளங்கள்"
+        },
+        "documents": {
+          "label": "ஆவணங்கள்",
+          "description": "பணியாளர் மற்றும் நிறுவனக் கோப்புகள்"
+        },
+        "letters": {
+          "label": "கடிதங்கள்",
+          "description": "வழங்கப்பட்ட கடிதங்கள்"
+        },
+        "policy_acknowledgements": {
+          "label": "கொள்கை ஒப்புகைகள்",
+          "description": "யார் எதைப் படித்தனர்"
+        },
+        "announcements": {
+          "label": "அறிவிப்புகள்",
+          "description": "நிறுவனச் செய்திகள்"
+        },
+        "hr_help_desk": {
+          "label": "HR உதவி மையம்",
+          "description": "கேள்விகள் மற்றும் டிக்கெட்டுகள்"
+        },
+        "self_service_requests": {
+          "label": "சுய-சேவைக் கோரிக்கைகள்",
+          "description": "பொதுவான பணியாளர் கோரிக்கைகள்"
+        },
+        "people_reports": {
+          "label": "பணியாளர் அறிக்கைகள்",
+          "description": "பணியாளர் மாஸ்டர் மற்றும் எண்ணிக்கை"
+        }
+      }
+    },
+    "time": {
+      "label": "நேரம் & வருகை",
+      "categories": {
+        "my_attendance": "என் வருகை",
+        "team_control": "குழு & கட்டுப்பாடு",
+        "shifts": "ஷிஃப்ட்கள்",
+        "time_tracking": "நேரக் கண்காணிப்பு",
+        "reports": "அறிக்கைகள்"
+      },
+      "screens": {
+        "check_in_out": {
+          "label": "செக் இன் / அவுட்",
+          "description": "இருப்பிடத்துடன் பதிவு"
+        },
+        "my_attendance": {
+          "label": "என் வருகை",
+          "description": "என் நாட்களும் மணிநேரமும்"
+        },
+        "day_detail": {
+          "label": "நாள் விவரம்",
+          "description": "ஒரு நாளின் பதிவுகள்"
+        },
+        "attendance_overview": {
+          "label": "வருகைச் சுருக்கம்",
+          "description": "இன்று மற்றும் போக்குகள்"
+        },
+        "team_attendance": {
+          "label": "குழு வருகை",
+          "description": "என் குழுவின் வரலாறு"
+        },
+        "exceptions": {
+          "label": "விதிவிலக்குகள்",
+          "description": "தவறிய பதிவு, தாமதம், முன்கூட்டியே"
+        },
+        "recalculation": {
+          "label": "மறுகணக்கீடு",
+          "description": "வருகையை மீண்டும் இயக்கு"
+        },
+        "overtime": {
+          "label": "கூடுதல் நேரம்",
+          "description": "கூடுதல் மணிநேரம் மற்றும் ஒப்புதல்"
+        },
+        "gate_passes": {
+          "label": "கேட் பாஸ்",
+          "description": "பணியின்போது குறுகிய வெளியேற்றம்"
+        },
+        "shifts": {
+          "label": "ஷிஃப்ட்கள்",
+          "description": "ஷிஃப்ட் நேரங்கள் மற்றும் விதிகள்"
+        },
+        "rosters_calendar": {
+          "label": "ரோஸ்டர் & நாட்காட்டி",
+          "description": "யார் எந்த ஷிஃப்டில்"
+        },
+        "timesheets": {
+          "label": "நேரத்தாள்கள்",
+          "description": "திட்டங்களில் மணிநேரம்"
+        },
+        "field_staff": {
+          "label": "களப் பணியாளர்கள்",
+          "description": "நகர்ந்து பணிபுரிவோர்"
+        },
+        "travel_on_duty": {
+          "label": "பயணம் & பணிநிமித்தம்",
+          "description": "பயணங்கள் மற்றும் பணிநிமித்த நாட்கள்"
+        },
+        "time_reports": {
+          "label": "நேர அறிக்கைகள்",
+          "description": "வருகை, இடைவேளைகள் மற்றும் கூடுதல் நேரம்"
+        }
+      }
+    },
+    "leave": {
+      "label": "விடுப்பு",
+      "categories": {
+        "requests": "கோரிக்கைகள்",
+        "balances_rules": "இருப்பு & விதிகள்",
+        "reports": "அறிக்கைகள்"
+      },
+      "screens": {
+        "leave_overview": {
+          "label": "விடுப்புச் சுருக்கம்",
+          "description": "யார் விடுப்பில், நிலுவைக் கோரிக்கைகள்"
+        },
+        "leave_requests": {
+          "label": "விடுப்புக் கோரிக்கைகள்",
+          "description": "விண்ணப்பி, ஒப்புதல், ரத்து"
+        },
+        "comp_off": {
+          "label": "ஈடு விடுப்பு",
+          "description": "கூடுதல் பணி நாட்களுக்கான விடுப்பு"
+        },
+        "leave_encashment": {
+          "label": "விடுப்புப் பணமாக்கல்",
+          "description": "விடுப்பை ஊதியமாக மாற்றுக"
+        },
+        "leave_balances": {
+          "label": "விடுப்பு இருப்பு",
+          "description": "இருப்பு மற்றும் பேரேடு"
+        },
+        "leave_policies": {
+          "label": "விடுப்புக் கொள்கைகள்",
+          "description": "வகைகள், சேர்ப்பு, முன்னெடுப்பு"
+        },
+        "leave_reports": {
+          "label": "விடுப்பு அறிக்கைகள்",
+          "description": "விடுப்புப் பயன்பாடும் போக்குகளும்"
+        }
+      }
+    },
+    "hiring": {
+      "label": "பணியமர்த்தல்",
+      "categories": {
+        "recruitment": "ஆட்சேர்ப்பு",
+        "internal_moves": "உள் இடமாற்றங்கள்",
+        "reports": "அறிக்கைகள்"
+      },
+      "screens": {
+        "hiring_overview": {
+          "label": "பணியமர்த்தல் சுருக்கம்",
+          "description": "பைப்லைன் ஒரே பார்வையில்"
+        },
+        "job_requisitions": {
+          "label": "பணிக் கோரிக்கைகள்",
+          "description": "அனுமதிக்கப்பட்ட காலியிடங்கள்"
+        },
+        "candidates": {
+          "label": "விண்ணப்பதாரர்கள்",
+          "description": "விண்ணப்பங்கள் மற்றும் சுயவிவரங்கள்"
+        },
+        "interview_feedback": {
+          "label": "நேர்காணல் கருத்து",
+          "description": "மதிப்பெண் அட்டைகள்"
+        },
+        "offers": {
+          "label": "சலுகைகள்",
+          "description": "சலுகைக் கடிதங்கள் மற்றும் ஒப்புதல்கள்"
+        },
+        "referrals": {
+          "label": "பரிந்துரைகள்",
+          "description": "பணியாளர் பரிந்துரைகள்"
+        },
+        "internal_jobs": {
+          "label": "உள் வேலைகள்",
+          "description": "பணியாளர்களுக்கான காலியிடங்கள்"
+        },
+        "succession": {
+          "label": "வாரிசுத் திட்டம்",
+          "description": "உடனே தயாரான வாரிசுகள்"
+        },
+        "hiring_reports": {
+          "label": "பணியமர்த்தல் அறிக்கைகள்",
+          "description": "புனலும் திறமையும்"
+        }
+      }
+    },
+    "payroll": {
+      "label": "சம்பளப் பட்டியல்",
+      "categories": {
+        "run_payroll": "சம்பளம் இயக்கு",
+        "pay_setup": "ஊதிய அமைப்பு",
+        "claims_loans": "கோரிக்கைகள் & கடன்கள்",
+        "tax_statutory": "வரி & சட்டப்பூர்வம்",
+        "accounting_exits": "கணக்கியல் & விலகல்",
+        "reports": "அறிக்கைகள்"
+      },
+      "screens": {
+        "payroll_overview": {
+          "label": "சம்பளச் சுருக்கம்",
+          "description": "ஒவ்வொரு ரன்னின் நிலை"
+        },
+        "payroll_run": {
+          "label": "சம்பள ரன்",
+          "description": "கணக்கிடு, மதிப்பாய்வு, பூட்டு"
+        },
+        "pre_payroll_checks": {
+          "label": "சம்பளத்துக்கு முந்தைய சோதனைகள்",
+          "description": "ரன்னுக்கு முன் சிக்கல்களைக் கண்டறிக"
+        },
+        "bank_payments": {
+          "label": "வங்கிப் பணம்செலுத்தல்",
+          "description": "சம்பளப் பரிமாற்றக் கோப்புகள்"
+        },
+        "reconciliation": {
+          "label": "சமரசம்",
+          "description": "ஊதியத்தை வங்கியுடன் பொருத்துக"
+        },
+        "payslips": {
+          "label": "சம்பளச் சீட்டுகள்",
+          "description": "பார்க்க மற்றும் பதிவிறக்க"
+        },
+        "salary_components": {
+          "label": "சம்பளக் கூறுகள்",
+          "description": "வருவாய் மற்றும் பிடித்தங்கள்"
+        },
+        "salary_structures": {
+          "label": "சம்பளக் கட்டமைப்புகள்",
+          "description": "CTC மாதிரியை உருவாக்கு"
+        },
+        "compensation_benefits": {
+          "label": "ஊதியம் & நலன்கள்",
+          "description": "பட்டைகள் மற்றும் நலன்கள்"
+        },
+        "expense_claims": {
+          "label": "செலவுக் கோரிக்கைகள்",
+          "description": "திருப்பிச் செலுத்தல்கள்"
+        },
+        "loans_advances": {
+          "label": "கடன்கள் & முன்பணம்",
+          "description": "கடன், முன்பணம், முன்கூட்டிய ஊதியம்"
+        },
+        "tax_statutory": {
+          "label": "வரி & சட்டப்பூர்வம்",
+          "description": "PF, ESI, PT, TDS"
+        },
+        "tax_declarations": {
+          "label": "வரி அறிவிப்புகள்",
+          "description": "முதலீடுகள் மற்றும் கணிப்பு"
+        },
+        "statutory_forms": {
+          "label": "சட்டப்பூர்வப் படிவங்கள்",
+          "description": "பதிவேடுகள் மற்றும் தாக்கல்கள்"
+        },
+        "compliance_status": {
+          "label": "இணக்க நிலை",
+          "description": "நிலுவை மற்றும் தாக்கல் செய்தவை"
+        },
+        "gl_journals": {
+          "label": "GL & ஜர்னல்கள்",
+          "description": "சம்பளத்தைக் கணக்குகளில் பதிவிடு"
+        },
+        "full_final": {
+          "label": "முழு & இறுதி",
+          "description": "விலகலின்போது தீர்வு"
+        },
+        "payroll_reports": {
+          "label": "சம்பளப் பட்டியல் அறிக்கைகள்",
+          "description": "சம்பளப் பட்டியல், சம்பளச் சீட்டுகள் மற்றும் சட்டப்பூர்வம்"
+        }
+      }
+    },
+    "perf": {
+      "label": "செயல்திறன் & வளர்ச்சி",
+      "categories": {
+        "performance": "செயல்திறன்",
+        "learning_skills": "கற்றல் & திறன்கள்"
+      },
+      "screens": {
+        "goals_reviews": {
+          "label": "இலக்குகள் & மதிப்பாய்வுகள்",
+          "description": "OKR, செக்-இன், மதிப்பீடுகள்"
+        },
+        "recognition": {
+          "label": "அங்கீகாரம்",
+          "description": "விருதுகள் மற்றும் பாராட்டுகள்"
+        },
+        "learning": {
+          "label": "கற்றல்",
+          "description": "பாடநெறிகள் மற்றும் திட்டங்கள்"
+        },
+        "my_learning": {
+          "label": "என் கற்றல்",
+          "description": "என் பாடநெறிகள்"
+        },
+        "skills": {
+          "label": "திறன்கள்",
+          "description": "திறன்கள் மற்றும் இடைவெளிகள்"
+        }
+      }
+    },
+    "ops": {
+      "label": "செயல்பாடுகள்",
+      "categories": {
+        "approvals": "ஒப்புதல்கள்",
+        "assets": "சொத்துகள்",
+        "contract_workforce": "ஒப்பந்தப் பணியாளர்கள்",
+        "projects": "திட்டங்கள்"
+      },
+      "screens": {
+        "approvals_inbox": {
+          "label": "ஒப்புதல் இன்பாக்ஸ்",
+          "description": "உங்களுக்காகக் காத்திருப்பவை"
+        },
+        "assets": {
+          "label": "சொத்துகள்",
+          "description": "வழங்கு, திரும்பப்பெறு, கண்காணி"
+        },
+        "contractors": {
+          "label": "ஒப்பந்ததாரர்கள்",
+          "description": "முகமைகள் மற்றும் ஒப்பந்தப் பணியாளர்கள்"
+        },
+        "contractor_invoices": {
+          "label": "ஒப்பந்ததாரர் விலைப்பட்டியல்கள்",
+          "description": "பில்களைச் சரிபார்த்து ஒப்புக"
+        },
+        "projects_teams": {
+          "label": "திட்டங்கள் & குழுக்கள்",
+          "description": "யார் எதில் பணிபுரிகிறார்"
+        }
+      }
+    },
+    "insights": {
+      "label": "நுண்ணறிவுகள்",
+      "categories": {
+        "analytics": "பகுப்பாய்வு",
+        "reports": "அறிக்கைகள்",
+        "ai_assistant": "AI உதவியாளர்"
+      },
+      "screens": {
+        "executive_analytics": {
+          "label": "நிர்வாகப் பகுப்பாய்வு",
+          "description": "வாரிய நிலைப் பார்வை"
+        },
+        "people_analytics": {
+          "label": "பணியாளர் பகுப்பாய்வு",
+          "description": "பன்முகத்தன்மை, பணிக்காலம், விலகல்"
+        },
+        "workforce_analytics": {
+          "label": "பணியாளர் படை பகுப்பாய்வு",
+          "description": "திறன் மற்றும் பயன்பாடு"
+        },
+        "payroll_analytics": {
+          "label": "சம்பளப் பகுப்பாய்வு",
+          "description": "செலவு மற்றும் மாறுபாடு"
+        },
+        "hiring_talent_analytics": {
+          "label": "பணியமர்த்தல் & திறமை பகுப்பாய்வு",
+          "description": "புனல் மற்றும் தரம்"
+        },
+        "reports": {
+          "label": "அறிக்கைகள்",
+          "description": "தயார் அறிக்கைகள்"
+        },
+        "report_builder": {
+          "label": "அறிக்கை உருவாக்கி",
+          "description": "உங்களுடையதை உருவாக்குங்கள்"
+        },
+        "assistant": {
+          "label": "உதவியாளர்",
+          "description": "எளிய சொற்களில் கேட்டுச் செயல்படுக"
+        },
+        "assistant_activity": {
+          "label": "உதவியாளர் செயல்பாடு",
+          "description": "உதவியாளர் செய்தவை"
+        }
+      }
+    },
+    "admin": {
+      "label": "நிர்வாகம்",
+      "categories": {
+        "company_settings": "நிறுவன அமைப்புகள்",
+        "access_security": "அணுகல் & பாதுகாப்பு",
+        "automation_integrations": "தானியக்கம் & ஒருங்கிணைப்புகள்",
+        "compliance_rules": "இணக்க விதிகள்",
+        "design": "வடிவமைப்பு"
+      },
+      "screens": {
+        "settings": {
+          "label": "அமைப்புகள்",
+          "description": "நிறுவன விருப்பங்கள்"
+        },
+        "notifications": {
+          "label": "அறிவிப்புகள்",
+          "description": "எச்சரிக்கைகள் மற்றும் சேனல்கள்"
+        },
+        "roles_permissions": {
+          "label": "பாத்திரங்கள் & அனுமதிகள்",
+          "description": "யார் என்ன செய்யலாம்"
+        },
+        "access_scopes": {
+          "label": "அணுகல் வரம்புகள்",
+          "description": "ஒவ்வொரு பயனரும் காணும் தரவு"
+        },
+        "security": {
+          "label": "பாதுகாப்பு",
+          "description": "உள்நுழைவு மற்றும் அமர்வுகள்"
+        },
+        "audit_log": {
+          "label": "தணிக்கைப் பதிவு",
+          "description": "ஒவ்வொரு மாற்றமும், நிரந்தரமாக"
+        },
+        "workflows": {
+          "label": "பணிப்பாய்வுகள்",
+          "description": "ஒப்புதல் சங்கிலிகள் மற்றும் விதிகள்"
+        },
+        "integrations": {
+          "label": "ஒருங்கிணைப்புகள்",
+          "description": "இணைக்கப்பட்ட அமைப்புகள்"
+        },
+        "sync_monitor": {
+          "label": "ஒத்திசைவுக் கண்காணிப்பு",
+          "description": "ஒருங்கிணைப்பு ரன்கள்"
+        },
+        "rule_packs": {
+          "label": "விதித் தொகுப்புகள்",
+          "description": "மாநில வாரியான சட்ட விதிகள்"
+        },
+        "test_cases": {
+          "label": "சோதனை நிகழ்வுகள்",
+          "description": "விதிகளின் எதிர்பார்க்கும் முடிவுகள்"
+        },
+        "compliance_calendar": {
+          "label": "இணக்க நாட்காட்டி",
+          "description": "தாக்கல் கெடு தேதிகள்"
+        },
+        "ui_components": {
+          "label": "UI கூறுகள்",
+          "description": "தயாரிப்பில் உள்ள ஒவ்வொரு கூறும்"
+        },
+        "menu_map": {
+          "label": "மெனு வரைபடம்",
+          "description": "பழைய முதல் புதிய மெனு பெயர்கள்"
+        }
+      }
+    },
+    "platform": {
+      "label": "தளம்",
+      "categories": {
+        "platform": "தளம்"
+      },
+      "screens": {
+        "companies": {
+          "label": "நிறுவனங்கள்",
+          "description": "அனைத்து நிறுவனங்கள்"
+        },
+        "company_users": {
+          "label": "நிறுவனப் பயனர்கள்",
+          "description": "ஒரு நிறுவனத்தின் பயனர்கள்"
+        },
+        "demo_data": {
+          "label": "டெமோ தரவு",
+          "description": "டெமோ தரவை ஏற்று அல்லது நீக்கு"
+        },
+        "master_data": {
+          "label": "முதன்மைத் தரவு",
+          "description": "பகிரப்பட்ட குறிப்புப் பட்டியல்கள்"
+        }
+      }
+    },
+    "reports": {
+      "label": "அறிக்கைகள்",
+      "categories": {
+        "library": "நூலகம்"
+      },
+      "screens": {
+        "report_library": {
+          "label": "அறிக்கை நூலகம்",
+          "description": "நீங்கள் இயக்கக்கூடிய ஒவ்வொரு அறிக்கையும்"
+        }
+      }
+    }
+  },
+  "menu_rail": "முதன்மை மெனு",
+  "menu_caption": "பட்டி",
+  "menu_expand": "மெனுவை விரி",
+  "menu_collapse": "மெனுவைச் சுருக்கு",
+  "menu_feature_catalog": "அம்சப் பட்டியல்"
 }

@@ -1,0 +1,133 @@
+NUCLEUS SUITE - HANDOVER (plain text)
+Written: 2026-12-09. Owner: Dhanraj Dadhich. Branch: feat/v2-merge-people-management.
+Read this first on the new machine. Secrets are never in this file; they are named by environment variable only.
+
+======================================================================
+1. HOW TO START ON THE NEW MACHINE
+======================================================================
+  git clone / unzip the repo, then from the repo root:
+    npm ci                      (also copies OCR files into public/ocr via postinstall)
+    make up                     (docker compose: postgres, redis, storage)   [local database only]
+    npm run db:migrate          (applies db/migrations, 0001..0083)
+    npx next dev --turbopack -p 9000
+  Production-style test:
+    npm run build && npx next start -p 3100
+  The user starts servers themselves; the assistant never starts or stops them.
+
+  Quality gate (all must be 0 errors, 0 warnings):
+    npm run typecheck
+    npm run lint
+    npm test
+    npm run build
+  There is no GitHub Actions workflow in this repo; the gate above is the CI.
+
+  Logins for testing: docs/user/ACCESS-LOGIN-LIVE.md (git-ignored, NOT in git; it is in the zip you copied).
+  Never commit it, never paste passwords in chat.
+
+======================================================================
+2. ENVIRONMENT VARIABLES (names only)
+======================================================================
+  Database:   DATABASE_URL, MIGRATION_DATABASE_URL, MIGRATION_DATABASE_DRIVER
+  Platform:   PLATFORM_IDENTITY_PEPPER, PLATFORM_SECRET_ENCRYPTION_KEY, CRON_SECRET, DOCUMENT_URL_SIGNING_SECRET
+  Files (S3): S3_BUCKET (= nucleus-hrms), AWS_REGION, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+              (AWS_ENDPOINT_URL_S3 only for non-AWS storage). Read in src/server/storage/config.ts.
+              Limits: STORAGE_MAX_FILE_BYTES (5 MB), STORAGE_EMPLOYEE_QUOTA_BYTES (8 MB), STORAGE_TENANT_QUOTA_BYTES (4 GB).
+  Files used: .env.local (local), .env.prod (production replica for local prod testing). Never read or print them.
+  Push values to Vercel production: node scripts/admin/push-vercel-env.cjs
+    (reads .env.local, prints names only, refuses if the database host still contains us-east-2).
+  Vercel Git auto-deploy is OFF. Deploy only when the owner asks:  npx vercel deploy --prod --yes
+
+======================================================================
+3. WHAT THIS BRANCH CONTAINS (summary of the last sessions)
+======================================================================
+  - Platform merge: v2 platform, People Management, Pulse shell, API-backed screens (1,000+ files).
+  - Migrations 0042..0083 (new tables, RLS, platform roles, workflow engine, report library, etc.).
+  - Leave application dialog redesign (canonical: src/components/Leave/LeaveApplicationDialog.tsx) with live quote API
+    (GET /api/v1/leave/quote, /api/v1/leave/quote/holidays), shared policy module src/server/modules/leave-quote/policy.ts.
+  - Dialog kit: src/components/ui/dialog-kit (KitDialog + DialogFrame + controls + summary parts). Rule: every popup
+    uses it and its SIZE COMES FROM ITS ARCHETYPE: form 1180x820 card, wizard/viewer 90%x90%, review = right side panel,
+    confirm = small card. Backdrop always blurred. Container: src/components/ui/overlay/AppOverlay.tsx (size="form" added).
+  - About 80 popups moved onto the kit (leave, attendance, time tracking, payroll, compliance, contract workforce, hiring
+    incl. requisition wizard, onboarding, lifecycle, projects, platform/admin, documents, helpdesk, generic record forms).
+  - Tabs: one shared style (src/components/Common/OverflowTabs.*, also the sub-menu bar in menu/Menu.module.css):
+    own coloured top bar per tab, equal size, neutral surface, labels wrap to 2 lines.
+  - Reports: registry in src/server/modules/reports, UI in src/components/Workspace/reports. Report Library is now a core
+    module (was inside the Analytics add-on). Report display formatting shared by UI and exports (src/lib/reports/format.ts).
+  - Workspace config download cut from ~1.35 MB to ~86 KB (chunked /api/workspace-data, auth required, cached).
+  - Employee creation wizard: 217 new i18n keys, self-hosted OCR (public/ocr, generated, git-ignored), resume autofill fixes.
+  - User menu: "My team directory" restored; org/theme/Redesign toggle removed from the user dropdown.
+  - Assistant renamed Bolt -> Volt everywhere ("Nucleus Volt Assistant").
+  - Shift master Refresh / Create: no longer stay disabled while the list loads (20 s timeout with Retry).
+  - Cockpits: a failing data feed is now logged (cockpit_source_failed) and a partial page is never cached for the day.
+
+======================================================================
+4. NOT VERIFIED ON SCREEN (important)
+======================================================================
+  The dev server was down while the popup and report work was finished, so these are verified by typecheck, lint and unit
+  tests only. Still needed: screenshots at 1728/1440/1280/1024/800/390/360 px in themes light, pulse-light, blue, teal,
+  pulse, dark for every redesigned popup, the tabs, the reports and the Talent ATS requisition wizard.
+  Helper for this: a Playwright audit helper was kept in the assistant scratch folder (not in git). Re-create if needed:
+  log in with page.request POST /api/auth/login, set localStorage nucleus_user + nucleus_appearance_v2, open the popup.
+
+======================================================================
+5. OPEN ITEMS / KNOWN PROBLEMS
+======================================================================
+  A. Insights page: after the menu fix you must sync the database copy of the menu (it overrides the file):
+       npx tsx scripts/demo/sync-ui-config.ts navigation.catalog lib.navigation-access      (already run once by the owner)
+     "AI Copilot & Agents" in Insights still targets the home dashboard (no assistant screen exists to open).
+  B. People Command Centre cards (Talent flow, Org health, Workforce momentum) and Manager cockpit (S7) "never load":
+     root cause NOT confirmed. After restart, grep the server log for cockpit_source_failed; it names the failing feed.
+  C. Shift master list read can hang; the UI now times out after 20 s. Root cause of the hang unknown.
+  D. Reports still "Not available yet": attrition, muster roll, leave balance, salary variance, loans, PF ECR, gratuity
+     form F, performance, hiring funnel, assets (seed data is blank). Break register has no break start/end data.
+     Statutory dues employer share empty (payroll does not compute it).
+  E. Data problems: placeholder legal entities "Legal Name 86" and "Legal Name 13" exist in all 5 demo companies
+     (People -> Legal Entity Master); placeholder candidates "Candidate N" in Nucleus Infotech; requisition labels still
+     show internal OU- codes; ~30 older form labels exist only in English.
+  F. HR admin gets 403 from /api/v1/ai/nucleus/session and /api/v1/ai/nucleus/analyze (assistant permission gap).
+  G. Not converted to the kit: small reject confirmations in src/modules/leave/Register.tsx and
+     src/modules/attendance/Requests.tsx; shared DataImportModal.js flow ("Bulk ATS import") left as is.
+  H. One platform account password was printed in an agent's command output during the reports audit: rotate it.
+  I. Meridian Advisory (consulting demo company, slug meridian-advisory, domain meridianadvisory.com, 40 employees) exists
+     in the seed but has no logins in the access doc. Add them:  npx tsx scripts/audit/sync-live-logins.ts --add-missing
+  J. Disk was tight (3 GB free at one point). public/ocr is 14 MB and regenerated by postinstall/prebuild.
+  K. Production CSP was changed (wasm-unsafe-eval, worker-src self) for OCR; verify on a production build.
+  L. Security: P0 "workspace-data had no auth" is fixed in code; .claude/rules/NEW_SECURITY-PRIVACY.md item 3 and threat
+     model T-18 still list it as open - close them.
+
+======================================================================
+6. DECISIONS WAITING ON THE OWNER
+======================================================================
+  1. New production database (Neon, ap-southeast-1 / Singapore): the URL is not in this repo. It must go into the env file
+     (DATABASE_URL, MIGRATION_DATABASE_URL). The new database is EMPTY: run all migrations, then either copy data from the
+     current database or reseed the 5 demo companies (scripts/demo/*, npm run demo:rebuild). Not done yet.
+  2. S3 bucket nucleus-hrms: needs the bucket, CORS for the production domain, and an AWS user with read/write/delete.
+  3. Deploy: merge to main (via PR), then npx vercel deploy --prod --yes. Only after the full gate passes.
+
+======================================================================
+7. RULES THAT ALWAYS APPLY (from CLAUDE.md and owner directives)
+======================================================================
+  - Commit/push only when the owner asks; commit only as dhanrajdadhich78 (or dhanrajmkraft); no co-author line.
+  - Never read or print .env files or passwords. Never run a database wipe, migration on production, or deploy without
+    explicit confirmation of that step.
+  - Zero hardcoding: UI text from src/locales/<lang>/interface.json in all 11 locales (en hi mr ta te bn es fr de ja ar),
+    colours only from CSS tokens, no literal data arrays. ICU plurals need an "other" branch.
+  - Real data only; no internal codes (OU-/DES-/SCR-) on screen; nothing removed from existing screens.
+  - Tenant queries run in tenantTx; state-changing POSTs accept Idempotency-Key.
+  - Test on a production build too, at all breakpoints and themes, before calling anything fixed.
+
+======================================================================
+8. WHERE THINGS ARE
+======================================================================
+  Dialog kit ........... src/components/ui/dialog-kit/            (read DialogFrame.tsx header comment first)
+  Popup container ...... src/components/ui/overlay/AppOverlay.tsx
+  Tabs ................. src/components/Common/OverflowTabs.*, src/components/Workspace/menu/
+  Leave ................ src/components/Leave/, src/server/modules/leave-quote/, src/server/leave/
+  Reports .............. src/server/modules/reports/, src/components/Workspace/reports/, src/lib/reports/
+  Dashboards/cockpits .. src/server/dashboards/, src/server/cockpits/, src/lib/cockpits/
+  Navigation ........... src/lib/navigation/menu-ia.ts, src/config/ui/navigation.catalog.json (+ DB copy, see 5A)
+  Workspace config ..... src/services/workspace-data.mjs, workspace-resources.mjs, /api/workspace-data
+  Locale tooling ....... npx tsx --tsconfig tsconfig.json scripts/i18n/merge-keys.ts <keys.json> [--merge]
+                         keys.json = { "<namespace>.<leaf>": { "en": "...", ... all 11 languages } }. Validates ICU arguments,
+                         plural "other" branches and rendering in every language; --merge writes only if 0 problems.
+  Assistant KB ......... regenerate after adding API routes: npx tsx scripts/ai/build-kb.ts (kb.test.ts checks staleness)

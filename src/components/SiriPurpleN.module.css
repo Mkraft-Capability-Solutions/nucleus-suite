@@ -1,0 +1,42 @@
+.dynPositionDisplay {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 130px;
+  height: 130px;
+  margin: 0 auto 0.5rem;
+  border-radius: 24px;
+  background: var(--card-2, var(--palette-white-a04));
+  border: 1px solid var(--line, var(--palette-white-a1));
+  box-shadow: var(--shadow-raise, 0 4px 20px var(--palette-black-a08));
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+  cursor: default;
+}
+
+.dynPositionWidth {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--palette-rgb-168-85-247-a3) 0%, var(--palette-rgb-147-51-234-a0) 70%);
+  filter: blur(16px);
+  pointer-events: none;
+}
+
+.dynWidthHeight {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 12px var(--palette-rgb-168-85-247-a45));
+}
+
+.clickable { cursor: pointer; }
+.stopViolet { stop-color: var(--palette-violet-600); }
+.stopPurple { stop-color: var(--palette-purple-500); }
+.stopLavender { stop-color: var(--palette-purple-400); }
+.waveCore { stroke: var(--palette-rgb-147-51-234-a7); }
+.waveMid { stroke: var(--palette-rgb-168-85-247-a5); }
+.waveOuter { stroke: var(--palette-rgb-192-132-252-a3); }
+.noise { stroke: var(--palette-white-a6); }

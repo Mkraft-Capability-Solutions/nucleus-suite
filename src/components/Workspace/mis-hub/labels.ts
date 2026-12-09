@@ -95,6 +95,13 @@ export const LABELS = {
   eventOpened: "Report opened for {from} to {to}.",
   eventChecked: "{file} checked.",
   eventExported: "{format} export generated.",
+  detailSubtitle: "{code} · employee report for the selected period",
+  detailEmployee: "Employee",
+  detailFigures: "Period figures",
+  detailAttendanceMeter: "Attendance in the period",
+  detailRecord: "Record",
+  detailUnavailableTitle: "Not in this report source",
+  detailFoot: "Read-only. Figures come from attendance days and approved overtime in your permitted scope.",
 } as const;
 
 export type LabelKey = keyof typeof LABELS;

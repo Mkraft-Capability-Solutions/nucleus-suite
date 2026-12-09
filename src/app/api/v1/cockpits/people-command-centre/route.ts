@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { canAccessCockpit, cockpitById } from "@/lib/cockpit-catalog";
 import { buildPeopleCommandCentre } from "@/server/cockpits/people-command-centre";
+import { readDashboard } from "@/server/dashboards/snapshot";
 import { requireAccess } from "@/server/platform/access";
 import { HttpError, fail, requestIdFrom } from "@/server/platform/http";
 
 /**
- * S1 · People Command Centre aggregation endpoint.
+ * S1 · Command Centre aggregation endpoint.
  *
  * Read-only. The cockpit registry is the authority on who may open this
  * console, so the same `canAccessCockpit` rule that hides the tile from the
@@ -29,11 +30,11 @@ export async function GET(request: Request) {
       throw new HttpError({
         status: 403,
         code: "FORBIDDEN",
-        message: "You do not have access to the People Command Centre.",
+        message: "You do not have access to the Command Centre.",
       });
     }
 
-    const payload = await buildPeopleCommandCentre(access);
+    const payload = (await readDashboard(access, "people-command-centre", buildPeopleCommandCentre)).payload;
 
     return NextResponse.json(
       {

@@ -1,11 +1,13 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { FileCheck, Shield } from "lucide-react";
 import styles from "../RecruitmentView.module.css";
 import type { Translate } from "../workspaceHttp";
 import type { FairnessView, InterviewOverview, Loadable } from "./types";
 import { NS } from "./useRecruitmentData";
 import { SourceState, formatDate } from "./parts";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 /** Tab four: interview plans (rounds, competencies) and sessions from GET /api/v1/talent-pipeline?view=interviews. */
 export function InterviewsTab({ t, locale, source, onRetry }: { t: Translate; locale: string | undefined; source: Loadable<InterviewOverview>; onRetry: () => void }) {
@@ -45,7 +47,7 @@ export function InterviewsTab({ t, locale, source, onRetry }: { t: Translate; lo
               </div>
             )}
             {data.sessions.length > 0 && (
-              <div className={styles.tableWrap}>
+              <PagedRows rows={data.sessions}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
                 <table className={styles.table}>
                   <thead>
                     <tr>
@@ -57,10 +59,10 @@ export function InterviewsTab({ t, locale, source, onRetry }: { t: Translate; lo
                     </tr>
                   </thead>
                   <tbody>
-                    {data.sessions.map((session) => (
+                    {pageRows.map((session) => (
                       <tr key={session.sessionId}>
-                        <td>{session.candidateName ?? "—"}</td>
-                        <td>{session.planTitle ?? "—"}<span className={styles.sub}>{session.round ?? ""}</span></td>
+                        <td>{session.candidateName ?? <NotAvailable />}</td>
+                        <td>{session.planTitle ?? <NotAvailable />}<span className={styles.sub}>{session.round ?? ""}</span></td>
                         <td>{formatDate(session.scheduledAt, locale)}</td>
                         <td className={styles.mono}>{session.cardsSubmitted} / {session.panel.length}</td>
                         <td><span className={`${styles.badge} ${session.debriefed ? styles.badgeSuccess : styles.badgeWarning}`}>{session.debriefed ? t(`${NS}.text_debriefed`, "Debriefed") : session.status}</span></td>
@@ -68,7 +70,7 @@ export function InterviewsTab({ t, locale, source, onRetry }: { t: Translate; lo
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </div>{pager}</>)}</PagedRows>
             )}
           </div>
         )}

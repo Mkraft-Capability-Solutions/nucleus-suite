@@ -50,6 +50,8 @@ export interface NucleusSceneProps {
   /** Revolve fast (a request is in flight or the next page is loading). */
   readonly busy: boolean;
   readonly className?: string;
+  /** Module names drawn beside each orbit node (translated by the caller); omitted = dots only. */
+  readonly labels?: Readonly<Partial<Record<NodeFrame['id'], string>>>;
 }
 
 interface NodeCopy {
@@ -67,7 +69,7 @@ interface Parts {
   readonly front: readonly NodeCopy[];
 }
 
-function NodeGlyph({ node, layer }: { readonly node: NodeFrame; readonly layer: 'back' | 'front' }): ReactNode {
+function NodeGlyph({ node, layer, label }: { readonly node: NodeFrame; readonly layer: 'back' | 'front'; readonly label?: string }): ReactNode {
   const visible = node.front === (layer === 'front');
   return (
     <g className={NODE_CLASS[node.color]} data-node={node.id} visibility={visible ? 'visible' : 'hidden'}>
@@ -78,6 +80,11 @@ function NodeGlyph({ node, layer }: { readonly node: NodeFrame; readonly layer: 
         <circle className={styles.nodeHalo} r="28" />
         <circle className={styles.nodeRing} r="18" />
         <circle className={styles.nodeDot} r="6" />
+        {label ? (
+          <text className={styles.nodeLabel} x="26" dominantBaseline="central">
+            {label}
+          </text>
+        ) : null}
       </g>
     </g>
   );
@@ -125,7 +132,7 @@ function apply(parts: Parts, frame: SceneFrame): void {
   });
 }
 
-export function NucleusScene({ busy, className }: NucleusSceneProps): ReactNode {
+export function NucleusScene({ busy, className, labels }: NucleusSceneProps): ReactNode {
   const svgRef = useRef<SVGSVGElement>(null);
   const partsRef = useRef<Parts | null>(null);
   const stateRef = useRef<ScenePhase | null>(null);
@@ -236,7 +243,7 @@ export function NucleusScene({ busy, className }: NucleusSceneProps): ReactNode 
 
       <g data-layer="back">
         {FIRST_FRAME.nodes.map((node) => (
-          <NodeGlyph key={node.id} node={node} layer="back" />
+          <NodeGlyph key={node.id} node={node} layer="back" label={labels?.[node.id]} />
         ))}
       </g>
 
@@ -256,7 +263,7 @@ export function NucleusScene({ busy, className }: NucleusSceneProps): ReactNode 
 
       <g data-layer="front">
         {FIRST_FRAME.nodes.map((node) => (
-          <NodeGlyph key={node.id} node={node} layer="front" />
+          <NodeGlyph key={node.id} node={node} layer="front" label={labels?.[node.id]} />
         ))}
       </g>
     </svg>

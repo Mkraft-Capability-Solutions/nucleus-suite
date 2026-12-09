@@ -11,7 +11,8 @@ export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
 export const ALERT_STATUSES = ["ACTIVE", "ACKNOWLEDGED", "RESOLVED"] as const;
 export type AlertStatus = (typeof ALERT_STATUSES)[number];
 
-export const DEFAULT_THRESHOLDS: readonly number[] = [90, 60, 30, 7, 0];
+/** Reminder thresholds in days before expiry (0 = on the day). Severity is derived from them by severityFor. */
+export const DEFAULT_THRESHOLDS: readonly number[] = [90, 60, 30, 15, 7, 0];
 
 /** One alert as the API returns it (GET /api/v1/alerts → data.items[]). */
 export type ComplianceAlert = {
@@ -40,12 +41,56 @@ export type AlertListResponse = {
   counts: { active: number; critical: number; warning: number; info: number };
 };
 
-/** Detail of the `nucleus:navigate_tab` window event the UI sends when an alert is opened. */
-export type AlertNavigateDetail = { tab: "people_core"; sub: string; section: "visa" | "documents" | "custom_fields" };
+/** Where an alert opens inside the employee's profile. */
+export type AlertSection = "visa" | "documents" | "custom_fields";
+
+/**
+ * Opening an alert: the workspace first switches to the People module (`nucleus:navigate_tab` with the
+ * menu id `menu`, a string as that listener expects), then the People screen opens `employeeId` at `section`.
+ * The request is also parked in sessionStorage under PENDING_EMPLOYEE_KEY so a People screen that mounts
+ * after the event still picks it up.
+ */
+export type AlertNavigateDetail = { menu: "people"; employeeId: string; section: AlertSection };
+export type EmployeeOpenRequest = { employeeId: string; section: AlertSection };
+
+export const OPEN_EMPLOYEE_EVENT = "nucleus:open-employee";
+export const PENDING_EMPLOYEE_KEY = "nucleus.alerts.pendingEmployee";
+/** A parked request older than this is ignored (the user has moved on). */
+export const PENDING_EMPLOYEE_TTL_MS = 60_000;
 
 export function navigationFor(alert: Pick<ComplianceAlert, "employeeId" | "category">): AlertNavigateDetail {
-  const section = alert.category === "DOCUMENT_EXPIRY" ? "documents" : alert.category === "CUSTOM_DATE_ALERT" ? "custom_fields" : "visa";
-  return { tab: "people_core", sub: alert.employeeId, section };
+  const section: AlertSection = alert.category === "DOCUMENT_EXPIRY" ? "documents" : alert.category === "CUSTOM_DATE_ALERT" ? "custom_fields" : "visa";
+  return { menu: "people", employeeId: alert.employeeId, section };
+}
+
+const SECTIONS: readonly AlertSection[] = ["visa", "documents", "custom_fields"];
+
+/** Validate an open request from an event detail or from storage (`{ employeeId, section, at? }`). */
+export function parseOpenRequest(raw: unknown, nowMs?: number): EmployeeOpenRequest | null {
+  const value = typeof raw === "string" ? (() => { try { return JSON.parse(raw) as unknown; } catch { return null; } })() : raw;
+  if (!value || typeof value !== "object") return null;
+  const { employeeId, section, at } = value as { employeeId?: unknown; section?: unknown; at?: unknown };
+  if (typeof employeeId !== "string" || employeeId.trim() === "") return null;
+  if (typeof section !== "string" || !SECTIONS.includes(section as AlertSection)) return null;
+  if (nowMs !== undefined && typeof at === "number" && nowMs - at > PENDING_EMPLOYEE_TTL_MS) return null;
+  return { employeeId, section: section as AlertSection };
+}
+
+/**
+ * The alert's title without the employee's name when the title already carries it
+ * ("Visa summary sheet - Farah Ismail" for Farah Ismail → "Visa summary sheet"), so a sentence that names
+ * the employee separately does not repeat it.
+ */
+export function alertHeadline(title: string, employeeName: string): string {
+  const name = employeeName.trim();
+  const clean = title.trim();
+  if (!name) return clean;
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const stripped = clean
+    .replace(new RegExp(`\\s*[-–—:|·,(]\\s*${escaped}\\s*\\)?\\s*$`, "iu"), "")
+    .replace(new RegExp(`^${escaped}\\s*[-–—:|·,]\\s*`, "iu"), "")
+    .trim();
+  return stripped || clean;
 }
 
 /** Normalise thresholds: integers 0..730, distinct, descending; empty falls back to the defaults. */
@@ -67,7 +112,7 @@ export function daysBetween(today: string, date: string): number | null {
 
 /**
  * Severity for a date `days` away under the thresholds, or null when it is out of range (further than
- * the largest threshold). With the defaults 90/60/30/7/0: ≤7 days or past = CRITICAL, ≤30 = WARNING,
+ * the largest threshold). With the defaults 90/60/30/15/7/0: ≤7 days or past = CRITICAL, ≤30 = WARNING,
  * ≤90 = INFO. In general: at or below the second-smallest threshold = CRITICAL, at or below the
  * median threshold = WARNING, otherwise INFO.
  */

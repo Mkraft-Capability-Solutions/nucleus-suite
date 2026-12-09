@@ -6,6 +6,7 @@ import { useResource, type MemberSummary } from "./adminApi";
 import { StateBox, useT } from "./AdminParts";
 import MemberAccessDetail from "./MemberAccessDetail";
 import styles from "./Admin.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 
 /**
  * Individual access: tenant members from GET /api/v1/access/members, and for the selected member the
@@ -22,15 +23,15 @@ export default function UserAccessPanel() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const members = useMemo(() => (state.status === "ready" ? state.data.items : []), [state]);
-  const departments = useMemo(() => [...new Set(members.map((member) => member.department).filter((dept): dept is string => Boolean(dept)))].sort(), [members]);
+  const departments = useMemo(() => [...new Set(members.map((member) => (member.departmentName ?? member.department)).filter((dept): dept is string => Boolean(dept)))].sort(), [members]);
   const withOverrides = members.filter((member) => member.overrideCount > 0).length;
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return members.filter((member) => {
       if (filter === "WITH_OVERRIDES" && member.overrideCount === 0) return false;
-      if (filter !== "ALL" && filter !== "WITH_OVERRIDES" && member.department !== filter) return false;
+      if (filter !== "ALL" && filter !== "WITH_OVERRIDES" && (member.departmentName ?? member.department) !== filter) return false;
       if (!needle) return true;
-      return `${member.name} ${member.email ?? ""} ${member.employeeCode ?? ""} ${member.department ?? ""} ${member.roleNames.join(" ")}`.toLowerCase().includes(needle);
+      return `${member.name} ${member.email ?? ""} ${member.employeeCode ?? ""} ${(member.departmentName ?? member.department) ?? ""} ${member.roleNames.join(" ")}`.toLowerCase().includes(needle);
     });
   }, [members, query, filter]);
   const selected = members.find((member) => member.id === selectedId) ?? filtered[0] ?? null;
@@ -43,10 +44,7 @@ export default function UserAccessPanel() {
   return (
     <div className={styles.split}>
       <aside className={styles.card} aria-label={t(`${NS}.text_directory`, "Member directory")}>
-        <label className={styles.search}>
-          <Search size={15} aria-hidden="true" />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(`${NS}.text_search`, "Search name, email, code or role")} aria-label={t(`${NS}.text_search`, "Search name, email, code or role")} />
-        </label>
+        <FilledField id="user-access-search" type="search" compact className={styles.search} label={t(`${NS}.text_search`, "Search name, email, code or role")} value={query} onChange={(event) => setQuery(event.target.value)} endAdornment={<Search size={15} aria-hidden="true" />} />
         <div className={styles.chips} role="group" aria-label={t(`${NS}.text_filters`, "Filters")}>
           <button type="button" className={`${styles.chip} ${filter === "ALL" ? styles.chipActive : ""}`} aria-pressed={filter === "ALL"} onClick={() => setFilter("ALL")}>
             {t(`${NS}.text_all`, "All")} <span className={styles.count}>{members.length}</span>
@@ -67,7 +65,7 @@ export default function UserAccessPanel() {
                 <span className={styles.avatar} aria-hidden="true">{initials(member.name || member.email || "")}</span>
                 <span>
                   <strong>{member.name || member.email}</strong>
-                  <span className={styles.listMeta}>{member.roleNames.join(", ") || t(`${NS}.text_no_role`, "No role")}{member.department ? ` · ${member.department}` : ""}</span>
+                  <span className={styles.listMeta}>{member.roleNames.join(", ") || t(`${NS}.text_no_role`, "No role")}{(member.departmentName ?? member.department) ? ` · ${(member.departmentName ?? member.department)}` : ""}</span>
                 </span>
               </span>
               <span className={styles.row}>

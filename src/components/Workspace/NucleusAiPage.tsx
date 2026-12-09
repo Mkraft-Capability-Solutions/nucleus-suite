@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { useNucleusSession } from "@/context/NucleusSessionProvider";
 import { NucleusOrb } from "./NucleusOrb";
+import styles from './NucleusAiPage.module.css';
+import { FilledField } from '@/components/Common/FilledField';
 
 /**
  * Nucleus AI — the spoken workspace assistant, full cockpit view.
@@ -50,40 +52,14 @@ export function StatusPill({
   dot?: boolean;
 }) {
     const { t } = useTranslation();
-  const stylesByTone: Record<string, { bg: string; border: string; color: string }> = {
-    success: { bg: "var(--status-ok-wash, rgba(16, 185, 129, 0.1))", border: "rgba(16, 185, 129, 0.3)", color: "var(--status-ok, var(--status-ok))" },
-    warning: { bg: "var(--pending-wash, rgba(245, 158, 11, 0.1))", border: "rgba(245, 158, 11, 0.3)", color: "var(--pending, #f59e0b)" },
-    danger: { bg: "var(--flag-wash, rgba(239, 68, 68, 0.1))", border: "rgba(239, 68, 68, 0.3)", color: "var(--flag, #ef4444)" },
-    info: { bg: "var(--info-wash, rgba(59, 130, 246, 0.1))", border: "rgba(59, 130, 246, 0.3)", color: "var(--info, #3b82f6)" },
-    violet: { bg: "var(--signal-wash, rgba(147, 51, 234, 0.1))", border: "rgba(147, 51, 234, 0.3)", color: "var(--signal, #9333ea)" },
-    neutral: { bg: "var(--card-2, rgba(0, 0, 0, 0.05))", border: "var(--line, rgba(0, 0, 0, 0.1))", color: "var(--text-2, var(--slate))" },
-  };
-  const currentStyle = stylesByTone[tone] || stylesByTone.neutral;
+  const toneClass = styles[`pill_${tone}`] ?? styles.pill_neutral;
 
   return (
     <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "6px",
-        borderRadius: "6px",
-        border: `1px solid ${currentStyle.border}`,
-        background: currentStyle.bg,
-        color: currentStyle.color,
-        padding: "3px 8px",
-        fontSize: "12.5px",
-        fontWeight: 600,
-        letterSpacing: "0.02em",
-      }}
+      className={`${styles.pill} ${toneClass}`}
     >
       {dot && (
-        <span
-          style={{
-            width: "6px",
-            height: "6px",
-            borderRadius: "50%",
-            backgroundColor: "currentColor",
-          }}
+        <span className={styles.dynWidthHeight}
         />
       )}
       <span>{children}</span>
@@ -103,15 +79,8 @@ export function Surface({
     const { t } = useTranslation();
   return (
     <div
-      className={className}
-      style={{
-        background: "var(--card, #ffffff)",
-        border: "1px solid var(--line, rgba(0, 0, 0, 0.1))",
-        borderRadius: "var(--r-card, 12px)",
-        padding: "16px",
-        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)",
-        ...style,
-      }}
+      className={`${styles.surface} ${className}`}
+      style={style}
     >
       {children}
     </div>
@@ -124,23 +93,17 @@ function FigureCard({ label, entry }: { label: string; entry: SourceLike }) {
   const scalar = typeof entry.value === "number" || typeof entry.value === "string";
   if (!entry.available || entry.value === null) {
     return (
-      <div
-        style={{
-          borderRadius: "8px",
-          border: "1px solid rgba(245, 158, 11, 0.3)",
-          background: "var(--pending-wash, rgba(245, 158, 11, 0.05))",
-          padding: "12px",
-        }}
+      <div className={styles.dynBorderRadiusBorder}
       >
-        <p style={{ margin: 0, fontSize: "12.5px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--text-3, #888)" }}>
+        <p className={styles.dynMarginFontSize}>
           {label}
         </p>
-        <p style={{ margin: "4px 0 0", fontSize: "12px", fontWeight: 600, color: "var(--pending, #f59e0b)" }}>
+        <p className={styles.dynMarginFontSize2}>
           
           {t("components.Workspace.NucleusAiPage.text_not_recorded", "Not recorded")}
         </p>
         {entry.message && (
-          <p style={{ margin: "4px 0 0", fontSize: "12.5px", color: "var(--text-2, var(--slate))" }}>
+          <p className={styles.dynMarginFontSize3}>
             {entry.message}
           </p>
         )}
@@ -148,22 +111,16 @@ function FigureCard({ label, entry }: { label: string; entry: SourceLike }) {
     );
   }
   return (
-    <div
-      style={{
-        borderRadius: "8px",
-        border: "1px solid var(--line, rgba(0, 0, 0, 0.1))",
-        background: "var(--card-2, rgba(0, 0, 0, 0.02))",
-        padding: "12px",
-      }}
+    <div className={styles.dynBorderRadiusBorder2}
     >
-      <p style={{ margin: 0, fontSize: "12.5px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--text-3, #888)" }}>
+      <p className={styles.dynMarginFontSize}>
         {label}
       </p>
-      <p style={{ margin: "4px 0 0", fontSize: "18px", fontWeight: 700, color: "var(--text, var(--ink))" }}>
+      <p className={styles.dynMarginFontSize4}>
         {scalar ? String(entry.value) : Array.isArray(entry.value) ? `${entry.value.length} row(s)` : "Recorded"}
       </p>
       {entry.origin && (
-        <p style={{ margin: "4px 0 0", fontSize: "12.5px", color: "var(--text-2, var(--slate))" }}>
+        <p className={styles.dynMarginFontSize3}>
           {entry.origin}
         </p>
       )}
@@ -223,42 +180,21 @@ export function NucleusAiPage() {
   );
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "16px",
-        height: "calc(100vh - 100px)",
-        maxWidth: "1400px",
-        margin: "0 auto",
-        padding: "16px",
-        boxSizing: "border-box",
-        width: "100%",
-      }}
+    <div className={styles.dynDisplayFlexDirection}
     >
       {/* Top Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", flexShrink: 0 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <div
-            style={{
-              width: "40px",
-              height: "40px",
-              borderRadius: "10px",
-              background: "var(--signal-wash, rgba(147, 51, 234, 0.1))",
-              border: "1px solid rgba(147, 51, 234, 0.3)",
-              display: "grid",
-              placeItems: "center",
-              color: "var(--signal, #9333ea)",
-            }}
+      <div className={styles.dynDisplayAlignItems}>
+        <div className={styles.dynDisplayAlignItems2}>
+          <div className={styles.dynWidthHeight2}
           >
             <Sparkles size={20} />
           </div>
           <div>
-            <h1 style={{ margin: 0, fontSize: "18px", fontWeight: 700, color: "var(--text, var(--ink))" }}>
+            <h1 className={styles.dynMarginFontSize5}>
               
               {t("components.Workspace.NucleusAiPage.text_nucleus_ai", "Nucleus AI")}
             </h1>
-            <p style={{ margin: "2px 0 0", fontSize: "12px", color: "var(--text-2, var(--slate))" }}>
+            <p className={styles.dynMarginFontSize6}>
               {session
                 ? `${session.model} · ${session.actions.length} action(s) available to you`
                 : "Ask for an analysis and hear it back with its source. Nothing is written until you confirm it."}
@@ -272,51 +208,21 @@ export function NucleusAiPage() {
       </div>
 
       {/* Main Grid: Transcript / Draft vs Sidebar Trace */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 340px",
-          gap: "16px",
-          flex: 1,
-          minHeight: 0,
-        }}
+      <div className={styles.dynDisplayGridTemplateColumns}
       >
         {/* Left Column: Transcript & Interaction */}
-        <Surface
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-            padding: 0,
-          }}
+        <Surface className={styles.dynDisplayFlexDirection2}
         >
           {notice && (
             <p
-              role="status"
-              style={{
-                margin: 0,
-                flexShrink: 0,
-                borderBottom: "1px solid rgba(245, 158, 11, 0.3)",
-                background: "var(--pending-wash, rgba(245, 158, 11, 0.08))",
-                padding: "10px 16px",
-                fontSize: "12px",
-                color: "var(--pending, #f59e0b)",
-              }}
+              role="status" className={styles.dynMarginFlexShrink}
             >
               {notice}
             </p>
           )}
 
           {session && !session.transcriptRecorded && (
-            <p
-              style={{
-                margin: 0,
-                flexShrink: 0,
-                borderBottom: "1px solid var(--line, rgba(0, 0, 0, 0.08))",
-                padding: "8px 16px",
-                fontSize: "12.5px",
-                color: "var(--text-3, #888)",
-              }}
+            <p className={styles.dynMarginFlexShrink2}
             >
               
               {t("components.Workspace.NucleusAiPage.text_this_conversation_is_not_being_written_t", "This conversation is not being written to an AI run, because your role cannot open one. Nothing said here will be kept.")}
@@ -328,24 +234,15 @@ export function NucleusAiPage() {
             ref={scroller}
             onScroll={onScroll}
             aria-live="polite"
-            aria-label={t("components.Workspace.NucleusAiPage.aria-label_conversation_transcript", "Conversation transcript")}
-            style={{
-              flex: 1,
-              minHeight: 0,
-              overflowY: "auto",
-              padding: "20px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-            }}
+            aria-label={t("components.Workspace.NucleusAiPage.aria-label_conversation_transcript", "Conversation transcript")} className={styles.dynFlexMinHeight}
           >
             {turns.length === 0 && (
-              <div style={{ margin: "auto", textAlign: "center", padding: "32px 16px" }}>
-                <Mic style={{ margin: "0 auto 12px", color: "var(--text-3, #888)", width: "32px", height: "32px" }} />
-                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 700, color: "var(--text, var(--ink))" }}>
+              <div className={styles.dynMarginTextAlign}>
+                <Mic className={styles.dynMarginColor} />
+                <h3 className={styles.dynMarginFontSize7}>
                   {listening ? "Go ahead, ask." : "Tap the sphere to talk"}
                 </h3>
-                <p style={{ margin: "6px auto 0", maxWidth: "380px", fontSize: "13px", color: "var(--text-2, var(--slate))" }}>
+                <p className={styles.dynMarginMaxWidth}>
                   {listening
                     ? "Try: give me the six month workforce analysis, or apply leave for me next week."
                     : "Nucleus AI reads only what your role may read, and writes nothing until you confirm it."}
@@ -356,37 +253,14 @@ export function NucleusAiPage() {
             {turns.map((turn, index) => (
               <div
                 key={`${turn.role}-${index}`}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: turn.role === "user" ? "flex-end" : "flex-start",
-                  textAlign: turn.role === "user" ? "right" : "left",
-                }}
+                className={`${styles.turn} ${turn.role === "user" ? styles.turnUser : styles.turnBot}`}
               >
-                <span
-                  style={{
-                    fontSize: "12.5px",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                    color: "var(--text-3, #888)",
-                  }}
+                <span className={styles.dynFontSizeFontWeight}
                 >
                   {turn.role === "user" ? "You" : "Nucleus"}
                 </span>
                 <p
-                  style={{
-                    margin: "4px 0 0",
-                    maxWidth: "64ch",
-                    whiteSpace: "pre-wrap",
-                    fontSize: "14px",
-                    lineHeight: "1.5",
-                    fontWeight: turn.role === "user" ? 600 : 400,
-                    color: "var(--text, var(--ink))",
-                    background: turn.role === "user" ? "var(--signal-wash, rgba(147, 51, 234, 0.08))" : "var(--card-2, rgba(0, 0, 0, 0.03))",
-                    padding: "8px 14px",
-                    borderRadius: "10px",
-                  }}
+                  className={`${styles.bubble} ${turn.role === "user" ? styles.bubbleUser : styles.bubbleBot}`}
                 >
                   {turn.text}
                 </p>
@@ -396,98 +270,59 @@ export function NucleusAiPage() {
 
           {/* Action Draft Card */}
           {draft && (
-            <div
-              style={{
-                flexShrink: 0,
-                borderTop: "1px solid rgba(147, 51, 234, 0.3)",
-                background: "var(--signal-wash, rgba(147, 51, 234, 0.06))",
-                padding: "16px 20px",
-              }}
+            <div className={styles.dynFlexShrinkBorderTop}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px" }}>
+              <div className={styles.dynDisplayJustifyContent}>
                 <div>
-                  <p style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: "var(--text, var(--ink))" }}>
+                  <p className={styles.dynMarginFontSize8}>
                     
                     {t("components.Workspace.NucleusAiPage.text_confirm_before_this_is_written", "Confirm before this is written")}
                   </p>
-                  <p style={{ margin: "2px 0 0", fontSize: "12px", color: "var(--text-2, var(--slate))" }}>
+                  <p className={styles.dynMarginFontSize6}>
                     {draft.action.summary}
                   </p>
                 </div>
                 <StatusPill tone="violet">{t("components.Workspace.NucleusAiPage.text_draft", "Draft")}</StatusPill>
               </div>
 
-              <dl style={{ margin: "12px 0 0", display: "grid", gap: "6px", maxHeight: "24vh", overflowY: "auto" }}>
+              <dl className={styles.dynMarginDisplay}>
                 {draft.fields.map((field) => (
                   <div
-                    key={field.name}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: "12px",
-                      borderBottom: "1px solid var(--line, rgba(0, 0, 0, 0.08))",
-                      paddingBottom: "4px",
-                    }}
+                    key={field.name} className={styles.dynDisplayJustifyContent2}
                   >
-                    <dt style={{ fontSize: "12.5px", fontWeight: 700, textTransform: "uppercase", color: "var(--text-3, #888)" }}>
+                    <dt className={styles.dynFontSizeFontWeight2}>
                       {field.label}
                       {field.origin === "default" && (
-                        <span style={{ marginLeft: "6px", fontWeight: 400, textTransform: "none" }}>
+                        <span className={styles.dynMarginLeftFontWeight}>
                           
                           {t("components.Workspace.NucleusAiPage.text_not_supplied_form_default", "(not supplied — form default)")}
                         </span>
                       )}
                     </dt>
-                    <dd style={{ margin: 0, fontFamily: "monospace", fontSize: "12px", fontWeight: 600, color: "var(--text, var(--ink))" }}>
+                    <dd className={styles.dynMarginFontFamily}>
                       {typeof field.value === "object" ? JSON.stringify(field.value) : String(field.value)}
                     </dd>
                   </div>
                 ))}
               </dl>
 
-              <div style={{ marginTop: "14px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px" }}>
-                <button
+              <div className={styles.dynMarginTopDisplay}>
+                <button data-intent="success"
                   type="button"
-                  onClick={() => void confirmDraft()}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    padding: "8px 14px",
-                    borderRadius: "8px",
-                    background: "var(--status-ok, var(--status-ok))",
-                    color: "#ffffff",
-                    fontWeight: 700,
-                    fontSize: "12px",
-                    border: "none",
-                    cursor: "pointer",
-                  }}
+                  onClick={() => void confirmDraft()} className={styles.dynDisplayAlignItems3}
                 >
                   <Check size={16} />  {t("components.Workspace.NucleusAiPage.text_confirm_and_submit", "Confirm and submit")}
                 </button>
                 <button
                   type="button"
-                  onClick={cancelDraft}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    padding: "8px 14px",
-                    borderRadius: "8px",
-                    background: "var(--card-2, rgba(0, 0, 0, 0.05))",
-                    color: "var(--text, var(--ink))",
-                    border: "1px solid var(--line, rgba(0, 0, 0, 0.1))",
-                    fontWeight: 600,
-                    fontSize: "12px",
-                    cursor: "pointer",
-                  }}
+                  onClick={cancelDraft} className={styles.dynDisplayAlignItems4}
                 >
                   <X size={16} />  {t("components.Workspace.NucleusAiPage.text_cancel", "Cancel")}
                 </button>
                 {listening && (
-                  <p style={{ margin: 0, fontSize: "12.5px", color: "var(--text-2, var(--slate))" }}>
+                  <p className={styles.dynMarginFontSize9}>
                     
-                    {t("components.Workspace.NucleusAiPage.text_or_say", "Or say")} <span style={{ fontWeight: 700, color: "var(--text, var(--ink))" }}>{t("components.Workspace.NucleusAiPage.text_confirm", "“confirm”")}</span>  {t("components.Workspace.NucleusAiPage.text_on_its_own_so_it_cannot_be_mistaken_for_", "— on its own, so it cannot be mistaken for part of a sentence.")}
+                    {t("components.Workspace.NucleusAiPage.text_or_say", "Or say")} <span className={styles.dynFontWeightColor}>{t("components.Workspace.NucleusAiPage.text_confirm", "“confirm”")}</span>  {t("components.Workspace.NucleusAiPage.text_on_its_own_so_it_cannot_be_mistaken_for_", "— on its own, so it cannot be mistaken for part of a sentence.")}
                   </p>
                 )}
               </div>
@@ -496,66 +331,44 @@ export function NucleusAiPage() {
 
           {draftResult && (
             <p
-              role="status"
-              style={{
-                margin: 0,
-                flexShrink: 0,
-                borderTop: "1px solid var(--line, rgba(0, 0, 0, 0.08))",
-                background: "var(--card-2, rgba(0, 0, 0, 0.03))",
-                padding: "10px 16px",
-                fontSize: "12px",
-                color: "var(--text, var(--ink))",
-              }}
+              role="status" className={styles.dynMarginFlexShrink3}
             >
               {draftResult}
             </p>
           )}
 
           {/* Bottom input bar & voice sphere */}
-          <div
-            style={{
-              flexShrink: 0,
-              borderTop: "1px solid var(--line, rgba(0, 0, 0, 0.08))",
-              padding: "14px 20px",
-            }}
+          <div className={styles.dynFlexShrinkBorderTop2}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+            <div className={styles.dynDisplayAlignItems5}>
               <button
                 type="button"
                 onClick={() => void (listening ? disconnect() : connect())}
                 disabled={status === "connecting"}
-                aria-label={listening ? "End voice session" : "Start voice session"}
-                style={{
-                  position: "relative",
-                  width: "56px",
-                  height: "56px",
-                  borderRadius: "50%",
-                  border: "none",
-                  background: "transparent",
-                  padding: 0,
-                  cursor: "pointer",
-                  flexShrink: 0,
-                }}
+                aria-label={listening ? "End voice session" : "Start voice session"} className={styles.dynPositionWidth}
               >
                 <NucleusOrb
                   getLevels={getLevels}
                   active={listening}
                   size={56}
-                  label={listening ? "Nucleus AI is listening" : "Nucleus AI is idle"}
+                  label={listening ? t("components.Workspace.NucleusAiPage.text_sphere_listening", "Nucleus AI is listening") : t("components.Workspace.NucleusAiPage.text_sphere_idle", "Nucleus AI is idle")}
                 />
               </button>
 
-              <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "6px" }}>
-                <p style={{ margin: 0, fontSize: "12.5px", color: "var(--text-2, var(--slate))" }}>
+              <div className={styles.dynFlexMinWidth}>
+                <p className={styles.dynMarginFontSize9}>
                   {status === "connecting"
-                    ? "Opening a session…"
+                    ? t("components.Workspace.NucleusAiPage.text_status_opening_session", "Opening a session…")
                     : listening
-                    ? "Listening. Speak, or type below."
-                    : "Tap the sphere to start talking."}
+                    ? t("components.Workspace.NucleusAiPage.text_status_listening", "Listening. Speak, or type below.")
+                    : t("components.Workspace.NucleusAiPage.text_status_tap_sphere", "Tap the sphere to start talking.")}
                 </p>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <input
-                    aria-label={t("components.Workspace.NucleusAiPage.aria-label_message_nucleus_ai_by_typing", "Message Nucleus AI by typing")}
+                <div className={styles.dynDisplayAlignItems6}>
+                  <FilledField
+                    id="nucleus-ai-typed"
+                    compact
+                    className={styles.typedField}
+                    label={t("components.Workspace.NucleusAiPage.aria-label_message_nucleus_ai_by_typing", "Message Nucleus AI by typing")}
                     value={typed}
                     onChange={(event) => setTyped(event.target.value)}
                     onKeyDown={(event) => {
@@ -564,37 +377,15 @@ export function NucleusAiPage() {
                         sendTyped();
                       }
                     }}
-                    placeholder={listening ? "Or type instead of speaking…" : "Start a session to type or speak"}
+                    hint={listening ? t("components.Workspace.NucleusAiPage.text_type_instead", "Or type instead of speaking…") : t("components.Workspace.NucleusAiPage.text_start_session_to_type", "Start a session to type or speak")}
                     disabled={!listening}
-                    style={{
-                      flex: 1,
-                      height: "40px",
-                      borderRadius: "10px",
-                      border: "1px solid var(--line, rgba(0, 0, 0, 0.1))",
-                      background: "var(--card-2, rgba(0, 0, 0, 0.03))",
-                      padding: "0 14px",
-                      fontSize: "12px",
-                      color: "var(--text, var(--ink))",
-                      outline: "none",
-                    }}
                   />
                   <button
                     type="button"
                     aria-label={t("components.Workspace.NucleusAiPage.aria-label_send_typed_message", "Send typed message")}
                     onClick={sendTyped}
                     disabled={!listening || !typed.trim()}
-                    style={{
-                      width: "40px",
-                      height: "40px",
-                      borderRadius: "10px",
-                      border: "none",
-                      background: "var(--signal, #9333ea)",
-                      color: "#ffffff",
-                      display: "grid",
-                      placeItems: "center",
-                      cursor: "pointer",
-                      opacity: !listening || !typed.trim() ? 0.5 : 1,
-                    }}
+                    className={styles.sendBtn}
                   >
                     <Send size={16} />
                   </button>
@@ -605,38 +396,25 @@ export function NucleusAiPage() {
         </Surface>
 
         {/* Right Column: Opened Screens, Latest Analysis, Tool Trace */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "14px", overflowY: "auto", minHeight: 0 }}>
+        <div className={styles.dynDisplayFlexDirection3}>
           {screens.length > 0 && (
             <Surface>
-              <p style={{ margin: 0, fontSize: "13px", fontWeight: 700, color: "var(--text, var(--ink))" }}>
+              <p className={styles.dynMarginFontSize10}>
                 
                 {t("components.Workspace.NucleusAiPage.text_screens_the_assistant_opened", "Screens the assistant opened")}
               </p>
-              <p style={{ margin: "2px 0 10px", fontSize: "12.5px", color: "var(--text-2, var(--slate))" }}>
+              <p className={styles.dynMarginFontSize11}>
                 
                 {t("components.Workspace.NucleusAiPage.text_opening_one_navigates_the_workspace_behi", "Opening one navigates the workspace behind this conversation. The session stays live, so you can keep talking.")}
               </p>
-              <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: "8px" }}>
+              <ul className={styles.dynMarginPadding}>
                 {screens.map((screen) => (
                   <li key={screen.moduleId}>
                     <Link
-                      href={screen.href}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        padding: "10px 12px",
-                        borderRadius: "8px",
-                        border: "1px solid rgba(147, 51, 234, 0.3)",
-                        background: "var(--signal-wash, rgba(147, 51, 234, 0.05))",
-                        textDecoration: "none",
-                        color: "var(--text, var(--ink))",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                      }}
+                      href={screen.href} className={styles.dynDisplayAlignItems7}
                     >
-                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{screen.label}</span>
-                      <ArrowUpRight size={14} style={{ color: "var(--signal, #9333ea)", flexShrink: 0 }} />
+                      <span className={styles.dynOverflowTextOverflow}>{screen.label}</span>
+                      <ArrowUpRight size={14} className={styles.dynColorFlexShrink} />
                     </Link>
                   </li>
                 ))}
@@ -645,22 +423,22 @@ export function NucleusAiPage() {
           )}
 
           <Surface>
-            <p style={{ margin: 0, fontSize: "13px", fontWeight: 700, color: "var(--text, var(--ink))" }}>
+            <p className={styles.dynMarginFontSize10}>
               
               {t("components.Workspace.NucleusAiPage.text_latest_analysis", "Latest analysis")}
             </p>
             {!analysis && (
-              <p style={{ margin: "6px 0 0", fontSize: "12px", color: "var(--text-2, var(--slate))" }}>
+              <p className={styles.dynMarginFontSize12}>
                 
                 {t("components.Workspace.NucleusAiPage.text_figures_appear_here_as_they_are_read_eac", "Figures appear here as they are read, each labelled with the record it came from.")}
               </p>
             )}
             {analysis && (
               <>
-                <p style={{ margin: "4px 0 8px", fontFamily: "monospace", fontSize: "12.5px", color: "var(--text-3, #888)" }}>
+                <p className={styles.dynMarginFontFamily2}>
                   {analysis.tool}
                 </p>
-                <div style={{ display: "grid", gap: "8px" }}>
+                <div className={styles.dynDisplayGap}>
                   {figures.map(([key, value]) => (
                     <FigureCard key={key} label={humanKey(key)} entry={value as SourceLike} />
                   ))}
@@ -670,33 +448,23 @@ export function NucleusAiPage() {
           </Surface>
 
           <Surface>
-            <p style={{ margin: 0, fontSize: "13px", fontWeight: 700, color: "var(--text, var(--ink))" }}>
+            <p className={styles.dynMarginFontSize10}>
               
               {t("components.Workspace.NucleusAiPage.text_tool_trace", "Tool trace")}
             </p>
-            <p style={{ margin: "2px 0 10px", fontSize: "12.5px", color: "var(--text-2, var(--slate))" }}>
+            <p className={styles.dynMarginFontSize11}>
               
               {t("components.Workspace.NucleusAiPage.text_every_tool_the_assistant_called_in_order", "Every tool the assistant called, in order. A figure with no entry here was not measured.")}
             </p>
-            <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: "6px" }}>
+            <ul className={styles.dynMarginPadding2}>
               {trace.length === 0 && (
-                <li style={{ fontSize: "12px", color: "var(--text-3, #888)" }}>{t("components.Workspace.NucleusAiPage.text_nothing_called_yet", "Nothing called yet.")}</li>
+                <li className={styles.dynFontSizeColor}>{t("components.Workspace.NucleusAiPage.text_nothing_called_yet", "Nothing called yet.")}</li>
               )}
               {trace.map((entry) => (
                 <li
-                  key={`${entry.tool}-${entry.at}`}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "8px",
-                    padding: "6px 10px",
-                    borderRadius: "6px",
-                    border: "1px solid var(--line, rgba(0, 0, 0, 0.08))",
-                    background: "var(--card-2, rgba(0, 0, 0, 0.02))",
-                  }}
+                  key={`${entry.tool}-${entry.at}`} className={styles.dynDisplayAlignItems8}
                 >
-                  <span style={{ fontFamily: "monospace", fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <span className={styles.dynFontFamilyFontSize}>
                     {entry.tool}
                   </span>
                   <StatusPill tone={entry.outcome === "error" ? "danger" : entry.outcome === "draft" ? "violet" : entry.outcome === "needs_more_info" ? "warning" : "success"}>
@@ -707,10 +475,10 @@ export function NucleusAiPage() {
             </ul>
           </Surface>
 
-          <Surface style={{ border: "1px solid rgba(245, 158, 11, 0.3)" }}>
-            <div style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
-              <AlertTriangle size={16} style={{ color: "var(--pending, #f59e0b)", flexShrink: 0, marginTop: "2px" }} />
-              <p style={{ margin: 0, fontSize: "12.5px", lineHeight: "1.4", color: "var(--text-2, var(--slate))" }}>
+          <Surface className={styles.dynBorder}>
+            <div className={styles.dynDisplayAlignItems9}>
+              <AlertTriangle size={16} className={styles.dynColorFlexShrink2} />
+              <p className={styles.dynMarginFontSize13}>
                 
                 {t("components.Workspace.NucleusAiPage.text_nucleus_ai_reads_only_what_your_role_may", "Nucleus AI reads only what your role may read and writes nothing on its own. A drafted action is submitted by you,\n                through the same checks and audit trail as the form it stands in for.")}
               </p>

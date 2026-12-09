@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { checkIdempotency, requireAccess, storeIdempotency } from "@/server/platform/access";
 import { fail, HttpError, ok, requestIdFrom } from "@/server/platform/http";
-import { generateHrLetter, generateLetterSchema } from "@/server/letters/service";
+import { generateHrLetter, generateLetterSchema, getHrLetter } from "@/server/letters/service";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +23,9 @@ export async function POST(request: Request) {
         throw new HttpError({ status: 409, code: "IDEMPOTENCY_KEY_REUSED", message: "This Idempotency-Key was already used with a different payload." });
       }
       if (prior.outcome === "replay" && prior.responseLocator) {
-        const id = prior.responseLocator;
-        return ok({ type: "hr-letter", id, version: 1, attributes: { id, replayed: true }, requestId, self: `/api/v1/hr-letters/${id}` });
+        // The replay carries the stored letter, so the preview never renders an empty body.
+        const letter = await getHrLetter(access, prior.responseLocator);
+        return ok({ type: "hr-letter", id: letter.id, version: 1, attributes: { ...letter, replayed: true }, requestId, self: `/api/v1/hr-letters/${letter.id}` });
       }
     }
     const result = await generateHrLetter(access, parsed.data, requestId);

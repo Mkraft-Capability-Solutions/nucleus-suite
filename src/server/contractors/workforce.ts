@@ -22,7 +22,7 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use the date format YYY
 const twelveDigits = (message: string) => z.string().trim().regex(/^\d{12}$/, message).optional().or(z.literal("").transform(() => undefined));
 
 export const assignContractWorkerSchema = z.object({
-  contractId: z.string().uuid("Choose the agency contract."),
+  contractId: z.guid("Choose the agency contract."),
   personName: z.string().trim().min(2, "Enter the worker's full name.").max(120),
   category: z.enum(WORKER_CATEGORIES),
   role: z.string().trim().min(2, "Enter the role or trade.").max(80),
@@ -30,7 +30,7 @@ export const assignContractWorkerSchema = z.object({
   uan: twelveDigits("UAN must be 12 digits."),
   esicNumber: z.string().trim().regex(/^\d{10,17}$/, "ESIC number must be 10 to 17 digits.").optional().or(z.literal("").transform(() => undefined)),
   aadhaar: twelveDigits("Aadhaar must be 12 digits."),
-  locationId: z.string().uuid("Choose the work site."),
+  locationId: z.guid("Choose the work site."),
   startsOn: isoDate,
 });
 export type AssignContractWorker = z.infer<typeof assignContractWorkerSchema>;

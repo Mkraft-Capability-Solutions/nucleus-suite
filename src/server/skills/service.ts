@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql } from "@/server/organization/org-labels";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -39,7 +40,7 @@ async function ensureEmployeeSkill(access: Access, employeeId: string, skillId: 
 }
 
 export const recordEvidenceSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   skillName: z.string().trim().min(1).max(120),
   source: z.enum(SOURCES),
   level: z.enum(LEVELS),
@@ -67,7 +68,7 @@ export async function recordEvidence(access: Access, input: z.infer<typeof recor
 }
 
 export const verifyEvidenceSchema = z.object({
-  evidenceId: z.string().uuid(),
+  evidenceId: z.guid(),
   verdict: z.enum(["verified", "rejected"]),
   note: z.string().trim().max(500).optional(),
 });
@@ -119,14 +120,14 @@ export async function employeeSkills(access: Access, employeeId: string) {
 export async function capabilityByDepartment(access: Access) {
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
   const [rows] = await tenantTx(access, [sqlClient`
-    select employee.department as name,
+    select ${sqlClient.unsafe(departmentNameSql("employee"))} as name,
            (count(employee_skill.id) filter (where employee_skill.attributes->>'verified' = 'true'))::int as value
     from employees employee
     left join employee_skills employee_skill
       on employee_skill.tenant_id = employee.tenant_id and employee_skill.employee_id = employee.id
     where employee.tenant_id = ${access.tenantId} and employee.status = 'active'
-    group by employee.department
-    order by value desc, employee.department
+    group by 1
+    order by value desc, 1
     limit 8
   `]);
   return rows;

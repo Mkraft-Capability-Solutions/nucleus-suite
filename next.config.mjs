@@ -1,3 +1,4 @@
+import { networkInterfaces } from 'node:os';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -5,7 +6,11 @@ const require = createRequire(import.meta.url);
 const developmentScriptPolicy = process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'";
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${developmentScriptPolicy}`,
+  // 'wasm-unsafe-eval' allows compiling WebAssembly only (the on-device OCR served from /ocr, see
+  // scripts/ocr/copy-ocr-assets.mjs); JavaScript eval stays blocked in production.
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${developmentScriptPolicy}`,
+  // Workers (pdf.js, OCR, the PWA service worker) are same-origin script files, never blob: or data: URLs.
+  "worker-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://ui-avatars.com",
   "font-src 'self' data:",
@@ -16,11 +21,24 @@ const contentSecurityPolicy = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  "upgrade-insecure-requests",
+  // Only when the app is really served over HTTPS (BETTER_AUTH_URL is https://…). Over plain HTTP, such as
+  // http://<lan-ip>:9000 in dev or a local production build, this directive makes the browser request every
+  // stylesheet, script and API call over HTTPS, which the server cannot answer. The page then renders unstyled and
+  // /api/workspace-data fails after its retries ("Workspace data could not be loaded"). Browsers exempt localhost.
+  ...((process.env.BETTER_AUTH_URL ?? '').startsWith('https://') ? ["upgrade-insecure-requests"] : []),
 ].join('; ');
 
 /** @type {import('next').NextConfig} */
+// Dev only: Next 16 blocks dev assets (CSS, JS, HMR) for hosts other than localhost. Allow this machine's own LAN
+// addresses (so http://<lan-ip>:9000 renders styled) plus any extra hosts in DEV_ALLOWED_ORIGINS (comma-separated).
+const lanHosts = Object.values(networkInterfaces())
+  .flat()
+  .filter((net) => net && net.family === 'IPv4' && !net.internal)
+  .map((net) => net.address);
+const extraDevHosts = (process.env.DEV_ALLOWED_ORIGINS ?? '').split(',').map((host) => host.trim()).filter(Boolean);
+
 const nextConfig = {
+  allowedDevOrigins: [...lanHosts, ...extraDevHosts],
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
   distDir: process.env.NUCLEUS_ISOLATED_BUILD === 'true' ? 'build' : '.next',

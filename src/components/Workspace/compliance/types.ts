@@ -11,7 +11,7 @@ export type FilingOutcome = {
 };
 
 export type FilingRow = {
-  id: string; version: number; status: string; formCode: string; stateCode: string; period: string; dueDate: string | null;
+  id: string; version: number; status: string; formCode: string | null; stateCode: string | null; period: string | null; dueDate: string | null;
   owner: string; notes: string | null; outcome: FilingOutcome | null; band: DueBand; daysUntilDue: number | null;
   lateByDays: number | null; actions: FilingAction[];
 };
@@ -61,6 +61,8 @@ export type ErpConnector = { id: string; code: string; environment: string | nul
 export type ErpSyncBatch = { key: string; day: string; connectionId: string | null; connector: string | null; received: number; applied: number; blocked: number; lastAt: string | null; status: "applied" | "partial" | "failed" | "pending" };
 export type ErpOverview = { connectors: ErpConnector[]; syncLog: ErpSyncBatch[] };
 
+/** Mirrors GL_EXPORT_FORMATS in src/server/compliance/erp-ledger.ts (the export route validates against that list). */
+export type GlExportFormat = "sap_idoc" | "netsuite_csv" | "tally_xml" | "palbon_json";
 export type GlLine = { id: string; accountCode: string; costCentre: string | null; componentCode: string; debitMinor: number; creditMinor: number; narration: string };
 export type GlBatch = {
   id: string; payrollRunId: string; period: string | null; currency: string; status: string; connector: string | null;

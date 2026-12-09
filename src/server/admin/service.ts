@@ -70,7 +70,7 @@ export async function grantRolePermissions(access: Access, roleId: string, input
 }
 
 export const assignRolesSchema = z.object({
-  membershipId: z.string().uuid(),
+  membershipId: z.guid(),
   roleCodes: z.array(z.string().trim().min(1).max(80)).min(1).max(20),
 });
 

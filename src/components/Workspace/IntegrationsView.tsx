@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import Link from "next/link";
 import { useState } from "react";
 import { Building2, Key, Puzzle, Terminal } from "lucide-react";
@@ -11,6 +12,7 @@ import ConnectorsTab from "./integrations/ConnectorsTab";
 import PartnerTab from "./integrations/PartnerTab";
 import type { IntegrationsOverview } from "./integrations/types";
 import styles from "./admin/Admin.module.css";
+import OverflowTabs from "@/components/Common/OverflowTabs";
 
 /**
  * Integrations (settings / admin page, rule 4.6): connector status, test, last sync and error log from
@@ -37,7 +39,7 @@ export default function IntegrationsView(_props: { onNavigate?: unknown; onSelec
     <div className={styles.page}>
       <header className={styles.pageHeader}>
         <div className={styles.titleBlock}>
-          <h1 className={styles.title}>{t(`${NS}.text_title`, "Integrations, API Platform & Partner Hub")}</h1>
+          <h1 className={styles.title}><NavPageTitle fallback={t(`${NS}.text_title`, "Integrations, API Platform & Partner Hub")} /></h1>
           <p className={styles.subtitle}>{t(`${NS}.text_subtitle`, "Connector status and sync, webhooks, API keys and partner channel.")}</p>
         </div>
         <div className={styles.actions}>
@@ -45,13 +47,13 @@ export default function IntegrationsView(_props: { onNavigate?: unknown; onSelec
           <button type="button" className={styles.btnPrimary} onClick={() => setIssuing(true)}><Key size={15} aria-hidden="true" />{t(`${NS}.text_generate`, "Generate API key")}</button>
         </div>
       </header>
-      <div className={styles.tabs} role="tablist" aria-label={t(`${NS}.text_sections`, "Integration sections")}>
+      <OverflowTabs className={styles.tabs} aria-label={t(`${NS}.text_sections`, "Integration sections")}>
         {tabs.map(([id, label, Icon]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={`${styles.tab} ${tab === id ? styles.tabActive : ""}`} onClick={() => setTab(id)}>
             <Icon size={16} aria-hidden="true" />{label}
           </button>
         ))}
-      </div>
+      </OverflowTabs>
       {state.status === "loading" && <StateBox tone="loading">{t(`${NS}.text_loading`, "Loading…")}</StateBox>}
       {state.status === "error" && <StateBox tone="error" onRetry={reload} retryLabel={t(`${NS}.text_retry`, "Retry")}>{state.message}</StateBox>}
       {state.status === "ready" && tab === "connectors" && <ConnectorsTab t={t} connections={state.data.connections} onChanged={reload} />}

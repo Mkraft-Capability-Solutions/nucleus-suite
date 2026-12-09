@@ -1,4 +1,4 @@
-/* Platform console. Plain and token-driven; restyled in the UI/UX phase. */
+/* Platform console. Token-driven (all six themes); shared by the in-shell views and the break-glass layout. */
 
 .page {
   display: flex;
@@ -7,8 +7,8 @@
   max-width: 1280px;
   margin: 0 auto;
   padding: 24px 32px 48px;
-  font-family: var(--f-ui, Inter, system-ui, sans-serif);
-  color: var(--ink, #101828);
+  font-family: var(--f-ui);
+  color: var(--text);
 }
 
 .header {
@@ -40,7 +40,7 @@
 .muted {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--ink-2, #475467);
+  color: var(--text-2);
 }
 
 .layout {
@@ -56,9 +56,9 @@
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border: 1px solid var(--line, #e4e7ec);
-  border-radius: var(--r-card, 8px);
-  background: var(--card, #fff);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
   min-width: 0;
 }
 
@@ -92,7 +92,7 @@
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-radius: var(--r-control, 6px);
+  border-radius: var(--r-control);
   background: none;
   color: inherit;
   font: inherit;
@@ -101,12 +101,12 @@
 }
 
 .tenantButton:hover {
-  background: var(--card-2, #f2f4f7);
+  background: var(--card-2);
 }
 
 .tenantButton[aria-current="true"] {
-  background: var(--card-2, #eef0fb);
-  box-shadow: inset 3px 0 0 var(--primary, #3a45c2);
+  background: var(--card-2);
+  box-shadow: inset 3px 0 0 var(--signal);
 }
 
 .tenantName {
@@ -123,7 +123,7 @@
 .tabs {
   display: flex;
   gap: 4px;
-  border-bottom: 1px solid var(--line, #e4e7ec);
+  border-bottom: 1px solid var(--line);
 }
 
 .tab {
@@ -131,7 +131,7 @@
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  color: var(--ink-2, #475467);
+  color: var(--text-2);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 500;
@@ -139,33 +139,14 @@
 }
 
 .tab[aria-selected="true"] {
-  border-bottom-color: var(--primary, #3a45c2);
-  color: var(--ink, #101828);
+  border-bottom-color: var(--signal);
+  color: var(--text);
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: 12px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.input {
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--line, #d0d5dd);
-  border-radius: var(--r-control, 6px);
-  background: var(--card, #fff);
-  color: inherit;
-  font: inherit;
-  font-weight: 400;
 }
 
 .fieldset {
@@ -215,16 +196,16 @@
 .table th,
 .table td {
   padding: 8px 10px;
-  border-bottom: 1px solid var(--line, #e4e7ec);
+  border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: middle;
   overflow-wrap: anywhere;
 }
 
 .table th {
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   font-weight: 500;
-  color: var(--ink-2, #475467);
+  color: var(--text-2);
 }
 
 .buttonPrimary,
@@ -232,9 +213,9 @@
 .buttonDanger {
   display: inline-flex;
   align-items: center;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: var(--r-control, 6px);
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-control);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 500;
@@ -244,21 +225,21 @@
 }
 
 .buttonPrimary {
-  border: 1px solid var(--primary, #3a45c2);
-  background: var(--primary, #3a45c2);
-  color: #fff;
+  border: 1px solid var(--signal);
+  background: var(--signal);
+  color: var(--on-signal);
 }
 
 .buttonSecondary {
-  border: 1px solid var(--line, #d0d5dd);
-  background: var(--card, #fff);
+  border: 1px solid var(--line);
+  background: var(--card);
   color: inherit;
 }
 
 .buttonDanger {
-  border: 1px solid var(--flag, #b42318);
-  background: var(--card, #fff);
-  color: var(--flag, #b42318);
+  border: 1px solid var(--flag);
+  background: var(--card);
+  color: var(--flag);
 }
 
 .buttonPrimary:disabled,
@@ -273,17 +254,12 @@
 .buttonDanger:focus-visible,
 .tab:focus-visible,
 .tenantButton:focus-visible,
-.input:focus-visible {
-  outline: 2px solid var(--primary, #3a45c2);
-  outline-offset: 2px;
-}
-
 .alert {
   padding: 10px 12px;
-  border: 1px solid var(--flag, #d92d20);
-  border-radius: var(--r-control, 6px);
-  background: var(--flag-wash, #fef3f2);
-  color: var(--flag, #b42318);
+  border: 1px solid var(--flag);
+  border-radius: var(--r-control);
+  background: var(--flag-wash);
+  color: var(--flag);
   font-size: 0.875rem;
 }
 
@@ -295,17 +271,17 @@
 .notice {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--line, #e4e7ec);
-  border-radius: var(--r-control, 6px);
-  background: var(--card-2, #f9fafb);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--card-2);
   font-size: 0.875rem;
 }
 
 .code {
   padding: 1px 4px;
   border-radius: 4px;
-  background: var(--card-2, #f2f4f7);
-  font-family: var(--f-num, ui-monospace, monospace);
+  background: var(--card-2);
+  font-family: var(--f-ui);
   user-select: all;
 }
 
@@ -335,7 +311,7 @@
   .table tr {
     display: block;
     padding: 8px 0;
-    border-bottom: 1px solid var(--line, #e4e7ec);
+    border-bottom: 1px solid var(--line);
   }
 
   .table td {
@@ -348,7 +324,83 @@
 
   .table td::before {
     content: attr(data-label);
-    font-size: 0.75rem;
-    color: var(--ink-2, #475467);
+    font-size: var(--fs-2xs);
+    color: var(--text-2);
   }
 }
+
+.checkbox input { accent-color: var(--signal); width: 18px; height: 18px; flex: none; }
+.checkbox { min-height: 40px; padding-inline: 10px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card-2); }
+.buttonSecondary:hover { background: var(--card-hover); }
+.dangerZone { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--flag); border-radius: var(--r-card); background: var(--flag-wash); }
+
+/* Page header, empty state and table wrapper (match People Core: card header, tokens, 40px controls). */
+.page { max-width: none; width: 100%; }
+.header { align-items: center; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow-raise); }
+.titleRow { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.titleIcon, .emptyIcon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: var(--r-control); background: var(--card-2); color: var(--signal); }
+.emptyIcon { width: 56px; height: 56px; }
+.title { font-size: var(--t-h2, 1.25rem); }
+.muted { font-size: 0.8125rem; }
+.layout { grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr); min-height: 60vh; }
+.sidebar { align-self: stretch; }
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px 16px; text-align: center; }
+.buttonPrimary, .buttonSecondary, .buttonDanger { white-space: nowrap; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
+.tableWrap { overflow-x: auto; max-width: 100%; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 1024px) { .layout { grid-template-columns: minmax(0, 1fr); min-height: 0; } .page { padding: 12px; } }
+
+/* SaaS admin dialog (native <dialog>: modal focus trap, Escape closes, focus returns to the opener). */
+.dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-overlay);
+}
+.dialog::backdrop { background: var(--overlay); backdrop-filter: blur(var(--overlay-blur)); -webkit-backdrop-filter: blur(var(--overlay-blur)); }
+.dialogBody { display: grid; gap: 12px; padding: 20px; }
+.dialogActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.hint { color: var(--text-2); font-size: 0.8125rem; font-weight: 400; }
+.sectionHeader { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Authenticator QR: the SVG carries its own light quiet zone (scanners need dark-on-light in every theme). */
+.qr {
+  margin: 0;
+  display: grid;
+  place-items: center;
+}
+.qr > span[role="img"] {
+  display: block;
+  inline-size: min(13rem, 100%);
+  border-radius: var(--r-control);
+  overflow: hidden;
+}
+.qr svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+/* Owner directive: light popups slide in from the right as a side sheet. */
+.dialog {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: min(560px, 100vw);
+  max-inline-size: 100vw;
+  block-size: 100dvh;
+  max-block-size: 100dvh;
+  margin: 0;
+  overflow: auto;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  animation: sideSheetIn 220ms ease-out;
+}
+@keyframes sideSheetIn { from { transform: translateX(100%); } to { transform: none; } }
+[dir="rtl"] .dialog { animation-name: sideSheetInRtl; }
+@keyframes sideSheetInRtl { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dialog { animation: none; } }

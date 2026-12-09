@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { errorMessage, getData } from "./attendanceApi";
+import { useApiRefresh } from "@/lib/http/use-api-refresh";
 
 export type Resource<T> =
   | { status: "idle" }
@@ -30,6 +31,7 @@ export function useResource<T>(path: string | null, fallbackMessage: string): { 
   }, [path, fallbackMessage, generation]);
 
   const reload = useCallback(() => setGeneration((value) => value + 1), []);
+  useApiRefresh(path, reload);
   let state: Resource<T>;
   if (!path) state = { status: "idle" };
   else if (settled && settled.path === path && (settled.generation === generation || settled.result.status === "ready")) state = settled.result;

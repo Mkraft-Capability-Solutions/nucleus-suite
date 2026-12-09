@@ -10,7 +10,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const access = await requireAccess(request);
     const { id } = await params;
-    if (!z.string().uuid().safeParse(id).success) {
+    if (!z.guid().safeParse(id).success) {
       throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid record reference." });
     }
     const parsed = revokeScopeSchema.safeParse((await request.json().catch(() => null)) ?? {});

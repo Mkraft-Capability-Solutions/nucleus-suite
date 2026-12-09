@@ -6,6 +6,7 @@ import { useHRMS } from "@/context/HRMSContext";
 import { useT } from "@/hooks/useT";
 import { formatClock, formatMinutes, isLateArrival, useMyPunchDay } from "@/hooks/useMyPunchDay";
 import styles from "./AttendanceFAB.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 
 /**
  * The single employee punch control. State comes from GET /api/v1/attendance/punches/me (today's punches in the
@@ -101,10 +102,7 @@ export default function AttendanceFAB() {
                 <p className={styles.note}>{t(`${NS}.text_locked`, "Today's attendance is locked. Raise a regularization to change it.")}</p>
               ) : (
                 <>
-                  <label className={styles.noteField}>
-                    <span>{day.nextDirection === "out" ? t(`${NS}.text_note_out`, "Work summary (optional)") : t(`${NS}.text_note_in`, "Plan for the day (optional)")}</span>
-                    <textarea value={note} maxLength={120} rows={2} onChange={(event) => setNote(event.target.value)} />
-                  </label>
+                  <FilledField as="textarea" id="attendance-fab-note" label={day.nextDirection === "out" ? t(`${NS}.text_note_out`, "Work summary (optional)") : t(`${NS}.text_note_in`, "Plan for the day (optional)")} value={note} maxLength={120} rows={2} onChange={(event) => setNote(event.target.value)} />
                   <button
                     type="button"
                     className={day.nextDirection === "out" ? styles.punchOut : styles.punchIn}

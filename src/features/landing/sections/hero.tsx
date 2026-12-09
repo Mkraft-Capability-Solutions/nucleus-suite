@@ -17,11 +17,11 @@ import { PartnerMarquee } from '../partners/partner-marquee';
 
 const ASSURANCES = ['isolated', 'minutes', 'deploy'] as const;
 /** Share of Q2 reviews closed, shown on the ring card. */
-const REVIEWS_CLOSED = 0.92;
+export const REVIEWS_CLOSED = 0.92;
 /** Scattered chaos-label anchors (deterministic, computed once on the server). */
 const CHAOS_ANCHORS = chaosLayout();
 
-function CardBody({ id, t }: { readonly id: (typeof CARDS)[number]['id']; readonly t: LandingText }): ReactNode {
+export function CardBody({ id, t }: { readonly id: (typeof CARDS)[number]['id']; readonly t: LandingText }): ReactNode {
   switch (id) {
     case 'hire':
       return (
@@ -102,62 +102,81 @@ export function Hero({ t }: { readonly t: LandingText }): ReactNode {
             <ModuleStrip names={MODULE_STRIP.map((id) => t(`marquee.${id}`))} />
           </PartnerMarquee>
 
-          <div className="lp-stage" data-hero-stage="" role="group" aria-label={t('hero.sceneLabel', { modules: formatList(moduleNames) })}>
-            <svg className="lp-orbits" data-hero-orbits="" aria-hidden="true">
-              {ORBITS.map((orbit, index) => (
-                <g key={index} data-hero-orbit={index} className={orbit.dashed ? 'lp-orbit lp-orbit-dashed' : 'lp-orbit'}>
-                  <ellipse cx="0" cy="0" rx={orbit.a} ry={orbit.b} vectorEffect="non-scaling-stroke" />
-                </g>
-              ))}
-            </svg>
-            <div className="lp-chaos" aria-hidden="true">
-              {CHAOS_ANCHORS.map((anchor) => (
-                <span
-                  key={anchor.id}
-                  className="lp-chaos-label"
-                  data-hero-chaos={anchor.id}
-                  style={{ '--lp-chaos-x': String(anchor.fx), '--lp-chaos-y': String(anchor.fy) }}
-                >
-                  {t(`chaos.${anchor.id}`)}
-                </span>
-              ))}
-            </div>
-            <div className="lp-contact-shadow" data-hero-shadow="" aria-hidden="true" />
-            <div className="lp-core" data-hero-core="" aria-hidden="true">
-              <div className="lp-core-bloom" data-hero-bloom="" />
-              <div className="lp-core-halo lp-core-halo-1" />
-              <div className="lp-core-halo lp-core-halo-2" />
-              <div className="lp-core-halo lp-core-halo-3" />
-              <div className="lp-sphere">
-                <span className="lp-sphere-rim" />
-                <span className="lp-sphere-label">{t('hero.coreName')}</span>
-              </div>
-            </div>
-            {NODES.map((node) => {
-              const name = t(`modules.${node.id}.name`);
-              return (
-                <a
-                  key={node.id}
-                  href={`#${NODE_TARGETS[node.id].section}`}
-                  className={`lp-node lp-node-${node.color}`}
-                  data-hero-node={node.id}
-                  aria-label={t('hero.moduleLink', { module: name })}
-                >
-                  <i>
-                    <span className="lp-node-glow" />
-                  </i>
-                  <span className="lp-node-label">{name}</span>
-                </a>
-              );
-            })}
-            {CARDS.map((card) => (
-              <div key={card.id} className={`lp-card lp-glass lp-card-${card.id}`} data-hero-card={card.id} aria-hidden="true">
-                <CardBody id={card.id} t={t} />
-              </div>
-            ))}
-          </div>
+          <HeroStage t={t} />
         </div>
       </div>
     </HeroMotion>
+  );
+}
+
+/** The orbit scene (core, orbits, module nodes, chaos labels, status cards), driven by HeroMotion. Shared by the landing
+ * hero and the log in page so both show the same animation. */
+export function HeroStage({ t, linked = true }: { readonly t: LandingText; readonly linked?: boolean }): ReactNode {
+  const moduleNames = NODES.map((node) => t(`modules.${node.id}.name`));
+  return (
+    <div className="lp-stage" data-hero-stage="" role="group" aria-label={t('hero.sceneLabel', { modules: formatList(moduleNames) })}>
+      <svg className="lp-orbits" data-hero-orbits="" aria-hidden="true">
+        {ORBITS.map((orbit, index) => (
+          <g key={index} data-hero-orbit={index} className={orbit.dashed ? 'lp-orbit lp-orbit-dashed' : 'lp-orbit'}>
+            <ellipse cx="0" cy="0" rx={orbit.a} ry={orbit.b} vectorEffect="non-scaling-stroke" />
+          </g>
+        ))}
+      </svg>
+      <div className="lp-chaos" aria-hidden="true">
+        {CHAOS_ANCHORS.map((anchor) => (
+          <span
+            key={anchor.id}
+            className="lp-chaos-label"
+            data-hero-chaos={anchor.id}
+            style={{ '--lp-chaos-x': String(anchor.fx), '--lp-chaos-y': String(anchor.fy) }}
+          >
+            {t(`chaos.${anchor.id}`)}
+          </span>
+        ))}
+      </div>
+      <div className="lp-contact-shadow" data-hero-shadow="" aria-hidden="true" />
+      <div className="lp-core" data-hero-core="" aria-hidden="true">
+        <div className="lp-core-bloom" data-hero-bloom="" />
+        <div className="lp-core-halo lp-core-halo-1" />
+        <div className="lp-core-halo lp-core-halo-2" />
+        <div className="lp-core-halo lp-core-halo-3" />
+        <div className="lp-sphere">
+          <span className="lp-sphere-rim" />
+          <span className="lp-sphere-label">{t('hero.coreName')}</span>
+        </div>
+      </div>
+      {NODES.map((node) => {
+        const name = t(`modules.${node.id}.name`);
+        const dot = (
+          <>
+            <i>
+              <span className="lp-node-glow" />
+            </i>
+            <span className="lp-node-label">{name}</span>
+          </>
+        );
+        // On the landing page a node links to its module's section; elsewhere (log in) it is decoration only.
+        return linked ? (
+          <a
+            key={node.id}
+            href={`#${NODE_TARGETS[node.id].section}`}
+            className={`lp-node lp-node-${node.color}`}
+            data-hero-node={node.id}
+            aria-label={t('hero.moduleLink', { module: name })}
+          >
+            {dot}
+          </a>
+        ) : (
+          <span key={node.id} className={`lp-node lp-node-${node.color}`} data-hero-node={node.id}>
+            {dot}
+          </span>
+        );
+      })}
+      {CARDS.map((card) => (
+        <div key={card.id} className={`lp-card lp-glass lp-card-${card.id}`} data-hero-card={card.id} aria-hidden="true">
+          <CardBody id={card.id} t={t} />
+        </div>
+      ))}
+    </div>
   );
 }

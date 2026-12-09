@@ -1,6 +1,8 @@
 import "server-only";
 
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql, locationNameSql } from "@/server/organization/org-labels";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -96,8 +98,9 @@ const TASK_ROLLUP_LATERAL = `left join lateral (
 const JOINING_CHAIN_SELECT = `select instance.id, instance.employee_id,
     employee.employee_code,
     trim(coalesce(employee.first_name, '') || ' ' || coalesce(employee.last_name, '')) as employee_name,
-    coalesce(employee.department, 'Unassigned') as department,
-    coalesce(employee.location, 'Unassigned') as location,
+    -- Display-only: the masters' names (codes are never shown on screen).
+    coalesce(${departmentNameSql("employee")}, 'Unassigned') as department,
+    coalesce(${locationNameSql("employee")}, 'Unassigned') as location,
     ${TEMPLATE_NAME_SQL} as template_name,
     coalesce(instance.attributes->>'actual_joining_date', employee.joining_date::text) as joining_date,
     instance.attributes->>'joining_deviation_reason' as joining_deviation_reason,
@@ -198,9 +201,12 @@ export async function getJoiningChainRecord(
   // The audit trail is auxiliary: a projection failure must never fail the record.
   let auditTrail: Array<Record<string, unknown>> = [];
   try {
+    const auditVisible = await activityVisibility(access);
     const [auditRows] = await tenantTx(access, [
       sqlClient`select id, action, reason, created_at::text as created_at from audit_events
         where tenant_id = ${access.tenantId} and entity_type = 'onboarding_instance' and entity_id = ${id}
+          and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null
+            or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
         order by created_at desc limit 20`,
     ]);
     auditTrail = auditRows as Array<Record<string, unknown>>;

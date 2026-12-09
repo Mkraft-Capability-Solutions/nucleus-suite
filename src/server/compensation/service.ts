@@ -72,7 +72,7 @@ export async function createCompCycle(access: Access, input: z.infer<typeof crea
 }
 
 export const createBudgetSchema = z.object({
-  cycleId: z.string().uuid(),
+  cycleId: z.guid(),
   departmentName: z.string().trim().min(1).max(80).optional(),
   amountMinor: z.number().int().positive(),
 });
@@ -91,8 +91,8 @@ export async function createBudget(access: Access, input: z.infer<typeof createB
 }
 
 export const proposeCompSchema = z.object({
-  cycleId: z.string().uuid(),
-  employeeId: z.string().uuid(),
+  cycleId: z.guid(),
+  employeeId: z.guid(),
   newBasicMinor: z.number().int().positive(),
   effectiveDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   justification: z.string().trim().min(1).max(1000),

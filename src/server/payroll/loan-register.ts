@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { loanEligibility } from "@/lib/hr-rules";
+import { departmentNameSql } from "@/server/organization/org-labels";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -22,14 +23,16 @@ import { HttpError } from "@/server/platform/http";
 
 const TERMINAL = ["repaid", "closed", "rejected", "cancelled"];
 
-export type LoanGuarantorView = { employeeId: string; name: string; code: string; status: string; sequence: number };
+export type LoanGuarantorView = { employeeId: string; name: string | null; code: string | null; status: string; sequence: number };
 
 export type LoanRegisterRow = {
   id: string;
   employeeId: string;
-  borrowerName: string;
-  borrowerCode: string;
+  borrowerName: string | null;
+  borrowerCode: string | null;
   department: string | null;
+  /** The department master's name (the stored code when no master matches). */
+  departmentName: string | null;
   designation: string | null;
   status: string;
   currency: string;
@@ -47,7 +50,7 @@ export type GuarantorLock = {
   guarantorName: string;
   guarantorCode: string;
   loanId: string;
-  borrowerName: string;
+  borrowerName: string | null;
   outstandingMinor: number;
   currency: string;
 };
@@ -60,6 +63,7 @@ type LoanRow = {
   first_name: string | null;
   last_name: string | null;
   department: string | null;
+  department_name?: string | null;
   designation: string | null;
   currency: string | null;
   recoveries: number | string | null;
@@ -75,9 +79,10 @@ type GuarantorRow = {
   last_name: string | null;
 };
 
-function personName(first: string | null, last: string | null, code: string | null): string {
+/** null = the person has neither a name nor a code on record (callers show the localised "Not available"). */
+function personName(first: string | null, last: string | null, code: string | null): string | null {
   const name = [first, last].filter((part) => typeof part === "string" && part.trim().length > 0).join(" ").trim();
-  return name || code || "—";
+  return name || code || null;
 }
 
 function numberOrNull(value: unknown): number | null {
@@ -98,7 +103,7 @@ export function buildLoanRegister(loans: readonly LoanRow[], guarantors: readonl
     list.push({
       employeeId: row.guarantor_employee_id,
       name: personName(row.first_name, row.last_name, row.employee_code),
-      code: row.employee_code ?? "—",
+      code: row.employee_code,
       status: row.status,
       sequence: row.sequence,
     });
@@ -110,8 +115,9 @@ export function buildLoanRegister(loans: readonly LoanRow[], guarantors: readonl
       id: loan.id,
       employeeId: loan.employee_id,
       borrowerName: personName(loan.first_name, loan.last_name, loan.employee_code),
-      borrowerCode: loan.employee_code ?? "—",
+      borrowerCode: loan.employee_code,
       department: loan.department,
+      departmentName: loan.department_name ?? loan.department,
       designation: loan.designation,
       status: String(attributes.status ?? "submitted"),
       currency: loan.currency ?? "INR",
@@ -149,7 +155,7 @@ export async function listLoanRegister(access: Access, args: { page: number; pag
   const [countRows, loanRows] = await tenantTx(access, [
     sqlClient`select count(*)::int as total from employee_loans where tenant_id = ${access.tenantId}`,
     sqlClient`
-      select l.id, l.employee_id, l.attributes, e.employee_code, e.first_name, e.last_name, e.department, e.designation, e.currency,
+      select l.id, l.employee_id, l.attributes, e.employee_code, e.first_name, e.last_name, e.department, ${sqlClient.unsafe(departmentNameSql("e"))} as department_name, e.designation, e.currency,
              (select count(*)::int from loan_transactions t
                where t.tenant_id = l.tenant_id and t.employee_loan_id = l.id
                  and t.attributes->>'kind' in ('repayment', 'recovery')) as recoveries
@@ -173,7 +179,7 @@ export async function listLoanRegister(access: Access, args: { page: number; pag
           where g.tenant_id = ${access.tenantId} and g.employee_loan_id = any(${ids}::uuid[])
         `,
     sqlClient`
-      select l.id, l.employee_id, l.attributes, b.employee_code, b.first_name, b.last_name, b.department, b.designation, b.currency, 0 as recoveries,
+      select l.id, l.employee_id, l.attributes, b.employee_code, b.first_name, b.last_name, b.department, ${sqlClient.unsafe(departmentNameSql("b"))} as department_name, b.designation, b.currency, 0 as recoveries,
              g.guarantor_employee_id, g.sequence, g.status as guarantor_status, ge.employee_code as g_code, ge.first_name as g_first, ge.last_name as g_last
       from loan_guarantors g
       join employee_loans l on l.tenant_id = g.tenant_id and l.id = g.employee_loan_id
@@ -202,7 +208,7 @@ export async function listLoanRegister(access: Access, args: { page: number; pag
   return { items: register.items, locks: uniqueLocks, total: ((countRows as Array<{ total: number }>)[0]?.total ?? 0) };
 }
 
-export const loanEligibilityQuerySchema = z.object({ employeeId: z.string().uuid() });
+export const loanEligibilityQuerySchema = z.object({ employeeId: z.guid() });
 
 export type LoanEligibilityView = {
   employeeId: string;

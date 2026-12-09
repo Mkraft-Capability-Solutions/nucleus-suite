@@ -1,5 +1,7 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
+import { heatRampColors } from "@/components/Charts/theme";
 import { useMemo, type CSSProperties } from "react";
 import { CalendarCheck, Clock, Inbox, LogOut, ShieldAlert, UserCheck, UserPlus, UserX, Users, Database } from "lucide-react";
 import NucleusChart from "@/components/Charts/NucleusChart";
@@ -13,7 +15,9 @@ import type { Source } from "@/lib/cockpits/source-types";
 import { ChartCard, CockpitError, CockpitLoading, KpiTile, PartialNotice, formatNumber, useT } from "../cockpit/CockpitParts";
 import shared from "../DashboardShared.module.css";
 import HROpsApprovalQueue from "./HROpsApprovalQueue";
+import LeaveReportCard from "../cockpit/LeaveReportCard";
 import styles from "./HROpsConsole.module.css";
+import own from './HROpsConsole.module.css';
 
 /**
  * HR Operations Console (S2). Every figure comes from GET /api/v1/cockpits/hr-operations-console and the approval
@@ -28,7 +32,6 @@ type Translate = ReturnType<typeof useT>;
 
 const NS = "components.Dashboard.Views.HROpsConsole";
 /** Existing absence heat ramp of this console (cool → hot), kept as the default chart style. */
-const HEAT_RAMP = ["#0E1D30", "#1A4D4A", "#2E9C84", "#F2A93B", "#F2647E"];
 /** Monday 1 Jan 2024, used only to ask Intl for localized weekday names Monday → Sunday. */
 const MONDAY_UTC = Date.UTC(2024, 0, 1);
 
@@ -65,7 +68,7 @@ function heatmapOption(d: Payload["absenceDensity"]["value"], days: string[], C:
     grid: { top: 15, bottom: 25, left: 45, right: 15 },
     xAxis: { type: "category", data: d.rows, axisLabel: { color: C.textMuted, fontSize: 12.5 }, splitArea: { show: false } },
     yAxis: { type: "category", data: days, axisLabel: { color: C.textPrimary, fontSize: 12.5 }, splitArea: { show: false } },
-    visualMap: { min: 0, max, show: false, inRange: { color: HEAT_RAMP } },
+    visualMap: { min: 0, max, show: false, inRange: { color: heatRampColors(5).ramp } },
     series: [{ type: "heatmap", data: cells, itemStyle: { borderRadius: 2, borderColor: C.surface, borderWidth: 2 } }],
   };
 }
@@ -87,18 +90,71 @@ function categoryOption(bars: Array<{ label: string; value: number }>, C: TokenC
   };
 }
 
-function UnavailableKpis({ t }: { t: Translate }) {
-  const reason = (key: string, fallback: string) => unavailable(t(`${NS}.${key}`, fallback));
-  const attendance = reason("text_na_attendance", "Daily attendance is not part of this console's feed yet.");
+type TodaySource = Payload["workforceToday"];
+
+/** One KPI tile value from the "today" view, or that view's own unavailable reason. */
+function todayKpi(view: TodaySource, pick: (value: NonNullable<TodaySource["value"]>) => number | null, origin: string): Source<number | null> {
+  if (!view.available || !view.value) return { value: null, available: false, message: view.message };
+  return { value: pick(view.value), available: true, origin };
+}
+
+function TodayKpis({ t, view }: { t: Translate; view: TodaySource }) {
+  const of = (key: string, fallback: string, params?: Record<string, string | number>) => t(`${NS}.${key}`, fallback, params ?? {});
+  const total = view.value?.activeHeadcount ?? 0;
   return (
     <div className={shared.kpiRow}>
-      <KpiTile icon={<UserCheck size={18} />} label={t(`${NS}.text_kpi_present`, "Present today")} source={attendance} />
-      <KpiTile icon={<CalendarCheck size={18} />} tone="sky" label={t(`${NS}.text_kpi_on_leave`, "On leave")} source={attendance} />
-      <KpiTile icon={<UserX size={18} />} label={t(`${NS}.text_kpi_absent`, "Absent, no record")} source={attendance} />
-      <KpiTile icon={<UserPlus size={18} />} tone="sky" label={t(`${NS}.text_kpi_joining`, "Joining this week")} source={reason("text_na_joining", "Joining dates are not projected on the joining chain.")} />
-      <KpiTile icon={<LogOut size={18} />} label={t(`${NS}.text_kpi_exits`, "Exits in notice")} source={reason("text_na_exits", "Notice-period exits are not part of this console's feed yet.")} />
-      <KpiTile icon={<Database size={18} />} tone="sky" label={t(`${NS}.text_kpi_completeness`, "Data completeness")} source={reason("text_na_completeness", "No record-completeness measure is computed yet.")} />
+      <KpiTile of={total || null} glyph="person" icon={<UserCheck size={18} />} label={of("text_kpi_present", "Present today")} source={todayKpi(view, (v) => v.presentToday, of("text_src_present", "Attendance recorded today, of {total} active", { total }))} />
+      <KpiTile of={total || null} glyph="person" icon={<CalendarCheck size={18} />} tone="sky" label={of("text_kpi_on_leave", "On leave")} source={todayKpi(view, (v) => v.onLeaveToday, of("text_src_on_leave", "Approved leave covering today"))} />
+      <KpiTile of={total || null} glyph="person" icon={<UserX size={18} />} label={of("text_kpi_absent", "Absent, no record")} source={todayKpi(view, (v) => v.absentNoRecord, of("text_src_absent", "Active, not on leave, no attendance in yet"))} />
+      <KpiTile glyph="person" icon={<UserPlus size={18} />} tone="sky" label={of("text_kpi_joining", "Joining this week")} source={todayKpi(view, (v) => v.joiningThisWeek, of("text_src_joining", "Joining dates from Monday to Sunday"))} />
+      <KpiTile glyph="person" icon={<LogOut size={18} />} label={of("text_kpi_exits", "Exits in notice")} source={todayKpi(view, (v) => v.exitsInNotice, of("text_src_exits", "Exit cases with a last working day ahead"))} />
+      <KpiTile icon={<Database size={18} />} tone="sky" label={of("text_kpi_completeness", "Data completeness")} unit="%" digits={1} source={todayKpi(view, (v) => v.completenessPercent, of("text_src_completeness", "Required employee-master fields filled"))} />
     </div>
+  );
+}
+
+function RenewalsList({ t, view, locale }: { t: Translate; view: TodaySource; locale: string }) {
+  const items = view.value?.renewals ?? [];
+  if (items.length === 0) return <div className={styles.empty}>{t(`${NS}.text_renewals_empty`, "Nothing expires in the next 90 days.")}</div>;
+  const date = new Intl.DateTimeFormat(locale || undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return (
+    <ul className={styles.renewals}>
+      {items.map((item) => {
+        const tone = item.daysLeft < 0 ? shared.pillCoral : item.daysLeft <= 15 ? shared.pillCoral : item.daysLeft <= 30 ? shared.pillAmber : shared.pillTeal;
+        const countdown = item.daysLeft < 0
+          ? t(`${NS}.text_expired_ago`, "Expired {days} d ago", { days: Math.abs(item.daysLeft) })
+          : item.daysLeft === 0 ? t(`${NS}.text_expires_today`, "Expires today") : t(`${NS}.text_expires_in`, "Expires in {days} d", { days: item.daysLeft });
+        return (
+          <li key={`${item.kind}-${item.subject}-${item.expiresOn}`} className={styles.renewal}>
+            <span className={styles.renewalText}>
+              <span className={styles.primaryText} title={item.subject}>{item.subject}</span>
+              <span className={styles.secondaryText}>{t(`${NS}.text_renewal_${item.kind}`, item.kind)}{item.detail ? ` · ${item.detail}` : ""} · {date.format(new Date(`${item.expiresOn}T00:00:00Z`))}</span>
+            </span>
+            <span className={`${shared.pillBadge} ${tone}`}>{countdown}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function MomentsList({ t, view, locale }: { t: Translate; view: TodaySource; locale: string }) {
+  const items = view.value?.moments ?? [];
+  if (items.length === 0) return <div className={styles.empty}>{t(`${NS}.text_moments_empty`, "No birthdays, anniversaries, confirmations or returns this week.")}</div>;
+  const date = new Intl.DateTimeFormat(locale || undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  return (
+    <ul className={styles.moments}>
+      {items.map((item) => (
+        <li key={`${item.kind}-${item.name}-${item.date}`} className={styles.moment}>
+          <span className={`${shared.pillBadge} ${styles[`moment_${item.kind}`] ?? ""}`}>{t(`${NS}.text_moment_${item.kind}`, item.kind)}</span>
+          <span className={styles.primaryText}>{item.name}</span>
+          <span className={styles.secondaryText}>
+            {date.format(new Date(`${item.date}T00:00:00Z`))}
+            {item.years !== null ? ` · ${t(`${NS}.text_years`, "{years} yr", { years: item.years })}` : ""}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -152,7 +208,7 @@ export default function HROpsConsole() {
   const d = state.data;
   const kpi = d.kpis;
   const today = new Intl.DateTimeFormat(locale || undefined, { weekday: "long", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d.today}T00:00:00.000Z`));
-  const countOf = (source: Source<number | null>) => (source.available && typeof source.value === "number" ? formatNumber(source.value, locale) : t(`${NS}.text_dash`, "—"));
+  const countOf = (source: Source<number | null>) => (source.available && typeof source.value === "number" ? formatNumber(source.value, locale) : t("common.not_available", "Not available"));
 
   return (
     <div className={shared.dashboardCanvas}>
@@ -165,47 +221,54 @@ export default function HROpsConsole() {
           <span className={`${shared.pillBadge} ${shared.pillTeal}`}>{t(`${NS}.text_pill_ready`, "Day-1 ready: {count}", { count: countOf(kpi.dayOneReady) })}</span>
         </div>
         <div className={shared.scopeRight}>
-          <button type="button" className={`${shared.scopeBtn} ${shared.scopeBtnPrimary}`} onClick={() => launchAction("employee")}>
+          <button data-intent="primary" type="button" className={`${shared.scopeBtn} ${shared.scopeBtnPrimary}`} onClick={() => launchAction("employee")}>
             <UserPlus size={14} aria-hidden="true" />{t(`${NS}.text_new_joiner`, "New joiner")}
           </button>
         </div>
       </div>
 
       <div className={shared.kpiRow}>
-        <KpiTile icon={<Inbox size={18} />} label={t(`${NS}.text_kpi_pending`, "Items awaiting action")} source={kpi.pendingApprovals} />
-        <KpiTile icon={<ShieldAlert size={18} />} tone="sky" label={t(`${NS}.text_kpi_breached`, "Past their own due date")} source={kpi.breachedItems} />
-        <KpiTile icon={<Clock size={18} />} label={t(`${NS}.text_kpi_oldest`, "Oldest waiting item")} source={kpi.oldestQueueAgeDays} unit={t(`${NS}.text_unit_days`, " d")} digits={1} />
-        <KpiTile icon={<Users size={18} />} tone="sky" label={t(`${NS}.text_kpi_ready`, "Day-1 ready joiners")} source={kpi.dayOneReady} />
+        <KpiTile icon={<Inbox size={18} />} label={t(`${NS}.text_kpi_pending`, "Items awaiting action")} metricKey="pendingApprovals" source={kpi.pendingApprovals} />
+        <KpiTile icon={<ShieldAlert size={18} />} tone="sky" label={t(`${NS}.text_kpi_breached`, "Past their own due date")} metricKey="breachedItems" source={kpi.breachedItems} />
+        <KpiTile icon={<Clock size={18} />} label={t(`${NS}.text_kpi_oldest`, "Oldest waiting item")} metricKey="oldestQueueAgeDays" source={kpi.oldestQueueAgeDays} unit={t(`${NS}.text_unit_days`, " d")} digits={1} />
+        <KpiTile glyph="person" icon={<Users size={18} />} tone="sky" label={t(`${NS}.text_kpi_ready`, "Day-1 ready joiners")} metricKey="dayOneReady" source={kpi.dayOneReady} />
       </div>
-      <UnavailableKpis t={t} />
+      <TodayKpis t={t} view={d.workforceToday} />
       <PartialNotice sources={d.unavailableSources} />
 
       <div className={shared.grid12}>
-        <ChartCard span={12} title={t(`${NS}.text_card_anomaly`, "Operational anomalies")} source={unavailable(t(`${NS}.text_na_anomaly`, "Anomaly detection is not connected to this console yet, so no finding is shown."))} minHeight={110}>
-          {null}
+        <ChartCard span={12} title={t(`${NS}.text_card_anomaly`, "Operational anomalies")} subtitle={t(`${NS}.text_card_anomaly_sub`, "Exceptions in payroll, attendance and leave that need a person")} source={d.workforceToday} minHeight={110}>
+          <ul className={styles.anomalies}>
+            {(d.workforceToday.value?.anomalies ?? []).map((item) => (
+              <li key={item.kind} className={`${styles.anomaly} ${item.count > 0 ? styles.anomalyActive : ""}`}>
+                <strong>{formatNumber(item.count, locale)}</strong>
+                <span>{t(`${NS}.text_anomaly_${item.kind}`, item.kind)}</span>
+              </li>
+            ))}
+          </ul>
         </ChartCard>
 
         <HROpsApprovalQueue span={6} />
 
         <ChartCard span={6} title={t(`${NS}.text_card_ageing`, "Queue ageing and due dates")} subtitle={d.approvals.value.queues.length > 0 ? t(`${NS}.text_card_ageing_sub`, "Oldest first · {queues}", { queues: d.approvals.value.queues.join(", ") }) : undefined} source={d.approvals}>
           {d.approvals.value.items.length === 0 ? <div className={styles.empty}>{t(`${NS}.text_ageing_empty`, "Nothing is waiting in the queues you can see.")}</div> : (
-            <div className={styles.scroll}>
+            <PagedRows rows={d.approvals.value.items}>{(pageRows, pager) => (<><div className={styles.scroll}>
               <table className={shared.dataTable}>
                 <thead><tr><th>{t(`${NS}.text_col_request`, "Request")}</th><th>{t(`${NS}.text_col_queue`, "Queue")}</th><th>{t(`${NS}.text_col_age`, "Age")}</th><th>{t(`${NS}.text_col_due`, "Due")}</th></tr></thead>
                 <tbody>
-                  {d.approvals.value.items.map((item) => (
+                  {pageRows.map((item) => (
                     <tr key={item.id}>
                       <td><div className={styles.primaryText}>{item.requester}</div><div className={styles.secondaryText}>{item.type} · {item.reference}</div></td>
                       <td>{item.queue}</td>
                       <td title={item.ageDays === null ? t(`${NS}.text_no_age`, "This source records no submission timestamp.") : undefined}>
-                        {item.ageDays === null ? t(`${NS}.text_dash`, "—") : t(`${NS}.text_age_days`, "{days, plural, one {# day} other {# days}}", { days: item.ageDays })}
+                        {item.ageDays === null ? t("common.not_available", "Not available") : t(`${NS}.text_age_days`, "{days, plural, one {# day} other {# days}}", { days: item.ageDays })}
                       </td>
                       <td title={item.dueBasis}><span className={`${shared.pillBadge} ${SLA_PILL[item.sla] ?? ""}`}>{t(`${NS}.text_sla_${item.sla}`, { breached: "Past due", due_today: "Due today", within: "Within date", unknown: "No due date" }[item.sla])}</span></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div>{pager}</>)}</PagedRows>
           )}
           <p className={styles.note}>{d.approvals.value.ageingNote}</p>
         </ChartCard>
@@ -215,7 +278,7 @@ export default function HROpsConsole() {
           {!view || view.stages.length === 0 ? <div className={styles.empty}>{t(`${NS}.text_onboarding_empty`, "No onboarding has been raised yet.")}</div> : (
             <>
               <div className={styles.funnelLayout}>
-                <NucleusChart option={view.funnel} style={{ height: 200, width: "100%" }} />
+                <NucleusChart option={view.funnel} className={own.dynHeightWidth}  />
                 <ul className={styles.stageList}>
                   {view.stages.map((stage, i) => {
                     const rate = view.rateAt(i);
@@ -242,20 +305,23 @@ export default function HROpsConsole() {
         </ChartCard>
 
         <ChartCard span={4} title={t(`${NS}.text_card_categories`, "Requests by category")} subtitle={t(`${NS}.text_card_categories_sub`, "Every recorded helpdesk ticket")} source={d.helpdeskByCategory}>
-          {!view || d.helpdeskByCategory.value.length === 0 ? <div className={styles.empty}>{t(`${NS}.text_categories_empty`, "No categorised tickets yet.")}</div> : <NucleusChart option={view.bars} style={{ height: 230, width: "100%" }} />}
+          {!view || d.helpdeskByCategory.value.length === 0 ? <div className={styles.empty}>{t(`${NS}.text_categories_empty`, "No categorised tickets yet.")}</div> : <NucleusChart option={view.bars} className={own.dynHeightWidth2}  />}
         </ChartCard>
 
+        <LeaveReportCard span={12} />
+
+
         <ChartCard span={6} title={t(`${NS}.text_card_absence`, "Absence density calendar")} subtitle={t(`${NS}.text_card_absence_sub`, "Person-days of approved leave by week and weekday")} source={d.absenceDensity}>
-          {!view || d.absenceDensity.value.rows.length === 0 ? <div className={styles.empty}>{t(`${NS}.text_absence_empty`, "No approved leave falls in this window.")}</div> : <NucleusChart option={view.heat} style={{ height: 220, width: "100%" }} />}
+          {!view || d.absenceDensity.value.rows.length === 0 ? <div className={styles.empty}>{t(`${NS}.text_absence_empty`, "No approved leave falls in this window.")}</div> : <NucleusChart option={view.heat} className={own.dynHeightWidth3}  />}
           <p className={styles.note}>{d.absenceDensity.value.note}</p>
         </ChartCard>
 
-        <ChartCard span={6} title={t(`${NS}.text_card_renewals`, "Documents and statutory renewals")} source={unavailable(t(`${NS}.text_na_renewals`, "Document expiry and statutory renewal dates are not part of this console's feed yet."))}>
-          {null}
+        <ChartCard span={6} title={t(`${NS}.text_card_renewals`, "Documents and statutory renewals")} subtitle={t(`${NS}.text_card_renewals_sub`, "Visas, work permits and documents expiring in the next 90 days")} source={d.workforceToday}>
+          <RenewalsList t={t} view={d.workforceToday} locale={locale} />
         </ChartCard>
 
-        <ChartCard span={12} title={t(`${NS}.text_card_moments`, "This week's people moments")} source={unavailable(t(`${NS}.text_na_moments`, "Anniversaries, confirmations, returns and birthdays are not part of this console's feed yet."))} minHeight={140}>
-          {null}
+        <ChartCard span={12} title={t(`${NS}.text_card_moments`, "This week's people moments")} subtitle={t(`${NS}.text_card_moments_sub`, "Birthdays, work anniversaries, confirmations and returns from leave")} source={d.workforceToday} minHeight={140}>
+          <MomentsList t={t} view={d.workforceToday} locale={locale} />
         </ChartCard>
       </div>
     </div>

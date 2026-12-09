@@ -1,0 +1,452 @@
+.dynMinHeightDisplay {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg, var(--palette-slate-900));
+  color: var(--text, var(--palette-slate-50));
+}
+
+.dynMinHeightDisplay2 {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg, var(--palette-slate-900));
+  color: var(--text, var(--palette-slate-50));
+  padding: 2rem;
+  font-family: var(--font-sans, system-ui, sans-serif);
+}
+
+.dynMaxWidthWidth {
+  max-width: 560px;
+  width: 100%;
+  background: var(--card, var(--palette-slate-800));
+  border: 1px solid var(--line, var(--palette-white-a08));
+  border-radius: 16px;
+  padding: 3rem 2.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  box-shadow: 0 20px 40px var(--palette-black-a3);
+}
+
+.dynWidthHeight {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--palette-rgb-99-102-241-a12);
+  border: 1px solid var(--palette-indigo-500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--palette-indigo-500);
+}
+
+.dynFontSizeFontWeight {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.dynColorMargin {
+  color: var(--text-2, var(--palette-slate-400));
+  margin: 0;
+  font-size: 0.925rem;
+  line-height: 1.6;
+}
+
+.dynDisplayGap {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.dynDisplayAlignItems {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.5rem;
+  border-radius: 8px;
+  background: var(--palette-indigo-500);
+  color: var(--palette-white);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.dynDisplayAlignItems2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.5rem;
+  border-radius: 8px;
+  background: var(--palette-slate-700);
+  color: var(--palette-slate-50);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.dynMinHeightBackground {
+  min-height: 100vh;
+  background: var(--bg, var(--palette-slate-900));
+  color: var(--text, var(--palette-slate-50));
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+}
+
+.dynBorderBottomBackground {
+  border-bottom: 1px solid var(--line, var(--palette-white-a1));
+  background: var(--card, var(--palette-slate-800));
+  padding: 1rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.dynDisplayAlignItems3 {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.dynWidthHeight2 {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--palette-rgb-99-102-241-a15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--signal, var(--palette-indigo-500));
+}
+
+.dynDisplayAlignItems4 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dynFontSizeFontWeight2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.dynFontSizeFontWeight3 {
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--palette-rgb-99-102-241-a2);
+  color: var(--signal, var(--palette-indigo-500));
+  padding: 0.15rem 0.5rem;
+  border-radius: 12px;
+  text-transform: uppercase;
+}
+
+.dynFontSizeColor {
+  font-size: 0.8125rem;
+  color: var(--text-2, var(--palette-slate-400));
+  margin: 0.25rem 0 0;
+}
+
+.dynDisplayAlignItems5 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dynDisplayBackground {
+  display: flex;
+  background: var(--surface-2, var(--palette-slate-700));
+  border-radius: 8px;
+  padding: 0.2rem;
+  border: 1px solid var(--line, var(--palette-white-a15));
+}
+
+.dynPaddingBorderRadius {
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  border: none;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  background: transparent;
+  color: var(--palette-slate-300);
+}
+
+.dynPaddingBorderRadius2 {
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  border: none;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  background: transparent;
+  color: var(--palette-slate-300);
+}
+
+.dynDisplayAlignItems6 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  background: var(--surface-2, var(--palette-slate-700));
+  color: var(--text, var(--palette-slate-50));
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.dynDisplayAlignItems7 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  background: var(--signal, var(--palette-indigo-500));
+  color: var(--palette-white);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.dynPaddingMaxWidth {
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.dynDisplay {
+  display: block;
+}
+
+.dynDisplay[hidden] {
+  display: none;
+}
+
+.dynDisplay2 {
+  display: block;
+}
+
+.dynDisplay2[hidden] {
+  display: none;
+}
+
+.dynBackgroundBorder {
+  background: var(--card, var(--palette-slate-800));
+  border: 1px solid var(--line, var(--palette-white-a1));
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dynDisplayGap2 {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.searchField {
+  flex: 1;
+  min-width: 280px;
+}
+
+
+
+.dynDisplayGap3 {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.dynPaddingBorderRadius4 {
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  border: none;
+  color: var(--palette-white);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--surface-2);
+  --method: var(--signal);
+}
+
+.dynMarginLeftFontSize {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--text-2, var(--palette-slate-400));
+  align-self: center;
+}
+
+.dynDisplayFlexDirection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dynBackgroundBorder2 {
+  background: var(--card, var(--palette-slate-800));
+  border: 1px solid var(--line, var(--palette-white-a08));
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.dynPaddingDisplay {
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.dynDisplayAlignItems8 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.dynPaddingBorderRadius5 {
+  padding: 0.3rem 0.6rem;
+  border-radius: 4px;
+  font-weight: 800;
+  font-size: var(--fs-2xs);
+  min-width: 60px;
+  text-align: center;
+  background: color-mix(in srgb, var(--method) 14.5%, transparent);
+  border: 1px solid var(--method);
+  color: var(--method);
+}
+
+.dynFontWeightFontSize {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--palette-slate-50);
+  font-family: var(--font-sans);
+}
+
+.dynFontSizeColor2 {
+  font-size: var(--fs-2xs);
+  color: var(--text-2, var(--palette-slate-400));
+  margin-top: 0.2rem;
+}
+
+.dynFontSizePadding {
+  font-size: 12.5px;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: var(--palette-white-a06);
+  color: var(--text-2, var(--palette-slate-400));
+}
+
+.dynPaddingBorderRadius6 {
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--line, var(--palette-white-a1));
+  background: transparent;
+  color: var(--text-2, var(--palette-slate-400));
+  font-size: var(--fs-2xs);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.dynPaddingBorderRadius7 {
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  border: none;
+  background: var(--signal, var(--palette-indigo-500));
+  color: var(--palette-white);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.dynBorderTopPadding {
+  border-top: 1px solid var(--line, var(--palette-white-a1));
+  padding: 1rem;
+  background: var(--palette-black-a25);
+}
+
+.dynMarginBottom {
+  margin-bottom: 0.75rem;
+}
+
+
+
+.dynFontSizeColor4 {
+  font-size: 0.8125rem;
+  color: var(--text-2, var(--palette-slate-400));
+}
+
+.dynDisplayAlignItems9 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.dynFontSizeFontWeight4 {
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  color: var(--palette-red-500);
+}
+
+.dynFontSizeFontWeight4[data-ok="true"] {
+  color: var(--status-ok);
+}
+
+.dynFontSizeColor5 {
+  font-size: var(--fs-2xs);
+  color: var(--text-2, var(--palette-slate-400));
+}
+
+.dynMarginPadding {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: var(--palette-hex-0b0f19);
+  color: var(--palette-hex-a5f3fc);
+  font-size: var(--fs-2xs);
+  overflow-x: auto;
+  max-height: 250px;
+}
+
+.dynPaddingBorderRadius[data-active="true"],
+.dynPaddingBorderRadius2[data-active="true"] {
+  background: var(--signal);
+  color: var(--palette-white);
+}
+
+.dynPaddingBorderRadius4[data-active="true"] {
+  background: var(--method);
+}
+
+.dynPaddingBorderRadius4[data-method="GET"], .dynPaddingBorderRadius5[data-method="GET"] { --method: var(--palette-emerald-500); }
+.dynPaddingBorderRadius4[data-method="POST"], .dynPaddingBorderRadius5[data-method="POST"] { --method: var(--palette-indigo-500); }
+.dynPaddingBorderRadius4[data-method="PUT"], .dynPaddingBorderRadius5[data-method="PUT"] { --method: var(--palette-amber-500); }
+.dynPaddingBorderRadius4[data-method="PATCH"], .dynPaddingBorderRadius5[data-method="PATCH"] { --method: var(--palette-hex-8b5cf6); }
+.dynPaddingBorderRadius4[data-method="DELETE"], .dynPaddingBorderRadius5[data-method="DELETE"] { --method: var(--palette-red-500); }
+.dynPaddingBorderRadius4[data-method="ALL"] { --method: var(--signal); }
+
+.okIcon.okIcon {
+  color: var(--status-ok);
+}

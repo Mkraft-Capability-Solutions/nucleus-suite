@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useCallback, useEffect, useState } from "react";
 import { Briefcase, Filter, Plus, RefreshCw } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
@@ -8,6 +9,7 @@ import styles from "./ProjectView.module.css";
 import { errorMessage, getData, sendJson, type Employee, type Translate } from "./workspaceHttp";
 import { NS, ProjectModal, TaskModal } from "./project/ProjectForms";
 import { ProjectCards, TaskBoard } from "./project/ProjectBoardParts";
+import TimesheetsScreen from "./timetracking/timesheets/TimesheetsScreen";
 import type { BoardTask, ProjectBoard, TaskColumn } from "./project/types";
 
 type Toast = (title: string, message: string, type?: "success" | "error" | "info" | "warning") => void;
@@ -19,7 +21,7 @@ type Props = { onNavigate?: unknown; onSelectConsole?: unknown; activeSubFeature
  * GET /api/v1/projects/board (visibility decided on the server); writes go to POST /api/v1/projects,
  * POST /api/v1/projects/tasks and PATCH /api/v1/projects/tasks/:id/status, and the board refreshes only after the server accepts.
  */
-export default function ProjectView(_props: Props) {
+export default function ProjectView({ activeSubFeature }: Props) {
   const { t: rawT, locale } = useTranslation();
   const t = rawT as Translate;
   const { showToast } = (useHRMS() ?? {}) as { showToast?: Toast };
@@ -60,11 +62,13 @@ export default function ProjectView(_props: Props) {
     }
   };
 
+  if (activeSubFeature === "ops_timesheets") return <TimesheetsScreen />;
+
   return (
     <div className={styles.projectContainer}>
       <div className={styles.headerRow}>
         <div className={styles.titleBlock}>
-          <h2>{t(`${NS}.text_title`, "Project workspace and task orchestration")}</h2>
+          <h2><NavPageTitle fallback={t(`${NS}.text_title`, "Project workspace and task orchestration")} /></h2>
           <p>{t(`${NS}.text_subtitle`, "Track sprint deliverables, assign cross-functional tasks, and monitor pod completion.")}</p>
         </div>
         <div className={styles.actions}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { CheckCircle2, Database, RefreshCw, Server } from "lucide-react";
 import styles from "../ComplianceView.module.css";
 import { NS, formatDate, formatNumber, useResource, useT } from "./api";
@@ -87,7 +88,7 @@ export default function ErpIntegrationTab({ notify }: { notify: Notify }) {
         <h4>{t(`${NS}.erp_log_title`, "Inbound ERP employee sync log ({count} batches)", { count: data?.syncLog.length ?? 0 })}</h4>
         {data && data.syncLog.length === 0 && <p className={styles.stateNote}>{t(`${NS}.erp_log_empty`, "No inbound ERP records have been received.")}</p>}
         {data && data.syncLog.length > 0 && (
-          <div className={styles.musterTableWrap}>
+          <PagedRows rows={data.syncLog}>{(pageRows, pager) => (<><div className={styles.musterTableWrap}>
             <table className={styles.musterTable}>
               <thead>
                 <tr>
@@ -100,7 +101,7 @@ export default function ErpIntegrationTab({ notify }: { notify: Notify }) {
                 </tr>
               </thead>
               <tbody>
-                {data.syncLog.map((log) => (
+                {pageRows.map((log) => (
                   <tr key={log.key}>
                     <td><strong>{formatDate(log.day, locale) ?? log.day}</strong><div className={styles.metaLine}>{formatDate(log.lastAt, locale, true) ?? ""}</div></td>
                     <td>{log.connector ?? t(`${NS}.erp_direct`, "Direct API")}</td>
@@ -112,7 +113,7 @@ export default function ErpIntegrationTab({ notify }: { notify: Notify }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>{pager}</>)}</PagedRows>
         )}
       </div>
 

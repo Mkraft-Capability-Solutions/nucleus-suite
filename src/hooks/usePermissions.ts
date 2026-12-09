@@ -46,3 +46,12 @@ export function usePermissions(): UsePermissionsReturn {
 }
 
 export default usePermissions;
+
+/**
+ * Whether the member holds `permission`, from the server's own list (tenant/entitlements): `null` while it loads, so a
+ * caller requests permission-guarded data only once it is known to be allowed (no refused requests, no 403 noise).
+ */
+export function usePermissionState(permission: string): boolean | null {
+  const { permissionState } = useAuth() as { permissionState?: (name: string) => boolean | null };
+  return typeof permissionState === 'function' ? permissionState(permission) : null;
+}

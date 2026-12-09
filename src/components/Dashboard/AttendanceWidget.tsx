@@ -3,6 +3,7 @@
 import { useT } from "@/hooks/useT";
 import { formatClock, formatMinutes, isLateArrival, useMyPunchDay } from "@/hooks/useMyPunchDay";
 import styles from "./AttendanceWidget.module.css";
+import own from './AttendanceWidget.module.css';
 
 /**
  * Today's session from GET /api/v1/attendance/punches/me. The punch button does not punch by itself: it routes
@@ -38,7 +39,7 @@ export default function AttendanceWidget() {
             <div className={styles.sessionItem}>
               <span className={styles.label}>{t(`${NS}.text_worked`, "Worked")}</span>
               <span className={styles.value}>{t(`${NS}.text_duration`, "{hours}h {minutes}m", formatMinutes(day.workedMinutes, locale))}</span>
-              {pct !== null && <div className={styles.durationBar} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t(`${NS}.text_progress`, "Share of shift worked")}><div className={styles.durationProgress} style={{ inlineSize: `${pct}%` }} /></div>}
+              {pct !== null && <div className={styles.durationBar} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={t(`${NS}.text_progress`, "Share of shift worked")}><div className={`${styles.durationProgress ?? ''} ${own.durationProgressDynInlineSize}`} style={{ '--ic-1': `${pct}%` }} /></div>}
             </div>
             <div className={styles.sessionItem}>
               <span className={styles.label}>{t(`${NS}.text_action`, "Action")}</span>

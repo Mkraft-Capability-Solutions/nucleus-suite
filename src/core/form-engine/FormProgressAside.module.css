@@ -1,0 +1,14 @@
+/* Live summary blocks of a generic record form (FormProgressAside). Tokens only; logical properties. */
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--text-2);
+}

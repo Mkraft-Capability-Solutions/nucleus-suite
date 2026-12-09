@@ -5,6 +5,7 @@
  */
 
 export type ApiFailure = { message: string; fields: Record<string, string> };
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 type Envelope<T> = { data?: T; meta?: { total?: number }; error?: { message?: string; details?: Array<{ field: string; issue: string }> } };
 
@@ -28,11 +29,11 @@ export async function getData<T>(path: string, fallbackMessage: string, signal?:
     response = await fetch(path, { cache: "no-store", signal });
   } catch (error) {
     if (signal?.aborted) throw error;
-    throw new AttendanceApiError(fallbackMessage);
+    throw new AttendanceApiError(userErrorMessage(new TypeError(fallbackMessage)));
   }
   const body = (await response.json().catch(() => null)) as Envelope<T> | null;
   if (!response.ok || body === null || body.data === undefined) {
-    throw new AttendanceApiError(body?.error?.message || fallbackMessage, fieldsFrom(body?.error?.details), response.status);
+    throw new AttendanceApiError(userErrorMessage({ status: response.status }), fieldsFrom(body?.error?.details), response.status);
   }
   return body.data;
 }
@@ -44,17 +45,17 @@ export async function sendJson<T>(path: string, body: unknown, idempotencyKey: s
   try {
     response = await fetch(path, { method: "POST", headers, body: JSON.stringify(body) });
   } catch {
-    throw new AttendanceApiError(fallbackMessage);
+    throw new AttendanceApiError(userErrorMessage(new TypeError(fallbackMessage)));
   }
   const payload = (await response.json().catch(() => null)) as Envelope<T> | null;
   if (!response.ok || payload === null || payload.data === undefined) {
-    throw new AttendanceApiError(payload?.error?.message || fallbackMessage, fieldsFrom(payload?.error?.details), response.status);
+    throw new AttendanceApiError(userErrorMessage({ status: response.status }), fieldsFrom(payload?.error?.details), response.status);
   }
   return payload.data;
 }
 
 export function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return error instanceof AttendanceApiError && error.message ? error.message : fallback;
 }
 
 export function errorFields(error: unknown): Record<string, string> {

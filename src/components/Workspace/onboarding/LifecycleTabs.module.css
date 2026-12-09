@@ -1,0 +1,9 @@
+.rowDynMarginBlockStart {
+  margin-block-start: 12px;
+}
+
+.chainStepsDynListStyleMargin {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

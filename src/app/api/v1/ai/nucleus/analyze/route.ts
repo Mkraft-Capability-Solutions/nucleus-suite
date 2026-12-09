@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const bodySchema = z.object({
   tool: z.string().trim().min(1).max(60),
   args: z.record(z.string(), z.unknown()).optional(),
-  runId: z.string().uuid().optional(),
+  runId: z.guid().optional(),
 });
 
 /**

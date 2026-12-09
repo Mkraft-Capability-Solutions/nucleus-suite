@@ -2,6 +2,8 @@ import "server-only";
 
 import { sqlClient } from "@/lib/db";
 import { authorize } from "@/server/identity/authorization";
+import { departmentNameSql } from "@/server/organization/org-labels";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -50,9 +52,10 @@ function toEmployee(row: EmployeeRow): LeaveEmployee {
   };
 }
 
+/** The department is the master's name, never the stored OU/DEP code (org-labels). */
 const EMPLOYEE_COLUMNS = `e.id, e.employee_code,
   trim(coalesce(e.first_name, '') || ' ' || coalesce(e.last_name, '')) as name,
-  e.department, e.designation_level, (e.date_of_birth is not null) as has_birth_date`;
+  ${departmentNameSql("e")} as department, e.designation_level, (e.date_of_birth is not null) as has_birth_date`;
 
 /**
  * Resolves an employee by uuid or employee code inside the tenant. Unlike the
@@ -178,6 +181,9 @@ export async function listLeaveActivity(access: Access): Promise<LeaveActivity[]
   enforce(access.context, "leave.read", { tenantId: access.tenantId });
   const ownOnly = !actsForOthers(access);
   if (ownOnly && !access.context.employeeId) return [];
+  // Activity ladder: only requests of visible employees; on that approval trail an actor shows when the caller may see
+  // it or it is at most two levels above the caller on its reporting line (approver naming).
+  const visible = await activityVisibility(access, { orgWide: !ownOnly });
   const [rows] = await tenantTx(access, [
     sqlClient.query(
       `select a.id::text as id, a.action, a.entity_id::text as "entityId", a.reason,
@@ -189,9 +195,12 @@ export async function listLeaveActivity(access: Access): Promise<LeaveActivity[]
         left join employees emp on emp.tenant_id = r.tenant_id and emp.id = r.employee_id
         where a.tenant_id = $1 and a.entity_type = 'leave_request'
           and ($2::boolean = false or r.employee_id::text = $3)
+          and r.employee_id = any($4::uuid[])
+          and (a.actor_user_id = any($5::text[]) or ($6::boolean and (a.actor_user_id is null or a.action like 'platform.%'
+            or not exists (select 1 from memberships pm where pm.tenant_id = a.tenant_id and pm.user_id = a.actor_user_id))))
         order by a.created_at desc
         limit 30`,
-      [access.tenantId, ownOnly, access.context.employeeId ?? ""],
+      [access.tenantId, ownOnly, access.context.employeeId ?? "", visible.employeeIds, visible.approvers.nameableUserIds, visible.seesPlatformActions],
     ),
   ]);
   return rows as LeaveActivity[];

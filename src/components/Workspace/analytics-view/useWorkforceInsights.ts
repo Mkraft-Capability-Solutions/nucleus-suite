@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getJson, invalidateGetRequest } from "@/lib/client-api";
 import type { AnalyticsPeriod, WorkforceInsightsPayload } from "@/lib/analytics/workforce-insights-types";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 export type InsightsState =
   | { status: "loading" }
@@ -29,7 +30,7 @@ export function useWorkforceInsights(period: AnalyticsPeriod, department: string
         setState(data ? { status: "ready", data } : { status: "error", message: "" });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setState({ status: "error", message: error instanceof Error ? error.message : "" });
+        if (!cancelled) setState({ status: "error", message: userErrorMessage(error)});
       });
     return () => {
       cancelled = true;

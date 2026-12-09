@@ -1,4 +1,5 @@
 import "server-only";
+import { clearContextCache } from "@/server/identity/context-cache";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
@@ -13,6 +14,7 @@ import {
 } from "@/lib/access/ui-access-catalog";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { isReservedRoleCode, withImpliedPermissions } from "@/server/identity/role-templates";
 
 /**
  * Role administration over roles, permissions and role_permissions, plus the
@@ -125,7 +127,7 @@ export async function listRoles(access: Access): Promise<RoleView[]> {
 }
 
 async function requireRole(access: Access, roleId: string): Promise<RoleView> {
-  if (!z.string().uuid().safeParse(roleId).success) {
+  if (!z.guid().safeParse(roleId).success) {
     throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested role was not found." });
   }
   const [rows, ui] = await Promise.all([selectRoles(access, roleId), loadRoleUiConfigs(access)]);
@@ -140,12 +142,15 @@ export async function getRole(access: Access, roleId: string): Promise<RoleView>
 }
 
 export const createRoleSchema = z.object({
-  code: z.string().trim().regex(/^[a-z0-9][a-z0-9_-]{1,62}$/, "Use 2-63 lowercase letters, digits, - or _."),
+  code: z.string().trim().regex(/^[a-z0-9][a-z0-9_-]{1,62}$/, "Use 2-63 lowercase letters, digits, - or _.")
+    .refine((code) => !isReservedRoleCode(code), "This role code is reserved."),
   name: z.string().trim().min(1, "A role name is required.").max(120, "Use at most 120 characters."),
-  copyFromRoleId: z.string().uuid().optional(),
+  copyFromRoleId: z.guid().optional(),
 });
 
 export async function createRole(access: Access, input: z.infer<typeof createRoleSchema>, requestId: string): Promise<RoleView> {
+  // Roles, permissions, memberships or entitlements change: resolved access contexts are stale.
+  clearContextCache();
   enforce(access.context, "role.manage", { tenantId: access.tenantId });
   const [existing] = await tenantTx(access, [
     sqlClient`select id from roles where tenant_id = ${access.tenantId} and lower(code) = lower(${input.code}) limit 1`,
@@ -191,6 +196,8 @@ export async function updateRolePermissions(
   input: z.infer<typeof updateRolePermissionsSchema>,
   requestId: string,
 ): Promise<RoleView> {
+  // Roles, permissions, memberships or entitlements change: resolved access contexts are stale.
+  clearContextCache();
   enforce(access.context, "role.manage", { tenantId: access.tenantId });
   const role = await requireRole(access, roleId);
   if (role.privileged) {
@@ -199,7 +206,11 @@ export async function updateRolePermissions(
   if (input.revoke.includes("role.manage") && access.context.roles.includes(role.code)) {
     throw new HttpError({ status: 422, code: "POLICY_VIOLATION", message: "You cannot remove role management from a role you hold." });
   }
-  const requested = [...new Set([...input.grant, ...input.revoke])];
+  if (input.revoke.includes("role.read") && !input.revoke.includes("role.manage") && (role.permissionKeys.includes("role.manage") || input.grant.includes("role.manage"))) {
+    throw new HttpError({ status: 422, code: "POLICY_VIOLATION", message: "A role that manages roles must keep role.read; revoke role.manage with it." });
+  }
+  const grant = withImpliedPermissions(input.grant);
+  const requested = [...new Set([...grant, ...input.revoke])];
   const [known] = await tenantTx(access, [
     sqlClient`select permission_key from permissions where status = 'active' and permission_key = any(${requested})`,
   ]);
@@ -212,7 +223,7 @@ export async function updateRolePermissions(
     sqlClient`
       insert into role_permissions (tenant_id, role_id, permission_id)
       select ${access.tenantId}, ${role.id}, p.id from permissions p
-      where p.status = 'active' and p.permission_key = any(${input.grant})
+      where p.status = 'active' and p.permission_key = any(${grant})
       on conflict do nothing
     `,
     sqlClient`
@@ -225,7 +236,7 @@ export async function updateRolePermissions(
       values (${access.tenantId}, ${access.context.actorUserId}, ${access.context.membershipId},
         'access.role_permissions', 'role', ${role.id}, 'Role actions updated',
         ${JSON.stringify({ permissionKeys: role.permissionKeys })}::jsonb,
-        ${JSON.stringify({ grant: input.grant, revoke: input.revoke })}::jsonb, ${uuidOrNull(requestId)}::uuid)
+        ${JSON.stringify({ grant, revoke: input.revoke })}::jsonb, ${uuidOrNull(requestId)}::uuid)
     `,
   ]);
   return requireRole(access, role.id);
@@ -275,6 +286,8 @@ export async function setRoleUiAccess(
   input: z.infer<typeof roleUiAccessSchema>,
   requestId: string,
 ): Promise<RoleView> {
+  // Roles, permissions, memberships or entitlements change: resolved access contexts are stale.
+  clearContextCache();
   enforce(access.context, "role.manage", { tenantId: access.tenantId });
   const role = await requireRole(access, roleId);
   const record: RoleUiAccessRecord = {
@@ -287,6 +300,8 @@ export async function setRoleUiAccess(
 }
 
 export async function resetRoleUiAccess(access: Access, roleId: string, requestId: string): Promise<RoleView> {
+  // Roles, permissions, memberships or entitlements change: resolved access contexts are stale.
+  clearContextCache();
   enforce(access.context, "role.manage", { tenantId: access.tenantId });
   const role = await requireRole(access, roleId);
   if (!role.uiAccess) return role;

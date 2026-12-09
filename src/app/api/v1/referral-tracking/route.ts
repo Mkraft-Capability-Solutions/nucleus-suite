@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
  */
 export const referralTrackingQuerySchema = z.object({
   /** Present only when the detail panel is open. */
-  referralId: z.string().uuid().optional(),
+  referralId: z.guid().optional(),
   state: z.enum(REFERRAL_TRACKING_STATES).optional(),
   maturation: z.enum(AWARD_MATURATION_STATES).optional(),
 });

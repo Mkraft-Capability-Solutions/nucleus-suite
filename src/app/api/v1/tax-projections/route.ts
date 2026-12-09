@@ -22,8 +22,8 @@ export const dynamic = "force-dynamic";
  * and why its projected TDS is not a number.
  */
 export const taxProjectionQuerySchema = z.object({
-  declarationId: z.string().uuid().optional(),
-  employeeId: z.string().uuid().optional(),
+  declarationId: z.guid().optional(),
+  employeeId: z.guid().optional(),
   financialYear: z.string().trim().min(4).max(20).optional(),
   status: z.string().trim().min(1).max(40).optional(),
   search: z.string().trim().max(100).optional(),

@@ -4,7 +4,16 @@ import type { Access } from "@/server/platform/access";
 const mocks = vi.hoisted(() => ({ enforce: vi.fn(), tenantTx: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/db", () => ({ sqlClient: (strings: TemplateStringsArray, ...values: unknown[]) => ({ text: strings.join("?"), values }) }));
+vi.mock("@/lib/db", () => {
+  // Mirrors the real tag: `sqlClient.unsafe(raw)` fragments are inlined into the text, never bound as values.
+  type Raw = { raw: string };
+  const isRaw = (value: unknown): value is Raw => typeof value === "object" && value !== null && "raw" in value;
+  const sqlClient = (strings: TemplateStringsArray, ...values: unknown[]) => ({
+    text: strings.reduce((text, part, index) => text + (index === 0 ? "" : isRaw(values[index - 1]) ? (values[index - 1] as Raw).raw : "?") + part, ""),
+    values: values.filter((value) => !isRaw(value)),
+  });
+  return { sqlClient: Object.assign(sqlClient, { unsafe: (raw: string): Raw => ({ raw }) }) };
+});
 vi.mock("@/server/platform/access", () => ({ enforce: mocks.enforce, tenantTx: mocks.tenantTx }));
 
 const { HttpError } = await import("@/server/platform/http");
@@ -19,7 +28,8 @@ type Stmt = { text: string; values: unknown[] };
 /** Routes each tenantTx batch to canned rows by the first table its first statement reads. */
 function respond(tables: Record<string, unknown[][]>) {
   mocks.tenantTx.mockImplementation(async (_access: Access, statements: Stmt[]) => {
-    const first = statements[0]?.text ?? "";
+    // Inlined master-name lookups (org-labels) read departments/locations; route by the statement's own table.
+    const first = (statements[0]?.text ?? "").replace(/\(select m\.attributes->>'name' from (departments|locations) m[\s\S]*?limit 1\)/g, "");
     const key = Object.keys(tables).find((name) => first.includes(`from ${name}`));
     return key ? tables[key] : statements.map(() => []);
   });
@@ -128,7 +138,8 @@ describe("loadWorkforceInsights", () => {
   it("derives payroll figures from the run's own lines", async () => {
     let payrollCall = 0;
     mocks.tenantTx.mockImplementation(async (_access: Access, statements: Stmt[]) => {
-      const first = statements[0]?.text ?? "";
+      // Inlined master-name lookups (org-labels) read departments/locations; route by the statement's own table.
+    const first = (statements[0]?.text ?? "").replace(/\(select m\.attributes->>'name' from (departments|locations) m[\s\S]*?limit 1\)/g, "");
       if (first.includes("from departments")) return baseBatch;
       if (first.includes("from attendance_days")) return [[{ location: "Pune", shift: "G", employees: 2, scheduled: 10, present: 8, half_day: 2, absent: 1, ot_minutes: 120 }]];
       if (first.includes("from applications")) return [[], [{ total: 0 }]];

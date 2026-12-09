@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -23,6 +24,7 @@ export async function queryAudit(access: Access, input: z.infer<typeof auditQuer
   const entityId = input.entityId ?? null;
   const actor = input.actorUserId ?? null;
   const since = input.since ?? null;
+  const auditVisible = await activityVisibility(access);
   const [countRows, rows] = await tenantTx(access, [
     sqlClient`
       select count(*)::int as total from audit_events where tenant_id = ${access.tenantId}
@@ -31,6 +33,7 @@ export async function queryAudit(access: Access, input: z.infer<typeof auditQuer
         and (${entityId}::text is null or entity_id = ${input.entityId})
         and (${actor}::text is null or actor_user_id = ${input.actorUserId})
         and (${since}::date is null or created_at >= ${input.since}::date)
+        and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
     `,
     sqlClient`
       select id, actor_user_id, membership_id, action, entity_type, entity_id, reason, after, correlation_id, request_id, created_at
@@ -40,6 +43,7 @@ export async function queryAudit(access: Access, input: z.infer<typeof auditQuer
         and (${entityId}::text is null or entity_id = ${input.entityId})
         and (${actor}::text is null or actor_user_id = ${input.actorUserId})
         and (${since}::date is null or created_at >= ${input.since}::date)
+        and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
       order by created_at desc limit ${input.pageSize} offset ${offset}
     `,
   ]);

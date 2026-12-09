@@ -1,11 +1,13 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { Award, UserPlus } from "lucide-react";
 import styles from "../RecruitmentView.module.css";
 import type { Translate } from "../workspaceHttp";
 import type { Loadable, ReferralLedger } from "./types";
 import { NS } from "./useRecruitmentData";
 import { SourceState, formatDate, formatMinor } from "./parts";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 type Props = { t: Translate; locale: string | undefined; ledger: Loadable<ReferralLedger>; onRetry: () => void; onRefer: () => void };
 
@@ -46,7 +48,7 @@ export default function ReferralsTab({ t, locale, ledger, onRetry, onRefer }: Pr
               {data.rows.length === 0 ? (
                 <p className={styles.emptyNote}>{t(`${NS}.text_referrals_empty`, "No referrals have been submitted yet.")}</p>
               ) : (
-                <div className={styles.tableWrap}>
+                <PagedRows rows={data.rows}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
                   <table className={styles.table}>
                     <thead>
                       <tr>
@@ -60,12 +62,12 @@ export default function ReferralsTab({ t, locale, ledger, onRetry, onRefer }: Pr
                       </tr>
                     </thead>
                     <tbody>
-                      {data.rows.map((row) => (
+                      {pageRows.map((row) => (
                         <tr key={row.referralId}>
                           <td className={styles.mono}>{row.reference}<span className={styles.sub}>{formatDate(row.referredOn, locale)}</span></td>
                           <td>{row.candidateName}</td>
-                          <td>{row.roleTitle ?? t(`${NS}.text_role_unrecorded`, "Role not recorded")}<span className={styles.sub}>{row.department ?? "—"}</span></td>
-                          <td>{row.referredBy ?? "—"}</td>
+                          <td>{row.roleTitle ?? t(`${NS}.text_role_unrecorded`, "Role not recorded")}<span className={styles.sub}>{row.department ?? <NotAvailable />}</span></td>
+                          <td>{row.referredBy ?? <NotAvailable />}</td>
                           <td><span className={`${styles.badge} ${styles.badgeInfo}`}>{row.pipelineStageLabel ?? row.status}</span></td>
                           <td className={styles.mono}>
                             {row.award.configured && row.award.eligibleMinor !== null
@@ -77,7 +79,7 @@ export default function ReferralsTab({ t, locale, ledger, onRetry, onRefer }: Pr
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </div>{pager}</>)}</PagedRows>
               )}
             </div>
           )}

@@ -14,7 +14,7 @@
     flex-direction: column;
     overflow: hidden;
     z-index: 9999;
-    font-family: var(--f-ui, 'Archivo', sans-serif);
+    font-family: var(--f-ui);
     animation: chatSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -154,7 +154,7 @@
     background: var(--flag, var(--flag));
     color: var(--card);
     font-size: 12.5px;
-    font-family: var(--f-num, monospace);
+    font-family: var(--f-num);
     font-weight: 700;
     padding: 0.05rem 0.35rem;
     border-radius: var(--r-pill, 999px);
@@ -221,7 +221,7 @@
 
 .messageTime {
     font-size: 12.5px;
-    font-family: var(--f-num, monospace);
+    font-family: var(--f-num);
     color: var(--text-2, var(--slate));
     font-weight: 400;
 }
@@ -255,27 +255,9 @@
     gap: 0.5rem;
 }
 
-.chatInput {
+.chatField {
     flex: 1;
-    border: 1px solid var(--line);
-    border-radius: var(--r-control, 6px);
-    background: var(--card-2);
-    padding: 0.5rem 0.75rem;
-    font-size: 0.84rem;
-    color: var(--text, var(--ink));
-    font-family: inherit;
-    outline: none;
-    transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.chatInput:focus {
-    border-color: var(--signal);
-    background: var(--card);
-    box-shadow: 0 0 0 2px var(--signal-wash);
-}
-
-.chatInput::placeholder {
-    color: var(--text-2, var(--slate));
+    min-inline-size: 0;
 }
 
 .sendBtn {
@@ -338,16 +320,4 @@
 .unavailableHint {
     color: var(--text-3);
     font-size: 0.8rem;
-}
-
-.srOnly {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
 }

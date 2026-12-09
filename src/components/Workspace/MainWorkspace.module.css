@@ -22,7 +22,7 @@
     padding: 0;
     box-shadow: var(--shadow-overlay);
     background: var(--hero-bg);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--palette-white-a1);
 }
 
 .heroContent {
@@ -52,7 +52,7 @@
     height: 96px;
     border-radius: 50%;
     object-fit: cover;
-    border: 3px solid rgba(255, 255, 255, 0.6);
+    border: 3px solid var(--palette-white-a6);
     background: var(--card);
     transition: transform 0.2s ease;
     box-shadow: var(--shadow-raise);
@@ -90,14 +90,14 @@
 
 .aiInsight {
     background: var(--card-2);
-    backdrop-filter: blur(8px);
+
     padding: 0.75rem 1.15rem;
     border-radius: var(--r-control);
     display: flex;
     align-items: flex-start;
     gap: 0.75rem;
     max-width: 520px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid var(--palette-white-a14);
     font-size: var(--t-small);
     line-height: 1.5;
     color: var(--hero-text);
@@ -121,10 +121,10 @@
     background: var(--hero-surface);
     padding: 1.5rem 2.25rem;
     border-radius: 0;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+
+
     border: none;
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 1px solid var(--palette-white-a1);
     height: 100%;
     min-width: 250px;
 }
@@ -167,7 +167,7 @@
     justify-content: center;
     color: var(--on-agent);
     border: none;
-    box-shadow: 0 4px 16px rgba(91, 63, 168, 0.4);
+    box-shadow: 0 4px 16px var(--palette-rgb-91-63-168-a4);
     cursor: pointer;
     z-index: 10;
     transition: transform 0.2s ease, background 0.2s;
@@ -175,7 +175,7 @@
 
 .voiceBtn:hover {
     transform: scale(1.06);
-    background: #4A3289;
+    background: var(--palette-hex-4a3289);
 }
 
 /* --- METRIC CARDS ROW --- */
@@ -188,20 +188,20 @@
 
 .glassCard {
     background: var(--card);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+
+
     border-radius: var(--r-card);
     padding: 1.5rem;
     box-shadow: var(--shadow-surface);
     transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--palette-white-a08);
     display: flex;
     flex-direction: column;
 }
 
 .glassCard:hover {
     transform: translateY(-2px);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 24px var(--line-glow);
+    box-shadow: inset 0 1px 0 var(--palette-white-a12), 0 12px 32px var(--palette-black-a5), 0 0 24px var(--line-glow);
     border-color: var(--line-glow);
 }
 
@@ -611,7 +611,7 @@
 .btnPrimary {
     background: var(--signal);
     color: var(--on-signal);
-    box-shadow: 0 2px 6px rgba(15, 110, 92, 0.25);
+    box-shadow: 0 2px 6px var(--palette-rgb-15-110-92-a25);
 }
 
 .btnPrimary:hover {
@@ -918,7 +918,7 @@
         text-align: left;
         align-items: flex-start;
         border-left: none;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        border-top: 1px solid var(--palette-white-a1);
         padding: 1.25rem 1.5rem;
     }
 
@@ -988,7 +988,9 @@
 
 .workspace{width:100%;min-width:0;padding:0}
 .workspace :global(div:has(> table)){max-width:100%;overflow-x:auto}
-.workspace :global(table){min-width:100%}
+/* Zero specificity (:where), so a screen's own table minimum (e.g. the directory's 820px, which then scrolls in its
+   wrapper) is never overridden by this default. */
+:where(.workspace) :where(table){min-width:100%}
 .workspace :global(input),.workspace :global(select),.workspace :global(textarea){max-width:100%;min-width:0}
 .workspace :global([style*="grid-template-columns"]){min-width:0}
 .workspace :global([style*="grid-template-columns"] > *){min-width:0}
@@ -1144,7 +1146,7 @@
 .workforceFilterCard {
   min-height: 0 !important; height: 36px; flex: 0 0 auto; display: inline-flex !important; flex-direction: row !important; align-items: center; justify-content: flex-start !important;
   gap: 8px !important; padding: 0 4px 0 12px !important; min-width: 0; border-radius: 12px !important;
-  border: 1px solid var(--p-edge, var(--line)) !important; background: var(--p-glass, var(--card)) !important; box-shadow: none;
+  border: 1px solid var(--p-edge, var(--line)) !important; background: var(--card-wash, var(--card)) !important; box-shadow: none;
 }
 .workforceFilterCard > div:first-child { display: inline-flex !important; align-items: center; gap: 0 !important; }
 .workforceFilterCard > div:first-child svg { color: var(--text-3) !important; stroke: currentColor; width: 16px; height: 16px; }
@@ -1170,7 +1172,7 @@
 /* ===== Pulse hero (mockup .hero) ===== */
 .heroSection {
   position: relative; border-radius: 20px !important; padding: 28px !important; border: 1px solid var(--p-edge, var(--line));
-  background: var(--hero-bg, var(--card)); box-shadow: var(--p-card-shadow, none); backdrop-filter: blur(18px) saturate(1.2);
+  background: var(--hero-bg, var(--card)); box-shadow: var(--p-card-shadow, none);
 }
 .heroSection h1 { font: 600 40px/1.08 var(--f-ui) !important; letter-spacing: -.02em; color: var(--text); }
 .heroSection p { font-size: 15px !important; color: var(--text-2) !important; max-width: 520px; }
@@ -1194,3 +1196,30 @@
 .workforceFilters .workforceFilterSelect { max-width: 150px !important; text-overflow: ellipsis; }
 @media (max-width: 1280px) { .heroSection .heroText { padding-inline-end: 0; } .heroActionsRight { position: static !important; margin-top: 16px; } .heroActionsRight > div { align-items: flex-start; text-align: start; } }
 .pulseHeroRow { container-type: inline-size; }
+
+/* Menu item without a screen yet (honest state, see workspace-view-resolver) */
+.notBuilt { display: flex; flex-direction: column; gap: 0.5rem; padding: 2rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); }
+.notBuiltTitle { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--text); }
+.notBuiltBody { margin: 0; color: var(--text-2); }
+
+/* Dynamic rules: values arrive as custom properties set from the component. */
+.dynDisplayFlexDirection {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.dynPadding {
+  padding: 2rem;
+}
+
+.dynMarginPadding {
+  margin: 12px 0;
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--signal);
+  cursor: pointer;
+}

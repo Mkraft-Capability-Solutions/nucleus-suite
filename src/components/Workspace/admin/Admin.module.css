@@ -8,7 +8,7 @@
 .subtitle { margin: 0; font-size: 14px; color: var(--text-2); max-inline-size: 70ch; line-height: 1.5; }
 .actions { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
 
-.card { background: var(--p-glass, var(--card)); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-card); box-shadow: var(--shadow-surface, var(--shadow-subtle)); padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; min-inline-size: 0; }
+.card { background: var(--card-wash, var(--card)); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-card); box-shadow: var(--shadow-surface, var(--shadow-subtle)); padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; min-inline-size: 0; }
 .cardHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
 .cardTitle { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 18px; font-weight: 700; color: var(--text); }
 .cardSubtitle { margin: 0.25rem 0 0; font-size: 14px; color: var(--text-2); line-height: 1.45; }
@@ -16,7 +16,7 @@
 .sectionHead { display: flex; gap: 0.75rem; align-items: flex-start; }
 
 .kpiGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
-.kpi { display: flex; align-items: center; gap: 0.85rem; padding: 1rem; background: var(--p-glass, var(--card)); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-card); }
+.kpi { display: flex; align-items: center; gap: 0.85rem; padding: 1rem; background: var(--card-wash, var(--card)); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-card); }
 .kpiIcon { display: inline-flex; align-items: center; justify-content: center; inline-size: 2.5rem; block-size: 2.5rem; border-radius: var(--r-control); background: var(--signal-wash); color: var(--signal); }
 .kpiLabel { display: block; font-size: 12.5px; color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .kpiValue { display: block; font-size: 22px; font-weight: 700; color: var(--text); font-family: var(--f-num, inherit); }
@@ -41,11 +41,6 @@
 .label { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
 .required { color: var(--flag); margin-inline-start: 0.2rem; }
 .optional { color: var(--text-3); font-weight: 500; margin-inline-start: 0.3rem; }
-.input, .select, .textarea { min-block-size: 2.5rem; padding-inline: 0.75rem; border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-control); background: var(--card-2); color: var(--text); font-size: 14px; font-family: inherit; inline-size: 100%; box-sizing: border-box; }
-.textarea { padding-block: 0.5rem; min-block-size: 4.5rem; resize: vertical; }
-.input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
-.input:disabled, .select:disabled { opacity: 0.7; cursor: not-allowed; }
-.inputInvalid { border-color: var(--flag); }
 .help { font-size: 12.5px; color: var(--text-3); line-height: 1.4; }
 .fieldError { font-size: 12.5px; color: var(--flag); }
 
@@ -78,7 +73,7 @@
 .table th { text-align: start; padding-block: 0.6rem; padding-inline: 0.75rem; font-size: 12.5px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.03em; background: var(--card-2); border-block-end: 1px solid var(--p-edge, var(--line)); white-space: nowrap; }
 .table td { padding-block: 0.6rem; padding-inline: 0.75rem; color: var(--text); border-block-end: 1px solid var(--line-soft, var(--line)); vertical-align: middle; }
 .table tr:last-child td { border-block-end: none; }
-.mono { font-family: var(--f-num, monospace); font-size: 12.5px; color: var(--text-2); }
+.mono { font-family: var(--f-num); font-size: 12.5px; color: var(--text-2); }
 .muted { color: var(--text-3); }
 
 .state { display: flex; align-items: center; gap: 0.6rem; padding: 1rem; border-radius: var(--r-control); background: var(--card-2); color: var(--text-2); font-size: 14px; }
@@ -99,8 +94,7 @@
 .listItem:hover { background: var(--card-2); }
 .listItemActive { border-color: var(--signal); background: var(--signal-wash); }
 .listMeta { display: block; font-size: 12.5px; color: var(--text-3); margin-block-start: 0.15rem; }
-.search { display: flex; align-items: center; gap: 0.45rem; min-block-size: 2.5rem; padding-inline: 0.7rem; border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-control); background: var(--card-2); color: var(--text-3); }
-.search input { flex: 1; min-inline-size: 0; border: none; background: transparent; color: var(--text); font-size: 14px; outline: none; }
+.search { min-inline-size: 0; }
 
 .itemGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.6rem; }
 .item { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: var(--r-control); border: 1px solid var(--p-edge, var(--line)); background: var(--card-2); min-inline-size: 0; }
@@ -110,10 +104,50 @@
 .itemDesc { font-size: 12.5px; color: var(--text-3); }
 .groupTitle { margin: 0.5rem 0 0; font-size: 12.5px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; }
 
-.overlay { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--overlay); }
+.overlay { position: fixed; inset: 0; z-index: 1300; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--overlay); backdrop-filter: blur(var(--overlay-blur)); -webkit-backdrop-filter: blur(var(--overlay-blur)); }
 .dialog { inline-size: min(1100px, 100%); max-block-size: calc(100vh - 2rem); overflow-y: auto; background: var(--card-raised, var(--card)); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-overlay, var(--r-card)); box-shadow: var(--shadow-overlay); padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
 .dialogSmall { inline-size: min(520px, 100%); }
 .footer { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
-.secret { display: block; padding: 0.75rem; border-radius: var(--r-control); background: var(--card-2); border: 1px dashed var(--pending); font-family: var(--f-num, monospace); font-size: 14px; color: var(--text); word-break: break-all; }
+.secret { display: block; padding: 0.75rem; border-radius: var(--r-control); background: var(--card-2); border: 1px dashed var(--pending); font-family: var(--f-num); font-size: 14px; color: var(--text); word-break: break-all; }
 .avatar { inline-size: 3rem; block-size: 3rem; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: var(--signal-wash); color: var(--signal); font-weight: 700; font-size: 18px; flex-shrink: 0; }
+.linkButton { background: none; border: none; padding: 0; font: inherit; color: var(--signal); cursor: pointer; text-align: start; min-block-size: 24px; }
+.linkButton:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.companyScope { max-inline-size: 22rem; }
+
+/* Form footer spanning the full settings grid row (Profile, Security, Tenant tabs). */
+.footerFullRow {
+  grid-column: 1 / -1;
+}
+
+/* Owner directive: a popup is as large as its content (up to 90% of the view) and never shows blank space. */
+.dialog {
+  inline-size: min(var(--overlay-w-lg), calc(100vw - var(--overlay-gutter)));
+  max-inline-size: calc(100vw - var(--overlay-gutter));
+  block-size: auto;
+  max-block-size: var(--overlay-h-max);
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  .dialog { inline-size: 100vw; max-inline-size: 100vw; block-size: auto; max-block-size: calc(100dvh - var(--overlay-gutter)); border-radius: var(--r-overlay, var(--r-card)); }
+}
+
+/* Owner directive: light popups slide in from the right as a side sheet. */
+.dialog.dialogSmall {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: min(560px, 100vw);
+  max-inline-size: 100vw;
+  block-size: 100dvh;
+  max-block-size: 100dvh;
+  margin: 0;
+  overflow: auto;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  animation: sideSheetIn 220ms ease-out;
+}
+@keyframes sideSheetIn { from { transform: translateX(100%); } to { transform: none; } }
+[dir="rtl"] .dialog.dialogSmall { animation-name: sideSheetInRtl; }
+@keyframes sideSheetInRtl { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dialog.dialogSmall { animation: none; } }

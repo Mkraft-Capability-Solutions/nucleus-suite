@@ -7,7 +7,7 @@ export const WF_NS = "components.Workspace.WorkflowBuilderModal";
 export const WORKFLOWS_PATH = "/api/v1/workflows";
 
 export type StepType = "trigger" | "condition" | "approval" | "action" | "integration";
-export type Step = { id?: string; key?: string; type: StepType; title: string; description: string; slaHours: number | null; operator: string | null };
+export type Step = { id?: string; key?: string; type: StepType; title: string; description: string; slaHours: number | null; operator: string | null; approver?: string | null };
 export type Workflow = {
   id: string;
   code: string;
@@ -21,7 +21,7 @@ export type Workflow = {
   steps: Step[];
   updatedAt: string;
 };
-export type Catalogue = { stepTypes: StepType[]; operators: string[]; subjectTypes: string[]; maxSteps: number };
+export type Catalogue = { stepTypes: StepType[]; operators: string[]; subjectTypes: string[]; maxSteps: number; approvers?: string[] };
 export type TraceIssue = { stepKey: string | null; code: string };
 export type Trace = { version: number; runnable: boolean; issues: TraceIssue[]; path: Array<{ order: number; key: string; type: StepType; title: string; slaHours: number | null; next: string | null }> };
 
@@ -52,5 +52,5 @@ export function issueLabel(code: string, t: Translate): string {
 
 /** Only the fields the PUT body accepts. */
 export function toStepInput(step: Step) {
-  return { key: step.key, type: step.type, title: step.title.trim(), description: step.description.trim(), slaHours: step.slaHours, operator: step.operator };
+  return { key: step.key, type: step.type, title: step.title.trim(), description: step.description.trim(), slaHours: step.slaHours, operator: step.operator, approver: step.type === "trigger" || step.type === "condition" ? null : step.approver ?? null };
 }

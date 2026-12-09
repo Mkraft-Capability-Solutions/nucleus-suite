@@ -1,0 +1,89 @@
+import "server-only";
+
+import { randomUUID } from "node:crypto";
+import type { Pool } from "pg";
+import { controlPlanePool } from "@/lib/db/control-plane";
+import type { PlatformAdmin } from "@/server/platform-admin/access";
+import { enqueueKnowledgeSync } from "@/server/jobs/enqueue";
+import { HttpError, requireIdempotencyKey } from "@/server/platform/http";
+import { type Db, exec, one } from "../demo-data/db";
+import { applyMasterPlan, type MasterResult } from "./apply";
+import { buildMasterPlan } from "./plan";
+import { defaultProfile, type MasterProfile, masterProfileSchema } from "./profile";
+
+/** Control-plane pool (runtime role; never the migration owner). Cross-tenant reach is the audited platform GUC. */
+function database(): Pool {
+  const pool = controlPlanePool();
+  if (!pool) throw new HttpError({ status: 503, code: "SERVICE_UNAVAILABLE", message: "Database is not configured." });
+  return pool;
+}
+
+type TenantRow = { id: string; slug: string; name: string; legal_name: string | null; currency: string; timezone: string; country: string | null };
+
+async function tenantBySlug(db: Db, slug: string): Promise<TenantRow> {
+  const tenant = await one<TenantRow>(db, `select t.id::text, t.slug, t.name, t.legal_name, t.default_currency currency, t.timezone, c.iso_code country
+    from tenants t left join countries c on c.id = t.default_country_id where t.slug = $1`, [slug]);
+  if (!tenant) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "Company not found." });
+  return tenant;
+}
+
+/** Default profile for one tenant, as the console's starting point. */
+export async function masterDefaults(slug: string): Promise<MasterProfile> {
+  const tenant = await tenantBySlug(database(), slug);
+  return defaultProfile({ tenantSlug: tenant.slug, legalName: tenant.legal_name || tenant.name, country: tenant.country, currency: tenant.currency, timezone: tenant.timezone }, new Date().getUTCFullYear());
+}
+
+function parseProfile(raw: unknown): MasterProfile {
+  const parsed = masterProfileSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new HttpError({ status: 400, code: "VALIDATION_FAILED", message: "Master data profile is invalid.", details: parsed.error.issues.map((i) => ({ field: i.path.join("."), issue: i.message })) });
+  }
+  return parsed.data;
+}
+
+/** One transaction with tenant context; `write` false runs read-only and rolls back. */
+async function inTenantTx<T>(admin: PlatformAdmin, tenantId: string, write: boolean, work: (db: Db) => Promise<T>): Promise<T> {
+  const client = await database().connect();
+  try {
+    await client.query(write ? "begin" : "begin read only");
+    await client.query("select set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true), set_config('app.platform_admin', 'true', true)", [tenantId, admin.userId ?? ""]);
+    const value = await work(client);
+    await client.query(write ? "commit" : "rollback");
+    return value;
+  } catch (error) {
+    await client.query("rollback");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export type MasterResponse = MasterResult & { batchId: string; tenantSlug: string };
+
+/** Preview: read-only existence checks; reports per table what would be inserted. */
+export async function previewMasterData(admin: PlatformAdmin, raw: unknown): Promise<MasterResponse> {
+  const profile = parseProfile(raw);
+  const tenant = await tenantBySlug(database(), profile.tenantSlug);
+  const result = await inTenantTx(admin, tenant.id, false, (db) => applyMasterPlan(db, tenant.id, buildMasterPlan(profile), false));
+  return { ...result, batchId: "preview", tenantSlug: tenant.slug };
+}
+
+/** Generate: inserts missing rows only (never updates or deletes); idempotent by Idempotency-Key and by natural key. */
+export async function generateMasterData(admin: PlatformAdmin, raw: unknown, headers: Headers): Promise<{ result: MasterResponse; replayed: boolean }> {
+  const key = requireIdempotencyKey(headers);
+  const profile = parseProfile(raw);
+  const db = database();
+  const tenant = await tenantBySlug(db, profile.tenantSlug);
+  const prior = await one<{ after: MasterResponse }>(db, `select after from audit_events where tenant_id = $1 and entity_type = 'master_data_batch' and after->>'idempotencyKey' = $2 order by created_at desc limit 1`, [tenant.id, key]);
+  if (prior) return { result: prior.after, replayed: true };
+  const batchId = randomUUID();
+  const result = await inTenantTx(admin, tenant.id, true, async (tx) => {
+    const applied = await applyMasterPlan(tx, tenant.id, buildMasterPlan(profile), true);
+    const response: MasterResponse = { ...applied, batchId, tenantSlug: tenant.slug };
+    await exec(tx, `insert into audit_events (tenant_id, actor_user_id, action, entity_type, entity_id, reason, after) values ($1, $2, 'master_data.generate', 'master_data_batch', $3, $4, $5::jsonb)`,
+      [tenant.id, admin.userId, batchId, `Master data generated by ${admin.email ?? admin.actorRef}`, JSON.stringify({ ...response, idempotencyKey: key })]);
+    return response;
+  });
+  await enqueueKnowledgeSync(tenant.id, "master_data_generated");
+  return { result, replayed: false };
+}

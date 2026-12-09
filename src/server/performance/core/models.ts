@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 export const performanceReviewSchema = z.object({
-  id: z.string().uuid().optional(),
-  tenantId: z.string().uuid(),
-  employeeId: z.string().uuid(),
+  id: z.guid().optional(),
+  tenantId: z.guid(),
+  employeeId: z.guid(),
   cycle: z.string().min(1),
   rating: z.number().min(1).max(5),
   createdAt: z.date().optional(),

@@ -10,5 +10,8 @@
   "page_not_found": "ページが見つかりません",
   "page_not_found_desc": "要求されたルートは見つかりませんでした。",
   "forbidden": "アクセス制限",
-  "forbidden_desc": "このビューにアクセスする権限がありません。"
+  "forbidden_desc": "このビューにアクセスする権限がありません。",
+  "documents_file_too_large": "このファイルは {used} ですが、ファイルの上限は {limit} です。",
+  "documents_employee_quota": "この従業員の書類ストレージが満杯です：{limit} 中 {used} を使用中。",
+  "documents_tenant_quota": "組織の書類ストレージが満杯です：{limit} 中 {used} を使用中。"
 }

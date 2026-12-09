@@ -406,7 +406,7 @@ export function summariseRemittance(records: readonly RemittanceFact[]): Remitta
 const isoDate = z.string().regex(ISO_DATE, "Use YYYY-MM-DD.");
 
 export const recordFilingOutcomeSchema = z.object({
-  filingId: z.string().uuid(),
+  filingId: z.guid(),
   filedOn: isoDate,
   acknowledgementNumber: z.string().trim().min(1).max(160).optional(),
   /** Integer minor units. Omitted means "not stated", which stays null. */
@@ -414,7 +414,7 @@ export const recordFilingOutcomeSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/, "Use a three-letter currency code.").default("INR"),
   challanReference: z.string().trim().min(1).max(160).optional(),
   authority: z.string().trim().min(1).max(200).optional(),
-  evidenceDocumentId: z.string().uuid().optional(),
+  evidenceDocumentId: z.guid().optional(),
   lateFilingReason: z.string().trim().max(1000).optional(),
 });
 
@@ -457,11 +457,11 @@ export type FilingRegisterRow = {
   id: string;
   version: number;
   status: string;
-  formCode: string;
-  stateCode: string;
-  period: string;
+  formCode: string | null;
+  stateCode: string | null;
+  period: string | null;
   dueDate: string | null;
-  owner: string;
+  owner: string | null;
   notes: string | null;
   generatedFormId: string | null;
   createdAt: string | null;
@@ -608,11 +608,11 @@ export async function loadStatutoryRegister(access: Access): Promise<StatutoryRe
       id,
       version: Number(record.version ?? 1),
       status,
-      formCode: text(record.formCode, "—"),
-      stateCode: text(record.stateCode, "—"),
-      period: text(record.period, "—"),
+      formCode: optionalText(record.formCode),
+      stateCode: optionalText(record.stateCode),
+      period: optionalText(record.period),
       dueDate,
-      owner: text(record.owner, "—"),
+      owner: optionalText(record.owner),
       notes: optionalText(record.notes),
       generatedFormId,
       createdAt: record.createdAt === undefined || record.createdAt === null ? null : String(record.createdAt),

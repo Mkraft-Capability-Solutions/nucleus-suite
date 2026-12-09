@@ -11,4 +11,5 @@
 import '@fontsource-variable/noto-kufi-arabic/wght.css';
 
 /** Locale these fonts serve. */
-export default 'ar';
+const locale = 'ar';
+export default locale;

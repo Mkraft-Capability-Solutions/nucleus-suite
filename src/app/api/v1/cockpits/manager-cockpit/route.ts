@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { canAccessCockpit, cockpitById } from "@/lib/cockpit-catalog";
 import { buildManagerCockpit } from "@/server/cockpits/manager-cockpit";
+import { readDashboard } from "@/server/dashboards/snapshot";
 import { requireAccess } from "@/server/platform/access";
 import { HttpError, fail, requestIdFrom } from "@/server/platform/http";
 
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
       });
     }
 
-    const data = await buildManagerCockpit(access);
+    const data = (await readDashboard(access, "manager-cockpit", buildManagerCockpit)).payload;
 
     return NextResponse.json(
       {

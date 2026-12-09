@@ -3,7 +3,7 @@
     flex-direction: column;
     gap: 1.25rem;
     padding-bottom: 2rem;
-    font-family: var(--f-ui, 'Archivo', sans-serif);
+    font-family: var(--f-ui);
 }
 
 .header {
@@ -87,7 +87,7 @@
     transition: background 0.15s ease;
 }
 
-.btnPrimary:hover {
+.btnPrimary:not([data-intent]):hover {
     background: var(--signal-ink);
 }
 
@@ -181,7 +181,7 @@
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--r-pill, 100px);
-    font-size: 0.76rem;
+    font-size: var(--fs-2xs);
     font-weight: 600;
     color: var(--text-2, var(--slate));
     cursor: pointer;
@@ -228,7 +228,7 @@
 }
 
 .tktId {
-    font-family: var(--f-num, 'IBM Plex Mono', monospace);
+    font-family: var(--f-num);
     font-size: 12.5px;
     font-weight: 700;
     color: var(--text-2, var(--slate));
@@ -290,7 +290,7 @@
 .tktMeta {
     display: flex;
     justify-content: space-between;
-    font-size: 0.78rem;
+    font-size: var(--fs-2xs);
     color: var(--text-2, var(--slate));
     padding: 0.6rem 0;
     border-top: 1px solid var(--line-2);
@@ -308,10 +308,10 @@
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    font-size: 0.76rem;
+    font-size: var(--fs-2xs);
     color: var(--pending, var(--pending));
     font-weight: 600;
-    font-family: var(--f-num, 'IBM Plex Mono', monospace);
+    font-family: var(--f-num);
 }
 
 .statusBadge {
@@ -337,178 +337,6 @@
 }
 
 /* Modals & Drawers */
-.modalOverlay{
-    position: fixed;
-    top: 0;
-    inset-inline-start: 0;
-    inset-inline-end: 0;
-    bottom: 0;
-    background: var(--overlay);
-    backdrop-filter: blur(4px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-}
-
-.drawerContent {
-    background: var(--card);
-    width: 650px;
-    max-width: 95vw;
-    border-radius: var(--r-overlay, 11px);
-    border: 1px solid var(--line);
-    overflow: hidden;
-    box-shadow: var(--shadow-overlay);
-}
-
-.modalCard {
-    background: var(--card);
-    width: 550px;
-    max-width: 95vw;
-    border-radius: var(--r-overlay, 11px);
-    border: 1px solid var(--line);
-    overflow: hidden;
-    box-shadow: var(--shadow-overlay);
-}
-
-.modalHeader {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 1.1rem 1.5rem;
-    border-bottom: 1px solid var(--line);
-}
-
-.modalHeader h3 {
-    margin: 0.2rem 0 0 0;
-    font-size: 1.05rem;
-    color: var(--text, var(--ink));
-}
-
-.closeBtn {
-    background: transparent;
-    border: none;
-    font-size: 1.15rem;
-    cursor: pointer;
-    color: var(--text-2, var(--slate));
-}
-
-.closeBtn:hover {
-    color: var(--text, var(--ink));
-}
-
-.drawerBody, .modalBody {
-    padding: 1.5rem;
-}
-
-.drawerInfoGrid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.6rem;
-    background: var(--card-2);
-    border: 1px solid var(--line);
-    border-radius: var(--r-control, 5px);
-    padding: 0.85rem;
-    font-size: 0.8rem;
-    color: var(--text, var(--ink));
-    margin-bottom: 1.25rem;
-}
-
-.threadTitle {
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--text, var(--ink));
-    margin: 0 0 0.75rem 0;
-}
-
-.messagesList {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    max-height: 250px;
-    overflow-y: auto;
-    margin-bottom: 1.25rem;
-}
-
-.messageBubble {
-    background: var(--card-2);
-    border: 1px solid var(--line);
-    border-radius: var(--r-control, 5px);
-    padding: 0.85rem;
-}
-
-.msgHeader {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.76rem;
-    margin-bottom: 0.35rem;
-    color: var(--text-2, var(--slate));
-}
-
-.msgHeader strong {
-    color: var(--text, var(--ink));
-}
-
-.messageBubble p {
-    margin: 0;
-    font-size: 0.84rem;
-    color: var(--text, var(--ink));
-    line-height: 1.5;
-}
-
-.replyBox {
-    display: flex;
-    gap: 0.5rem;
-}
-
-.replyInput {
-    flex: 1;
-    padding: 0.5rem 0.85rem;
-    border: 1px solid var(--line);
-    border-radius: var(--r-control, 5px);
-    font-size: 0.84rem;
-    background: var(--card);
-    color: var(--text, var(--ink));
-}
-
-.replyInput:focus {
-    outline: none;
-    border-color: var(--signal);
-}
-
-.formGroup {
-    margin-bottom: 1rem;
-}
-
-.formGroup label {
-    display: block;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text, var(--ink));
-    margin-bottom: 0.35rem;
-}
-
-.formInput, .formSelect, .formTextarea {
-    width: 100%;
-    padding: 0.55rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: var(--r-control, 5px);
-    font-size: 0.84rem;
-    background: var(--card);
-    color: var(--text, var(--ink));
-}
-
-.formInput:focus, .formSelect:focus, .formTextarea:focus {
-    outline: none;
-    border-color: var(--signal);
-}
-
-.modalFooter {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    margin-top: 1.25rem;
-}
 
 /* Tab 2: Grounded Policy Search */
 .policySection {
@@ -521,20 +349,11 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--r-control, 5px);
-    padding: 0.6rem 1rem;
-    box-shadow: var(--shadow-raise);
 }
 
-.policySearchInput {
+.policySearchField {
     flex: 1;
-    border: none;
-    font-size: 0.9rem;
-    color: var(--text, var(--ink));
-    outline: none;
-    background: transparent;
+    min-inline-size: 0;
 }
 
 .promptsRow {
@@ -545,7 +364,7 @@
 }
 
 .promptLabel {
-    font-size: 0.76rem;
+    font-size: var(--fs-2xs);
     color: var(--text-2, var(--slate));
     font-weight: 700;
 }
@@ -640,7 +459,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 0.78rem;
+    font-size: var(--fs-2xs);
     color: var(--text-2, var(--slate));
     margin-bottom: 0.3rem;
 }
@@ -684,7 +503,7 @@
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--r-data, 3px);
-    font-size: 0.76rem;
+    font-size: var(--fs-2xs);
     cursor: pointer;
 }
 
@@ -694,11 +513,10 @@
     color: var(--signal-ink);
     border: 1px solid var(--line);
     border-radius: var(--r-control, 5px);
-    font-size: 0.78rem;
+    font-size: var(--fs-2xs);
     font-weight: 600;
     cursor: pointer;
 }
-
 
 /* Reflow within the available workspace width, including an open navigation panel. */
 .tabsRow{max-width:100%;overflow-x:auto;flex-wrap:nowrap}
@@ -718,22 +536,14 @@
     color: inherit;
 }
 
-.ticketCard:focus-visible,
-.formInput:focus-visible, .formSelect:focus-visible, .formTextarea:focus-visible, .replyInput:focus-visible {
+.ticketCard:focus-visible {
     outline: 2px solid var(--signal);
     outline-offset: 2px;
 }
 
-.modalBody {
-    display: flex;
-    flex-direction: column;
-    gap: 0.9rem;
-    padding: 1.25rem;
-}
-
-.fieldError, .formError {
+.formError {
     color: var(--flag);
-    font-size: 0.78rem;
+    font-size: var(--fs-2xs);
     font-weight: 600;
     margin: 0;
 }
@@ -749,52 +559,15 @@
     font-size: 0.82rem;
 }
 
-.srOnly {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
-
-.statusRow {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-    margin-block: 0.75rem;
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--text-2);
-}
-
-.statusRow .formSelect {
-    width: auto;
-    min-width: 12rem;
-}
-
-.internalNote {
-    border-inline-start: 3px solid var(--pending);
-    background: var(--pending-wash);
-}
-
-.inlineCheck {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.78rem;
-    color: var(--text-2);
-    white-space: nowrap;
-}
-
 .ticketSearch {
     margin-inline-start: auto;
     min-width: 14rem;
 }
+
+/* The category pills wrap onto further lines and the search box takes the rest of the last line (at least 14rem, never
+   more than the row), so a long category list never pushes the row wider than the card. */
+.filterPillsRow { flex-wrap: wrap; align-items: center; min-inline-size: 0; }
+.filterPillsRow > .ticketSearch { flex: 1 1 14rem; min-inline-size: min(14rem, 100%); max-inline-size: 100%; }
 
 .scopeNote {
     margin: 0 0 0.75rem;
@@ -827,3 +600,10 @@
 @media (max-width: 640px) {
     .ticketSearch { margin-inline-start: 0; min-width: 100%; }
 }
+
+/* Owner directive: light popups slide in from the right as a side sheet. */
+
+@keyframes sideSheetIn { from { transform: translateX(100%); } to { transform: none; } }
+
+@keyframes sideSheetInRtl { from { transform: translateX(-100%); } to { transform: none; } }
+

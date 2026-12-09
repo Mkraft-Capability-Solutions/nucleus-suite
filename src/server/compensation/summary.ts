@@ -144,7 +144,7 @@ export async function getCompensationSummary(access: Access): Promise<Compensati
 }
 
 export const lockBenefitSelectionSchema = z.object({
-  optionIds: z.array(z.string().uuid()).min(1, "Select at least one benefit.").max(50),
+  optionIds: z.array(z.guid()).min(1, "Select at least one benefit.").max(50),
 });
 
 /**

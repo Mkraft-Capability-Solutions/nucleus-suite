@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 async function tenantIdFrom(params: Promise<{ tenantId: string }>) {
   const { tenantId } = await params;
-  if (!z.uuid().safeParse(tenantId).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Company identifier is invalid." });
+  if (!z.guid().safeParse(tenantId).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Company identifier is invalid." });
   return tenantId;
 }
 
@@ -24,7 +24,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tena
 export async function POST(request: Request, { params }: { params: Promise<{ tenantId: string }> }) {
   const requestId = requestIdFrom(request.headers);
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requirePlatformAdmin(request, "tenants.manage");
     const tenantId = await tenantIdFrom(params);
     const parsed = createTenantUserSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "User details and at least one role are required.", details: parsed.error.issues.map((issue) => ({ field: issue.path.join("."), issue: issue.message })) });

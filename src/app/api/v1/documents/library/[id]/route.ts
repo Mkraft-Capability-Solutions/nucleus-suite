@@ -12,7 +12,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   try {
     const access = await requireAccess(request);
     const { id } = await params;
-    if (!z.string().uuid().safeParse(id).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid document reference." });
+    if (!z.guid().safeParse(id).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid document reference." });
     const body = deleteSchema.safeParse((await request.json().catch(() => ({}))) ?? {});
     if (!body.success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "The reason is too long." });
     const result = await deleteFromLibrary(access, id, body.data.reason, requestId);

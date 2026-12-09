@@ -13,7 +13,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const access = await requireAccess(request);
     const { id } = await params;
-    if (!z.string().uuid().safeParse(id).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid record reference." });
+    if (!z.guid().safeParse(id).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid record reference." });
     const key = requireIdempotencyKey(request.headers);
     const parsed = earlyReturnSchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "An actual return date (YYYY-MM-DD) is required.", details: [{ field: "actualReturnDate", issue: "required" }] });

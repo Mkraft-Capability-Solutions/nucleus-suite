@@ -1,0 +1,68 @@
+/* Nucleus lockup: mark + name + tagline. Tokens only; one font family (the UI face). */
+
+.lockup {
+  /* Inter's cap height as a fraction of the em (font metric). The name and tagline are trimmed to cap height and
+     baseline, so the text block is exactly name caps + gap + tagline caps, and the mark is sized to that height. */
+  --lockup-cap: 0.727;
+  --lockup-text-h: calc(var(--lockup-name) * var(--lockup-cap) + var(--space-1-5) + var(--font-size-sm) * var(--lockup-cap));
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.mark {
+  display: block;
+  flex: none;
+  /* Exactly as tall as the name + tagline block: the text never rises above or drops below the mark. */
+  block-size: var(--lockup-text-h);
+  inline-size: var(--lockup-text-h);
+  object-fit: contain;
+}
+
+/* The text column is exactly as wide as the name; the tagline fills that width and no more. */
+.text {
+  display: inline-grid;
+  grid-template-columns: max-content;
+  row-gap: var(--space-1-5);
+}
+
+.name {
+  font-size: var(--lockup-name, var(--font-size-xl));
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-tight);
+  text-box: trim-both cap alphabetic;
+}
+
+.tagline {
+  inline-size: 0;
+  min-inline-size: 100%;
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  /* Evenly tracked caps (as in the master logo) instead of justified word gaps; with the name size below, the
+     tracked tagline spans the name's width. */
+  letter-spacing: var(--letter-spacing-caps);
+  text-transform: uppercase;
+  text-box: trim-both cap alphabetic;
+}
+
+.md {
+  /* The tagline stays at a legible 14px (font-size-sm) with caps tracking; the name (44px) is sized so its width
+     matches the tracked tagline, as in the master logo. */
+  --lockup-name: calc(var(--font-size-md) * 2.75);
+}
+
+/* Compact bars: mark and name only (the tagline would fall below the legible minimum). */
+.sm {
+  --lockup-name: var(--font-size-xl);
+  --lockup-text-h: var(--space-8);
+}
+
+.sm .tagline {
+  display: none;
+}

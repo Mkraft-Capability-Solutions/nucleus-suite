@@ -1,4 +1,4 @@
-import { requireAccess } from "@/server/platform/access";
+import { requireStudioTenantAccess } from "@/server/access/studio-scope";
 import { fail, ok, requestIdFrom } from "@/server/platform/http";
 import { getMemberAccess } from "@/server/access/member-access";
 
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const requestId = requestIdFrom(request.headers);
   try {
-    const access = await requireAccess(request);
+    const access = await requireStudioTenantAccess(request);
     const { id } = await params;
     const detail = await getMemberAccess(access, id);
     return ok({ type: "member-access", id: detail.member.id, version: 1, attributes: detail, requestId, self: `/api/v1/access/members/${id}` });

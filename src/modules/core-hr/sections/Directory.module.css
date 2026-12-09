@@ -1,7 +1,7 @@
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hr-space-2); padding: var(--hr-space-3) var(--hr-space-4); border-bottom: 1px solid var(--hr-border); }
 .search { flex: 1 1 200px; min-width: 200px; }
 .filters { display: flex; flex-wrap: wrap; gap: var(--hr-space-2); align-items: center; }
-.filters select { width: 168px; }
+.filters > * { width: 168px; }
 .toolbarEnd { flex-shrink: 0; }
 .selectionBar { display: flex; align-items: center; gap: var(--hr-space-3); padding: var(--hr-space-2) var(--hr-space-4); background: var(--hr-accent-soft); color: var(--hr-accent-text); font-size: var(--hr-text-sm); font-weight: var(--hr-weight-medium); border-bottom: 1px solid var(--hr-border); flex-wrap: wrap; }
 
@@ -16,8 +16,7 @@
 
 .pagination { display: flex; align-items: center; gap: var(--hr-space-3); padding: var(--hr-space-3) var(--hr-space-4); border-top: 1px solid var(--hr-border); flex-wrap: wrap; }
 .paginationText { font-size: var(--hr-text-sm); color: var(--hr-text-2); font-variant-numeric: tabular-nums; }
-.pageSize { display: inline-flex; align-items: center; gap: var(--hr-space-2); font-size: var(--hr-text-sm); color: var(--hr-text-2); margin-left: auto; }
-.pageSize select { width: 76px; }
+.pageSize { margin-left: auto; min-width: 140px; }
 
 .mobileList { display: none; list-style: none; margin: 0; padding: 0; }
 .mobileItem { display: flex; align-items: center; gap: var(--hr-space-2); padding: var(--hr-space-2) var(--hr-space-3); border-bottom: 1px solid var(--hr-border); }
@@ -34,10 +33,15 @@
   .desktop { display: none; }
   .mobileList { display: block; }
   .filters { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .filters select { max-width: none; min-width: 0; width: 100%; }
+  .filters > * { max-width: none; min-width: 0; width: 100%; }
   .pageSize { margin-left: 0; }
   .pagination > :last-child { width: 100%; }
 }
 @media (max-width: 380px) {
   .filters { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Classes added after the last commit. */
+.dynPadding {
+  padding: 16px;
 }

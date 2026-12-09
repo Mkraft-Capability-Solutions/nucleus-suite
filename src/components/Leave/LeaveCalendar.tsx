@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { LeaveStatusBadge, ResourceView } from "./LeaveBits";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "./Leave.module.css";
 import { useLeaveResource, useLeaveT, type LeaveHoliday, type LeaveRequestRow } from "./leave-client";
 
@@ -32,18 +33,12 @@ export default function LeaveCalendar({ requests }: { requests: LeaveRequestRow[
   return (
     <div className={styles.stack}>
       <div className={styles.row}>
-        <div className={styles.f}>
-          <label htmlFor="leave-calendar-employee">{t(`${NS}.label_scope`, "Employee")}</label>
-          <select id="leave-calendar-employee" value={employee} onChange={(event) => setEmployee(event.target.value)}>
-            <option value="">{t(`${NS}.option_all`, "Everyone in this list")}</option>
-            {people.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </div>
-        <div className={`${styles.f} ${valid ? "" : styles.bad}`}>
-          <label htmlFor="leave-calendar-month">{t(`${NS}.label_month`, "Month")} <span className={styles.req} aria-hidden="true">*</span></label>
-          <input id="leave-calendar-month" type="month" required min="1900-01" max="9999-12" value={month} aria-invalid={!valid} onChange={(event) => setMonth(event.target.value)} />
-          {!valid && <span className={styles.msg}>{t(`${NS}.text_select_month`, "Choose a valid month.")}</span>}
-        </div>
+        <FilledField as="select" id="leave-calendar-employee" compact label={t(`${NS}.label_scope`, "Employee")} value={employee} onChange={(event) => setEmployee(event.target.value)}>
+          <option value="">{t(`${NS}.option_all`, "Everyone in this list")}</option>
+          {people.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </FilledField>
+        <FilledField id="leave-calendar-month" type="month" compact required min="1900-01" max="9999-12" label={t(`${NS}.label_month`, "Month")} value={month}
+          error={valid ? undefined : t(`${NS}.text_select_month`, "Choose a valid month.")} onChange={(event) => setMonth(event.target.value)} />
       </div>
       {holidays.state.status === "error" && <ResourceView resource={holidays.state} onRetry={holidays.reload}>{() => null}</ResourceView>}
       <div className={styles.calendar}>

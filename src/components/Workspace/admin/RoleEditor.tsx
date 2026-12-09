@@ -8,6 +8,8 @@ import { Notice, useT, useToast } from "./AdminParts";
 import { ActionGrid, CardGrid, PageGrid } from "./RoleItemGrids";
 import RolePreviewView from "./RolePreview";
 import styles from "./Admin.module.css";
+import { FilledField } from "@/components/Common/FilledField";
+import OverflowTabs from "@/components/Common/OverflowTabs";
 
 const NS = "components.Workspace.RoleEditor";
 
@@ -137,19 +139,16 @@ export default function RoleEditor({ role, catalog, onDirtyChange, onSaved }: {
 
       {locked && <Notice tone="info">{t(`${NS}.text_super_note`, "Super admins always see every page and card and may perform every action. This cannot be narrowed.")}</Notice>}
 
-      <div className={styles.tabs} role="tablist" aria-label={t(`${NS}.text_sections`, "Access sections")}>
+      <OverflowTabs className={styles.tabs} aria-label={t(`${NS}.text_sections`, "Access sections")}>
         {tabs.map(([id, label, Icon, count]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={`${styles.tab} ${tab === id ? styles.tabActive : ""}`} onClick={() => setTab(id)}>
             <Icon size={15} aria-hidden="true" />{label}{count !== null && <span className={styles.count}>{count}</span>}
           </button>
         ))}
-      </div>
+      </OverflowTabs>
 
       {tab !== "preview" && (
-        <label className={styles.search}>
-          <Search size={15} aria-hidden="true" />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(`${NS}.text_filter`, "Filter")} aria-label={t(`${NS}.text_filter`, "Filter")} />
-        </label>
+        <FilledField id="role-editor-filter" type="search" compact className={styles.search} label={t(`${NS}.text_filter`, "Filter")} value={query} onChange={(event) => setQuery(event.target.value)} endAdornment={<Search size={15} aria-hidden="true" />} />
       )}
 
       {tab === "pages" && <PageGrid t={t} pages={catalog.pages} selected={pages} held={held} query={query} disabled={locked || busy} onToggle={toggle(setPages)} />}
@@ -175,12 +174,12 @@ export default function RoleEditor({ role, catalog, onDirtyChange, onSaved }: {
           </div>
           <div className={styles.row}>
             {(tab === "pages" || tab === "cards") && (
-              <button type="button" className={styles.btnPrimary} onClick={() => void saveUi()} disabled={busy || (!uiDirty && Boolean(role.uiAccess))}>
+              <button data-intent="success" type="button" className={styles.btnPrimary} onClick={() => void saveUi()} disabled={busy || (!uiDirty && Boolean(role.uiAccess))}>
                 <Save size={15} aria-hidden="true" />{busy ? t(`${NS}.text_saving`, "Saving…") : t(`${NS}.text_save_ui`, "Save pages and cards")}
               </button>
             )}
             {tab === "actions" && !role.privileged && (
-              <button type="button" className={styles.btnPrimary} onClick={() => void saveActions()} disabled={busy || !actionsDirty}>
+              <button data-intent="success" type="button" className={styles.btnPrimary} onClick={() => void saveActions()} disabled={busy || !actionsDirty}>
                 <Save size={15} aria-hidden="true" />{busy ? t(`${NS}.text_saving`, "Saving…") : t(`${NS}.text_save_actions`, "Save actions")}
               </button>
             )}

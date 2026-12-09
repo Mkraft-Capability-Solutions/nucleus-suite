@@ -34,9 +34,12 @@ export async function GET(request: Request) {
 
 const decisionSchema = z.object({
   resource: z.string().trim().min(1).max(60),
-  id: z.string().uuid(),
+  id: z.guid(),
   decision: z.string().trim().min(1).max(40),
   reason: z.string().trim().min(3, "Give a reason for this decision.").max(1000),
+  // References some decisions require (reimburse/finalize: payment; file/accept: filing acknowledgement).
+  paymentReference: z.string().trim().min(1).max(120).optional(),
+  acknowledgementReference: z.string().trim().min(1).max(120).optional(),
 });
 
 /**
@@ -52,7 +55,7 @@ export async function POST(request: Request) {
     if (!parsed.success) {
       throw new HttpError({ status: 400, code: "VALIDATION_FAILED", message: parsed.error.issues[0]?.message ?? "The decision is not valid.", details: parsed.error.issues.map((issue) => ({ field: issue.path.join("."), issue: issue.message })) });
     }
-    const { resource, id, decision, reason } = parsed.data;
+    const { resource, id, decision, reason, paymentReference, acknowledgementReference } = parsed.data;
     const definition = Object.hasOwn(operationalResources, resource) ? operationalResources[resource] : undefined;
     const transition = definition?.transitions[decision];
     if (!definition || !transition?.approval) {
@@ -63,7 +66,12 @@ export async function POST(request: Request) {
       action: decision,
       key: requireIdempotencyKey(request.headers),
       version: requireVersion(request.headers),
-      input: { reason },
+      // Only the references the decision accepts are passed on; the service rejects any other field.
+      input: {
+        reason,
+        ...(paymentReference && ["reimburse", "finalize"].includes(decision) ? { paymentReference } : {}),
+        ...(acknowledgementReference && ["file", "accept"].includes(decision) ? { acknowledgementReference } : {}),
+      },
     });
     return ok({ type: "approval-decision", id: String(result.id), version: Number(result.version), attributes: result, requestId, self: "/api/v1/workspace/approvals" });
   } catch (error) {

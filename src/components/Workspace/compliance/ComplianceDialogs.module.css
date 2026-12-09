@@ -1,0 +1,81 @@
+/* Local parts of the compliance popups (the frame, sections and summary come from the dialog kit). */
+
+/* A notes textarea that takes the height its section leaves (pairs with DialogSection grow). */
+.growField {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.growField textarea {
+  min-block-size: var(--space-24);
+  block-size: 100%;
+  resize: vertical;
+}
+
+/* Export formats as an even grid of buttons. */
+.exportGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-2);
+}
+
+.exportGrid > button {
+  justify-content: flex-start;
+  text-align: start;
+}
+
+/* Recorded text quoted inside a review panel (observations, directions, notes). */
+.quote {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid var(--line);
+  border-radius: var(--r-data);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--t-small);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.quoteLabel {
+  margin: 0 0 var(--space-1);
+  color: var(--text-2);
+  font-size: var(--t-micro);
+  font-weight: 600;
+}
+
+/* The journal table fills the viewer and scrolls inside it. */
+.tableFill {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.tableFill thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.amountCell {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

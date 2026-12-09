@@ -6,6 +6,9 @@ import SendOutlined from "@mui/icons-material/SendOutlined";
 import { useTranslation } from "@/context/I18nContext";
 import { Badge, CardHeader, NS, Notice, useFormat } from "./AnalyticsParts";
 import styles from "../AnalyticsView.module.css";
+import iconSize from "@/styles/icon-size.module.css";
+import { FilledField } from "@/components/Common/FilledField";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 type Turn = { query: string; answer: string; sources: string[]; model: string; at: Date };
 type ChatEnvelope = {
@@ -48,7 +51,7 @@ export default function CopilotTab() {
       const body = (await response.json().catch(() => null)) as ChatEnvelope | null;
       const reply = body?.data?.attributes;
       if (!response.ok || !reply) {
-        setError(body?.error?.message || t(`${NS}.error_ai_unavailable`, "Nucleus AI could not answer right now. Please try again."));
+        setError(userErrorMessage({ status: response.status }));
         return;
       }
       const sources = [...new Set((reply.data ?? []).map((block) => block.tool ?? "").filter(Boolean))];
@@ -64,22 +67,20 @@ export default function CopilotTab() {
   return (
     <div className={styles.panel}>
       <section className={styles.card}>
-        <CardHeader icon={<AutoAwesomeOutlined sx={{ fontSize: 18, color: "var(--signal)" }} />}
+        <CardHeader icon={<AutoAwesomeOutlined className={`${iconSize.s18} ${styles.signalIcon}`} />}
           title={t(`${NS}.text_autonomous_reasoning_hr_agent_policy_gro`, "Autonomous Reasoning HR Agent & Policy Grounding")}
           badge={<Badge tone="signal">{t(`${NS}.text_runs_under_your_permissions`, "Live data · your permissions")}</Badge>} />
 
         <form onSubmit={ask} className={styles.askForm} noValidate>
-          <label htmlFor="analytics-ai-question" className={styles.srOnly}>{t(`${NS}.label_ai_question`, "Question for Nucleus AI")}</label>
-          <input id="analytics-ai-question" type="text" className={styles.input} value={query} maxLength={MAX_QUESTION + 1}
-            aria-invalid={tooLong} aria-describedby={tooLong ? "analytics-ai-question-error" : undefined}
+          <FilledField id="analytics-ai-question" type="text" className={styles.askField} label={t(`${NS}.label_ai_question`, "Question for Nucleus AI")} value={query} maxLength={MAX_QUESTION + 1}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={t(`${NS}.placeholder_ask_any_enterprise_question_eg_summarize`, "Ask any enterprise question (e.g. 'Summarize engineering retention risks', 'Check 2026 wage bill impact')...")} />
+            error={tooLong ? t(`${NS}.error_question_too_long`, "Enter a question of at most 2,000 characters.") : undefined}
+            hint={t(`${NS}.placeholder_ask_any_enterprise_question_eg_summarize`, "Ask any enterprise question (e.g. 'Summarize engineering retention risks', 'Check 2026 wage bill impact')...")} />
           <button type="submit" disabled={pending || !query.trim() || tooLong} className={styles.btnPrimary}>
-            <SendOutlined sx={{ fontSize: 16 }} />
+            <SendOutlined fontSize="inherit" className={styles.btnIcon} aria-hidden="true" />
             {pending ? t(`${NS}.text_reasoning`, "Reasoning...") : t(`${NS}.text_ask_ai`, "Ask AI")}
           </button>
         </form>
-        {tooLong && <p id="analytics-ai-question-error" className={styles.fieldError}>{t(`${NS}.error_question_too_long`, "Enter a question of at most 2,000 characters.")}</p>}
         {error && <Notice error>{error}</Notice>}
 
         <div className={styles.list} aria-live="polite">
@@ -96,7 +97,7 @@ export default function CopilotTab() {
                     ? <span className={styles.chip}>{t(`${NS}.text_no_data_sources`, "No live data was used")}</span>
                     : turn.sources.map((source) => <span key={source} className={styles.chip}>{source}</span>)}
                 </div>
-                <span>{t(`${NS}.text_model_time`, "Model: {model} · {time}", { model: turn.model || "—", time: f.time(turn.at) })}</span>
+                <span>{t(`${NS}.text_model_time`, "Model: {model} · {time}", { model: turn.model || t("common.not_available", "Not available"), time: f.time(turn.at) })}</span>
               </div>
             </article>
           ))}

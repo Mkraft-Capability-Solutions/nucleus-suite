@@ -20,6 +20,7 @@ const TOOLTIP_OUTSIDE_PLOT = {
 };
 import { useHRMS } from '@/context/HRMSContext';
 
+import styles from './NucleusChart.module.css';
 // Register themes once
 let themesRegistered = false;
 function ensureThemesRegistered() {
@@ -37,9 +38,12 @@ function ensureThemesRegistered() {
  * NucleusChart: Crisp, responsive ECharts component with hardware-accelerated animations
  * and automatic theme synchronization.
  */
+const toCssLength = (value) => (typeof value === 'number' ? `${value}px` : value);
+
 export default function NucleusChart({
     option,
-    style = { height: 280, width: '100%' },
+    height = 280,
+    width = '100%',
     className = '',
     onEvents = {},
     renderer = readData("components.Charts.NucleusChart", "defaultValue_1"), // 'svg' for vector crispness or 'canvas'
@@ -115,13 +119,8 @@ export default function NucleusChart({
     return (
         <div
             ref={chartRef}
-            className={className}
-            style={{
-                width: '100%',
-                height: '100%',
-                minHeight: style.height || 220,
-                ...style,
-            }}
+            className={`${className} ${styles.chart}`}
+            style={{ '--ic-1': toCssLength(width), '--ic-2': toCssLength(height), '--ic-3': toCssLength(height || 220) }}
         />
     );
 }

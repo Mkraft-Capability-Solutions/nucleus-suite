@@ -305,6 +305,14 @@ export function recordCellValue(record, column) {
   return record?._cells?.[column] ?? record?.[column] ?? record?.reference ?? '—';
 }
 
+/** The cell's real value, or null when the record holds nothing (callers render a localised "Not available"). */
+export function recordCellValueOrNull(record, column) {
+  const value = record?._cells?.[column] ?? record?.[column];
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  return text === '' || text === '—' || text === '–' || text === '-' ? null : text;
+}
+
 export function getWorkbookFieldOptions(fieldKey) {
   const sets = getFieldOptionSets();
   if (sets[fieldKey]) return sets[fieldKey];

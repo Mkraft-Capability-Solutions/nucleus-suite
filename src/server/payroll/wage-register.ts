@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { authorize } from "@/server/identity/authorization";
+import { departmentNameSql, locationNameSql } from "@/server/organization/org-labels";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 
 /**
@@ -31,6 +32,9 @@ export type WageRegisterRow = {
   designation: string | null;
   department: string | null;
   location: string | null;
+  /** Names from the tenant's department / location masters (the code when no master matches). */
+  departmentName: string | null;
+  locationName: string | null;
   category: string | null;
   shift: string | null;
   payableOtMinutes: number;
@@ -53,6 +57,8 @@ type Row = {
   designation: string | null;
   department: string | null;
   location: string | null;
+  department_name: string | null;
+  location_name: string | null;
   category: string | null;
   currency: string | null;
   basic_salary_minor: number | string | null;
@@ -80,6 +86,8 @@ export function toWageRow(row: Row, compensationVisible: boolean): WageRegisterR
     designation: row.designation,
     department: row.department,
     location: row.location,
+    departmentName: row.department_name ?? row.department,
+    locationName: row.location_name ?? row.location,
     category: row.category,
     shift: row.shift,
     payableOtMinutes: Math.trunc(num(row.ot_minutes) ?? 0),
@@ -114,6 +122,7 @@ export async function listWageRegister(
     `,
     sqlClient`
       select e.id, e.employee_code, e.first_name, e.last_name, e.designation, e.department, e.location, e.category, e.currency,
+             ${sqlClient.unsafe(departmentNameSql("e"))} as department_name, ${sqlClient.unsafe(locationNameSql("e"))} as location_name,
              e.basic_salary_minor,
              att.shift, att.ot_minutes, att.attended_days, att.day_rows,
              slip.gross_minor, slip.net_minor
@@ -128,7 +137,9 @@ export async function listWageRegister(
           and d.attendance_date >= ${from}::date and d.attendance_date < (${from}::date + interval '1 month')
       ) att on true
       left join lateral (
-        select (p.attributes->'totals'->>'gross_minor') as gross_minor, (p.attributes->'totals'->>'net_minor') as net_minor
+        -- Same source as the payslip list: the payslip's stored totals, else the run member's computed totals.
+        select coalesce(p.attributes->'totals'->>'gross_minor', m.attributes->>'gross_minor') as gross_minor,
+               coalesce(p.attributes->'totals'->>'net_minor', m.attributes->>'net_minor') as net_minor
         from payslips p
         join payroll_run_employees m on m.tenant_id = p.tenant_id and m.id = p.payroll_run_employee_id
         join payroll_runs r on r.tenant_id = p.tenant_id and r.id = m.payroll_run_id

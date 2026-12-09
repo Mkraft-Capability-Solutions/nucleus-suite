@@ -12,18 +12,18 @@
   height: 32px;
   border-radius: var(--r-control, 8px);
   background: var(--card-2, var(--surface-2));
-  border: 1px solid var(--line, rgba(16, 34, 47, 0.09));
+  border: 1px solid var(--line, var(--palette-rgb-16-34-47-a09));
   color: var(--text, var(--ink));
   cursor: pointer;
   font-family: inherit;
-  font-size: 0.75rem;
+  font-size: var(--fs-2xs);
   font-weight: 600;
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
 .triggerButton:hover {
   background: var(--signal-wash, var(--signal-wash));
-  border-color: var(--line-glow, rgba(37, 99, 235, 0.25));
+  border-color: var(--line-glow, var(--palette-rgb-37-99-235-a25));
 }
 
 .triggerButton:active {
@@ -49,12 +49,12 @@
   width: 280px;
   max-height: 440px;
   overflow-y: auto;
-  background: var(--card, #ffffff);
-  border: 1px solid var(--line, rgba(16, 34, 47, 0.09));
+  background: var(--card, var(--palette-white));
+  border: 1px solid var(--line, var(--palette-rgb-16-34-47-a09));
   border-radius: var(--r-card, 12px);
-  box-shadow: var(--shadow-overlay, 0 12px 32px rgba(0, 0, 0, 0.12));
-  backdrop-filter: blur(16px);
-  z-index: 1000;
+  box-shadow: var(--shadow-overlay, 0 12px 32px var(--palette-black-a12));
+
+  z-index: var(--z-popover, 2000);
   padding: 0.5rem;
   display: flex;
   flex-direction: column;
@@ -75,7 +75,7 @@
 
 .header {
   padding: 0.4rem 0.5rem 0.3rem;
-  border-bottom: 1px solid var(--line, rgba(16, 34, 47, 0.09));
+  border-bottom: 1px solid var(--line, var(--palette-rgb-16-34-47-a09));
   margin-bottom: 0.35rem;
 }
 
@@ -104,7 +104,7 @@
 
 .sectionDivider {
   height: 1px;
-  background: var(--line, rgba(16, 34, 47, 0.09));
+  background: var(--line, var(--palette-rgb-16-34-47-a09));
   margin: 0.4rem 0;
 }
 
@@ -147,7 +147,7 @@
 
 .menuItemActive .codeTag {
   background: var(--signal, var(--signal));
-  color: var(--on-signal, #ffffff);
+  color: var(--on-signal, var(--palette-white));
 }
 
 .labelCol {

@@ -1,5 +1,7 @@
 "use client";
 
+import NotAvailable from "@/components/Common/NotAvailable";
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useMemo, useState } from "react";
 import { CalendarCheck, CalendarOff, ClipboardCheck, FileText, MessageSquare, Target, UserCheck, Users } from "lucide-react";
 import NucleusChart from "@/components/Charts/NucleusChart";
@@ -13,6 +15,7 @@ import { ChartCard, CockpitError, CockpitLoading, KpiTile, PartialNotice, useT }
 import shared from "../DashboardShared.module.css";
 import TriageList from "./ManagerCockpitTriage";
 import styles from "./ManagerCockpit.module.css";
+import own from './ManagerCockpit.module.css';
 
 /**
  * Manager Cockpit (S7). Every figure comes from GET /api/v1/cockpits/manager-cockpit and is scoped server-side to
@@ -103,7 +106,7 @@ export default function ManagerCockpit(_props: { onNavigate?: (tab: string) => v
           <button type="button" className={shared.scopeBtn} disabled title={t(`${NS}.text_report_unavailable`, "Team reports are not available yet.")}>
             <FileText size={14} aria-hidden="true" />{t(`${NS}.text_team_report`, "Team report")}
           </button>
-          <button type="button" className={`${shared.scopeBtn} ${shared.scopeBtnPrimary}`} onClick={() => launchAction("oneOnOne")}>
+          <button data-intent="primary" type="button" className={`${shared.scopeBtn} ${shared.scopeBtnPrimary}`} onClick={() => launchAction("oneOnOne")}>
             <MessageSquare size={14} aria-hidden="true" />{t(`${NS}.text_start_one_on_one`, "Start a 1:1")}
           </button>
         </div>
@@ -111,9 +114,9 @@ export default function ManagerCockpit(_props: { onNavigate?: (tab: string) => v
 
       <div className={styles.kpiGrid}>
         <KpiTile icon={<ClipboardCheck size={18} />} label={t(`${NS}.text_kpi_pending`, "Awaiting your approval")} source={pending} />
-        <KpiTile icon={<UserCheck size={18} />} tone="sky" label={t(`${NS}.text_kpi_present`, "Team present today")} source={d.kpis.presentToday} />
-        <KpiTile icon={<CalendarOff size={18} />} label={t(`${NS}.text_kpi_on_leave`, "On approved leave today")} source={d.kpis.onLeaveToday} />
-        <KpiTile icon={<Users size={18} />} tone="sky" label={t(`${NS}.text_kpi_team_size`, "Direct reports")} source={d.kpis.teamSize} />
+        <KpiTile icon={<UserCheck size={18} />} tone="sky" label={t(`${NS}.text_kpi_present`, "Team present today")} source={d.kpis.presentToday} of={d.kpis.teamSize.available ? d.kpis.teamSize.value : null} glyph="person" />
+        <KpiTile icon={<CalendarOff size={18} />} label={t(`${NS}.text_kpi_on_leave`, "On approved leave today")} source={d.kpis.onLeaveToday} of={d.kpis.teamSize.available ? d.kpis.teamSize.value : null} glyph="person" />
+        <KpiTile icon={<Users size={18} />} tone="sky" label={t(`${NS}.text_kpi_team_size`, "Direct reports")} source={d.kpis.teamSize} glyph="person" />
         <KpiTile icon={<Target size={18} />} label={t(`${NS}.text_kpi_goals`, "Goals on track")} source={notConnected(t(`${NS}.text_goals_unavailable`, "Goal progress is not part of this console's data yet."))} />
         <KpiTile icon={<CalendarCheck size={18} />} tone="sky" label={t(`${NS}.text_kpi_one_on_ones`, "1:1s this month")} source={notConnected(t(`${NS}.text_one_on_ones_unavailable`, "1:1 meetings are not recorded for this console yet."))} />
       </div>
@@ -135,13 +138,13 @@ export default function ManagerCockpit(_props: { onNavigate?: (tab: string) => v
         <ChartCard span={5} title={t(`${NS}.text_card_capacity`, "Team capacity")} subtitle={t(`${NS}.text_card_capacity_sub`, "People per week, next 4 weeks")} source={d.capacity}>
           {d.capacity.value.length === 0
             ? <p className={styles.empty}>{t(`${NS}.text_no_reports`, "No direct reports are linked to you yet.")}</p>
-            : options && <NucleusChart option={options.capacity} style={{ height: 230, width: "100%" }} />}
+            : options && <NucleusChart option={options.capacity} className={own.dynHeightWidth}  />}
         </ChartCard>
 
         <ChartCard span={5} title={t(`${NS}.text_card_skills`, "Team skill coverage")} subtitle={t(`${NS}.text_card_skills_sub`, "% of the team with each skill, verified against recorded")} source={d.skills}>
           {d.skills.value.axes.length === 0
             ? <p className={styles.empty}>{t(`${NS}.text_no_skills`, "No skills are recorded for your team yet.")}</p>
-            : options && <NucleusChart option={options.skills} style={{ height: 230, width: "100%" }} />}
+            : options && <NucleusChart option={options.skills} className={own.dynHeightWidth}  />}
         </ChartCard>
 
         <ChartCard span={7} title={t(`${NS}.text_card_team`, "My team")} subtitle={t(`${NS}.text_card_team_sub`, "Direct reports and today's attendance")} source={d.team}>
@@ -149,7 +152,7 @@ export default function ManagerCockpit(_props: { onNavigate?: (tab: string) => v
             <p className={styles.empty}>{t(`${NS}.text_no_reports`, "No direct reports are linked to you yet.")}</p>
           ) : (
             <div className={styles.tableWrap}>
-              <table className={shared.dataTable}>
+              <PagedRows rows={members}>{(pageRows, pager) => (<><table className={shared.dataTable}>
                 <thead>
                   <tr>
                     <th scope="col">{t(`${NS}.text_col_name`, "Name")}</th>
@@ -162,16 +165,16 @@ export default function ManagerCockpit(_props: { onNavigate?: (tab: string) => v
                   </tr>
                 </thead>
                 <tbody>
-                  {members.map((member) => (
+                  {pageRows.map((member) => (
                     <tr key={member.employeeId}>
                       <td><strong>{member.name}</strong><span className={styles.code}>{member.employeeCode}</span></td>
                       <td>{[member.designation, member.department].filter(Boolean).join(" · ")}</td>
                       <td><AttendancePill member={member} /></td>
-                      {[0, 1, 2, 3].map((cell) => <td key={cell} className={styles.muted} title={t(`${NS}.text_cell_unavailable`, "Not available")}>—</td>)}
+                      {[0, 1, 2, 3].map((cell) => <td key={cell} className={styles.muted} title={t(`${NS}.text_cell_unavailable`, "Not available")}><NotAvailable /></td>)}
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table>{pager}</>)}</PagedRows>
               <p className={styles.note}>{t(`${NS}.text_team_columns_note`, "Goals, 1:1s, learning and signals are not connected to this console yet, so those columns stay empty.")}</p>
             </div>
           )}

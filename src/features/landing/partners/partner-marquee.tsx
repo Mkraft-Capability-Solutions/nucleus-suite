@@ -7,6 +7,7 @@
  */
 import type { ReactNode } from 'react';
 import { PARTNERS } from './partners';
+import Image from 'next/image';
 
 export function PartnerMarquee({ label, children }: { readonly label: string; readonly children?: ReactNode }): ReactNode {
   const loop = [...PARTNERS, ...PARTNERS];
@@ -20,7 +21,7 @@ export function PartnerMarquee({ label, children }: { readonly label: string; re
               const copy = index >= PARTNERS.length;
               return (
                 <li key={`${partner.id}-${copy ? 'b' : 'a'}`} className="lp-marquee-item" aria-hidden={copy ? true : undefined}>
-                  <img
+                  <Image unoptimized
                     className={partner.ink === 'light' ? 'lp-logo lp-logo-light-ink' : 'lp-logo'}
                     src={partner.logo}
                     alt={copy ? '' : partner.name}

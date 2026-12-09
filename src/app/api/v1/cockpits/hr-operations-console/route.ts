@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { canAccessCockpit, cockpitById } from "@/lib/cockpit-catalog";
 import { buildHrOperationsConsole } from "@/server/cockpits/hr-operations-console";
+import { readDashboard } from "@/server/dashboards/snapshot";
 import { requireAccess } from "@/server/platform/access";
 import { HttpError, fail, requestIdFrom } from "@/server/platform/http";
 
@@ -33,7 +34,7 @@ export async function GET(request: Request) {
       });
     }
 
-    const payload = await buildHrOperationsConsole(access);
+    const payload = (await readDashboard(access, "hr-operations-console", buildHrOperationsConsole)).payload;
 
     return NextResponse.json(
       {

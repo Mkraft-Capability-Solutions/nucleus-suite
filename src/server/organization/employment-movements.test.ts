@@ -8,6 +8,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ sqlClient: (strings: TemplateStringsArray, ...values: unknown[]) => ({ sql: strings.join("?"), values }) }));
 vi.mock("@/server/platform/access", () => ({ enforce: mocks.enforce, tenantTx: mocks.tenantTx, uuidOrNull: (value: string) => value }));
 vi.mock("@/server/identity/authorization", () => ({ authorize: mocks.authorize }));
+// The activity-ladder helper is covered by src/server/identity/visibility-*.test.ts; here every employee is visible.
+vi.mock("@/server/identity/visibility", () => ({ assertEmployeeActivityVisible: async () => undefined, activityVisibility: async () => undefined }));
 
 const { createMovement, applyScheduledMovement, listMovements } = await import("@/server/organization/employment-movements");
 

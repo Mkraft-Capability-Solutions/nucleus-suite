@@ -1,7 +1,7 @@
 import { fromMinorUnits } from "@/lib/currencies";
 import { requireAccess } from "@/server/platform/access";
 import { fail, HttpError, ok, requestIdFrom } from "@/server/platform/http";
-import { getEmployee, updatePerson, updatePersonSchema } from "@/server/organization/service";
+import { getEmployee, updatePerson, updatePersonSchema, resolveEmployeeRef } from "@/server/organization/service";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const requestId = requestIdFrom(request.headers);
   try {
     const access = await requireAccess(request);
-    const { id } = await params;
+    const id = await resolveEmployeeRef(access, (await params).id);
     const item = await getEmployee(access, id);
     return ok({
       type: "employee",
@@ -44,7 +44,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const requestId = requestIdFrom(request.headers);
   try {
     const access = await requireAccess(request);
-    const { id } = await params;
+    const id = await resolveEmployeeRef(access, (await params).id);
     const rawJson = await request.json().catch(() => null);
     const sanitized = rawJson && typeof rawJson === "object"
       ? Object.fromEntries(

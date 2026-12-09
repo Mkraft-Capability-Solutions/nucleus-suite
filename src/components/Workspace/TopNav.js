@@ -1,10 +1,15 @@
 "use client";
-import NotificationsMenu from '@/components/Workspace/NotificationsMenu';
+import { isTenantlessPlatformOperator } from '@/lib/platform-operator';
+import Image from "next/image";
+import NotificationBell from '@/components/Notifications/NotificationBell';
 import ChatBubbleOutline from '@mui/icons-material/ChatBubbleOutline';
-import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
-import Hub from '@mui/icons-material/HubOutlined';
-import Tune from '@mui/icons-material/TuneOutlined';
-import BrandLogo from '@/components/BrandLogo';
+import SettingsOutlined from '@mui/icons-material/MiscellaneousServicesOutlined';
+import Hub from '@mui/icons-material/CableOutlined';
+import Tune from '@mui/icons-material/DisplaySettingsOutlined';
+import MenuIcon from '@mui/icons-material/Menu';
+import MoreVert from '@mui/icons-material/MoreVert';
+import AccessShield from '@mui/icons-material/SecurityOutlined';
+import { NucleusLockup } from '@/features/theming/nucleus-lockup';
 import Link from 'next/link';
 import { useTranslation } from '@/context/I18nContext';
 
@@ -13,36 +18,48 @@ import NextImage from 'next/image';
 import { readData } from '../../services/workspace-data.mjs';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { useFittingPlaceholder } from '@/components/Common/useFittingPlaceholder';
 import Plus from '@mui/icons-material/Add';
 import Mic from '@mui/icons-material/Mic';
 import Search from '@mui/icons-material/Search';
-import Sparkles from '@mui/icons-material/AutoAwesomeOutlined';
-import Settings from '@mui/icons-material/SettingsOutlined';
-import CreditCard from '@mui/icons-material/PaymentsOutlined';
-import Calendar from '@mui/icons-material/CalendarMonthOutlined';
-import Briefcase from '@mui/icons-material/WorkOutline';
+import Sparkles from '@mui/icons-material/TipsAndUpdatesOutlined';
+import Settings from '@mui/icons-material/AccountCircleOutlined';
+import PlatformConsole from '@mui/icons-material/DnsOutlined';
+import CreditCard from '@mui/icons-material/WalletOutlined';
+import Calendar from '@mui/icons-material/TodayOutlined';
+import Briefcase from '@mui/icons-material/WorkHistoryOutlined';
 import ChevronDown from '@mui/icons-material/ExpandMore';
 import Check from '@mui/icons-material/Check';
-import Users from '@mui/icons-material/GroupsOutlined';
+import Payslip from '@mui/icons-material/ReceiptLongOutlined';
+import FolderOpen from '@mui/icons-material/FolderOpenOutlined';
+import TeamDirectory from '@mui/icons-material/ContactsOutlined';
+import HelpOutline from '@mui/icons-material/HelpOutlineOutlined';
 import LogOut from '@mui/icons-material/Logout';
-import LayoutGrid from '@mui/icons-material/DashboardOutlined';
-import ShieldCheck from '@mui/icons-material/VerifiedUserOutlined';
+import LayoutGrid from '@mui/icons-material/AppsOutlined';
+import ShieldCheck from '@mui/icons-material/GppGoodOutlined';
 import Api from '@mui/icons-material/Api';
 import { useAuth } from '@/context/AuthContext';
 import { useHRMS } from '@/context/HRMSContext';
 import styles from './TopNav.module.css';
 import AppearanceToggle from '@/components/AppearanceToggle';
-import UiModeSwitch from '@/components/UiModeSwitch';
 import LanguageSelector from '@/components/LanguageSelector';
 import EntitySwitcher from '@/components/Workspace/EntitySwitcher';
 import { NeuralSonicBeacon } from '@/components/AI/NeuralSonicBeacon';
-import { avatarDataUri } from "@/lib/avatar";
+import { avatarDataUri, personPhoto } from "@/lib/avatar";
+import MobileNav from '@/components/Navigation/mobile/MobileNav';
+import { domainForTab, itemForTab } from '@/components/Navigation/mobile/mobile-nav';
+import { getNavigationDomains } from '@/lib/workspace-navigation';
+import { stripConsoleCode } from '@/lib/display-codes';
 
 const ROLE_TO_DEFAULT_CONSOLE = readData("components.Workspace.TopNav", "ROLE_TO_DEFAULT_CONSOLE_1");
 
 const ROLE_PERMITTED_CONSOLES = readData("components.Workspace.TopNav", "ROLE_PERMITTED_CONSOLES_2");
 
 const ALL_CONSOLES = readData("components.Workspace.TopNav", "ALL_CONSOLES_3");
+
+/** Header search: no request (and no dropdown) until this many characters, then one request per pause in typing. */
+const SEARCH_MIN_CHARS = 3;
+const SEARCH_DEBOUNCE_MS = 300;
 
 const TopNav = ({
     activeTab,
@@ -56,17 +73,25 @@ const TopNav = ({
     activeConsole = readData("components.Workspace.TopNav", "defaultValue_1"),
     onSelectConsole,
     onToggleMessages,
-    isMessagesOpen = false
+    isMessagesOpen = false,
+    onToggleNavDrawer,
+    isNavDrawerOpen = false,
+    onOpenNav
 }) => {
   const { t } = useTranslation();
     const { t: translateText } = useTranslation();
+    const search = useFittingPlaceholder(readData("components.Workspace.TopNav", "TopNav_placeholder_13"), t("common.search", "Search..."));
 
-    const { user, logout, openAccessControl, isConsoleAllowed, isModuleAllowed, tenantAccess, switchTenant } = useAuth();
+    const { user, logout, openAccessControl, isConsoleAllowed, isModuleAllowed, tenantAccess } = useAuth();
     const { showToast } = useHRMS();
     const userRole = user?.role || readData("components.Workspace.TopNav", "fallback_1");
+    const tenantlessOperator = isTenantlessPlatformOperator(user, tenantAccess);
+    // Role names come from the database (API `roleLabel` / `roles`); the persona key is for access decisions only and is never shown.
+    const roleLabel = user?.roleLabel || '';
+    const otherRoles = (user?.roles || []).slice(1);
 
     // Role-Based Access Control (RBAC) filtering for consoles
-    const permittedConsoleIds = (ROLE_PERMITTED_CONSOLES[userRole] || readData("components.Workspace.TopNav", "permittedConsoleIds_4"))
+    const permittedConsoleIds = tenantlessOperator ? [] : (ROLE_PERMITTED_CONSOLES[userRole] || readData("components.Workspace.TopNav", "permittedConsoleIds_4"))
         .filter((consoleId) => isConsoleAllowed(consoleId, userRole, user?.id || user?.email));
     const permittedConsoles = ALL_CONSOLES.filter(c => permittedConsoleIds.includes(c.id));
     const effectiveConsoleId = permittedConsoleIds.includes(activeConsole) ? activeConsole : (ROLE_TO_DEFAULT_CONSOLE[userRole] || readData("components.Workspace.TopNav", "fallback_2"));
@@ -79,6 +104,12 @@ const TopNav = ({
     const [searchResults, setSearchResults] = useState([]);
     const [isSearching, setIsSearching] = useState(false);
     const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+    // Compact widths: secondary header controls live in an overflow ("more") panel.
+    const [showOverflow, setShowOverflow] = useState(false);
+    // Below 1024px the "more" button opens the labelled bottom sheet (MobileNav) instead of the inline panel.
+    const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+    const overflowRef = useRef(null);
+    const moreBtnRef = useRef(null);
 
     const quickActionsRef = useRef(null);
     const profileRef = useRef(null);
@@ -88,7 +119,7 @@ const TopNav = ({
 
     // Real-time debounced search across modules and employees
     useEffect(() => {
-        if (!searchQuery || searchQuery.trim().length < 2) {
+        if (!searchQuery || searchQuery.trim().length < SEARCH_MIN_CHARS) {
             setSearchResults([]);
             setShowSearchDropdown(false);
             return;
@@ -107,7 +138,7 @@ const TopNav = ({
             } finally {
                 setIsSearching(false);
             }
-        }, 200);
+        }, SEARCH_DEBOUNCE_MS);
         return () => clearTimeout(timer);
     }, [searchQuery]);
 
@@ -129,9 +160,23 @@ const TopNav = ({
             if (searchDropdownRef.current && !searchDropdownRef.current.contains(e.target)) {
                 setShowSearchDropdown(false);
             }
+            const inOverflow = overflowRef.current?.contains(e.target) || moreBtnRef.current?.contains(e.target);
+            // MUI menus (theme picker) render in a portal; a click there must not close the panel under it.
+            if (!inOverflow && !e.target.closest?.('.MuiPopover-root, .MuiMenu-root')) setShowOverflow(false);
+        };
+        const handleEscape = (e) => {
+            if (e.key !== 'Escape') return;
+            setShowOverflow((open) => {
+                if (open) moreBtnRef.current?.focus();
+                return false;
+            });
         };
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleEscape);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleEscape);
+        };
     }, []);
 
     const quickActions = [
@@ -144,15 +189,29 @@ const TopNav = ({
     const actorKey = user?.id || user?.email;
     const isAdmin = ['SUPER_ADMIN', 'ADMIN'].includes(userRole);
     const settingsItems = [
-        isAdmin && isModuleAllowed('settings', userRole, actorKey) && { id: 'access', tab: 'access_control', domain: 'platform', icon: ShieldCheck, tone: 'toneCyan', label: t("components.Workspace.TopNav.text_access_control", "Access control"), hint: t("components.Workspace.TopNav.text_access_control_hint", "Roles, scopes and approvals") },
+        isAdmin && isModuleAllowed('settings', userRole, actorKey) && { id: 'access', tab: 'access_control', domain: 'platform', icon: AccessShield, tone: 'toneCyan', label: t("components.Workspace.TopNav.text_access_control", "Access control"), hint: t("components.Workspace.TopNav.text_access_control_hint", "Roles, scopes and approvals") },
         isAdmin && isModuleAllowed('integrations', userRole, actorKey) && { id: 'integrations', tab: 'integrations', domain: 'platform', icon: Hub, tone: 'toneMint', label: t("components.Workspace.TopNav.text_integrations", "Integrations"), hint: t("components.Workspace.TopNav.text_integrations_hint", "Payroll, ERP and calendars") },
         isModuleAllowed('settings', userRole, actorKey) && { id: 'preferences', tab: 'settings', domain: 'platform', icon: Tune, tone: 'toneAmber', label: t("components.Workspace.TopNav.text_preferences", "Preferences"), hint: t("components.Workspace.TopNav.text_preferences_hint", "Language, theme and defaults") },
     ].filter(Boolean);
+
+    // Opens a workspace tab from the profile menu and closes the menu.
+    const openFromMenu = (tab, domain, sub) => {
+        if (onTabChange) onTabChange(tab, domain, sub);
+        setShowProfileMenu(false);
+    };
 
     const handleQuickAction = (tab) => {
         onTabChange(tab);
         setShowQuickActions(false);
     };
+
+    // The drawer (AppWorkspace) reports its state so the menu button's aria-expanded stays true.
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    useEffect(() => {
+        const onState = (event) => setDrawerOpen(Boolean(event?.detail?.open));
+        window.addEventListener('nucleus:nav-drawer-state', onState);
+        return () => window.removeEventListener('nucleus:nav-drawer-state', onState);
+    }, []);
 
     const handleLogout = () => {
         setShowProfileMenu(false);
@@ -160,20 +219,56 @@ const TopNav = ({
         showToast(translateText("components.Workspace.TopNav", "text_25941aea4c"), translateText("components.Workspace.TopNav", "text_4d158fa9e7"), 'info');
     };
 
+    // Compact top bar title: the open screen (catalog item), else its module, else the dashboard.
+    const navDomains = getNavigationDomains();
+    const screenItem = activeTab && activeTab !== 'dashboard' ? itemForTab(navDomains, activeTab) : null;
+    const dashboardTitle = activeTab === 'dashboard' ? currentConsoleConfig?.title : null;
+    const screenTitle = stripConsoleCode(translateText(dashboardTitle || screenItem?.label || domainForTab(navDomains, activeTab)?.label || currentConsoleConfig?.title || ''));
+
     return (
         <header className={styles.headerNav} role="banner">
+            {/* Phones and small tablets: the module menu and screen list open as a drawer */}
+            {(
+                <button
+                    type="button"
+                    className={`${styles.iconBtn} ${styles.hue2} ${styles.navDrawerBtn}`}
+                    onClick={() => (onToggleNavDrawer ? onToggleNavDrawer() : window.dispatchEvent(new CustomEvent('nucleus:toggle-nav-drawer')))}
+                    aria-controls="workspace-nav-drawer"
+                    aria-expanded={isNavDrawerOpen ?? drawerOpen}
+                    aria-label={t("components.Workspace.TopNav.text_open_menu", "Menu")}
+                    title={t("components.Workspace.TopNav.text_open_menu", "Menu")}
+                >
+                    <MenuIcon className={styles.icon22} />
+                </button>
+            )}
             {/* Brand: logo + product name, returns to the dashboard */}
             <button type="button" className={styles.pulseBrand} onClick={() => onTabChange && onTabChange('dashboard')} aria-label={t("components.Workspace.TopNav.text_brand_home", "Nucleus Suite home")}>
-                <span className={styles.pulseLogo}><BrandLogo size={40} /></span>
-                <span className={styles.pulseBrandName}>{t("components.Workspace.TopNav.text_brand", "Nucleus Suite")}</span>
+                <NucleusLockup size="sm" className={styles.pulseLockup} />
             </button>
+            {screenTitle && <span className={styles.mobileTitle} title={screenTitle}>{screenTitle}</span>}
+            {/* The organisation's own brand (tenant settings), shown next to the product brand */}
+            {tenantAccess?.tenant?.brand?.logoLight && (
+                <span className={styles.tenantBrand} title={tenantAccess.tenant.name}>
+                    <Image unoptimized className={styles.tenantLogoLight} src={tenantAccess.tenant.brand.logoLight} alt={tenantAccess.tenant.name} width={112} height={28} />
+                    <Image unoptimized className={styles.tenantLogoDark} src={tenantAccess.tenant.brand.logoDark || tenantAccess.tenant.brand.logoLight} alt="" aria-hidden="true" width={112} height={28} />
+                </span>
+            )}
+            {/* Secondary controls: inline at wide widths (display: contents), an overflow panel on compact widths */}
+            <div
+                id="topnav-more"
+                ref={overflowRef}
+                className={`${styles.overflowZone} ${showOverflow ? styles.overflowOpen : ''}`}
+                aria-label={t("components.Workspace.TopNav.text_more_actions", "More actions")}
+                role="group"
+            >
             {/* Left: Global Search Bar + Dual-Pane Modules Launcher */}
             <div className={styles.pulseSearchGroup}>
                 <div className={styles.searchBarWrapper}>
-                    <Search sx={{ fontSize: 16 }} className={styles.searchIcon} />
+                    <Search className={`${styles.searchIcon} ${styles.icon16}`} />
                     <input
                         type="text"
-                        placeholder={readData("components.Workspace.TopNav", "TopNav_placeholder_13")}
+                        ref={search.ref}
+                        placeholder={search.placeholder}
                         className={styles.searchInput}
                         value={searchQuery}
                         onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
@@ -185,34 +280,15 @@ const TopNav = ({
                     {/* Real-Time ⌘K Autocomplete Dropdown */}
                     {showSearchDropdown && searchResults.length > 0 && (
                         <div
-                            ref={searchDropdownRef}
-                            style={{
-                                position: 'absolute',
-                                top: '100%',
-                                left: 0,
-                                right: 0,
-                                marginTop: '4px',
-                                background: 'var(--card)',
-                                border: '1px solid var(--line)',
-                                borderRadius: 'var(--r-control, 8px)',
-                                boxShadow: 'var(--shadow-overlay)',
-                                zIndex: 1000,
-                                maxHeight: '320px',
-                                overflowY: 'auto',
-                                padding: '0.35rem 0',
-                            }}
+                            ref={searchDropdownRef} className={styles.dynPositionTop}
                         >
                             {searchResults.map((item, idx) => {
-                                const badgeStyle =
-                                    item.type === 'form'
-                                        ? { background: 'var(--signal-wash)', color: 'var(--signal)' }
-                                        : item.type === 'screen'
-                                            ? { background: 'var(--info-wash)', color: 'var(--info)' }
-                                            : item.type === 'document'
-                                                ? { background: 'var(--flag-wash)', color: 'var(--flag)' }
-                                                : item.type === 'employee'
-                                                    ? { background: 'var(--status-ok-wash)', color: 'var(--status-ok)' }
-                                                    : { background: 'var(--pending-wash)', color: 'var(--pending)' };
+                                const badgeClass =
+                                    item.type === 'form' ? styles.badgeForm
+                                        : item.type === 'screen' ? styles.badgeScreen
+                                            : item.type === 'document' ? styles.badgeDocument
+                                                : item.type === 'employee' ? styles.badgeEmployee
+                                                    : styles.badgeOther;
 
                                 return (
                                     <div
@@ -226,54 +302,20 @@ const TopNav = ({
                                                 onTabChange('document_vault', 'core_hr', 'document_vault');
                                             }
                                             setShowSearchDropdown(false);
-                                        }}
-                                        style={{
-                                            padding: '0.55rem 0.85rem',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                            cursor: 'pointer',
-                                            borderBottom: '1px solid var(--line-soft)',
-                                            transition: 'background 0.15s ease',
-                                        }}
-                                        onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--signal-wash)')}
-                                        onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                                        }} className={styles.dynPaddingDisplay}
                                     >
-                                        <div style={{ minWidth: 0, flex: 1, marginRight: '0.5rem' }}>
-                                            <div
-                                                style={{
-                                                    fontWeight: 600,
-                                                    fontSize: '0.82rem',
-                                                    color: 'var(--text)',
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                }}
+                                        <div className={styles.dynMinWidthFlex}>
+                                            <div className={styles.dynFontWeightFontSize}
                                             >
                                                 {item.title}
                                             </div>
-                                            <div
-                                                style={{
-                                                    fontSize: '12.5px',
-                                                    color: 'var(--text-2)',
-                                                    marginTop: '2px',
-                                                    whiteSpace: 'nowrap',
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                }}
+                                            <div className={styles.dynFontSizeColor}
                                             >
                                                 {item.subtitle}
                                             </div>
                                         </div>
                                         <span
-                                            style={{
-                                                fontSize: '12.5px',
-                                                padding: '0.15rem 0.45rem',
-                                                borderRadius: '4px',
-                                                fontWeight: 700,
-                                                flexShrink: 0,
-                                                ...badgeStyle,
-                                            }}
+                                            className={`${styles.badge} ${badgeClass}`}
                                         >
                                             {item.tag || item.type.toUpperCase()}
                                         </span>
@@ -292,7 +334,7 @@ const TopNav = ({
                         title={readData("components.Workspace.TopNav", "TopNav_title_16")}
                         aria-label={readData("components.Workspace.TopNav", "TopNav_aria-label_17")}
                     >
-                        <LayoutGrid sx={{ fontSize: 15 }} color="var(--signal)" />
+                        <LayoutGrid color="var(--signal)" className={styles.icon15} />
                         <span>{readData("components.Workspace.TopNav", "TopNav_text_18")}</span>
                         <span className={styles.modulesShortcut}>{readData("components.Workspace.TopNav", "TopNav_text_19")}</span>
                     </button>
@@ -300,7 +342,7 @@ const TopNav = ({
             </div>
 
             {/* Center: Dedicated Dashboards & MultipliersKraft Consoles Selector */}
-            {onSelectConsole && (
+            {onSelectConsole && !tenantlessOperator && (
                 <div ref={consoleRef} className={styles.pulseScope}>
                     <button
                         className={`${styles.consoleSelectorBtn} ${activeTab === 'dashboard' ? styles.consoleSelectorBtnActive : ''}`}
@@ -311,30 +353,23 @@ const TopNav = ({
                         <span className={styles.pulseDot} aria-hidden="true" />
                         <span className={styles.visuallyHidden}>{readData("components.Workspace.TopNav", "TopNav_text_22")}</span>
                         <span className={styles.consoleTitle}>{currentConsoleConfig.title}</span>
-                        <ChevronDown sx={{ fontSize: 14 }} className={`${styles.chevronIcon} ${showConsoleMenu ? styles.chevronRotated : ''}`} />
+                        <ChevronDown className={`${styles.icon14} ${styles.chevronIcon} ${showConsoleMenu ? styles.chevronRotated : ''}`} />
                     </button>
 
                     {showConsoleMenu && (
                         <div className={styles.consoleDropdownMenu} role="menu">
                             <div className={styles.consoleDropdownHeader}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <span style={{ fontWeight: 700, fontSize: 'var(--t-small)', color: 'var(--text)' }}>{readData("components.Workspace.TopNav", "TopNav_text_23")}{permittedConsoles.length}{readData("components.Workspace.TopNav", "TopNav_text_24")}</span>
-                                    <span style={{
-                                        fontSize: '12.5px',
-                                        background: userRole === 'SUPER_ADMIN' ? 'var(--signal-wash)' : 'rgba(56, 189, 248, 0.15)',
-                                        color: userRole === 'SUPER_ADMIN' ? 'var(--signal)' : 'var(--info)',
-                                        padding: '0.15rem 0.45rem',
-                                        borderRadius: '4px',
-                                        fontWeight: 700
-                                    }}>
-                                        {userRole === 'SUPER_ADMIN' ? readData("components.Workspace.TopNav", "display_2") : userRole.replace('_', ' ')}
+                                <div className={styles.dynDisplayJustifyContent}>
+                                    <span className={styles.dynFontWeightFontSize2}>{readData("components.Workspace.TopNav", "TopNav_text_23")}{permittedConsoles.length}{readData("components.Workspace.TopNav", "TopNav_text_24")}</span>
+                                    <span className={`${styles.roleBadge} ${userRole === 'SUPER_ADMIN' ? styles.roleBadgeAdmin : ''}`}>
+                                        {roleLabel}
                                     </span>
+                                    {otherRoles.map((role) => (
+                                        <span key={role.code} className={styles.profileRolePill}>{role.name}</span>
+                                    ))}
                                 </div>
-                                <div style={{ fontSize: 'var(--t-micro)', color: 'var(--text-2)', marginTop: '0.2rem' }}>
-                                    {userRole === 'SUPER_ADMIN'
-                                        ? readData("components.Workspace.TopNav", "display_3")
-                                        : translateText("components.Workspace.TopNav", "text_f0ea68918d", { value1: String(userRole.replace('_', ' ')) })
-                                    }
+                                <div className={styles.dynFontSizeColor2}>
+                                    {roleLabel}
                                 </div>
                             </div>
                             <div className={styles.consoleList}>
@@ -355,7 +390,7 @@ const TopNav = ({
                                                 <div className={styles.consoleItemTitle}>{c.title}</div>
                                                 <div className={styles.consoleItemSub}>{c.persona}</div>
                                             </div>
-                                            {isSelected && <Check sx={{ fontSize: 14 }} color="var(--status-ok)" />}
+                                            {isSelected && <Check color="var(--status-ok)" className={styles.icon14} />}
                                         </button>
                                     );
                                 })}
@@ -369,23 +404,20 @@ const TopNav = ({
             <div className={styles.pulseScope}><EntitySwitcher /></div>
 
             {/* Right: Theme Toggle, Notifications, User Profile & Sub-Nav Toggle */}
-            {userRole && <span className={styles.pulseCrumb}>{translateText(userRole.replace(/_/g, ' '))}</span>}
+            {/* The role is shown once, under the person's name in the profile menu (no loose role label here). */}
 
-            <div className={styles.rightActions}>
-                {/* Neural Sonic Beacon (Voice & Policy Intelligence) */}
-                <NeuralSonicBeacon />
-
-                <LanguageSelector />
-                <AppearanceToggle />
+            <div className={styles.overflowActions}>
+                <span className={`${styles.hueSlot} ${styles.hue6}`}><LanguageSelector /></span>
+                <span className={`${styles.hueSlot} ${styles.hue7}`}><AppearanceToggle /></span>
                 {/* Quick Action (+) */}
-                {quickActions.length > 0 && <div ref={quickActionsRef} style={{ position: 'relative' }}>
+                {quickActions.length > 0 && <div ref={quickActionsRef} className={styles.menuAnchor}>
                     <button
-                        className={styles.quickActionBtn}
+                        className={`${styles.quickActionBtn} ${styles.hue3}`}
                         onClick={() => setShowQuickActions(!showQuickActions)}
                         title={readData("components.Workspace.TopNav", "TopNav_title_28")}
                         aria-label={readData("components.Workspace.TopNav", "TopNav_aria-label_29")}
                     >
-                        <Plus sx={{ fontSize: 20 }} />
+                        <Plus className={styles.icon20} />
                     </button>
                     {showQuickActions && (
                         <div className={styles.dropdownMenu} role="menu">
@@ -393,7 +425,7 @@ const TopNav = ({
                                 const Icon = action.icon;
                                 return (
                                     <button key={action.id} className={styles.dropdownItem} onClick={() => handleQuickAction(action.id)}>
-                                        <Icon sx={{ fontSize: 16 }} color={action.iconColor} /> {action.label}
+                                        <Icon color={action.iconColor} className={styles.icon16} /> {action.label}
                                     </button>
                                 );
                             })}
@@ -401,36 +433,33 @@ const TopNav = ({
                     )}
                 </div>}
 
-                {/* Notifications: live from /api/v1/notifications */}
-                <NotificationsMenu buttonClassName={styles.iconBtn} />
-
                 {/* Messages (header only) */}
                 {onToggleMessages && (
                     <button
                         type="button"
-                        className={`${styles.iconBtn} ${isMessagesOpen ? styles.iconBtnActive : ''}`}
+                        className={`${styles.iconBtn} ${styles.hue1} ${isMessagesOpen ? styles.iconBtnActive : ''}`}
                         onClick={onToggleMessages}
                         aria-expanded={isMessagesOpen}
                         title={t("components.Workspace.TopNav.text_messages", "Messages")}
                         aria-label={t("components.Workspace.TopNav.text_messages", "Messages")}
                     >
-                        <ChatBubbleOutline sx={{ fontSize: 18 }} />
+                        <ChatBubbleOutline className={styles.icon18} />
                     </button>
                 )}
 
                 {/* Settings: administration lives here (mockup gear menu) */}
                 {settingsItems.length > 0 && (
-                    <div ref={settingsRef} style={{ position: 'relative' }}>
+                    <div ref={settingsRef} className={styles.menuAnchor}>
                         <button
                             type="button"
-                            className={`${styles.iconBtn} ${showSettingsMenu ? styles.iconBtnActive : ''}`}
+                            className={`${styles.iconBtn} ${styles.hue8} ${showSettingsMenu ? styles.iconBtnActive : ''}`}
                             onClick={() => setShowSettingsMenu((open) => !open)}
                             aria-haspopup="menu"
                             aria-expanded={showSettingsMenu}
                             title={t("components.Workspace.TopNav.text_settings", "Settings")}
                             aria-label={t("components.Workspace.TopNav.text_settings", "Settings")}
                         >
-                            <SettingsOutlined sx={{ fontSize: 19 }} />
+                            <SettingsOutlined className={styles.icon19} />
                         </button>
                         {showSettingsMenu && (
                             <div className={`${styles.dropdownMenu} ${styles.settingsMenu}`} role="menu" aria-label={t("components.Workspace.TopNav.text_settings", "Settings")}>
@@ -439,7 +468,7 @@ const TopNav = ({
                                     const Icon = item.icon;
                                     return (
                                         <button key={item.id} type="button" role="menuitem" className={styles.settingsItem} onClick={() => { setShowSettingsMenu(false); onTabChange(item.tab, item.domain); }}>
-                                            <span className={`${styles.settingsTile} ${styles[item.tone]}`}><Icon sx={{ fontSize: 18 }} /></span>
+                                            <span className={`${styles.settingsTile} ${styles[item.tone]}`}><Icon className={styles.icon18} /></span>
                                             <span className={styles.settingsText}>{item.label}<small>{item.hint}</small></span>
                                         </button>
                                     );
@@ -448,6 +477,29 @@ const TopNav = ({
                         )}
                     </div>
                 )}
+
+            </div>
+            </div>
+
+            <div className={styles.rightActions}>
+                {/* Neural Sonic Beacon (Voice & Policy Intelligence) */}
+                <span className={styles.beaconSlot}><NeuralSonicBeacon /></span>
+
+                {/* Notification centre: notifications, compliance alerts and approvals in a slide-over drawer */}
+                <span className={`${styles.hueSlot} ${styles.hue4}`}><NotificationBell buttonClassName={styles.iconBtn} /></span>
+
+                <button
+                    ref={moreBtnRef}
+                    type="button"
+                    className={`${styles.iconBtn} ${styles.moreBtn} ${moreSheetOpen ? styles.iconBtnActive : ''}`}
+                    onClick={() => setMoreSheetOpen((open) => !open)}
+                    aria-haspopup="dialog"
+                    aria-expanded={moreSheetOpen}
+                    aria-label={t("components.Workspace.TopNav.text_more_actions", "More actions")}
+                    title={t("components.Workspace.TopNav.text_more_actions", "More actions")}
+                >
+                    <MoreVert className={styles.icon20} />
+                </button>
 
                 {/* User profile and account links */}
                 <div ref={profileRef} className={styles.profileWrapper}>
@@ -459,10 +511,9 @@ const TopNav = ({
                         title={readData("components.Workspace.TopNav", "TopNav_title_37")}
                     >
                         <NextImage unoptimized width={48} height={48}
-                            src={user?.avatar || `${avatarDataUri(user?.name || readData("components.Workspace.TopNav", "fallback_3"))}`}
+                            src={personPhoto(user?.avatar) || `${avatarDataUri(user?.name || readData("components.Workspace.TopNav", "fallback_3"))}`}
                             alt={user?.name || readData("components.Workspace.TopNav", "fallback_4")}
-                            className={styles.avatar}
-                            style={{ objectFit: 'cover' }}
+                            className={`${styles.avatar} ${styles.avatarDynObjectFit}`}
                             onError={(e) => {
                                 e.target.onerror = null;
                                 e.target.src = `${avatarDataUri(user?.name || readData("components.Workspace.TopNav", "fallback_5"))}`;
@@ -470,9 +521,9 @@ const TopNav = ({
                         />
                         <div className={styles.userTextCol}>
                             <span className={styles.userNameText}>{user?.name || readData("components.Workspace.TopNav", "fallback_6")}</span>
-                            <span className={styles.userRoleSub}>{userRole.replace('_', ' ')}</span>
+                            <span className={styles.userRoleSub}>{roleLabel}</span>
                         </div>
-                        <ChevronDown sx={{ fontSize: 14 }} className={`${styles.chevronIcon} ${showProfileMenu ? styles.chevronRotated : ''}`} />
+                        <ChevronDown className={`${styles.icon14} ${styles.chevronIcon} ${showProfileMenu ? styles.chevronRotated : ''}`} />
                     </button>
 
                     {showProfileMenu && (
@@ -480,10 +531,9 @@ const TopNav = ({
                             {/* Profile Header */}
                             <div className={styles.profileHeader}>
                                 <NextImage unoptimized width={48} height={48}
-                                    src={user?.avatar || `${avatarDataUri(user?.name || readData("components.Workspace.TopNav", "fallback_7"))}`}
+                                    src={personPhoto(user?.avatar) || `${avatarDataUri(user?.name || readData("components.Workspace.TopNav", "fallback_7"))}`}
                                     alt={readData("components.Workspace.TopNav", "TopNav_alt_38")}
-                                    className={styles.dropdownAvatar}
-                                    style={{ objectFit: 'cover' }}
+                                    className={`${styles.dropdownAvatar} ${styles.avatarDynObjectFit}`}
                                     onError={(e) => {
                                         e.target.onerror = null;
                                         e.target.src = `${avatarDataUri(user?.name || readData("components.Workspace.TopNav", "fallback_8"))}`;
@@ -493,99 +543,102 @@ const TopNav = ({
                                     <span className={styles.profileName}>{user?.name || readData("components.Workspace.TopNav", "fallback_9")}</span>
                                     <span className={styles.profileEmail}>{user?.email || readData("components.Workspace.TopNav", "fallback_10")}</span>
                                     <span className={styles.profileRolePill}>
-                                        {userRole.replace('_', ' ')}
+                                        {roleLabel}
                                     </span>
                                 </div>
                             </div>
 
-                            {/* Organisation: the active tenant, a switcher when the user belongs to several, and the platform console for operators */}
-                            {(tenantAccess?.memberships?.length > 1 || tenantAccess?.platformAdmin || tenantAccess?.tenant?.name) && (
-                                <div className={styles.menuLinks}>
-                                    {tenantAccess?.memberships?.length > 1 ? (
-                                        <label className={styles.menuLinkItem} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
-                                            <span style={{ fontSize: '0.75rem', color: 'var(--text-2)' }}>Organisation</span>
-                                            <select
-                                                value={tenantAccess.tenant?.id ?? ''}
-                                                onChange={(event) => { void switchTenant(event.target.value); }}
-                                                style={{ font: 'inherit', padding: '4px 6px', borderRadius: 6, border: '1px solid var(--line)', background: 'var(--card)', color: 'inherit' }}
-                                            >
-                                                {tenantAccess.memberships.map((membership) => (
-                                                    <option key={membership.id} value={membership.id}>{membership.name}</option>
-                                                ))}
-                                            </select>
-                                        </label>
-                                    ) : tenantAccess?.tenant?.name ? (
-                                        <span className={styles.menuLinkItem} style={{ cursor: 'default' }}>{tenantAccess.tenant.name}</span>
-                                    ) : null}
-                                    {tenantAccess?.platformAdmin && (
-                                        <Link href="/platform" className={styles.menuLinkItem} style={{ textDecoration: 'none' }} onClick={() => setShowProfileMenu(false)}>
-                                            <Settings sx={{ fontSize: 15 }} color="var(--signal)" />
-                                            <span>Platform console</span>
-                                        </Link>
-                                    )}
-                                </div>
-                            )}
-
-                            {/* Interface mode: Classic or Redesigned (redesigned modules only) */}
+                            {/* Personal: profile, pay and documents */}
                             <div className={styles.menuLinks}>
-                                <UiModeSwitch />
+                                {isModuleAllowed('settings', userRole, user?.id || user?.email) && (
+                                    <button type="button" role="menuitem" className={styles.menuLinkItem} onClick={() => openFromMenu('settings')}>
+                                        <Settings color="var(--signal)" className={styles.icon15} />
+                                        <span>{t("components.Workspace.TopNav.text_my_profile", "My profile")}</span>
+                                    </button>
+                                )}
+                                {onOpenNav && isModuleAllowed('payroll', userRole, user?.id || user?.email) && (
+                                    <button type="button" role="menuitem" className={styles.menuLinkItem} onClick={() => { onOpenNav('payslips'); setShowProfileMenu(false); }}>
+                                        <Payslip color="var(--status-ok)" className={styles.icon15} />
+                                        <span>{t("components.Workspace.TopNav.text_my_payslips", "My payslips")}</span>
+                                    </button>
+                                )}
+                                {isModuleAllowed('documents', userRole, user?.id || user?.email) && (
+                                    <button type="button" role="menuitem" className={styles.menuLinkItem} onClick={() => openFromMenu('documents')}>
+                                        <FolderOpen color="var(--pending)" className={styles.icon15} />
+                                        <span>{t("components.Workspace.TopNav.text_my_documents", "My documents")}</span>
+                                    </button>
+                                )}
+                                {isModuleAllowed('team', userRole, user?.id || user?.email) && (
+                                    <button type="button" role="menuitem" className={styles.menuLinkItem} onClick={() => openFromMenu('team')}>
+                                        <TeamDirectory color="var(--hue-5)" className={styles.icon15} />
+                                        <span>{t("components.Workspace.TopNav.text_my_team_directory", "My team directory")}</span>
+                                    </button>
+                                )}
                             </div>
 
-                            {/* Quick Links */}
+                            {/* Account and administration */}
                             <div className={styles.menuLinks}>
+                                {isModuleAllowed('settings', userRole, user?.id || user?.email) && (
+                                    <button type="button" role="menuitem" className={styles.menuLinkItem} onClick={() => openFromMenu('settings', 'platform', 'platform_notifications')}>
+                                        <Tune color="var(--text-2)" className={styles.icon15} />
+                                        <span>{t("components.Workspace.TopNav.text_preferences", "Preferences")}</span>
+                                    </button>
+                                )}
                                 {['SUPER_ADMIN', 'ADMIN'].includes(userRole) && (
-                                    <button
-                                        className={styles.menuLinkItem}
+                                    <button type="button" role="menuitem" className={styles.menuLinkItem}
                                         onClick={() => {
                                             if (onTabChange) onTabChange('access_control');
                                             else openAccessControl();
                                             setShowProfileMenu(false);
                                         }}
-                                        style={{ color: 'var(--signal)', fontWeight: 600 }}
                                     >
-                                        <ShieldCheck sx={{ fontSize: 15 }} color="var(--signal)" />{readData("components.Workspace.TopNav", "TopNav_text_39")}</button>
+                                        <ShieldCheck color="var(--info)" className={styles.icon15} />
+                                        <span>{t("components.Workspace.TopNav.text_access_control", "Access control")}</span>
+                                    </button>
                                 )}
-                                {isModuleAllowed('settings', userRole, user?.id || user?.email) && <button
-                                    className={styles.menuLinkItem}
-                                    onClick={() => {
-                                        onTabChange('settings');
-                                        setShowProfileMenu(false);
-                                    }}
-                                >
-                                    <Settings sx={{ fontSize: 15 }} color="var(--text-2)" />{readData("components.Workspace.TopNav", "TopNav_text_40")}</button>}
-                                {isModuleAllowed('team', userRole, user?.id || user?.email) && <button
-                                    className={styles.menuLinkItem}
-                                    onClick={() => {
-                                        onTabChange('team');
-                                        setShowProfileMenu(false);
-                                    }}
-                                >
-                                    <Users sx={{ fontSize: 15 }} color="var(--text-2)" />{readData("components.Workspace.TopNav", "TopNav_text_41")}</button>}
-                                {((userRole && userRole.toUpperCase() === 'SUPER_ADMIN') || (user?.role && user?.role.toUpperCase() === 'SUPER_ADMIN') || user?.email === 'dhanraj@nucleus.com') && (
-                                    <a
-                                        href="/api-docs"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className={styles.menuLinkItem}
-                                        onClick={() => setShowProfileMenu(false)}
-                                        style={{ textDecoration: 'none', color: 'var(--text-2)' }}
-                                    >
-                                        <Api sx={{ fontSize: 15 }} color="var(--signal)" />
+                                {tenantAccess?.platformAdmin && (
+                                    <Link href="/platform" role="menuitem" className={styles.menuLinkItem} onClick={() => setShowProfileMenu(false)}>
+                                        <PlatformConsole color="var(--signal)" className={styles.icon15} />
+                                        <span>{t('navigation.platformConsole', 'Platform console')}</span>
+                                    </Link>
+                                )}
+                                {String(userRole || user?.role || '').toUpperCase() === 'SUPER_ADMIN' && (
+                                    <a href="/api-docs" target="_blank" rel="noopener noreferrer" role="menuitem" className={styles.menuLinkItem} onClick={() => setShowProfileMenu(false)}>
+                                        <Api color="var(--signal)" className={styles.icon15} />
                                         <span>{t("components.Workspace.TopNav.text_api_documentation", "API Documentation")}</span>
                                     </a>
+                                )}
+                                {isModuleAllowed('helpdesk', userRole, user?.id || user?.email) && (
+                                    <button type="button" role="menuitem" className={styles.menuLinkItem} onClick={() => openFromMenu('helpdesk')}>
+                                        <HelpOutline color="var(--text-2)" className={styles.icon15} />
+                                        <span>{t("components.Workspace.TopNav.text_help_support", "Help & support")}</span>
+                                    </button>
                                 )}
                             </div>
 
                             {/* Logout Action */}
                             <div className={styles.logoutSection}>
-                                <button className={styles.logoutBtn} onClick={handleLogout}>
-                                    <LogOut sx={{ fontSize: 15 }} />{readData("components.Workspace.TopNav", "TopNav_text_42")}</button>
+                                <button type="button" role="menuitem" className={styles.logoutBtn} onClick={handleLogout}>
+                                    <LogOut className={styles.icon15} />
+                                    <span>{t("components.Workspace.TopNav.text_sign_out", "Sign out")}</span>
+                                </button>
                             </div>
                         </div>
                     )}
                 </div>
 
             </div>
+            <MobileNav
+                activeTab={activeTab}
+                onTabChange={(tab, domain, sub) => onTabChange && onTabChange(tab, domain, sub)}
+                onSelectConsole={onSelectConsole}
+                quickActions={quickActions.map((action) => ({ id: action.id, label: action.label, icon: action.icon }))}
+                settingsItems={settingsItems.map((item) => ({ id: item.id, tab: item.tab, domain: item.domain, label: item.label, icon: item.icon }))}
+                onToggleMessages={onToggleMessages}
+                onLogout={handleLogout}
+                moreOpen={moreSheetOpen}
+                onMoreOpenChange={setMoreSheetOpen}
+            />
         </header>
     );
 };

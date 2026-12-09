@@ -8,6 +8,10 @@ import { MCI_PREVIEW_WEIGHTS, type MciDimension, type WorkforceInsightsPayload }
 import { Badge, CardHeader, NS, Notice, reasonText, useFormat } from "./AnalyticsParts";
 import EmployeeSearch, { type EmployeeOption } from "./EmployeeSearch";
 import styles from "../AnalyticsView.module.css";
+import { FilledFieldFrame } from "@/components/Common/FilledField";
+import own from './CapabilityTab.module.css';
+import { userErrorMessage } from "@/lib/errors/user-message";
+import iconSize from "@/styles/icon-size.module.css";
 
 type Toast = (title: string, message: string, type?: string) => void;
 const DIMENSIONS: Array<[MciDimension, string, string]> = [
@@ -64,7 +68,7 @@ export default function CapabilityTab({ data, showToast, onComputed }: { data: W
       });
       const body = (await response.json().catch(() => null)) as { data?: { attributes?: { index?: number } }; error?: { message?: string } } | null;
       if (!response.ok) {
-        setError(body?.error?.message || t(`${NS}.error_mci_failed`, "The capability index could not be computed."));
+        setError(userErrorMessage({ status: response.status }));
         return;
       }
       keyRef.current = null;
@@ -87,31 +91,28 @@ export default function CapabilityTab({ data, showToast, onComputed }: { data: W
     <div className={styles.panel}>
       <div className={styles.grid2}>
         <section className={styles.card}>
-          <CardHeader icon={<SpeedOutlined sx={{ fontSize: 18 }} />} title={t(`${NS}.text_mci_v2_interactive_capability_index_form`, "MCI v2 Interactive Capability Index Formula")}
+          <CardHeader icon={<SpeedOutlined className={iconSize.s18} />} title={t(`${NS}.text_mci_v2_interactive_capability_index_form`, "MCI v2 Interactive Capability Index Formula")}
             badge={<Badge tone="signal">{preview === null ? t(`${NS}.text_live_score_pending`, "Live Score: enter all five inputs") : t(`${NS}.text_live_score_value`, "Live Score: {score} / 100", { score: f.number(preview, 1) })}</Badge>} />
           <form className={styles.list} onSubmit={submit} noValidate>
-            <div className={styles.field}>
-              <label htmlFor="analytics-mci-employee">{t(`${NS}.label_mci_employee`, "Employee")} *</label>
-              <EmployeeSearch id="analytics-mci-employee" value={employee} onChange={(option) => { keyRef.current = null; setEmployee(option); }}
-                invalid={submitted && !employee} describedBy={submitted && !employee ? "analytics-mci-employee-error" : undefined} />
-              {submitted && !employee && <span id="analytics-mci-employee-error" className={styles.fieldError}>{t(`${NS}.error_mci_employee`, "Choose the employee this index is for.")}</span>}
-            </div>
+            <EmployeeSearch id="analytics-mci-employee" label={t(`${NS}.label_mci_employee`, "Employee")} value={employee} onChange={(option) => { keyRef.current = null; setEmployee(option); }}
+              error={submitted && !employee ? t(`${NS}.error_mci_employee`, "Choose the employee this index is for.") : undefined} />
             {DIMENSIONS.map(([key, labelKey, fallback]) => (
-              <div key={key} className={styles.field}>
-                <label htmlFor={`analytics-mci-${key}`}>{t(`${NS}.${labelKey}`, fallback, { weight: MCI_PREVIEW_WEIGHTS[key] })} *</label>
-                <div className={styles.actionRow}>
-                  <input type="range" min={0} max={100} className={styles.range} aria-hidden="true" tabIndex={-1}
-                    value={inputs[key] ?? 0} onChange={(e) => setInput(key, e.target.value)} style={{ flex: 1 }} />
-                  <input id={`analytics-mci-${key}`} type="number" min={0} max={100} step={1} inputMode="numeric" className={styles.input} style={{ inlineSize: "6rem" }}
-                    aria-required="true" aria-invalid={submitted && inputs[key] === null}
-                    value={inputs[key] ?? ""} onChange={(e) => setInput(key, e.target.value)} />
-                </div>
+              <div key={key} className={styles.actionRow}>
+                <FilledFieldFrame id={`analytics-mci-${key}`} required className={own.mciField} label={t(`${NS}.${labelKey}`, fallback, { weight: MCI_PREVIEW_WEIGHTS[key] })}>
+                  {(control) => (
+                    <input {...control} type="number" min={0} max={100} step={1} inputMode="numeric"
+                      aria-invalid={submitted && inputs[key] === null ? true : undefined}
+                      value={inputs[key] ?? ""} onChange={(e) => setInput(key, e.target.value)} />
+                  )}
+                </FilledFieldFrame>
+                <input type="range" min={0} max={100} className={`${styles.range} ${own.rangeDynFlex}`} aria-hidden="true" tabIndex={-1}
+                  value={inputs[key] ?? 0} onChange={(e) => setInput(key, e.target.value)} />
               </div>
             ))}
             {submitted && !complete && <span className={styles.fieldError}>{t(`${NS}.error_mci_inputs`, "Enter a value from 0 to 100 for all five dimensions.")}</span>}
             {error && <Notice error>{error}</Notice>}
             <div className={styles.actionRow}>
-              <button type="submit" className={styles.btnPrimary} disabled={pending}>
+              <button data-intent="success" type="submit" className={styles.btnPrimary} disabled={pending}>
                 {pending ? t(`${NS}.text_saving`, "Saving...") : t(`${NS}.text_compute_mci`, "Compute & save index")}
               </button>
               <span className={styles.rowSub}>{t(`${NS}.text_mci_permitted_use`, "Used for development planning only; no automated decision is taken.")}</span>
@@ -120,9 +121,9 @@ export default function CapabilityTab({ data, showToast, onComputed }: { data: W
         </section>
 
         <section className={styles.card}>
-          <CardHeader icon={<SecurityOutlined sx={{ fontSize: 18 }} />} title={t(`${NS}.text_metric_snapshot_privacy_suppression`, "Metric Snapshot Privacy & Suppression")}
+          <CardHeader icon={<SecurityOutlined className={iconSize.s18} />} title={t(`${NS}.text_metric_snapshot_privacy_suppression`, "Metric Snapshot Privacy & Suppression")}
             badge={<Badge tone="ok">{t(`${NS}.text_threshold_per_metric`, "Threshold per metric")}</Badge>} />
-          <p className={styles.muted} style={{ marginBlockEnd: "1rem" }}>
+          <p className={`${styles.muted} ${own.mutedDynMarginBlockEnd}`}>
             {t(`${NS}.text_to_preserve_employee_confidentiality_met`, "To preserve employee confidentiality, metrics with cohort size smaller than 5 are automatically suppressed in exports and public radar charts.")}
           </p>
           {!metrics.available ? (

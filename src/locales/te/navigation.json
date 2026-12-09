@@ -14,5 +14,640 @@
   "contractors": "కాంట్రాక్ట్ ఉద్యోగులు",
   "analytics": "నిర్వహణ నివేదికలు (MIS)",
   "settings": "సిస్టమ్ సెట్టింగులు",
-  "accessControl": "ప్రాప్యత & భద్రతా అనుమతులు"
+  "accessControl": "ప్రాప్యత & భద్రతా అనుమతులు",
+  "platformConsole": "ప్లాట్‌ఫారమ్ కన్సోల్",
+  "allCompanies": "అన్ని కంపెనీలు",
+  "companyUsers": "కంపెనీ వినియోగదారులు",
+  "allCompaniesDesc": "ప్రతి క్లయింట్ కంపెనీ, దాని స్థితి, మాడ్యూల్స్ మరియు ఫీచర్లు",
+  "companyUsersDesc": "ప్రతి క్లయింట్ కంపెనీ సభ్యులు మరియు పాత్రలు",
+  "organisation": "సంస్థ",
+  "screenBeingBuilt": "ఈ స్క్రీన్ నిర్మాణంలో ఉంది",
+  "screenBeingBuiltBody": "{label} ఇంకా అందుబాటులో లేదు. స్క్రీన్ సిద్ధమయ్యే వరకు ఈ పేజీలో ఏమీ చూపబడదు.",
+  "studioCompaniesFailed": "కంపెనీలను లోడ్ చేయలేకపోయాం.",
+  "studioCompany": "కంపెనీ",
+  "studioOwnCompany": "నా సంస్థ",
+  "studioNoCompanies": "ఇంకా కంపెనీలు లేవు.",
+  "studioStatus": "స్థితి",
+  "studioMembers": "సభ్యులు",
+  "studioMembersFailed": "సభ్యులను లోడ్ చేయలేకపోయాం.",
+  "studioRolesFailed": "పాత్రలను లోడ్ చేయలేకపోయాం.",
+  "studioReadOnly": "మీరు మరో కంపెనీని చూస్తున్నారు. దాని యాక్సెస్‌ను దాని స్వంత నిర్వాహకులు మారుస్తారు; మీ వీక్షణ ఆడిట్ లాగ్‌లో నమోదవుతుంది.",
+  "studioRoles": "పాత్రలు",
+  "studioRole": "పాత్ర",
+  "studioLoading": "లోడ్ అవుతోంది…",
+  "studioRetry": "మళ్లీ ప్రయత్నించండి",
+  "studioNoMembers": "ఈ కంపెనీలో ఇంకా సభ్యులు లేరు.",
+  "studioName": "పేరు",
+  "studioEmail": "ఇమెయిల్",
+  "workflowStudioSubtitle": "మీ సంస్థ అంతటా ఉపయోగించే వర్క్‌ఫ్లోలను రూపొందించి అమలు చేయండి.",
+  "workflowStepsNotAvailable": "దశలు అందుబాటులో లేవు · ట్రిగ్గర్: కొత్త ఉద్యోగి",
+  "masterData": "మాస్టర్ డేటా",
+  "masterDataDesc": "కంపెనీ నడవడానికి అవసరమైన రిఫరెన్స్ మరియు మాస్టర్ డేటాను సృష్టించండి",
+  "accessRestricted": "యాక్సెస్ పరిమితం చేయబడింది",
+  "platformOnly": "ఈ ప్రాంతం సూపర్ అడ్మిన్ కోసం.",
+  "tenantRequired": "ఈ మాడ్యూల్ ఉపయోగించడానికి కంపెనీని సృష్టించండి లేదా ఎంచుకోండి.",
+  "menu": {
+    "home": {
+      "label": "హోమ్",
+      "categories": {
+        "dashboards": "డాష్‌బోర్డ్‌లు",
+        "area_dashboards": "విభాగ డ్యాష్‌బోర్డ్‌లు"
+      },
+      "screens": {
+        "my_day": {
+          "label": "నా రోజు",
+          "description": "మీ పనులు, హాజరు, సెలవు"
+        },
+        "my_team": {
+          "label": "నా బృందం",
+          "description": "ఆమోదాలు, బృంద స్థితి"
+        },
+        "hr_operations": {
+          "label": "HR కార్యకలాపాలు",
+          "description": "రోజువారీ HR క్యూ, మినహాయింపులు"
+        },
+        "executive_overview": {
+          "label": "కార్యనిర్వాహక అవలోకనం",
+          "description": "కంపెనీ వ్యాప్త KPI"
+        },
+        "attendance": {
+          "label": "హాజరు",
+          "description": "హాజరు, షిఫ్ట్ కవరేజ్"
+        },
+        "hiring": {
+          "label": "నియామకం",
+          "description": "పైప్‌లైన్, ఆఫర్‌లు"
+        },
+        "payroll": {
+          "label": "పేరోల్",
+          "description": "రన్ స్థితి, ఖర్చు"
+        },
+        "performance": {
+          "label": "పనితీరు",
+          "description": "లక్ష్యాలు, సమీక్షలు"
+        },
+        "skills": {
+          "label": "నైపుణ్యాలు",
+          "description": "సామర్థ్య పటం"
+        },
+        "governance": {
+          "label": "పాలన",
+          "description": "యాక్సెస్, ఆడిట్ స్థితి"
+        }
+      }
+    },
+    "people": {
+      "label": "ఉద్యోగులు",
+      "categories": {
+        "employees": "ఉద్యోగులు",
+        "joining_to_exit": "చేరిక నుండి నిష్క్రమణ",
+        "organisation": "సంస్థ",
+        "company_setup": "కంపెనీ సెటప్",
+        "documents_help": "పత్రాలు & సహాయం",
+        "reports": "నివేదికలు"
+      },
+      "screens": {
+        "employee_directory": {
+          "label": "ఉద్యోగుల డైరెక్టరీ",
+          "description": "అందరినీ వెతకండి, ఫిల్టర్ చేయండి"
+        },
+        "employee_profile": {
+          "label": "ఉద్యోగి ప్రొఫైల్",
+          "description": "ఒక ఉద్యోగి పూర్తి రికార్డు"
+        },
+        "employee_alerts": {
+          "label": "ఉద్యోగి హెచ్చరికలు",
+          "description": "హెచ్చరికలు, ఫ్లాగ్‌లు"
+        },
+        "onboarding": {
+          "label": "ఆన్‌బోర్డింగ్",
+          "description": "కొత్త ఉద్యోగులు, పనులు"
+        },
+        "probation_reviews": {
+          "label": "ప్రొబేషన్ సమీక్షలు",
+          "description": "బకాయి ఉన్న నిర్ధారణలు"
+        },
+        "resignations": {
+          "label": "రాజీనామాలు",
+          "description": "నోటీసు, నిష్క్రమణ అభ్యర్థనలు"
+        },
+        "exit_clearance": {
+          "label": "నిష్క్రమణ క్లియరెన్స్",
+          "description": "హ్యాండోవర్, నో-డ్యూస్"
+        },
+        "org_structure": {
+          "label": "సంస్థ నిర్మాణం",
+          "description": "విభాగాలు, రిపోర్టింగ్"
+        },
+        "positions": {
+          "label": "హోదాలు",
+          "description": "ప్రతి హోదా, దానిలో ఉన్నవారు"
+        },
+        "headcount_plan": {
+          "label": "హెడ్‌కౌంట్ ప్రణాళిక",
+          "description": "ఆమోదించినవి మరియు భర్తీ అయినవి"
+        },
+        "workforce_planning": {
+          "label": "శ్రామికశక్తి ప్రణాళిక",
+          "description": "భవిష్యత్ హెడ్‌కౌంట్ ప్రణాళిక"
+        },
+        "job_policy_assignment": {
+          "label": "ఉద్యోగ & విధాన కేటాయింపు",
+          "description": "గ్రేడ్, విధానం, స్థానం"
+        },
+        "legal_entities": {
+          "label": "చట్టపరమైన సంస్థలు",
+          "description": "నమోదిత కంపెనీలు"
+        },
+        "locations_sites": {
+          "label": "స్థానాలు & సైట్‌లు",
+          "description": "కార్యాలయాలు, ప్లాంట్‌లు, పని స్థలాలు"
+        },
+        "documents": {
+          "label": "పత్రాలు",
+          "description": "ఉద్యోగి, కంపెనీ ఫైళ్లు"
+        },
+        "letters": {
+          "label": "లేఖలు",
+          "description": "జారీ చేసిన లేఖలు"
+        },
+        "policy_acknowledgements": {
+          "label": "విధాన అంగీకారాలు",
+          "description": "ఎవరు ఏమి చదివారు"
+        },
+        "announcements": {
+          "label": "ప్రకటనలు",
+          "description": "కంపెనీ వార్తలు"
+        },
+        "hr_help_desk": {
+          "label": "HR హెల్ప్ డెస్క్",
+          "description": "ప్రశ్నలు, టికెట్లు"
+        },
+        "self_service_requests": {
+          "label": "స్వీయ-సేవ అభ్యర్థనలు",
+          "description": "సాధారణ ఉద్యోగి అభ్యర్థనలు"
+        },
+        "people_reports": {
+          "label": "ఉద్యోగుల నివేదికలు",
+          "description": "ఉద్యోగి మాస్టర్ మరియు ఉద్యోగుల సంఖ్య"
+        }
+      }
+    },
+    "time": {
+      "label": "సమయం & హాజరు",
+      "categories": {
+        "my_attendance": "నా హాజరు",
+        "team_control": "బృందం & నియంత్రణ",
+        "shifts": "షిఫ్ట్‌లు",
+        "time_tracking": "సమయ ట్రాకింగ్",
+        "reports": "నివేదికలు"
+      },
+      "screens": {
+        "check_in_out": {
+          "label": "చెక్ ఇన్ / అవుట్",
+          "description": "స్థానంతో పంచ్ చేయండి"
+        },
+        "my_attendance": {
+          "label": "నా హాజరు",
+          "description": "నా రోజులు, గంటలు"
+        },
+        "day_detail": {
+          "label": "రోజు వివరాలు",
+          "description": "ఒక రోజు పంచ్‌లు"
+        },
+        "attendance_overview": {
+          "label": "హాజరు అవలోకనం",
+          "description": "ఈరోజు, ధోరణులు"
+        },
+        "team_attendance": {
+          "label": "బృంద హాజరు",
+          "description": "నా బృంద చరిత్ర"
+        },
+        "exceptions": {
+          "label": "మినహాయింపులు",
+          "description": "మిస్ అయిన పంచ్‌లు, ఆలస్యం, ముందుగా"
+        },
+        "recalculation": {
+          "label": "పునర్గణన",
+          "description": "హాజరును మళ్లీ రన్ చేయండి"
+        },
+        "overtime": {
+          "label": "ఓవర్‌టైమ్",
+          "description": "అదనపు గంటలు, ఆమోదాలు"
+        },
+        "gate_passes": {
+          "label": "గేట్ పాస్‌లు",
+          "description": "పని సమయంలో స్వల్ప బయటకు వెళ్లడం"
+        },
+        "shifts": {
+          "label": "షిఫ్ట్‌లు",
+          "description": "షిఫ్ట్ సమయాలు, నియమాలు"
+        },
+        "rosters_calendar": {
+          "label": "రోస్టర్‌లు & క్యాలెండర్",
+          "description": "ఎవరు ఏ షిఫ్ట్‌లో"
+        },
+        "timesheets": {
+          "label": "టైమ్‌షీట్‌లు",
+          "description": "ప్రాజెక్టులపై గంటలు"
+        },
+        "field_staff": {
+          "label": "ఫీల్డ్ సిబ్బంది",
+          "description": "ప్రయాణంలో ఉండే సిబ్బంది"
+        },
+        "travel_on_duty": {
+          "label": "ప్రయాణం & ఆన్ డ్యూటీ",
+          "description": "ట్రిప్‌లు, ఆన్-డ్యూటీ రోజులు"
+        },
+        "time_reports": {
+          "label": "సమయ నివేదికలు",
+          "description": "హాజరు, విరామాలు మరియు ఓవర్‌టైమ్"
+        }
+      }
+    },
+    "leave": {
+      "label": "సెలవు",
+      "categories": {
+        "requests": "అభ్యర్థనలు",
+        "balances_rules": "నిల్వలు & నియమాలు",
+        "reports": "నివేదికలు"
+      },
+      "screens": {
+        "leave_overview": {
+          "label": "సెలవు అవలోకనం",
+          "description": "ఎవరు సెలవులో, పెండింగ్ అభ్యర్థనలు"
+        },
+        "leave_requests": {
+          "label": "సెలవు అభ్యర్థనలు",
+          "description": "దరఖాస్తు, ఆమోదం, రద్దు"
+        },
+        "comp_off": {
+          "label": "కాంప్-ఆఫ్",
+          "description": "అదనపు పని రోజులకు సెలవు"
+        },
+        "leave_encashment": {
+          "label": "సెలవు నగదీకరణ",
+          "description": "సెలవును జీతంగా మార్చండి"
+        },
+        "leave_balances": {
+          "label": "సెలవు నిల్వలు",
+          "description": "నిల్వ, లెడ్జర్"
+        },
+        "leave_policies": {
+          "label": "సెలవు విధానాలు",
+          "description": "రకాలు, జమ, క్యారీ-ఫార్వర్డ్"
+        },
+        "leave_reports": {
+          "label": "సెలవు నివేదికలు",
+          "description": "సెలవు వినియోగం మరియు ధోరణులు"
+        }
+      }
+    },
+    "hiring": {
+      "label": "నియామకం",
+      "categories": {
+        "recruitment": "రిక్రూట్‌మెంట్",
+        "internal_moves": "అంతర్గత బదిలీలు",
+        "reports": "నివేదికలు"
+      },
+      "screens": {
+        "hiring_overview": {
+          "label": "నియామక అవలోకనం",
+          "description": "పైప్‌లైన్ ఒక్క చూపులో"
+        },
+        "job_requisitions": {
+          "label": "ఉద్యోగ అభ్యర్థనలు",
+          "description": "ఆమోదించిన ఖాళీలు"
+        },
+        "candidates": {
+          "label": "అభ్యర్థులు",
+          "description": "దరఖాస్తులు, ప్రొఫైల్‌లు"
+        },
+        "interview_feedback": {
+          "label": "ఇంటర్వ్యూ అభిప్రాయం",
+          "description": "స్కోర్‌కార్డులు"
+        },
+        "offers": {
+          "label": "ఆఫర్‌లు",
+          "description": "ఆఫర్ లేఖలు, ఆమోదాలు"
+        },
+        "referrals": {
+          "label": "రెఫరల్స్",
+          "description": "ఉద్యోగి రెఫరల్స్"
+        },
+        "internal_jobs": {
+          "label": "అంతర్గత ఉద్యోగాలు",
+          "description": "ఉద్యోగుల కోసం ఖాళీలు"
+        },
+        "succession": {
+          "label": "వారసత్వ ప్రణాళిక",
+          "description": "వెంటనే సిద్ధమైన వారసులు"
+        },
+        "hiring_reports": {
+          "label": "నియామక నివేదికలు",
+          "description": "ఫన్నెల్ మరియు ప్రతిభ"
+        }
+      }
+    },
+    "payroll": {
+      "label": "పేరోల్",
+      "categories": {
+        "run_payroll": "పేరోల్ రన్ చేయండి",
+        "pay_setup": "జీతం సెటప్",
+        "claims_loans": "క్లెయిమ్‌లు & రుణాలు",
+        "tax_statutory": "పన్ను & చట్టబద్ధ",
+        "accounting_exits": "అకౌంటింగ్ & నిష్క్రమణలు",
+        "reports": "నివేదికలు"
+      },
+      "screens": {
+        "payroll_overview": {
+          "label": "పేరోల్ అవలోకనం",
+          "description": "ప్రతి రన్ స్థితి"
+        },
+        "payroll_run": {
+          "label": "పేరోల్ రన్",
+          "description": "లెక్కించు, సమీక్షించు, లాక్"
+        },
+        "pre_payroll_checks": {
+          "label": "ప్రీ-పేరోల్ తనిఖీలు",
+          "description": "రన్‌కు ముందే సమస్యలు కనుగొనండి"
+        },
+        "bank_payments": {
+          "label": "బ్యాంక్ చెల్లింపులు",
+          "description": "జీతం బదిలీ ఫైళ్లు"
+        },
+        "reconciliation": {
+          "label": "సమన్వయం",
+          "description": "జీతాన్ని బ్యాంకుతో సరిపోల్చండి"
+        },
+        "payslips": {
+          "label": "పేస్లిప్‌లు",
+          "description": "చూడండి, డౌన్‌లోడ్ చేయండి"
+        },
+        "salary_components": {
+          "label": "జీతం భాగాలు",
+          "description": "ఆదాయాలు, కోతలు"
+        },
+        "salary_structures": {
+          "label": "జీతం నిర్మాణాలు",
+          "description": "CTC మోడల్ చేయండి"
+        },
+        "compensation_benefits": {
+          "label": "పరిహారం & ప్రయోజనాలు",
+          "description": "బ్యాండ్‌లు, ప్రయోజనాలు"
+        },
+        "expense_claims": {
+          "label": "ఖర్చు క్లెయిమ్‌లు",
+          "description": "రీయింబర్స్‌మెంట్‌లు"
+        },
+        "loans_advances": {
+          "label": "రుణాలు & అడ్వాన్స్‌లు",
+          "description": "రుణాలు, అడ్వాన్స్‌లు, ముందస్తు వేతనం"
+        },
+        "tax_statutory": {
+          "label": "పన్ను & చట్టబద్ధ",
+          "description": "PF, ESI, PT, TDS"
+        },
+        "tax_declarations": {
+          "label": "పన్ను ప్రకటనలు",
+          "description": "పెట్టుబడులు, అంచనా"
+        },
+        "statutory_forms": {
+          "label": "చట్టబద్ధ ఫారాలు",
+          "description": "రిజిస్టర్‌లు, రిటర్న్‌లు"
+        },
+        "compliance_status": {
+          "label": "అనుపాలన స్థితి",
+          "description": "ఏది బకాయి, ఏది దాఖలైంది"
+        },
+        "gl_journals": {
+          "label": "GL & జర్నల్స్",
+          "description": "పేరోల్‌ను ఖాతాలకు పోస్ట్ చేయండి"
+        },
+        "full_final": {
+          "label": "ఫుల్ & ఫైనల్",
+          "description": "నిష్క్రమణపై సెటిల్‌మెంట్"
+        },
+        "payroll_reports": {
+          "label": "పేరోల్ నివేదికలు",
+          "description": "పేరోల్, పేస్లిప్‌లు మరియు చట్టబద్ధ నిబంధనలు"
+        }
+      }
+    },
+    "perf": {
+      "label": "పనితీరు & వృద్ధి",
+      "categories": {
+        "performance": "పనితీరు",
+        "learning_skills": "అభ్యాసం & నైపుణ్యాలు"
+      },
+      "screens": {
+        "goals_reviews": {
+          "label": "లక్ష్యాలు & సమీక్షలు",
+          "description": "OKR, చెక్-ఇన్‌లు, మూల్యాంకనాలు"
+        },
+        "recognition": {
+          "label": "గుర్తింపు",
+          "description": "అవార్డులు, ప్రశంసలు"
+        },
+        "learning": {
+          "label": "అభ్యాసం",
+          "description": "కోర్సులు, కార్యక్రమాలు"
+        },
+        "my_learning": {
+          "label": "నా అభ్యాసం",
+          "description": "నా కోర్సులు"
+        },
+        "skills": {
+          "label": "నైపుణ్యాలు",
+          "description": "నైపుణ్యాలు, లోటుపాట్లు"
+        }
+      }
+    },
+    "ops": {
+      "label": "కార్యకలాపాలు",
+      "categories": {
+        "approvals": "ఆమోదాలు",
+        "assets": "ఆస్తులు",
+        "contract_workforce": "కాంట్రాక్ట్ శ్రామికశక్తి",
+        "projects": "ప్రాజెక్టులు"
+      },
+      "screens": {
+        "approvals_inbox": {
+          "label": "ఆమోదాల ఇన్‌బాక్స్",
+          "description": "మీ కోసం వేచి ఉన్నవన్నీ"
+        },
+        "assets": {
+          "label": "ఆస్తులు",
+          "description": "జారీ, వాపసు, ట్రాక్"
+        },
+        "contractors": {
+          "label": "కాంట్రాక్టర్లు",
+          "description": "ఏజెన్సీలు, కాంట్రాక్ట్ సిబ్బంది"
+        },
+        "contractor_invoices": {
+          "label": "కాంట్రాక్టర్ ఇన్‌వాయిస్‌లు",
+          "description": "బిల్లులు తనిఖీ చేసి ఆమోదించండి"
+        },
+        "projects_teams": {
+          "label": "ప్రాజెక్టులు & బృందాలు",
+          "description": "ఎవరు దేనిపై పనిచేస్తున్నారు"
+        }
+      }
+    },
+    "insights": {
+      "label": "అంతర్దృష్టులు",
+      "categories": {
+        "analytics": "విశ్లేషణలు",
+        "reports": "నివేదికలు",
+        "ai_assistant": "AI సహాయకుడు"
+      },
+      "screens": {
+        "executive_analytics": {
+          "label": "కార్యనిర్వాహక విశ్లేషణలు",
+          "description": "బోర్డు స్థాయి వీక్షణ"
+        },
+        "people_analytics": {
+          "label": "ఉద్యోగుల విశ్లేషణలు",
+          "description": "వైవిధ్యం, సేవా కాలం, అట్రిషన్"
+        },
+        "workforce_analytics": {
+          "label": "శ్రామికశక్తి విశ్లేషణలు",
+          "description": "సామర్థ్యం, వినియోగం"
+        },
+        "payroll_analytics": {
+          "label": "పేరోల్ విశ్లేషణలు",
+          "description": "ఖర్చు, వ్యత్యాసం"
+        },
+        "hiring_talent_analytics": {
+          "label": "నియామక & టాలెంట్ విశ్లేషణలు",
+          "description": "ఫన్నెల్, నాణ్యత"
+        },
+        "reports": {
+          "label": "నివేదికలు",
+          "description": "సిద్ధంగా ఉన్న నివేదికలు"
+        },
+        "report_builder": {
+          "label": "నివేదిక బిల్డర్",
+          "description": "మీ సొంతంగా రూపొందించండి"
+        },
+        "assistant": {
+          "label": "సహాయకుడు",
+          "description": "సులభ పదాల్లో అడగండి, చేయండి"
+        },
+        "assistant_activity": {
+          "label": "సహాయకుడి కార్యకలాపం",
+          "description": "సహాయకుడు ఏమి చేశాడు"
+        }
+      }
+    },
+    "admin": {
+      "label": "అడ్మిన్",
+      "categories": {
+        "company_settings": "కంపెనీ సెట్టింగ్‌లు",
+        "access_security": "యాక్సెస్ & భద్రత",
+        "automation_integrations": "ఆటోమేషన్ & ఇంటిగ్రేషన్‌లు",
+        "compliance_rules": "అనుపాలన నియమాలు",
+        "design": "డిజైన్"
+      },
+      "screens": {
+        "settings": {
+          "label": "సెట్టింగ్‌లు",
+          "description": "కంపెనీ ప్రాధాన్యతలు"
+        },
+        "notifications": {
+          "label": "నోటిఫికేషన్‌లు",
+          "description": "హెచ్చరికలు, ఛానెళ్లు"
+        },
+        "roles_permissions": {
+          "label": "పాత్రలు & అనుమతులు",
+          "description": "ఎవరు ఏమి చేయగలరు"
+        },
+        "access_scopes": {
+          "label": "యాక్సెస్ పరిధులు",
+          "description": "ప్రతి వినియోగదారు చూసే డేటా"
+        },
+        "security": {
+          "label": "భద్రత",
+          "description": "సైన్-ఇన్, సెషన్‌లు"
+        },
+        "audit_log": {
+          "label": "ఆడిట్ లాగ్",
+          "description": "ప్రతి మార్పు, శాశ్వతంగా"
+        },
+        "workflows": {
+          "label": "వర్క్‌ఫ్లోలు",
+          "description": "ఆమోద గొలుసులు, నియమాలు"
+        },
+        "integrations": {
+          "label": "ఇంటిగ్రేషన్‌లు",
+          "description": "అనుసంధానిత వ్యవస్థలు"
+        },
+        "sync_monitor": {
+          "label": "సింక్ మానిటర్",
+          "description": "ఇంటిగ్రేషన్ రన్‌లు"
+        },
+        "rule_packs": {
+          "label": "నియమ ప్యాక్‌లు",
+          "description": "రాష్ట్రాల వారీ చట్టబద్ధ నియమాలు"
+        },
+        "test_cases": {
+          "label": "టెస్ట్ కేసులు",
+          "description": "నియమాల ఆశించిన ఫలితాలు"
+        },
+        "compliance_calendar": {
+          "label": "అనుపాలన క్యాలెండర్",
+          "description": "దాఖలు గడువు తేదీలు"
+        },
+        "ui_components": {
+          "label": "UI భాగాలు",
+          "description": "ఉత్పత్తిలోని ప్రతి భాగం"
+        },
+        "menu_map": {
+          "label": "మెనూ మ్యాప్",
+          "description": "పాత నుండి కొత్త మెనూ పేర్లు"
+        }
+      }
+    },
+    "platform": {
+      "label": "ప్లాట్‌ఫామ్",
+      "categories": {
+        "platform": "ప్లాట్‌ఫామ్"
+      },
+      "screens": {
+        "companies": {
+          "label": "కంపెనీలు",
+          "description": "అన్ని కంపెనీలు"
+        },
+        "company_users": {
+          "label": "కంపెనీ వినియోగదారులు",
+          "description": "ఒక కంపెనీ వినియోగదారులు"
+        },
+        "demo_data": {
+          "label": "డెమో డేటా",
+          "description": "డెమో డేటాను లోడ్ చేయండి లేదా తొలగించండి"
+        },
+        "master_data": {
+          "label": "మాస్టర్ డేటా",
+          "description": "భాగస్వామ్య సూచన జాబితాలు"
+        }
+      }
+    },
+    "reports": {
+      "label": "నివేదికలు",
+      "categories": {
+        "library": "లైబ్రరీ"
+      },
+      "screens": {
+        "report_library": {
+          "label": "నివేదికల లైబ్రరీ",
+          "description": "మీరు రన్ చేయగల ప్రతి నివేదిక"
+        }
+      }
+    }
+  },
+  "menu_rail": "ప్రధాన మెనూ",
+  "menu_caption": "మెనూ",
+  "menu_expand": "మెనూను విస్తరించండి",
+  "menu_collapse": "మెనూను కుదించండి",
+  "menu_feature_catalog": "ఫీచర్ కేటలాగ్"
 }

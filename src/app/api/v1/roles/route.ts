@@ -1,4 +1,5 @@
-import { requireAccess } from "@/server/platform/access";
+import { requireStudioTenantAccess, resolveStudioScope } from "@/server/access/studio-scope";
+import { listPlatformTenantRoles } from "@/server/platform-admin/service";
 import { fail, ok, rejectCrossOrigin, requestIdFrom } from "@/server/platform/http";
 import { idempotent, parseBody } from "@/server/access/idempotent";
 import { createRole, createRoleSchema, getRole, listRoles } from "@/server/access/role-admin";
@@ -9,8 +10,8 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const requestId = requestIdFrom(request.headers);
   try {
-    const access = await requireAccess(request);
-    const items = await listRoles(access);
+    const scope = await resolveStudioScope(request);
+    const items = scope.kind === "tenant" ? await listRoles(scope.access) : await listPlatformTenantRoles(scope.admin, scope.tenantId);
     return ok({ type: "role-list", id: "roles", version: 1, attributes: { items }, requestId, self: "/api/v1/roles" });
   } catch (error) {
     return fail(error, requestId);
@@ -22,7 +23,7 @@ export async function POST(request: Request) {
   const requestId = requestIdFrom(request.headers);
   try {
     rejectCrossOrigin(request);
-    const access = await requireAccess(request);
+    const access = await requireStudioTenantAccess(request);
     const input = await parseBody(request, createRoleSchema);
     const role = await idempotent({
       access,

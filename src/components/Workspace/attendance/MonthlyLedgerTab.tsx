@@ -66,10 +66,10 @@ export default function MonthlyLedgerTab({ tr, locale, linked, session, timeshee
           <span className={styles.statLabel}>{tr("AttendanceView_text_23", "Current Session")}</span>
           {!linked ? <span className={styles.statSub}>{unlinked}</span> : !strip ? <StateNote tr={tr} state={session} compact /> : (
             <>
-              <span className={styles.statValue}>{strip.session.open ? formatMinutes(strip.session.elapsedMinutes) ?? "—" : "—"}</span>
+              <span className={styles.statValue}>{strip.session.open ? formatMinutes(strip.session.elapsedMinutes) ?? tr("text_not_available", "Not available") : tr("text_not_available", "Not available")}</span>
               <span className={styles.statSub}>
                 {strip.session.open
-                  ? tr("text_checked_in_at", "Checked in at {time}", { time: formatTime(locale, strip.session.checkedInAt) ?? "—" })
+                  ? tr("text_checked_in_at", "Checked in at {time}", { time: formatTime(locale, strip.session.checkedInAt) ?? tr("text_not_available", "Not available") })
                   : tr("text_not_checked_in", "Not checked in")}
               </span>
             </>

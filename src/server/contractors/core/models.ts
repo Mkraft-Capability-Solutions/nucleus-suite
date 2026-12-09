@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
 export const contractorSchema = z.object({
-  id: z.string().uuid().optional(),
-  tenantId: z.string().uuid(),
+  id: z.guid().optional(),
+  tenantId: z.guid(),
   contractorName: z.string().min(2),
-  agencyId: z.string().uuid().optional().nullable(),
+  agencyId: z.guid().optional().nullable(),
   status: z.enum(['ACTIVE', 'INACTIVE', 'TERMINATED']),
   createdAt: z.date().optional(),
   updatedAt: z.date().optional(),

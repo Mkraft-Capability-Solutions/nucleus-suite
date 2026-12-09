@@ -7,6 +7,7 @@ import type { EngineConsole } from "./attendanceApi";
 import type { Resource } from "./useResource";
 import { formatDate, type Tr } from "./useAttendanceText";
 import StateNote from "./StateNote";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 function categoryClass(code: string): string {
   const value = code.toUpperCase();
@@ -36,7 +37,7 @@ export default function WorkerCategoriesTab({ tr, locale, year, engine, onReload
             {plantCalendars.map((calendar) => (
               <button key={keyOf(calendar)} type="button" aria-pressed={plant !== null && keyOf(plant) === keyOf(calendar)}
                 className={`${styles.tabBtn} ${plant !== null && keyOf(plant) === keyOf(calendar) ? styles.tabBtnActive : ""}`} onClick={() => setSelected(keyOf(calendar))}>
-                <MapPin size={13} aria-hidden="true" /> {calendar.locationName ?? calendar.locationCode ?? "—"}
+                <MapPin size={13} aria-hidden="true" /> {calendar.locationName ?? calendar.locationCode ?? <NotAvailable />}
               </button>
             ))}
           </div>
@@ -65,7 +66,7 @@ export default function WorkerCategoriesTab({ tr, locale, year, engine, onReload
 
       <div className={styles.card}>
         <div className={styles.cardHeader}>
-          <h4>{tr("text_holidays_for", "Holidays for {plant} ({year})", { plant: plant?.locationName ?? plant?.locationCode ?? "—", year })}</h4>
+          <h4>{tr("text_holidays_for", "Holidays for {plant} ({year})", { plant: plant?.locationName ?? plant?.locationCode ?? tr("text_not_available", "Not available"), year })}</h4>
         </div>
         {!plant || plant.holidays.length === 0 ? <p className={styles.note}>{tr("text_no_holidays", "No holidays are recorded for this plant in {year}.", { year })}</p> : (
           <div className={styles.tableWrapper}>

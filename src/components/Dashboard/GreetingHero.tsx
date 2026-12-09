@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle, usePageTitle } from "@/lib/nav-page-title";
 import type { ReactNode } from "react";
 import { CheckCircle, Clock, DollarSign, Megaphone, ShieldCheck, Sun, Users } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
@@ -27,13 +28,15 @@ type Action = { id: string; icon: ReactNode; label: string; onClick: () => void;
 export default function GreetingHero({
   persona, firstName, roleLabel, consoleLabel, broadcastCount, punchedIn, onNavigate, onOpenBroadcasts,
 }: {
-  persona: HeroPersona; firstName: string; roleLabel: string; consoleLabel: string; broadcastCount: number;
+  persona: HeroPersona; firstName: string; roleLabel: string; consoleLabel: string; broadcastCount: number | null;
   punchedIn: boolean; onNavigate: (tab: string) => void; onOpenBroadcasts: () => void;
 }) {
   const { t: rawT } = useTranslation();
   const t = rawT as Translate;
   const [key, fallback] = greetingKey(new Date().getHours());
-  const broadcasts: Action = { id: "broadcasts", icon: <Megaphone size={14} />, label: t(`${NS}.text_broadcasts`, "Broadcasts ({count})", { count: broadcastCount }), onClick: onOpenBroadcasts };
+  const greetingText = t(`${NS}.${key}`, fallback, { name: firstName });
+  const navTitle = usePageTitle("");
+  const broadcasts: Action = { id: "broadcasts", icon: <Megaphone size={14} />, label: broadcastCount === null ? t(`${NS}.text_broadcasts_plain`, "Broadcasts") : t(`${NS}.text_broadcasts`, "Broadcasts ({count})", { count: broadcastCount }), onClick: onOpenBroadcasts };
 
   const purpose: Record<HeroPersona, string> = {
     executive: t(`${NS}.text_purpose_executive`, "Your organisation at a glance: workforce, attrition, health and the signals worth acting on."),
@@ -70,8 +73,9 @@ export default function GreetingHero({
     <section className={styles.hero} data-dashboard-hero aria-label={t(`${NS}.text_region`, "Welcome")}>
       <div className={styles.copy}>
         <span className={styles.kicker}><i aria-hidden="true" />{consoleLabel}</span>
-        <h1 className={styles.title}>{t(`${NS}.${key}`, fallback, { name: firstName })}</h1>
+        <h1 className={styles.title}><NavPageTitle fallback={greetingText} /></h1>
         <span className={styles.role}>{roleLabel}</span>
+        {navTitle && <p className={styles.greeting}>{greetingText}</p>}
         <p className={styles.purpose}>{purpose[persona]}</p>
         <div className={styles.actions}>
           {actions[persona].map((action) => (

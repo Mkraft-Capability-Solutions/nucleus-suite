@@ -3,6 +3,7 @@ import "server-only";
 import { barPanel, dayLabel, partsPanel, humanise, linePanel, listPanel, monthLabel, num, pct, periodLabel, plural, tablePanel, withSource } from "../compose";
 import { plain, runAll, scoped, type Row, type Scope } from "../query";
 import type { Kpi, Panel } from "../types";
+import { missingText } from "@/lib/display/missing";
 
 type Built = { kpis: Kpi[]; panels: Panel[]; insights: string[]; employeesInScope: number | null };
 
@@ -53,7 +54,7 @@ export async function talentAcquisition(scope: Scope): Promise<Built> {
       select coalesce(attributes->>'status', 'drafted') as name, count(*)::int as value
       from offers where tenant_id = $1::uuid group by 1 order by 2 desc`),
     requisitions: plain(scope, `
-      select coalesce(r.attributes->>'code', '—') as code, coalesce(r.attributes->>'title', r.attributes->>'name', 'Untitled') as title,
+      select r.attributes->>'code' as code, coalesce(r.attributes->>'title', r.attributes->>'name', 'Untitled') as title,
         coalesce(r.attributes->>'status', 'draft') as status, (t.d - r.created_at::date)::int as age_days,
         (select count(*) from applications a where a.tenant_id = r.tenant_id and a.requisition_id = r.id)::int as applications,
         (select coalesce(a.attributes->>'stage', 'applied') from applications a where a.tenant_id = r.tenant_id and a.requisition_id = r.id
@@ -94,7 +95,7 @@ export async function talentAcquisition(scope: Scope): Promise<Built> {
     { id: "applications", label: "Active applications", value: data.summary ? num(summary.active_applications) : null, format: "count", hint: "Still in the pipeline" },
     { id: "interviews", label: "Interviews this week", value: data.summary ? num(summary.interviews_week) : null, format: "count", hint: "Scheduled, next 7 days" },
     { id: "offers", label: "Offers out", value: data.summary ? num(summary.offers_out) : null, format: "count", hint: "Sent, awaiting an answer" },
-    { id: "acceptance", label: "Offer acceptance", value: acceptance, format: "percent", hint: acceptance === null ? `No offers answered in the ${period}` : `Accepted ÷ answered, ${period}`, tone: acceptance !== null && acceptance < 70 ? "attention" : "positive" },
+    { id: "acceptance", label: "Offer acceptance", value: acceptance, format: "percent", hint: acceptance === null ? `No offers answered in the ${period}` : `Accepted ÷ answered, ${period}`, ...(acceptance === null ? { hintKey: "hint_no_offers_answered" as const, hintParams: { period } } : {}), tone: acceptance !== null && acceptance < 70 ? "attention" : "positive" },
     { id: "hires", label: "Hires", value: data.summary ? accepted : null, format: "count", hint: `Offers accepted, ${period}`, tone: "positive" },
   ];
 
@@ -110,7 +111,7 @@ export async function talentAcquisition(scope: Scope): Promise<Built> {
     withSource(data.requisitions, tablePanel(
       { id: "requisitions", title: "Open requisitions and bottlenecks", subtitle: "Oldest first, with the stage most candidates are waiting at", span: 8, emptyMessage: "No requisitions are open.", target: "recruitment" },
       [{ key: "code", label: "Code" }, { key: "title", label: "Role" }, { key: "status", label: "Status" }, { key: "applications", label: "Applications", format: "count" }, { key: "bottleneck", label: "Most waiting at" }, { key: "age", label: "Open for", format: "days" }],
-      rowsOf(data.requisitions).map((row) => ({ code: String(row.code), title: String(row.title), status: humanise(String(row.status)), applications: num(row.applications), bottleneck: row.bottleneck ? humanise(String(row.bottleneck)) : "—", age: num(row.age_days) })),
+      rowsOf(data.requisitions).map((row) => ({ code: row.code == null ? missingText() : String(row.code), title: String(row.title), status: humanise(String(row.status)), applications: num(row.applications), bottleneck: row.bottleneck ? humanise(String(row.bottleneck)) : missingText(), age: num(row.age_days) })),
     )),
     withSource(data.offers, partsPanel(
       { id: "offers", title: "Offers", subtitle: "By status", span: 4, format: "count", emptyMessage: "No offers have been made." },
@@ -205,7 +206,7 @@ export async function performanceBoard(scope: Scope): Promise<Built> {
   const kpis: Kpi[] = [
     { id: "reviews", label: "Reviews submitted", value: pct(submitted, participants, 0), format: "percent", hint: participants ? `${submitted} of ${participants} people in review` : "No one is enrolled in a review", target: "performance" },
     { id: "objectives", label: "Active objectives", value: data.objectives ? objectives.length : null, format: "count", hint: "Owned by people in scope" },
-    { id: "progress", label: "Average goal progress", value: avgProgress, format: "percent", hint: avgProgress === null ? "No progress recorded" : "Across active objectives" },
+    { id: "progress", label: "Average goal progress", value: avgProgress, format: "percent", hint: avgProgress === null ? "No progress recorded" : "Across active objectives", ...(avgProgress === null ? { hintKey: "hint_no_progress" as const } : {}) },
     { id: "checkins", label: "Check-ins", value: data.checkins ? num(first(data.checkins).value) : null, format: "count", hint: "Last 30 days" },
     { id: "recognition", label: "Recognition", value: data.recognition ? recognitionInPeriod : null, format: "count", hint: period, tone: "positive" },
     { id: "succession", label: "Succession candidates", value: data.succession ? successionCandidates : null, format: "count", hint: data.plans ? `${plural(num(first(data.plans).value), "succession plan")}` : undefined },

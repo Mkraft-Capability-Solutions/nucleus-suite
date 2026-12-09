@@ -1,0 +1,71 @@
+.dynWidthHeight {
+  width: var(--ic-1);
+  height: var(--ic-1);
+}
+
+.coreGroupDynTransform {
+  transform: var(--ic-1);
+}
+
+/* Animated nucleus: glowing core, three quarks on tilted orbits. Size comes from the container (--ic-1). */
+.orb {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 0.8;
+  opacity: 0.8;
+}
+
+.compact .ring { stroke-width: 1.4; }
+
+.quark { fill: var(--signal); }
+.c0 { fill: var(--signal); }
+.c1 { fill: var(--info); }
+.c2 { fill: var(--status-ok); }
+
+.core { fill: var(--signal); }
+.highlight { fill: var(--on-signal); opacity: 0.6; }
+
+.coreGroup {
+  transform-origin: 50% 50%;
+  transform-box: view-box;
+  transition: transform 0.12s ease-out;
+}
+
+.orbits { transform-origin: 50% 50%; transform-box: view-box; }
+
+.idle .core { opacity: 0.85; }
+
+.wake .coreGroup,
+.connecting .coreGroup {
+  animation: orbBreathe 2.4s ease-in-out infinite;
+}
+
+.speaking .core { animation: orbBreathe 0.9s ease-in-out infinite; }
+.listening .ring { stroke: var(--signal); }
+
+@keyframes orbBreathe {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wake .coreGroup,
+  .connecting .coreGroup,
+  .speaking .core { animation: none; }
+  .coreGroup { transition: none; }
+}

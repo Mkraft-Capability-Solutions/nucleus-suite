@@ -51,48 +51,13 @@
     flex-wrap: wrap;
 }
 
-.searchBox {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.searchBox svg {
-    position: absolute;
-    left: 0.75rem;
-    color: var(--text-3);
-    pointer-events: none;
-}
-
-.searchInput {
-    padding-left: 2.25rem;
-    padding-right: 0.85rem;
-    height: 38px;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--r-control);
-    color: var(--text);
-    font-size: var(--t-small);
-    outline: none;
-    width: 220px;
-    transition: all 0.15s ease;
-}
-
-.searchInput:focus {
-    border-color: var(--signal);
-    box-shadow: 0 0 0 3px var(--signal-wash);
+.searchField {
+    inline-size: 220px;
+    max-inline-size: 100%;
 }
 
 .selectFilter {
-    height: 38px;
-    padding: 0 0.85rem;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--r-control);
-    color: var(--text);
-    font-size: var(--t-small);
-    outline: none;
-    cursor: pointer;
+    min-inline-size: 12rem;
 }
 
 .viewToggle {
@@ -299,7 +264,7 @@
     align-items: center;
     border-top: 1px solid var(--line-soft);
     padding-top: 0.5rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-2xs);
 }
 
 .reportsCount {
@@ -455,7 +420,7 @@
 .childSlot { position: relative; }
 .toolbarBtn { height: 38px; padding: 0 0.85rem; }
 .stateBox { color: var(--text-3); text-align: center; padding: 3rem; display: grid; gap: 0.75rem; justify-items: center; }
-.deptCountPill { font-size: 0.75rem; font-weight: 700; color: var(--signal-ink); background: var(--signal-wash); padding: 0.2rem 0.65rem; border-radius: var(--r-pill); }
+.deptCountPill { font-size: var(--fs-2xs); font-weight: 700; color: var(--signal-ink); background: var(--signal-wash); padding: 0.2rem 0.65rem; border-radius: var(--r-pill); }
 .deptAvatar { width: 36px; height: 36px; font-size: 0.82rem; }
 .deptEmpMeta { flex: 1; min-width: 0; }
 .deptEmpName { font-weight: 600; color: var(--text); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

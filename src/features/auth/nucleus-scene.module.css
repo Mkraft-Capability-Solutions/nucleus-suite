@@ -182,3 +182,21 @@
 .nodeCyan {
   --node: var(--color-module-cyan);
 }
+
+/* Module name beside each orbit node (viewBox units: about 15px at the scene's usual size). */
+.nodeLabel {
+  fill: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: var(--font-weight-medium);
+  paint-order: stroke;
+  stroke: var(--color-bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  user-select: none;
+}
+
+.bloom {
+  pointer-events: none;
+  mix-blend-mode: normal;
+}

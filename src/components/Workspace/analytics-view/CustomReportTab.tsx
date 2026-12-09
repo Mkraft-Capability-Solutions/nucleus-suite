@@ -11,6 +11,10 @@ import { CardHeader, NS, Notice, reasonText, useFormat } from "./AnalyticsParts"
 import { REPORT_METRICS, buildReportRows, type ReportMetric } from "./report-rows";
 import { insightsPath } from "./useWorkforceInsights";
 import styles from "../AnalyticsView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
+import own from './CustomReportTab.module.css';
+import { userErrorMessage } from "@/lib/errors/user-message";
+import iconSize from "@/styles/icon-size.module.css";
 
 type Toast = (title: string, message: string, type?: string) => void;
 
@@ -77,7 +81,7 @@ export default function CustomReportTab({ departments, showToast }: { department
       }
       showToast(t(`${NS}.toast_report_downloaded`, "Report Downloaded"), `${filename}.${format}`, "success");
     } catch (caught) {
-      setError(caught instanceof Error && caught.message ? caught.message : t(`${NS}.error_export_failed`, "The report could not be exported."));
+      setError(userErrorMessage(caught));
     } finally {
       setPending(null);
     }
@@ -85,7 +89,7 @@ export default function CustomReportTab({ departments, showToast }: { department
 
   const exportButton = (format: "csv" | "xlsx" | "pdf", key: string, fallback: string, primary = false) => (
     <button type="button" className={primary ? styles.btnPrimary : styles.btnSecondary} disabled={pending !== null} onClick={() => void exportReport(format)}>
-      <DownloadOutlined sx={{ fontSize: 16 }} />
+      <DownloadOutlined className={iconSize.s16} />
       {pending === format ? t(`${NS}.text_exporting`, "Exporting...") : t(`${NS}.${key}`, fallback)}
     </button>
   );
@@ -93,31 +97,22 @@ export default function CustomReportTab({ departments, showToast }: { department
   return (
     <div className={styles.panel}>
       <section className={styles.card}>
-        <CardHeader icon={<AssessmentOutlined sx={{ fontSize: 18 }} />} title={t(`${NS}.text_dynamic_enterprise_report_generator`, "Dynamic Enterprise Report Generator")} />
+        <CardHeader icon={<AssessmentOutlined className={iconSize.s18} />} title={t(`${NS}.text_dynamic_enterprise_report_generator`, "Dynamic Enterprise Report Generator")} />
         <div className={styles.formGrid}>
-          <div className={styles.field}>
-            <label htmlFor="analytics-report-department">{t(`${NS}.text_department_scope`, "Department Scope")}</label>
-            <select id="analytics-report-department" className={styles.select} value={department} onChange={(e) => setDepartment(e.target.value)}>
-              <option value="">{t(`${NS}.text_all_departments`, "All Departments")}</option>
-              {departments.map((name) => <option key={name} value={name}>{name}</option>)}
-            </select>
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="analytics-report-metric">{t(`${NS}.text_primary_metric`, "Primary Metric")}</label>
-            <select id="analytics-report-metric" className={styles.select} value={metric} onChange={(e) => setMetric(e.target.value as ReportMetric)}>
-              {REPORT_METRICS.map((key) => <option key={key} value={key}>{t(`${NS}.${METRIC_LABELS[key][0]}`, METRIC_LABELS[key][1])}</option>)}
-            </select>
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="analytics-report-period">{t(`${NS}.text_date_range`, "Date Range")}</label>
-            <select id="analytics-report-period" className={styles.select} value={period} onChange={(e) => setPeriod(e.target.value as AnalyticsPeriod)}>
-              {ANALYTICS_PERIODS.map((key) => <option key={key} value={key}>{t(`${NS}.${PERIOD_LABELS[key][0]}`, PERIOD_LABELS[key][1])}</option>)}
-            </select>
-          </div>
+          <FilledField as="select" id="analytics-report-department" label={t(`${NS}.text_department_scope`, "Department Scope")} value={department} onChange={(e) => setDepartment(e.target.value)}>
+            <option value="">{t(`${NS}.text_all_departments`, "All Departments")}</option>
+            {departments.map((name) => <option key={name} value={name}>{name}</option>)}
+          </FilledField>
+          <FilledField as="select" id="analytics-report-metric" label={t(`${NS}.text_primary_metric`, "Primary Metric")} value={metric} onChange={(e) => setMetric(e.target.value as ReportMetric)}>
+            {REPORT_METRICS.map((key) => <option key={key} value={key}>{t(`${NS}.${METRIC_LABELS[key][0]}`, METRIC_LABELS[key][1])}</option>)}
+          </FilledField>
+          <FilledField as="select" id="analytics-report-period" label={t(`${NS}.text_date_range`, "Date Range")} value={period} onChange={(e) => setPeriod(e.target.value as AnalyticsPeriod)}>
+            {ANALYTICS_PERIODS.map((key) => <option key={key} value={key}>{t(`${NS}.${PERIOD_LABELS[key][0]}`, PERIOD_LABELS[key][1])}</option>)}
+          </FilledField>
         </div>
         {departments.length === 0 && <Notice>{t(`${NS}.text_no_departments`, "No departments are set up yet, so reports cover the whole organisation.")}</Notice>}
         {error && <Notice error>{error}</Notice>}
-        <div className={styles.actionRow} style={{ marginBlockStart: "1rem" }}>
+        <div className={`${styles.actionRow} ${own.actionRowDynMarginBlockStart}`}>
           {exportButton("csv", "text_export_csv", "Export CSV", true)}
           {exportButton("xlsx", "text_export_excel_xlsx", "Export Excel (XLSX)")}
           {exportButton("pdf", "text_export_pdf_summary", "Export PDF Summary")}

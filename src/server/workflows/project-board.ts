@@ -34,13 +34,13 @@ export const createProjectSchema = z.object({
   dueDate: optionalDate,
   accent: z.enum(PROJECT_ACCENTS).default("signal"),
   visibility: z.enum(PROJECT_VISIBILITIES).default("team"),
-  memberEmployeeIds: z.array(z.string().uuid()).max(50).default([]),
+  memberEmployeeIds: z.array(z.guid()).max(50).default([]),
 });
 
 export const createTaskSchema = z.object({
-  projectId: z.string().uuid("Choose a project."),
+  projectId: z.guid("Choose a project."),
   title: z.string().trim().min(3, "Enter a task title of at least 3 characters.").max(200),
-  assigneeEmployeeId: z.string().uuid().optional().or(z.literal("").transform(() => undefined)),
+  assigneeEmployeeId: z.guid().optional().or(z.literal("").transform(() => undefined)),
   tag: z.enum(TASK_TAGS),
   priority: z.enum(TASK_PRIORITIES).default("medium"),
   dueDate: optionalDate,

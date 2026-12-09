@@ -14,7 +14,7 @@ const OT_RATE_MULTIPLIERS: Record<string, number> = {
 };
 
 export const createOtRequestSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   attendanceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   otMinutes: z.number().int().min(30).max(480), // 30 min to 8 hrs max OT
   dayType: z.enum(["working_day", "rest_day", "holiday", "national_holiday"]),

@@ -5441,7 +5441,7 @@
           "validation": "PDF/JPG, max 5 MB",
           "picklist": null,
           "workday": "Attachment",
-          "note": "OCR pre-fills amount and date where enabled",
+          "note": "Receipt scanning pre-fills amount and date where enabled",
           "options": []
         },
         {

@@ -1,4 +1,5 @@
 import { requireAccess } from "@/server/platform/access";
+import { missingText } from "@/lib/display/missing";
 import { fail, requestIdFrom } from "@/server/platform/http";
 import { listEmployees } from "@/server/organization/service";
 import navigationCatalog from "@/config/ui/navigation.catalog.json";
@@ -280,7 +281,7 @@ export async function GET(request: Request) {
         id: mod.screenId!,
         type: "screen",
         title: `${mod.screenId} · ${mod.title}`,
-        subtitle: `Form: ${mod.formId || "N/A"} · ${mod.fields?.length || 0} fields`,
+        subtitle: `Form: ${mod.formId || missingText()} · ${mod.fields?.length || 0} fields`,
         targetTab: mod.id,
         subFeature: mod.id,
         domain: mod.primary,
@@ -335,7 +336,7 @@ export async function GET(request: Request) {
       id: employee.id,
       type: "employee",
       title: `${employee.first_name} ${employee.last_name}`.trim(),
-      subtitle: [employee.employee_code, employee.designation, employee.department].filter(Boolean).join(" · "),
+      subtitle: [employee.employee_code, employee.designation_name ?? employee.designation, employee.department_name ?? employee.department].filter(Boolean).join(" · "),
       targetTab: "people_core",
       subFeature: employee.id,
       domain: "workforce",

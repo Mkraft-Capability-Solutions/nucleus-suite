@@ -12,13 +12,13 @@ import { hashPassword } from "better-auth/crypto";
 import { config } from "dotenv";
 import { migrationConfigurationProblems, readRuntimeConfiguration } from "../src/lib/runtime-config";
 
-config({ path: [".env.local", ".env"], quiet: true });
+config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local"], quiet: true });
 
 async function main() {
   const email = process.argv[2]?.trim().toLowerCase();
   if (!email || !email.includes("@")) throw new Error("Usage: NEW_PASSWORD='…' npx tsx scripts/set-password.ts user@example.com");
   const password = process.env.NEW_PASSWORD ?? "";
-  if (password.length < 8 || password.length > 128) throw new Error("NEW_PASSWORD must be 8 to 128 characters.");
+  if (password.length < 12 || password.length > 128) throw new Error("NEW_PASSWORD must be 12 to 128 characters.");
 
   const configuration = readRuntimeConfiguration();
   const problems = migrationConfigurationProblems(configuration);

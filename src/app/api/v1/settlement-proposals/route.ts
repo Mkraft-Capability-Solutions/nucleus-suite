@@ -30,10 +30,10 @@ import { getProposalDetail, listProposalOptions } from "@/server/payroll/settlem
 export const dynamic = "force-dynamic";
 
 export const settlementProposalQuerySchema = z.object({
-  proposalId: z.string().uuid().optional(),
+  proposalId: z.guid().optional(),
   options: z.enum(["exits"]).optional(),
   status: z.string().trim().min(1).max(40).optional(),
-  employeeId: z.string().uuid().optional(),
+  employeeId: z.guid().optional(),
 });
 
 export async function GET(request: Request) {

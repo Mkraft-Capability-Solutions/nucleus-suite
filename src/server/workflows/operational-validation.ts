@@ -7,6 +7,7 @@ import {
   NPS_PRAN_PATTERN, PASSPORT_PATTERN, UAN_PATTERN,
 } from "@/lib/statutory-ids";
 import type { Field } from "@/lib/workflow-catalog";
+import { sumMinor } from "@/lib/travel-expense/money";
 import { HttpError } from "@/server/platform/http";
 import { EARNING_HEADS, RECOVERY_HEADS } from "@/server/payroll/settlement";
 import { settlementReasonIssues, SETTLEMENT_REMARKS_MIN_LENGTH } from "@/server/payroll/settlement-proposals";
@@ -41,7 +42,7 @@ export function validator(field: Field): z.ZodType {
   // A repeating table declares its row shape in `fields`; the renderer already draws one.
   else if (field.kind === "object") schema = z.object(Object.fromEntries((field.fields ?? []).map(member => [member.name!, validator(member)]))).strict();
   else if (field.format && Object.hasOwn(FORMATS, field.format)) schema = FORMATS[field.format];
-  else if (field.format === "uuid") schema = z.string().uuid();
+  else if (field.format === "uuid") schema = z.guid();
   else if (field.format === "date") schema = z.iso.date();
   else schema = z.string().trim().min(field.min ?? 1).max(field.max ?? 500);
   // The workbook marks several fields mandatory *with* a stated default. Applying it here is what
@@ -90,6 +91,13 @@ export function parseOperationalInput(resource: string, input: unknown) {
       message: "A vendor GSTIN is 15 characters: state code, PAN, entity number, Z, checksum.",
       details: [{ field: "vendorGstin", issue: "Enter the 15-character GSTIN, or leave it blank." }],
     });
+  }
+  // A claim with line items is the sum of its lines; a header total that disagrees would pay a different figure.
+  if (resource === "expenses" && Array.isArray(data.lines)) {
+    const total = sumMinor((data.lines as Array<{ amountMinor: number }>).map((line) => line.amountMinor));
+    if (total !== Number(data.amountMinor)) {
+      throw new HttpError({ status: 422, code: "CLAIM_TOTAL_MISMATCH", message: "The claim amount must equal the sum of its lines.", details: [{ field: "amountMinor", issue: `The lines add up to ${total}.` }] });
+    }
   }
   // FRM-PAY-05's conditional requirements live with the tax projection that reads them.
   if (resource === "taxDeclarations") {
@@ -184,8 +192,8 @@ export const transitionInput = z.object({
   returnRemarks: z.string().trim().min(1).max(500).optional(),
   returnedOn: z.iso.date().optional(),
   reason: z.string().trim().min(3).max(1000),
-  employeeId: z.string().uuid().optional(),
-  ownerEmployeeId: z.string().uuid().optional(),
+  employeeId: z.guid().optional(),
+  ownerEmployeeId: z.guid().optional(),
   acknowledgementReference: z.string().trim().min(3).max(160).optional(),
   paymentReference: z.string().trim().min(3).max(120).optional(),
 }).strict();

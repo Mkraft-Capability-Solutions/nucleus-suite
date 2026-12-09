@@ -1,23 +1,26 @@
 import { expect, test } from '@playwright/test';
-const demoPassword = process.env.DEMO_TEST_PASSWORD || '';
-if (!demoPassword) throw new Error('Set DEMO_TEST_PASSWORD in your local environment or CI secret store.');
+const demoPassword = process.env.N_DEFAULT_PASSWORD || '';
+if (!demoPassword) throw new Error('Set N_DEFAULT_PASSWORD in your local environment or CI secret store.');
 
 test('loads JSON through the service, signs in, and renders workspace modules', async ({ page, request }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    let dataRequests = 0;
-    page.on('request', (request) => { if (request.url().endsWith('/api/workspace-data')) dataRequests++; });
-    const data = await request.get('/api/workspace-data');
-    expect(data.ok()).toBeTruthy();
-    const payload = await data.json();
-    expect(payload.version).toBe(1);
-    expect(payload.resources.workbook.sheets['12_Employees'].length).toBeGreaterThan(0);
-    expect(JSON.stringify(payload)).not.toMatch(/passwordHash|passwordSalt|BETTER_AUTH_SECRET/);
+    // Workspace configuration chunks: each URL is downloaded once (the page's preload is reused by its fetch).
+    const dataRequests: string[] = [];
+    page.on('request', (request) => { if (new URL(request.url()).pathname === '/api/workspace-data') dataRequests.push(request.url()); });
+    // Signed-in members only: no configuration before sign-in.
+    expect((await request.get('/api/workspace-data')).status()).toBe(401);
     await page.goto('/login');
     await page.locator('input[type="email"]').fill('superadmin@nucleus.com');
     await page.locator('input[type="password"]').fill(demoPassword);
     await page.locator('button[type="submit"]').click();
     await expect(page.locator('[data-workspace-module]')).toHaveAttribute('data-workspace-module', 'dashboard');
+    const data = await page.request.get('/api/workspace-data');
+    expect(data.ok()).toBeTruthy();
+    const payload = await data.json();
+    expect(payload.version).toBe(1);
+    expect(payload.resources.workbook.sheets['12_Employees'].length).toBeGreaterThan(0);
+    expect(JSON.stringify(payload)).not.toMatch(/passwordHash|passwordSalt|BETTER_AUTH_SECRET/);
     await expect(page.locator('input[type="email"]')).toHaveCount(0);
     await expect(page.locator('body')).not.toContainText('Application error');
     // Exercise the existing navigation contract on both desktop and mobile.
@@ -36,21 +39,27 @@ test('loads JSON through the service, signs in, and renders workspace modules', 
     await expect.poll(() => page.locator('[data-admin-overview]').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBeTruthy();
     await expect(page.getByRole('status').filter({ hasText: 'Console Switched' })).toHaveCount(0);
     await page.screenshot({ path: `test-results/workspace-${test.info().project.name}.png`, fullPage: true });
-    expect(dataRequests).toBe(1);
+    expect(dataRequests.length).toBeGreaterThan(0);
+    expect(dataRequests.filter((url, index) => dataRequests.indexOf(url) !== index)).toEqual([]);
     expect(errors).toEqual([]);
 });
 
 test('shows service errors and retries without fabricated data', async ({ page }) => {
-    let requests = 0;
-    await page.route('**/api/workspace-data', async (route) => {
-        requests++;
-        if (requests === 1) await route.fulfill({ status: 503, body: '{}' });
+    // Every configuration chunk fails (each is retried) until the outage ends; then Retry loads the workspace.
+    let failing = true;
+    await page.route(/\/api\/workspace-data(\?|$)/, async (route) => {
+        if (failing) await route.fulfill({ status: 503, body: '{}' });
         else await route.continue();
     });
     await page.goto('/login');
+    await page.locator('input[type="email"]').fill('superadmin@nucleus.com');
+    await page.locator('input[type="password"]').fill(demoPassword);
+    await page.locator('button[type="submit"]').click();
     await expect(page.getByRole('main').getByRole('alert')).toContainText('Workspace data could not be loaded');
+    await expect(page.locator('[data-workspace-module]')).toHaveCount(0);
+    failing = false;
     await page.getByRole('button', { name: 'Retry', exact: true }).click();
-    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expect(page.locator('[data-workspace-module]')).toBeVisible();
 });
 
 test('rejects invalid credentials and malformed login requests', async ({ request }) => {

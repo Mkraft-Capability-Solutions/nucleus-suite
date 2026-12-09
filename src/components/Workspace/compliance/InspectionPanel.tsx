@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Dialog from "@mui/material/Dialog";
-import { FileCheck, FileText, X } from "lucide-react";
+import { FileCheck, FileText } from "lucide-react";
 import { launchAction } from "@/lib/action-launcher";
 import styles from "../ComplianceView.module.css";
-import { NS, fieldErrors, formatDate, todayIso, useSubmit, useT, type Problem } from "./api";
+import { NS, formatDate, useT } from "./api";
+import InspectionCloseDialog from "./InspectionCloseDialog";
 import type { InspectionEntry } from "./types";
 
 /**
@@ -13,62 +13,6 @@ import type { InspectionEntry } from "./types";
  * POST /api/v1/compliance (action "inspector"); closing a visit certifies its directions as complied
  * (action "close_inspection").
  */
-
-function CloseDialog({ entry, onClose, onSaved }: { entry: InspectionEntry; onClose: () => void; onSaved: () => void }) {
-  const { t } = useT();
-  const [manager, setManager] = useState("");
-  const [closureDate, setClosureDate] = useState(todayIso());
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const { submit, pending } = useSubmit();
-  const errors = fieldErrors(problem);
-  const beforeVisit = entry.visitDate !== null && closureDate < entry.visitDate;
-  const future = closureDate > todayIso();
-  const valid = manager.trim().length >= 2 && /^\d{4}-\d{2}-\d{2}$/.test(closureDate) && !beforeVisit && !future;
-
-  const save = async () => {
-    if (!valid || pending) return;
-    setProblem(null);
-    const result = await submit("/api/v1/compliance", { action: "close_inspection", inspectionId: entry.id, certifyingManager: manager.trim(), closureDate },
-      t(`${NS}.insp_close_failed`, "The inspection entry could not be closed."));
-    if (!result.ok) {
-      setProblem(result.problem);
-      return;
-    }
-    onSaved();
-  };
-
-  const dateError = errors.closureDate ?? (beforeVisit ? t(`${NS}.err_before_visit`, "The closure date cannot precede the visit date.") : future ? t(`${NS}.err_future`, "The date cannot be in the future.") : undefined);
-  return (
-    <Dialog open onClose={() => !pending && onClose()} fullWidth maxWidth="sm" aria-labelledby="insp-close-title">
-      <div className={styles.dialogBody}>
-        <div className={styles.modalTitle}>
-          <h3 id="insp-close-title">{t(`${NS}.insp_close_title`, "Certify inspector directions as complied")}</h3>
-          <button type="button" className={styles.closeBtn} onClick={onClose} disabled={pending} aria-label={t(`${NS}.close`, "Close")}><X size={16} /></button>
-        </div>
-        <form onSubmit={(e) => { e.preventDefault(); void save(); }} noValidate>
-          <div className={styles.formGrid}>
-            <label className={styles.field}>
-              <span className={`${styles.fieldLabel} ${styles.required}`}>{t(`${NS}.insp_manager`, "Certifying manager")}</span>
-              <input className={styles.input} maxLength={160} value={manager} onChange={(e) => setManager(e.target.value)} aria-required="true" autoFocus
-                aria-invalid={errors.certifyingManager ? "true" : undefined} />
-              {errors.certifyingManager && <span className={styles.fieldError}>{errors.certifyingManager}</span>}
-            </label>
-            <label className={styles.field}>
-              <span className={`${styles.fieldLabel} ${styles.required}`}>{t(`${NS}.insp_closure_date`, "Closure date")}</span>
-              <input type="date" className={styles.input} value={closureDate} max={todayIso()} min={entry.visitDate ?? undefined} onChange={(e) => setClosureDate(e.target.value)} aria-required="true" aria-invalid={dateError ? "true" : undefined} />
-              {dateError && <span className={styles.fieldError}>{dateError}</span>}
-            </label>
-          </div>
-          {problem && <p className={styles.errorNote} role="alert">{problem.message}</p>}
-          <div className={styles.actionsRow}>
-            <button type="button" className={styles.btnSecondary} onClick={onClose} disabled={pending}>{t(`${NS}.cancel`, "Cancel")}</button>
-            <button type="submit" className={styles.btnPrimary} disabled={!valid || pending}>{pending ? t(`${NS}.saving`, "Saving…") : t(`${NS}.insp_close_submit`, "Close entry")}</button>
-          </div>
-        </form>
-      </div>
-    </Dialog>
-  );
-}
 
 export default function InspectionPanel({ inspections, onChanged }: { inspections: InspectionEntry[]; onChanged: (message: string) => void }) {
   const { t, locale } = useT();
@@ -102,7 +46,7 @@ export default function InspectionPanel({ inspections, onChanged }: { inspection
           </div>
         </div>
       ))}
-      {closing && <CloseDialog entry={closing} onClose={() => setClosing(null)} onSaved={() => { setClosing(null); onChanged(t(`${NS}.insp_closed_done`, "Inspection entry closed.")); }} />}
+      {closing && <InspectionCloseDialog entry={closing} onClose={() => setClosing(null)} onSaved={() => { setClosing(null); onChanged(t(`${NS}.insp_closed_done`, "Inspection entry closed.")); }} />}
     </div>
   );
 }

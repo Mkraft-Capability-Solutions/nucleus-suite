@@ -8,8 +8,8 @@ export default function AnimatedNucleusLogo({ size = 96, isListening = false, is
     const { t } = useTranslation();
   return (
     <div 
-      className={`${styles.circleLogoWrapper} ${isListening ? styles.listening : ''} ${isSpeaking ? styles.speaking : ''}`}
-      style={{ width: size, height: size }}
+      className={`${styles.circleLogoWrapper} ${isListening ? styles.listening : ''} ${isSpeaking ? styles.speaking : ''} ${styles.dynWidthHeight}`}
+      style={{ '--ic-1': `${size}px` }}
       onClick={onClick}
       role="button"
       tabIndex={0}
@@ -24,32 +24,32 @@ export default function AnimatedNucleusLogo({ size = 96, isListening = false, is
         <defs>
           {/* Left Ribbon Gradient */}
           <linearGradient id="nucLeftGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#4f46e5" />
-            <stop offset="50%" stopColor="#6366f1" />
-            <stop offset="100%" stopColor="#3b82f6" />
+            <stop offset="0%" className={styles.stopL0} />
+            <stop offset="50%" className={styles.stopIndigo} />
+            <stop offset="100%" className={styles.stopL2} />
           </linearGradient>
 
           {/* Right Ribbon Gradient */}
           <linearGradient id="nucRightGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#a855f7" />
-            <stop offset="50%" stopColor="#8b5cf6" />
-            <stop offset="100%" stopColor="#6366f1" />
+            <stop offset="0%" className={styles.stopR0} />
+            <stop offset="50%" className={styles.stopR1} />
+            <stop offset="100%" className={styles.stopIndigo} />
           </linearGradient>
 
           {/* Center Diagonal / Loop Gradient */}
           <linearGradient id="nucDiagonalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#38bdf8" />
-            <stop offset="40%" stopColor="#6366f1" />
-            <stop offset="80%" stopColor="#a855f7" />
-            <stop offset="100%" stopColor="#ec4899" />
+            <stop offset="0%" className={styles.stopD0} />
+            <stop offset="40%" className={styles.stopIndigo} />
+            <stop offset="80%" className={styles.stopR0} />
+            <stop offset="100%" className={styles.stopD3} />
           </linearGradient>
 
           {/* Center Nucleus Dot Radial Gradient */}
           <radialGradient id="nucSphereGrad" cx="38%" cy="36%" r="65%">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="25%" stopColor="#c084fc" />
-            <stop offset="65%" stopColor="#7c3aed" />
-            <stop offset="100%" stopColor="#4338ca" />
+            <stop offset="0%" className={styles.stopS0} />
+            <stop offset="25%" className={styles.stopS1} />
+            <stop offset="65%" className={styles.stopS2} />
+            <stop offset="100%" className={styles.stopS3} />
           </radialGradient>
 
           {/* Glow filter */}
@@ -93,9 +93,8 @@ export default function AnimatedNucleusLogo({ size = 96, isListening = false, is
           cx="45"
           cy="41"
           r="3.5"
-          fill="#ffffff"
           opacity="0.8"
-          className={styles.nucleusCenterHighlight}
+          className={`${styles.nucleusHighlightFill} ${styles.nucleusCenterHighlight}`}
         />
       </svg>
     </div>

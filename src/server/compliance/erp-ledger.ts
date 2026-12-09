@@ -20,7 +20,7 @@ import { isoOrNull, minorOrNull, textOrNull } from "./route-support";
  *   module never fabricates one. Reconcile is allowed only for a posted, balanced batch.
  */
 
-const ERP_CATALOG_PATTERN = /(sap|netsuite|oracle|tally|erp|dynamics|workday|zoho)/i;
+const ERP_CATALOG_PATTERN = /(sap|netsuite|oracle|tally|palbon|erp|dynamics|workday|zoho)/i;
 
 export type ErpConnector = { id: string; code: string; environment: string | null; status: string | null; verifiedRoundTrip: boolean };
 export type ErpSyncBatch = {
@@ -79,7 +79,7 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD.");
 
 /** One ERP-pushed employee record. Only ERP-owned and shared fields are accepted (strict). */
 export const inboundEmployeeSchema = z.object({
-  connectionId: z.string().uuid().optional(),
+  connectionId: z.guid().optional(),
   externalCode: z.string().trim().min(1).max(80),
   employee: z
     .object({
@@ -196,9 +196,9 @@ export async function listGlBatches(access: Access): Promise<{ batches: GlBatch[
 }
 
 export const glTransitionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("dispatch"), batchId: z.string().uuid() }),
-  z.object({ action: z.literal("acknowledge"), batchId: z.string().uuid(), acknowledgementRef: z.string().trim().min(3, "Enter the reference the ERP issued.").max(160) }),
-  z.object({ action: z.literal("reconcile"), batchId: z.string().uuid() }),
+  z.object({ action: z.literal("dispatch"), batchId: z.guid() }),
+  z.object({ action: z.literal("acknowledge"), batchId: z.guid(), acknowledgementRef: z.string().trim().min(3, "Enter the reference the ERP issued.").max(160) }),
+  z.object({ action: z.literal("reconcile"), batchId: z.guid() }),
 ]);
 export type GlTransition = z.infer<typeof glTransitionSchema>;
 
@@ -254,7 +254,7 @@ export async function transitionGlBatch(access: Access, input: GlTransition, req
 // Export payloads (built on the server from stored lines, audited)
 // ---------------------------------------------------------------------------
 
-export const GL_EXPORT_FORMATS = ["sap_idoc", "netsuite_csv", "tally_xml"] as const;
+export const GL_EXPORT_FORMATS = ["sap_idoc", "netsuite_csv", "tally_xml", "palbon_json"] as const;
 export type GlExportFormat = (typeof GL_EXPORT_FORMATS)[number];
 
 function xml(value: unknown): string {
@@ -262,8 +262,44 @@ function xml(value: unknown): string {
 }
 const amount = (minor: number) => (minor / 100).toFixed(2);
 
+/** Schema identifier of the PALBON Suites journal import document (see docs/architecture/hld/NEW_INTEGRATIONS-ERP-WEBHOOKS.md §3.1). */
+export const PALBON_JOURNAL_SCHEMA = "palbon.journal.v1";
+
+/**
+ * PALBON Suites (palbon.com) journal import document. No vendor file specification is held in the repository, so this is
+ * the documented Nucleus layout: one JSON journal with a header, balanced totals and numbered lines. Amounts are carried both
+ * as exact integer minor units (authoritative) and as fixed two-decimal strings; nothing is rounded or recomputed.
+ */
+export function renderPalbonJournal(batch: GlBatch): string {
+  const document = {
+    schema: PALBON_JOURNAL_SCHEMA,
+    journal: {
+      reference: batch.id,
+      payrollRunId: batch.payrollRunId,
+      period: batch.period,
+      currency: batch.currency,
+      narration: `Payroll ${batch.period ?? batch.id}`,
+      totals: { debitMinor: batch.lineDebitMinor, creditMinor: batch.lineCreditMinor, debit: amount(batch.lineDebitMinor), credit: amount(batch.lineCreditMinor), balanced: batch.balanced },
+    },
+    lines: batch.lines.map((l, i) => ({
+      lineNo: i + 1,
+      account: l.accountCode,
+      costCentre: l.costCentre,
+      component: l.componentCode,
+      side: l.debitMinor > 0 ? "debit" : "credit",
+      amountMinor: l.debitMinor || l.creditMinor,
+      amount: amount(l.debitMinor || l.creditMinor),
+      memo: l.narration,
+    })),
+  };
+  return `${JSON.stringify(document, null, 2)}\n`;
+}
+
 export function renderGlExport(batch: GlBatch, format: GlExportFormat): { filename: string; contentType: string; body: string } {
   const period = batch.period ?? batch.id;
+  if (format === "palbon_json") {
+    return { filename: `gl-${period}-palbon.json`, contentType: "application/json; charset=utf-8", body: renderPalbonJournal(batch) };
+  }
   if (format === "netsuite_csv") {
     const rows: unknown[][] = [["Journal", "Period", "Account", "Cost Centre", "Component", "Debit", "Credit", "Memo"]];
     for (const l of batch.lines) rows.push([batch.id, period, l.accountCode, l.costCentre ?? "", l.componentCode, l.debitMinor ? amount(l.debitMinor) : "", l.creditMinor ? amount(l.creditMinor) : "", l.narration]);

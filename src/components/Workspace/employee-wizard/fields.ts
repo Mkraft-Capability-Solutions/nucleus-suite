@@ -1,5 +1,8 @@
 import type { PicklistCode } from "@/lib/picklists";
 
+/** Locale namespace (interface.json) of every wizard label, hint, option and message. */
+export const WIZARD_NS = "components.Workspace.EmployeeCreationWizard";
+
 /**
  * FRM-PPL-01 employee master: every field the wizard captures, grouped into the review
  * sections of the approved three-click design (FORM-WIZARD-SHOWCASE.html). Labels are
@@ -12,7 +15,9 @@ export type FieldType = "text" | "email" | "tel" | "date" | "number" | "select" 
 export type OptionSource =
   | { kind: "picklist"; code: PicklistCode }
   | { kind: "reference"; list: "departments" | "locations" | "shifts" }
-  | { kind: "enum"; values: ReadonlyArray<{ value: string; labelKey: string; fallback: string }> };
+  | { kind: "enum"; values: ReadonlyArray<{ value: string; labelKey: string; fallback: string }> }
+  /** ISO 4217 salary currencies from `@/lib/currencies`, named in the reader's language. */
+  | { kind: "currency" };
 
 export type Format = "phone" | "pan" | "ifsc" | "aadhaar" | "uan" | "esiIp" | "pin" | "digits" | "upper" | "personName";
 
@@ -45,7 +50,7 @@ export type Scalar = string | boolean;
 export type FormValues = Record<string, Scalar>;
 
 export type SectionId =
-  | "identity" | "family" | "contact" | "address" | "statutory" | "bank" | "placement" | "labour" | "medical" | "site";
+  | "identity" | "family" | "contact" | "address" | "statutory" | "pay" | "bank" | "placement" | "labour" | "medical" | "site";
 
 export type SectionDef = { id: SectionId; titleKey: string; fallback: string; fields: FieldDef[] };
 
@@ -60,8 +65,8 @@ export const WORKER_CATEGORIES = [
   { value: "CONTRACT", labelKey: "wc_contract", fallback: "Contractual (daily wage, no rest day)" },
   { value: "THIRD_PARTY_EMP", labelKey: "wc_tp_emp", fallback: "Third-party employee (with rest days)" },
   { value: "THIRD_PARTY_HELPER", labelKey: "wc_tp_helper", fallback: "Third-party helper (no rest days)" },
-  { value: "TRAINEE_DET", labelKey: "wc_det", fallback: "Trainee: DET (graduate engineer)" },
-  { value: "TRAINEE_GET", labelKey: "wc_get", fallback: "Trainee: GET (diploma engineer)" },
+  { value: "TRAINEE_DET", labelKey: "wc_det", fallback: "Trainee: DET (diploma engineer)" },
+  { value: "TRAINEE_GET", labelKey: "wc_get", fallback: "Trainee: GET (graduate engineer)" },
 ] as const;
 
 const OT_ELIGIBILITY = [
@@ -97,7 +102,7 @@ export const SECTIONS: readonly SectionDef[] = [
     { key: "religion", labelKey: "f_religion", fallback: "Religion", type: "select", options: { kind: "picklist", code: "PL_RELIGION" } },
     { key: "isDifferentlyAbled", labelKey: "f_differently_abled", fallback: "Person with disability", type: "bool" },
     { key: "disabilityType", labelKey: "f_disability_type", fallback: "Disability type", type: "select", options: { kind: "picklist", code: "PL_DISABILITY_TYPE" }, visibleWhen: differentlyAbled, requiredWhen: differentlyAbled },
-    { key: "disabilityPercent", labelKey: "f_disability_percent", fallback: "Disability (%)", type: "number", min: 0, max: 100, visibleWhen: differentlyAbled, requiredWhen: differentlyAbled, hintKey: "h_disability", hintFallback: "40% and above qualifies for the higher 80U deduction." },
+    { key: "disabilityPercent", labelKey: "f_disability_percent", fallback: "Disability (%)", type: "number", min: 0, max: 100, visibleWhen: differentlyAbled, requiredWhen: differentlyAbled, hintKey: "h_disability", hintFallback: "40% or more qualifies for the Section 80U deduction; 80% or more for the higher amount." },
     { key: "isExServiceman", labelKey: "f_ex_serviceman", fallback: "Ex-serviceman", type: "bool" },
   ] },
   { id: "family", titleKey: "sec_family", fallback: "Family", fields: [
@@ -142,6 +147,11 @@ export const SECTIONS: readonly SectionDef[] = [
     { key: "isInternationalWorker", labelKey: "f_international", fallback: "International worker", type: "bool" },
     { key: "countryOfOrigin", labelKey: "f_country_origin", fallback: "Country of origin", type: "select", options: { kind: "picklist", code: "PL_COUNTRY" }, visibleWhen: international, requiredWhen: international },
     { key: "workPermitNo", labelKey: "f_work_permit", fallback: "Work permit number", type: "text", maxLength: 40, visibleWhen: international },
+  ] },
+  { id: "pay", titleKey: "sec_pay", fallback: "Pay and currency", fields: [
+    { key: "currency", labelKey: "f_salary_currency", fallback: "Salary currency", type: "select", options: { kind: "currency" }, hintKey: "h_salary_currency", hintFallback: "Defaults to the organisation's currency." },
+    { key: "payrollCurrency", labelKey: "f_payroll_currency", fallback: "Payroll currency", type: "select", options: { kind: "currency" }, clientOnly: true, hintKey: "h_payroll_currency", hintFallback: "The currency this employee is paid in, if different." },
+    { key: "baseCurrency", labelKey: "f_base_currency", fallback: "Base (home) currency", type: "select", options: { kind: "currency" }, clientOnly: true },
   ] },
   { id: "bank", titleKey: "sec_bank", fallback: "Bank", fields: [
     { key: "bankName", labelKey: "f_bank_name", fallback: "Bank name", type: "text", required: true, minLength: 2, maxLength: 120 },

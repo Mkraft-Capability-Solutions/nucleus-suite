@@ -7,6 +7,7 @@
 import { useCallback, useRef } from "react";
 import { ApiError } from "../onboarding/api";
 import type { EffectiveUiAccess, UiCardDefinition, UiPageDefinition } from "@/lib/access/ui-access-catalog";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 export { ApiError, getData, newIdempotencyKey } from "../onboarding/api";
 export { useResource, type ResourceState } from "../onboarding/useResource";
@@ -29,13 +30,13 @@ export async function send<T>(
     headers,
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   }).catch(() => null);
-  if (!response) return { ok: false, data: null, error: new ApiError(init.fallback, 0, "NETWORK", []) };
+  if (!response) return { ok: false, data: null, error: new ApiError(userErrorMessage(new TypeError(init.fallback)), 0, "NETWORK", []) };
   const payload = (await response.json().catch(() => null)) as Envelope<T> | null;
   if (!response.ok || !payload || payload.data === undefined) {
     const details = Array.isArray(payload?.error?.details)
       ? (payload.error.details as Array<{ field?: unknown; issue?: unknown }>).map((item) => ({ field: String(item.field ?? ""), issue: String(item.issue ?? "") }))
       : [];
-    return { ok: false, data: null, error: new ApiError(payload?.error?.message || init.fallback, response.status, payload?.error?.code ?? null, details) };
+    return { ok: false, data: null, error: new ApiError(userErrorMessage({ status: response.status }), response.status, payload?.error?.code ?? null, details) };
   }
   return { ok: true, data: payload.data, error: null };
 }
@@ -66,7 +67,7 @@ export type AccessCatalog = { pages: UiPageDefinition[]; cards: UiCardDefinition
 export type RolePreview = { role: RoleView; permissions: string[]; access: EffectiveUiAccess };
 
 export type MemberSummary = {
-  id: string; status: string; name: string; email: string | null; employeeCode: string | null; department: string | null;
+  id: string; status: string; name: string; email: string | null; employeeCode: string | null; department: string | null; departmentName?: string | null;
   roleCodes: string[]; roleNames: string[]; overrideCount: number;
 };
 export type MemberOverride = { id: string; type: "page" | "card"; key: string; effect: "allow" | "deny"; reason: string; expiresAt: string; createdAt: string };
@@ -81,17 +82,17 @@ export type AuditEvent = {
 };
 export type AuditPage = { items: AuditEvent[]; nextCursor: string | null };
 
-export function formatDateTime(iso: string | null | undefined, locale: string | undefined): string {
-  if (!iso) return "—";
+export function formatDateTime(iso: string | null | undefined, locale: string | undefined): string | null {
+  if (!iso) return null;
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return null;
   return new Intl.DateTimeFormat(locale || undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
-export function formatDate(iso: string | null | undefined, locale: string | undefined): string {
-  if (!iso) return "—";
+export function formatDate(iso: string | null | undefined, locale: string | undefined): string | null {
+  if (!iso) return null;
   const date = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return null;
   return new Intl.DateTimeFormat(locale || undefined, { dateStyle: "medium" }).format(date);
 }
 

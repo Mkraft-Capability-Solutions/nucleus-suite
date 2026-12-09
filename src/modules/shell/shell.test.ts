@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import navigation from "@/config/ui/navigation.catalog.json";
 import { entitlementForApiPath } from "@/lib/entitlements/routes";
-import { usesRedesign } from "@/lib/ui-mode";
 import { ACCENTS, accentBootstrap, normaliseAccent } from "@/lib/accent";
 import { PREFERENCE_SCHEMAS, isPreferenceKey } from "@/server/preferences/service";
 import { navTarget } from "./navigation";
@@ -60,13 +59,11 @@ describe("member preferences", () => {
     expect(PREFERENCE_SCHEMAS.quick_actions.safeParse(["<script>"]).success).toBe(false);
     expect(PREFERENCE_SCHEMAS.default_dashboard.safeParse("s3").success).toBe(true);
     expect(PREFERENCE_SCHEMAS.default_dashboard.safeParse(null).success).toBe(true);
-    expect(PREFERENCE_SCHEMAS.default_dashboard.safeParse("s11").success).toBe(false);
+    expect(PREFERENCE_SCHEMAS.default_dashboard.safeParse("s12").success).toBe(false);
   });
 
-  it("are served on an always-on path and the shell is redesigned only in Redesigned mode", () => {
+  it("are served on an always-on path", () => {
     expect(entitlementForApiPath("/api/v1/me/preferences/quick_actions")).toMatchObject({ kind: "always-on" });
-    expect(usesRedesign("classic", "shell")).toBe(false);
-    expect(usesRedesign("redesigned", "shell")).toBe(true);
   });
 });
 
@@ -107,8 +104,8 @@ describe("side menu", () => {
 });
 
 describe("accent colour", () => {
-  it("offers Indigo (default), Red #E50914 and Sky #CCE5FF", () => {
-    expect(ACCENTS.map((accent) => [accent.id, accent.swatch.toLowerCase()])).toEqual([["indigo", "#4338ca"], ["red", "#e50914"], ["sky", "#cce5ff"]]);
+  it("offers Indigo (default), Red and Sky (swatch colours come from tokens, not code)", () => {
+    expect(ACCENTS.map((accent) => accent.id)).toEqual(["indigo", "red", "sky"]);
   });
 
   it("falls back to the default for unknown values", () => {

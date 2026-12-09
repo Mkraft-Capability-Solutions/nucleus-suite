@@ -18,7 +18,7 @@ type Params = { params: Promise<{ tenantId: string }> };
 
 async function tenantIdFrom(params: Params["params"]) {
   const { tenantId } = await params;
-  if (!z.uuid().safeParse(tenantId).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Company identifier is invalid." });
+  if (!z.guid().safeParse(tenantId).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Company identifier is invalid." });
   return tenantId;
 }
 
@@ -45,7 +45,7 @@ export async function GET(request: Request, { params }: Params) {
 export async function PATCH(request: Request, { params }: Params) {
   const requestId = requestIdFrom(request.headers);
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requirePlatformAdmin(request, "tenants.manage");
     const tenantId = await tenantIdFrom(params);
     await getPlatformTenant(admin, tenantId);
     const parsed = entitlementChangesSchema.safeParse(await request.json().catch(() => null));

@@ -4,12 +4,21 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { picklistValues } from "@/lib/picklists";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { assertOtRunAllowed } from "@/server/vp/policy";
 import { DEFAULT_RULE_PACK_CODE, requireRule, rulePack } from "./rule-pack";
 import { ensureComponentCatalog, ensureStructureComponents, listStructureComponents, resolveStructure, type StructureLine } from "./components";
 import { periodEndDate, unmappedComponents } from "./gl";
+import { PAYROLL_COMPONENT } from "@/lib/travel-expense/workflow";
+
+/**
+ * Payroll-input codes paid to the employee; every other input code is a deduction. `reimbursement` is written
+ * only by the travel & expense desk when finance schedules an approved claim into a period (never keyed by hand),
+ * so it is not one of the manual INPUT_COMPONENTS.
+ */
+const INPUT_EARNING_CODES: readonly string[] = ["advance_paid", "bonus", "arrear", "overtime_extra", PAYROLL_COMPONENT.reimbursement];
 
 export const STANDARD_STRUCTURE = {
   basic: 5_000_000,
@@ -221,8 +230,8 @@ export const createRunSchema = z
     runType: z.enum(picklistValues("PL_RUN_TYPE")).default("regular"),
     scope: z.enum(["regular", "ot"]).optional(),
     /** Both are "within the grant"; when omitted the tenant's single configured group is used. */
-    legalEntityId: z.string().uuid().optional(),
-    payrollGroupId: z.string().uuid().optional(),
+    legalEntityId: z.guid().optional(),
+    payrollGroupId: z.guid().optional(),
     payDate: z.string().optional(),
     /** Off-cycle runs are usually a named list; an empty filter means the whole group. */
     populationFilter: z.array(z.string().trim().min(1).max(120)).max(5000).optional(),
@@ -489,6 +498,27 @@ export async function calculateRun(access: Access, runId: string, employeeIds: s
     basic_salary_minor: row.basic_salary_minor === null ? null : Number(row.basic_salary_minor),
     currency: row.currency ?? runCurrency,
   }));
+  // Lookups are loaded once for the whole population (set-based), not once per person: assignments, ad-hoc inputs, disbursed loans.
+  const employeeIdList = employees.map((employee) => employee.id);
+  const [assignmentRows, bulkInputRows, bulkLoanRows] = await tenantTx(access, [
+    sqlClient`select a.employee_id, a.id, (a.attributes->>'basic_minor')::bigint as basic_minor from employee_salary_assignments a
+      where a.tenant_id = ${access.tenantId} and a.pay_group_id = ${scaffold.groupId} and a.employee_id = any(${employeeIdList}::uuid[])`,
+    sqlClient`select employee_id, attributes->>'component' as component, attributes->>'amount_minor' as amount_minor
+      from payroll_inputs where tenant_id = ${access.tenantId} and pay_period_id = ${scaffold.payPeriodId} order by employee_id, component`,
+    sqlClient`select distinct on (employee_id) employee_id, id, (attributes->>'outstanding_minor')::bigint as outstanding, (attributes->>'instalment_minor')::bigint as instalment
+      from employee_loans where tenant_id = ${access.tenantId} and employee_id = any(${employeeIdList}::uuid[]) and attributes->>'status' = 'disbursed' order by employee_id, created_at`,
+  ]);
+  const assignments = new Map<string, { id: string; basicMinor: number | null }>();
+  for (const row of assignmentRows as Array<{ employee_id: string; id: string; basic_minor: number | string | null }>) {
+    if (!assignments.has(row.employee_id)) assignments.set(row.employee_id, { id: row.id, basicMinor: row.basic_minor === null ? null : Number(row.basic_minor) });
+  }
+  const inputsOf = new Map<string, Array<{ component: string; amount: number | null }>>();
+  for (const row of bulkInputRows as Array<{ employee_id: string; component: string; amount_minor: string | null }>) {
+    const list = inputsOf.get(row.employee_id) ?? [];
+    list.push({ component: row.component, amount: row.amount_minor === null ? null : Number(row.amount_minor) });
+    inputsOf.set(row.employee_id, list);
+  }
+  const loansOf = new Map((bulkLoanRows as Array<{ employee_id: string; id: string; outstanding: number; instalment: number | string | null }>).map((row) => [row.employee_id, row]));
   let gross = 0, deductions = 0, calculated = 0;
   for (const employee of employees) {
     // A salary is stored in its own currency's minor units; this run pays (and applies statutory
@@ -497,7 +527,7 @@ export async function calculateRun(access: Access, runId: string, employeeIds: s
       await raiseAnomaly(access, runId, employee.id, "currency-mismatch", "critical", { reason: `Salary is set in ${employee.currency}; this run pays in ${runCurrency}.`, salaryCurrency: employee.currency, runCurrency });
       continue;
     }
-    const assignment = await ensureAssignment(access, employee.id, scaffold.groupId, scaffold.structureId);
+    const assignment = assignments.get(employee.id) ?? await ensureAssignment(access, employee.id, scaffold.groupId, scaffold.structureId);
     const basic = assignment.basicMinor ?? employee.basic_salary_minor;
     if (!basic || basic <= 0) {
       await raiseAnomaly(access, runId, employee.id, "missing-salary", "critical", { reason: "No basic salary available for calculation." });
@@ -549,14 +579,9 @@ export async function calculateRun(access: Access, runId: string, employeeIds: s
     const esiThreshold = requireRule(pack.esi.wageThresholdMinor, "esi.wageThresholdMinor", pack.code);
     const esi = earnings > esiThreshold ? 0 : Math.round(earnings * esiRate);
     const pt = requireRule(pack.professionalTax.flatAmountMinor, "professionalTax.flatAmountMinor", pack.code);
-    const [inputRows] = await tenantTx(access, [
-      sqlClient`
-        select attributes->>'component' as component, (attributes->>'amount_minor')::bigint as amount
-        from payroll_inputs where tenant_id = ${access.tenantId} and employee_id = ${employee.id} and pay_period_id = ${scaffold.payPeriodId}
-      `,
-    ]);
+    const inputRows = inputsOf.get(employee.id) ?? [];
     const inputsByComponent: Record<string, number> = {};
-    for (const row of inputRows as Array<{ component: string; amount: number | null }>) {
+    for (const row of inputRows) {
       if (row.component === "loan_recovery") continue;
       inputsByComponent[row.component] = Number(row.amount ?? 0);
     }
@@ -564,19 +589,10 @@ export async function calculateRun(access: Access, runId: string, employeeIds: s
     const extraLines: Array<{ code: string; kind: string; amount: number }> = [];
     for (const [code, amount] of Object.entries(inputsByComponent)) {
       if (code === "tds" || amount === 0) continue;
-      const kind = ["advance_paid", "bonus", "arrear", "overtime_extra"].includes(code) ? "earning" : "deduction";
+      const kind = INPUT_EARNING_CODES.includes(code) ? "earning" : "deduction";
       extraLines.push({ code, kind, amount });
     }
-    const [loanRows] = await tenantTx(access, [
-      sqlClient`
-        select id, (attributes->>'outstanding_minor')::bigint as outstanding,
-               (attributes->>'instalment_minor')::bigint as instalment
-        from employee_loans
-        where tenant_id = ${access.tenantId} and employee_id = ${employee.id} and attributes->>'status' = 'disbursed'
-        order by created_at limit 1
-      `,
-    ]);
-    const loan = (loanRows as Array<{ id: string; outstanding: number; instalment: number | string | null }>)[0];
+    const loan = loansOf.get(employee.id);
     const loanRecoveryRate = requireRule(pack.loans.recoveryPercentOfBasic, "loans.recoveryPercentOfBasic", pack.code);
     // A sanctioned loan carries its agreed instalment, so recovery follows the
     // amortisation schedule. The rule-pack percentage remains the fallback for loans
@@ -664,14 +680,7 @@ export async function calculateRun(access: Access, runId: string, employeeIds: s
   // FRM-PAY-03 "Snapshot / input hash": what this run was calculated from, so the same
   // figures can be reproduced against the same rule pack eleven months later. The hash covers
   // the inputs the calculation actually consumed, not the outputs it produced.
-  const [stampInputRows] = await tenantTx(access, [
-    sqlClient`
-      select employee_id, attributes->>'component' as component, attributes->>'amount_minor' as amount_minor
-      from payroll_inputs
-      where tenant_id = ${access.tenantId} and pay_period_id = ${scaffold.payPeriodId}
-      order by employee_id, component
-    `,
-  ]);
+  const stampInputRows = bulkInputRows;
   const stamp = reproducibilityStamp({
     runId: run.id,
     period: run.period,
@@ -763,15 +772,16 @@ async function persistEmployeeResult(
       values (${runEmployeeId}, ${access.tenantId}, ${employeeId}, ${run.id}, ${assignmentId},
         ${JSON.stringify({ gross_minor: gross, deductions_minor: deductions, net_minor: gross - deductions, rule: "in-pay/v1" })}::jsonb)
     `,
-    ...lines.map((line) => sqlClient`
+    sqlClient`
       insert into payroll_lines (tenant_id, pay_component_id, payroll_run_employee_id, attributes)
-      values (${access.tenantId}, ${componentIds[line.code]}, ${runEmployeeId},
-        ${JSON.stringify({ code: line.code, kind: line.kind, amount_minor: line.amount })}::jsonb)
-    `),
-    ...traceRows.map((row) => sqlClient`
+      select ${access.tenantId}::uuid, u.component_id, ${runEmployeeId}::uuid, u.attrs
+      from unnest(${lines.map((line) => componentIds[line.code] ?? null)}::uuid[], ${lines.map((line) => JSON.stringify({ code: line.code, kind: line.kind, amount_minor: line.amount }))}::jsonb[]) as u(component_id, attrs)
+    `,
+    ...(traceRows.length ? [sqlClient`
       insert into payroll_calculations (id, tenant_id, payroll_run_employee_id, pay_component_id, parent_calculation_id, attributes)
-      values (${row.id}, ${access.tenantId}, ${runEmployeeId}, ${row.componentId}, ${row.parentId}, ${JSON.stringify(row.attributes)}::jsonb)
-    `),
+      select u.id, ${access.tenantId}::uuid, ${runEmployeeId}::uuid, u.component_id, u.parent_id, u.attrs
+      from unnest(${traceRows.map((row) => row.id)}::uuid[], ${traceRows.map((row) => row.componentId)}::uuid[], ${traceRows.map((row) => row.parentId)}::uuid[], ${traceRows.map((row) => JSON.stringify(row.attributes))}::jsonb[]) as u(id, component_id, parent_id, attrs)
+    `] : []),
     ...(loanId && loanRecovery
       ? [sqlClient`
         insert into loan_transactions (tenant_id, employee_loan_id, attributes)
@@ -790,6 +800,10 @@ async function persistEmployeeResult(
   void requestId;
   return runEmployeeId;
 }
+
+/** Payslip rows per multi-row insert on finalisation. */
+const FINALIZE_CHUNK = 500;
+const chunked = <T,>(items: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 
 export async function approveRun(access: Access, runId: string, requestId: string) {
   enforce(access.context, "payroll.run", { tenantId: access.tenantId });
@@ -849,26 +863,26 @@ export async function finalizeRun(access: Access, runId: string, requestId: stri
       where tenant_id = ${access.tenantId} and attributes->>'status' = 'paid'
         and payroll_input_id in (select id from payroll_inputs where tenant_id = ${access.tenantId} and pay_period_id = ${run.pay_period_id})
     `,
-    ...members.flatMap((member) => {
-      const documentId = crypto.randomUUID();
-      const payslipId = crypto.randomUUID();
+    ...(members.length ? chunked(members, FINALIZE_CHUNK).flatMap((part) => {
+      const generatedAt = new Date().toISOString();
+      const documentIds = part.map(() => crypto.randomUUID());
       return [
         sqlClient`
           insert into documents (id, tenant_id, document_type_id, employee_id, attributes)
-          values (${documentId}, ${access.tenantId}, ${payslipTypeId}, ${member.employee_id},
-            ${JSON.stringify({
-              title: `Payslip ${run.period}`, current_version: 1,
-              // Generated by the system from a finalised run: nothing for HR to verify.
-              code: `PAYSLIP-${run.period}-${String(member.employee_id).slice(0, 8)}`, classification: "payslip", verification: "available", issued_on: new Date().toISOString().slice(0, 10),
-            })}::jsonb)
+          select u.id, ${access.tenantId}::uuid, ${payslipTypeId}::uuid, u.employee_id, u.attrs
+          from unnest(${documentIds}::uuid[], ${part.map((member) => member.employee_id)}::uuid[], ${part.map((member) => JSON.stringify({
+            title: `Payslip ${run.period}`, current_version: 1,
+            // Generated by the system from a finalised run: nothing for HR to verify.
+            code: `PAYSLIP-${run.period}-${String(member.employee_id).slice(0, 8)}`, classification: "payslip", verification: "available", issued_on: generatedAt.slice(0, 10),
+          }))}::jsonb[]) as u(id, employee_id, attrs)
         `,
         sqlClient`
           insert into payslips (id, tenant_id, document_id, payroll_run_employee_id, attributes)
-          values (${payslipId}, ${access.tenantId}, ${documentId}, ${member.id},
-            ${JSON.stringify({ period: run.period, scope: run.scope, totals: member.attributes, state: "generated", generated_at: new Date().toISOString() })}::jsonb)
+          select gen_random_uuid(), ${access.tenantId}::uuid, u.document_id, u.member_id, u.attrs
+          from unnest(${documentIds}::uuid[], ${part.map((member) => member.id)}::uuid[], ${part.map((member) => JSON.stringify({ period: run.period, scope: run.scope, totals: member.attributes, state: "generated", generated_at: generatedAt }))}::jsonb[]) as u(document_id, member_id, attrs)
         `,
       ];
-    }),
+    }) : []),
     sqlClient`
       insert into audit_events (tenant_id, actor_user_id, membership_id, action, entity_type, entity_id, reason, request_id)
       values (${access.tenantId}, ${access.context.actorUserId}, ${access.context.membershipId},
@@ -982,6 +996,7 @@ export function toRunHeader(run: RunRow, legalEntityId: string | null): RunHeade
 export async function getRunCockpit(access: Access, runId: string): Promise<RunCockpitSummary> {
   enforce(access.context, "payroll.read", { tenantId: access.tenantId });
   const run = await loadRun(access, runId);
+  const auditVisible = await activityVisibility(access);
   const [memberRows, anomalyRows, inputRows, approvalRows, payslipRows, auditRows, entityRows, attendanceRows] = await tenantTx(access, [
     sqlClient`select count(*)::int as total from payroll_run_employees where tenant_id = ${access.tenantId} and payroll_run_id = ${runId}`,
     sqlClient`
@@ -994,7 +1009,7 @@ export async function getRunCockpit(access: Access, runId: string): Promise<RunC
     sqlClient`select count(*)::int as total from payroll_inputs i join pay_periods p on p.id = i.pay_period_id where i.tenant_id = ${access.tenantId} and p.id = ${run.pay_period_id}`,
     sqlClient`select count(*)::int as total from payroll_approvals where tenant_id = ${access.tenantId} and payroll_run_id = ${runId}`,
     sqlClient`select count(*)::int as total from payslips p join payroll_run_employees e on e.id = p.payroll_run_employee_id where p.tenant_id = ${access.tenantId} and e.payroll_run_id = ${runId}`,
-    sqlClient`select action, reason, created_at from audit_events where tenant_id = ${access.tenantId} and entity_type = 'payroll_run' and entity_id = ${runId} order by created_at desc limit 8`,
+    sqlClient`select action, reason, created_at from audit_events where tenant_id = ${access.tenantId} and entity_type = 'payroll_run' and entity_id = ${runId} and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id)))) order by created_at desc limit 8`,
     sqlClient`select legal_entity_id from pay_groups where tenant_id = ${access.tenantId} and id = ${run.pay_group_id} limit 1`,
     // The attendance period is locked when no day inside it is still unlocked.
     sqlClient`
@@ -1115,8 +1130,8 @@ export function findingTimeline(status: string): FindingTimelineStep[] {
 }
 
 export const logFindingSchema = z.object({
-  payrollRunId: z.string().uuid(),
-  employeeId: z.string().uuid(),
+  payrollRunId: z.guid(),
+  employeeId: z.guid(),
   ruleCode: z.string().trim().min(1).max(60),
   // FRM-PAY-04 "Severity" (PL_SEVERITY). `warning` is the mid-band the queue previously called `medium`.
   severity: z.enum(picklistValues("PL_SEVERITY")).default("warning"),
@@ -1293,6 +1308,7 @@ export type FindingDetail = {
 /** Finding detail: anomaly + owning run context + audit trail. No writes. */
 export async function getFinding(access: Access, anomalyId: string): Promise<FindingDetail> {
   enforce(access.context, "payroll.read", { tenantId: access.tenantId });
+  const auditVisible = await activityVisibility(access);
   const [rows, auditRows] = await tenantTx(access, [
     sqlClient`
       select a.id, a.payroll_run_id, a.employee_id, a.rule_code, a.severity, a.status, a.resolution,
@@ -1305,7 +1321,7 @@ export async function getFinding(access: Access, anomalyId: string): Promise<Fin
       left join legal_entities le on le.id = g.legal_entity_id and le.tenant_id = ${access.tenantId}
       where a.tenant_id = ${access.tenantId} and a.id = ${anomalyId} limit 1
     `,
-    sqlClient`select action, reason, created_at from audit_events where tenant_id = ${access.tenantId} and entity_type = 'payroll_anomaly' and entity_id = ${anomalyId} order by created_at desc limit 8`,
+    sqlClient`select action, reason, created_at from audit_events where tenant_id = ${access.tenantId} and entity_type = 'payroll_anomaly' and entity_id = ${anomalyId} and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id)))) order by created_at desc limit 8`,
   ]);
   const row = (rows as ScopeFindingRow[])[0];
   if (!row) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
@@ -1447,17 +1463,32 @@ export async function simulateWageBase(access: Access, args: { basicMinor: numbe
 export const INPUT_COMPONENTS = ["tds", "bonus", "arrear", "advance_paid", "advance_recovery", "overtime_extra", "other"] as const;
 
 export const upsertInputSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   period: z.string().regex(/^\d{4}-\d{2}$/),
   component: z.enum(INPUT_COMPONENTS),
   amountMinor: z.number().int(),
   note: z.string().trim().max(500).optional(),
 });
 
+/**
+ * A retro arrears entry (form `arrears`, /api/v1/commands/retro-arrears): the back-dated difference owed for an earlier
+ * month, recorded as the `arrear` payroll input of that month for the next run to pay. Locked runs are never edited.
+ */
+export const arrearEntrySchema = z.object({
+  employeeId: z.guid(),
+  month: z.string().regex(/^\d{4}-\d{2}$/),
+  amountMinor: z.number().int().positive(),
+  reason: z.string().trim().min(1).max(500),
+});
+
+export function arrearInput(entry: z.infer<typeof arrearEntrySchema>): z.infer<typeof upsertInputSchema> {
+  return { employeeId: entry.employeeId, period: entry.month, component: "arrear", amountMinor: entry.amountMinor, note: entry.reason };
+}
+
 export async function upsertPayrollInput(access: Access, input: z.infer<typeof upsertInputSchema>, requestId: string) {
   enforce(access.context, "payroll.run", { tenantId: access.tenantId });
   const scaffold = await ensurePayrollScaffold(access, input.period);
-  const kind = ["advance_paid", "bonus", "arrear", "overtime_extra"].includes(input.component) ? "earning" : "deduction";
+  const kind = INPUT_EARNING_CODES.includes(input.component) ? "earning" : "deduction";
   const componentId = await ensureComponent(access, input.component, kind);
   const [rows] = await tenantTx(access, [
     sqlClient`
@@ -1499,10 +1530,11 @@ export async function upsertPayrollInput(access: Access, input: z.infer<typeof u
   return { id, updated: false };
 }
 
-export async function listPayrollInputs(access: Access, args: { employeeId?: string | null; period?: string | null }) {
+export async function listPayrollInputs(access: Access, args: { employeeId?: string | null; period?: string | null; component?: (typeof INPUT_COMPONENTS)[number] | null }) {
   enforce(access.context, "payroll.read", { tenantId: access.tenantId });
   const employeeFilter = args.employeeId ?? null;
   const periodFilter = args.period ?? null;
+  const componentFilter = args.component ?? null;
   const [rows] = await tenantTx(access, [
     sqlClient`
       select i.id, i.employee_id, (i.attributes->>'component') as component,
@@ -1511,6 +1543,7 @@ export async function listPayrollInputs(access: Access, args: { employeeId?: str
       where i.tenant_id = ${access.tenantId}
         and (${employeeFilter}::uuid is null or i.employee_id = ${args.employeeId})
         and (${periodFilter}::text is null or p.attributes->>'code' = ${args.period})
+        and (${componentFilter}::text is null or i.attributes->>'component' = ${componentFilter})
       order by i.created_at desc limit 200
     `,
   ]);
@@ -1522,10 +1555,10 @@ export const correctRunSchema = z.object({
   // correction is the only run action that reverses posted figures, so it carries that minimum.
   reason: z.string().trim().min(ACTION_REASON_MIN_LENGTH).max(500),
   adjustments: z.array(z.object({
-    employeeId: z.string().uuid(),
+    employeeId: z.guid(),
     component: z.string().trim().min(1).max(60),
     amountMinor: z.number().int().refine((value) => value !== 0, "Adjustments must be non-zero."),
-    reversesLineId: z.string().uuid().optional(),
+    reversesLineId: z.guid().optional(),
   })).min(1).max(200),
 });
 

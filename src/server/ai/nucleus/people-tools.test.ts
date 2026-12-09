@@ -12,6 +12,11 @@ vi.mock("@/server/platform/access", () => ({ tenantTx: mocks.tenantTx }));
 vi.mock("@/server/documents/library", () => ({ listLibrary: mocks.listLibrary }));
 vi.mock("@/server/organization/job-history", () => ({ getCareer: mocks.getCareer }));
 vi.mock("@/server/ai/nucleus/app-knowledge", () => ({ resolveScreen: () => null }));
+// Activity ladder is covered in src/server/identity/visibility-*.test.ts; here every employee is visible.
+vi.mock("@/server/identity/visibility", () => ({
+  activityVisibility: async () => ({ employeeIds: { includes: () => true }, userIds: [], seesPlatformActions: false, approvers: { nameableUserIds: [], nameableMembershipIds: [], levelByMembership: {}, levelByUser: {} } }),
+  redactActors: <T,>(entry: T) => entry,
+}));
 
 import {
   documentStatus, employeeLookup, expiringVisas, maskIdentifier, movementHistory, pickColumn, resolveActiveCompany,

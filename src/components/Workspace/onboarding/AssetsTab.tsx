@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useState } from "react";
 import { Laptop, Plus } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
@@ -9,6 +10,7 @@ import { picklistText } from "./picklistOptions";
 import StateNote from "./StateNote";
 import AssetReturnDialog from "./AssetReturnDialog";
 import type { ResourceState } from "./useResource";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 /** Asset register rows from GET /api/v1/assets/register (asset_catalog + live custody). */
 export type AssetRow = {
@@ -64,7 +66,7 @@ export default function AssetsTab({ state, onReload, onAllocate, formatDate }: {
         {state.status === "error" && <StateNote tone="error" onRetry={onReload} retryLabel={t(`${NS}.retry`, "Try again")}>{state.message}</StateNote>}
         {state.status === "ready" && state.data.length === 0 && <StateNote tone="empty">{t(`${NS}.assets_empty`, "No assets are catalogued yet. Register the first one to allocate it.")}</StateNote>}
         {state.status === "ready" && state.data.length > 0 && (
-          <div className={styles.tableWrap}>
+          <PagedRows rows={state.data}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
                 <tr>
@@ -78,16 +80,16 @@ export default function AssetsTab({ state, onReload, onAllocate, formatDate }: {
                 </tr>
               </thead>
               <tbody>
-                {state.data.map((asset) => {
+                {pageRows.map((asset) => {
                   const status = STATUS[asset.status] ?? STATUS.available;
                   return (
                     <tr key={asset.id}>
                       <td className={styles.mono}>{asset.asset_code}</td>
                       <td>
-                        <div>{asset.description || "—"}</div>
+                        <div>{asset.description || <NotAvailable />}</div>
                         <div className={styles.muted}>{picklistText("PL_ASSET_TYPE", asset.asset_type, t)}</div>
                       </td>
-                      <td>{asset.serial ? <code className={styles.code}>{asset.serial}</code> : "—"}</td>
+                      <td>{asset.serial ? <code className={styles.code}>{asset.serial}</code> : t("common.not_available", "Not available")}</td>
                       <td>
                         {asset.holder_name ? <strong>{asset.holder_name}</strong> : <span className={styles.muted}>{t(`${NS}.unassigned`, "Not assigned")}</span>}
                         {asset.holder_code && <div className={styles.muted}>{asset.holder_code}</div>}
@@ -108,7 +110,7 @@ export default function AssetsTab({ state, onReload, onAllocate, formatDate }: {
                 })}
               </tbody>
             </table>
-          </div>
+          </div>{pager}</>)}</PagedRows>
         )}
       </section>
 

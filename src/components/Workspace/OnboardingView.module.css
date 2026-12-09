@@ -16,7 +16,7 @@
 .tabBtn:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 .activeTab, .activeTab:hover { color: var(--signal-ink, var(--text)); background: var(--signal-wash); }
 
-.card { background: var(--p-glass, var(--card)); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-card); padding: 20px; box-shadow: var(--shadow-raise); min-inline-size: 0; }
+.card { background: var(--card-wash, var(--card)); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-card); padding: 20px; box-shadow: var(--shadow-raise); min-inline-size: 0; }
 .cardAccent { border-inline-start: 4px solid var(--signal); }
 .cardHead { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
 .cardTitle { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; color: var(--text); }
@@ -25,13 +25,13 @@
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .muted { color: var(--text-3); font-size: 12.5px; }
-.mono { font-family: var(--f-num, monospace); font-weight: 600; }
-.code { font-family: var(--f-num, monospace); font-weight: 600; padding: 2px 6px; border-radius: var(--r-data); border: 1px solid var(--p-edge, var(--line)); background: var(--card-2); color: var(--signal-ink, var(--text)); }
+.mono { font-family: var(--f-num); font-weight: 600; }
+.code { font-family: var(--f-num); font-weight: 600; padding: 2px 6px; border-radius: var(--r-data); border: 1px solid var(--p-edge, var(--line)); background: var(--card-2); color: var(--signal-ink, var(--text)); }
 
 .btnPrimary, .btnSecondary { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding-inline: 14px; border-radius: var(--r-control);
   font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .btnPrimary { border: 1px solid transparent; background: var(--signal); color: var(--on-signal, var(--card)); }
-.btnPrimary:hover:not(:disabled) { box-shadow: var(--shadow-hover); }
+.btnPrimary:not([data-intent]):hover:not(:disabled) { box-shadow: var(--shadow-hover); }
 .btnSecondary { border: 1px solid var(--p-edge, var(--line)); background: var(--card); color: var(--text); }
 .btnSecondary:hover:not(:disabled) { background: var(--card-hover, var(--card-2)); }
 .btnPrimary:disabled, .btnSecondary:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -74,7 +74,7 @@
 .progress { block-size: 6px; border-radius: var(--r-pill); background: var(--line-soft, var(--line)); overflow: hidden; }
 .progressFill { block-size: 100%; background: var(--signal); transform-origin: 0 50%; }
 
-.chainCard { padding: 16px 18px; border-radius: var(--r-card); border: 1px solid var(--p-edge, var(--line)); background: var(--p-glass, var(--card)); display: flex; flex-direction: column; gap: 10px; }
+.chainCard { padding: 16px 18px; border-radius: var(--r-card); border: 1px solid var(--p-edge, var(--line)); background: var(--card-wash, var(--card)); display: flex; flex-direction: column; gap: 10px; }
 .chainSteps { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .chainStep { padding: 4px 10px; border-radius: var(--r-pill); background: var(--info-wash); color: var(--info); font-size: 12.5px; font-weight: 600; }
 .chainStepRequired { background: var(--signal-wash); color: var(--signal-ink, var(--signal)); }
@@ -96,14 +96,10 @@
 .dialogFooter { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-block-start: 1px solid var(--p-edge, var(--line)); }
 .formGrid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 640px) { .formGrid2 { grid-template-columns: 1fr; } }
-.formGroup { display: flex; flex-direction: column; gap: 6px; min-inline-size: 0; }
-.formGroup label, .formLabel { font-size: 12.5px; font-weight: 600; color: var(--text-2); }
-.req { color: var(--flag); margin-inline-start: 4px; }
-.formInput { min-block-size: 40px; padding-inline: 12px; border-radius: var(--r-control); border: 1px solid var(--p-edge, var(--line)); background: var(--card); color: var(--text); font: inherit; font-size: 14px; inline-size: 100%; }
-textarea.formInput { padding-block: 10px; resize: vertical; }
-.formInput:focus { outline: none; border-color: var(--signal); box-shadow: 0 0 0 3px var(--signal-wash); }
-.formInput[aria-invalid="true"] { border-color: var(--flag); }
 .fieldError { font-size: 12.5px; color: var(--flag); }
-.hint { font-size: 12.5px; color: var(--text-3); }
 .formError { padding: 10px 12px; border-radius: var(--r-control); background: var(--flag-wash); color: var(--flag); font-size: 13px; }
 .unavailable { padding: 10px 12px; border-radius: var(--r-control); background: var(--pending-wash); color: var(--pending); font-size: 13px; }
+
+.progressFill {
+  transform: scaleX(var(--scale));
+}

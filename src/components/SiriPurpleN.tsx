@@ -2,6 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
+import styles from './SiriPurpleN.module.css';
 
 interface SiriPurpleNProps {
   isListening: boolean;
@@ -18,9 +19,9 @@ export default function SiriPurpleN({ isListening, onClick, className = "" }: Si
 
   // Configuration for 3 distinct glowing neon layers (all in varying shades of Purple/Violet)
   const purpleWaves = [
-    { color: "rgba(147, 51, 234, 0.7)", delay: 0, scale: 1, width: 4.5 },    // Core Violet
-    { color: "rgba(168, 85, 247, 0.5)", delay: 0.15, scale: 1.04, width: 3.5 }, // Mid Purple
-    { color: "rgba(192, 132, 252, 0.3)", delay: 0.3, scale: 0.96, width: 2.5 },  // Outer Lavender
+    { tone: styles.waveCore, delay: 0, scale: 1, width: 4.5 },    // Core Violet
+    { tone: styles.waveMid, delay: 0.15, scale: 1.04, width: 3.5 }, // Mid Purple
+    { tone: styles.waveOuter, delay: 0.3, scale: 0.96, width: 2.5 },  // Outer Lavender
   ];
 
   return (
@@ -29,53 +30,25 @@ export default function SiriPurpleN({ isListening, onClick, className = "" }: Si
       onClick={onClick}
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
-      style={{
-        position: 'relative',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: '130px',
-        height: '130px',
-        margin: '0 auto 0.5rem',
-        borderRadius: '24px',
-        background: 'var(--card-2, rgba(255, 255, 255, 0.04))',
-        border: '1px solid var(--line, rgba(255, 255, 255, 0.1))',
-        boxShadow: 'var(--shadow-raise, 0 4px 20px rgba(0, 0, 0, 0.08))',
-        cursor: onClick ? 'pointer' : 'default',
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        userSelect: 'none',
-      }}
+      className={`${styles.dynPositionDisplay} ${onClick ? styles.clickable : ''}`}
       title={isListening ? "Listening... (Click to stop)" : "Click to speak"}
     >
       {/* Ambient background mesh glow that reacts to light/dark contexts */}
       <div
-        style={{
-          position: 'absolute',
-          width: '100px',
-          height: '100px',
-          borderRadius: '50%',
-          background: 'radial-gradient(circle, rgba(168, 85, 247, 0.3) 0%, rgba(147, 51, 234, 0) 70%)',
-          filter: 'blur(16px)',
-          pointerEvents: 'none',
-        }}
+        className={styles.dynPositionWidth} 
       />
 
       {/* SVG Canvas for the main high-fidelity vector animation */}
       <svg
         viewBox="0 0 100 100"
-        style={{
-          width: '100%',
-          height: '100%',
-          overflow: 'visible',
-          filter: 'drop-shadow(0 0 12px rgba(168, 85, 247, 0.45))',
-        }}
+        className={styles.dynWidthHeight} 
       >
         <defs>
           {/* Neon Purple linear gradient across the 'N' path stroke */}
           <linearGradient id="purpleSiriGradient" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#7c3aed" />   {/* Deep Violet */}
-            <stop offset="50%" stopColor="#a855f7" />  {/* Vibrant Purple */}
-            <stop offset="100%" stopColor="#c084fc" /> {/* Soft Lavender */}
+            <stop offset="0%" className={styles.stopViolet} />   {/* Deep Violet */}
+            <stop offset="50%" className={styles.stopPurple} />  {/* Vibrant Purple */}
+            <stop offset="100%" className={styles.stopLavender} /> {/* Soft Lavender */}
           </linearGradient>
         </defs>
 
@@ -84,7 +57,8 @@ export default function SiriPurpleN({ isListening, onClick, className = "" }: Si
           <motion.path
             key={index}
             fill="none"
-            stroke={isListening ? "url(#purpleSiriGradient)" : wave.color}
+            stroke={isListening ? "url(#purpleSiriGradient)" : undefined}
+            className={isListening ? undefined : wave.tone}
             strokeWidth={isListening ? wave.width : 2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -108,11 +82,10 @@ export default function SiriPurpleN({ isListening, onClick, className = "" }: Si
           <motion.path
             d={nPath}
             fill="none"
-            stroke="rgba(255, 255, 255, 0.6)"
+            className={`mix-blend-overlay ${styles.noise}`}
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="mix-blend-overlay"
             animate={{
               // Real-time micro vibrations traveling down the legs of the N
               transform: [

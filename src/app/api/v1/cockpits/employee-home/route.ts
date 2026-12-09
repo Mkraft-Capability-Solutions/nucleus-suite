@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { canAccessCockpit, cockpitById } from "@/lib/cockpit-catalog";
 import { buildEmployeeHome } from "@/server/cockpits/employee-home";
+import { readDashboard } from "@/server/dashboards/snapshot";
+import { hasFullAccess } from "@/server/identity/full-access";
 import { requireAccess } from "@/server/platform/access";
 import { HttpError, fail, requestIdFrom } from "@/server/platform/http";
 
@@ -29,7 +31,8 @@ export async function GET(request: Request) {
     if (!cockpit) {
       throw new HttpError({ status: 404, code: "NOT_FOUND", message: "This cockpit is not registered." });
     }
-    if (!canAccessCockpit(cockpit, access.context.permissions, access.context.roles)) {
+    // Owner and super_admin open every cockpit; their own Employee Home is still self-scoped below.
+    if (!hasFullAccess(access.context.permissions) && !canAccessCockpit(cockpit, access.context.permissions, access.context.roles)) {
       throw new HttpError({
         status: 403,
         code: "FORBIDDEN",
@@ -38,7 +41,7 @@ export async function GET(request: Request) {
       });
     }
 
-    const data = await buildEmployeeHome(access);
+    const data = (await readDashboard(access, "employee-home", buildEmployeeHome)).payload;
 
     return NextResponse.json(
       {

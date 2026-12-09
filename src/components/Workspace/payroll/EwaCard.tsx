@@ -7,6 +7,8 @@ import { NS, usePayrollT } from "./PayrollParts";
 import { advanceBlockedReason, advanceStatusLabel } from "./payroll-labels";
 import type { PayrollOverview } from "./payroll-types";
 import styles from "../PayrollView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 /**
  * Earned wage access: a salary advance request for the signed-in employee through
@@ -78,23 +80,18 @@ export default function EwaCard({ overview, onSaved, notify }: {
       <p className={styles.onHero}>{t(`${NS}.text_ewa_intro`, "Request an advance against this month's salary. It is recovered through payroll after approval.")}</p>
       <form className={styles.stackTight} onSubmit={(event) => void submit(event)} noValidate>
         <div className={styles.ewaInputGroup}>
-          <label className={styles.srOnly} htmlFor="ewa-amount">{t(`${NS}.text_amount_in`, "Amount in {currency}", { currency })}</label>
-          <input id="ewa-amount" type="number" inputMode="decimal" min="0" step="0.01" required aria-required="true" aria-invalid={error ? true : undefined} aria-describedby={error ? "ewa-error" : undefined}
-            value={amount} onChange={(event) => setAmount(event.target.value)} className={styles.ewaInput}
-            placeholder={t(`${NS}.text_amount_in`, "Amount in {currency}", { currency })} disabled={pending} />
-          <button className={styles.btnPrimary} type="submit" disabled={pending || !employee}>{pending ? t(`${NS}.text_submitting`, "Submitting…") : t(`${NS}.text_request_advance`, "Request advance")}</button>
+          <FilledField id="ewa-amount" className={styles.ewaInput} type="number" inputMode="decimal" min="0" step="0.01" required label={t(`${NS}.text_amount_in`, "Amount in {currency}", { currency })}
+            value={amount} onChange={(event) => setAmount(event.target.value)} error={error} disabled={pending} />
+          <button data-intent="success" className={styles.btnPrimary} type="submit" disabled={pending || !employee}>{pending ? t(`${NS}.text_submitting`, "Submitting…") : t(`${NS}.text_request_advance`, "Request advance")}</button>
         </div>
-        <label className={styles.srOnly} htmlFor="ewa-reason">{t(`${NS}.text_reason`, "Reason")}</label>
-        <input id="ewa-reason" type="text" maxLength={300} required aria-required="true" value={reason} onChange={(event) => setReason(event.target.value)} className={styles.ewaInput}
-          placeholder={t(`${NS}.text_reason_placeholder`, "Reason (required)")} disabled={pending} />
-        {error && <p id="ewa-error" className={styles.fieldError} role="alert">{error}</p>}
+        <FilledField id="ewa-reason" type="text" maxLength={300} required label={t(`${NS}.text_reason`, "Reason")} value={reason} onChange={(event) => setReason(event.target.value)} disabled={pending} />
       </form>
       {overview.advances.length > 0 && (
         <div className={styles.ewaHistory}>
           <span className={styles.micro}>{t(`${NS}.text_recent_ewa`, "Recent advance activity")}</span>
           {overview.advances.slice(0, 5).map((advance) => (
             <div key={advance.id}>
-              <span>{formatDate(advance.requestedAt, locale) ?? "—"}</span>
+              <span>{formatDate(advance.requestedAt, locale) ?? <NotAvailable />}</span>
               <strong>{t(`${NS}.text_advance_line`, "{amount} ({status})", { amount: formatMoney(advance.amountMinor, currency, locale), status: advanceStatusLabel(t, advance.status) })}</strong>
             </div>
           ))}

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { ReviewItem } from "@/lib/cockpits/nucleus-intelligence-types";
 import { useT } from "../cockpit/CockpitParts";
+import { FilledField, FilledFieldFrame } from "@/components/Common/FilledField";
 import shared from "../DashboardShared.module.css";
 import styles from "./NucleusIntelligence.module.css";
 import { NS, humanise, toneBadge, useStamp } from "./nucleus-intelligence-format";
@@ -34,7 +35,6 @@ function DecisionForm({ item, decisions, onDecided }: {
   /** One key per logical submit: reused when the same decision is retried, renewed when the input changes. */
   const [idempotencyKey, setIdempotencyKey] = useState(newKey);
   const trimmed = comment.trim();
-  const errorId = `ni-review-error-${item.id}`;
 
   const changeInput = (apply: () => void) => {
     apply();
@@ -68,10 +68,12 @@ function DecisionForm({ item, decisions, onDecided }: {
 
   return (
     <form className={styles.decisionForm} onSubmit={submit} noValidate>
-      <label className={styles.srOnly} htmlFor={`ni-decision-${item.id}`}>{t(`${NS}.text_decision_label`, "Decision for this review")}</label>
-      <select
+      <FilledField
+        as="select"
+        compact
         id={`ni-decision-${item.id}`}
-        className={styles.field}
+        className={styles.decisionField}
+        label={t(`${NS}.text_decision_label`, "Decision for this review")}
         value={decision}
         disabled={busy}
         onChange={(event) => changeInput(() => setDecision(event.target.value))}
@@ -79,25 +81,25 @@ function DecisionForm({ item, decisions, onDecided }: {
         {decisions.map((option) => (
           <option key={option} value={option}>{t(`${NS}.decision_${option}`, humanise(option))}</option>
         ))}
-      </select>
-      <label className={styles.srOnly} htmlFor={`ni-comment-${item.id}`}>{t(`${NS}.text_reason_label`, "Reason for this decision (required)")}</label>
-      <input
-        id={`ni-comment-${item.id}`}
-        className={`${styles.field} ${styles.fieldGrow}`}
-        value={comment}
-        maxLength={COMMENT_MAX}
-        required
-        aria-required="true"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        disabled={busy}
-        placeholder={t(`${NS}.text_reason_placeholder`, "Reason (required)")}
-        onChange={(event) => changeInput(() => setComment(event.target.value))}
-      />
-      <button type="submit" className={shared.primaryBtn} disabled={busy || trimmed.length === 0}>
+      </FilledField>
+      {/* The locale label already states the field is required, so `required` is set on the control, not the frame. */}
+      <FilledFieldFrame compact id={`ni-comment-${item.id}`} className={styles.fieldGrow} error={error || undefined}
+        label={t(`${NS}.text_reason_label`, "Reason for this decision (required)")}>
+        {(control) => (
+          <input
+            {...control}
+            value={comment}
+            maxLength={COMMENT_MAX}
+            required
+            aria-required="true"
+            disabled={busy}
+            onChange={(event) => changeInput(() => setComment(event.target.value))}
+          />
+        )}
+      </FilledFieldFrame>
+      <button data-intent="primary" type="submit" className={shared.primaryBtn} disabled={busy || trimmed.length === 0}>
         {busy ? t(`${NS}.text_recording`, "Recording…") : t(`${NS}.text_record_decision`, "Record decision")}
       </button>
-      {error && <p id={errorId} role="alert" className={styles.formError}>{error}</p>}
     </form>
   );
 }

@@ -195,7 +195,7 @@ Set these server environment variables for Production and Preview before deployi
 | `ALLOW_INITIAL_ADMIN_SIGNUP` | `false` |
 | `BETTER_AUTH_URL` | The project's actual HTTPS production origin, without a path |
 
-Leave database URLs, AI keys, `DEMO_TEST_PASSWORD` and `NODE_ENV` unset. JSON preview login does not need a Better Auth secret. Additional custom login origins can be listed exactly in `ADDITIONAL_TRUSTED_ORIGINS`; do not use wildcards. Environment changes require a new deployment. See [Vercel environment commands](https://vercel.com/docs/cli/env).
+Leave database URLs, AI keys, `N_DEFAULT_PASSWORD` and `NODE_ENV` unset. JSON preview login does not need a Better Auth secret. Additional custom login origins can be listed exactly in `ADDITIONAL_TRUSTED_ORIGINS`; do not use wildcards. Environment changes require a new deployment. See [Vercel environment commands](https://vercel.com/docs/cli/env).
 
 For CLI delivery, run `vercel link --scope mk-raft1`, configure the variables, then `vercel deploy --prod --scope mk-raft1`. `.vercelignore` excludes local environment files, private credential references, documentation and test artifacts from CLI uploads. Hosting access controls are separate from the demo login; the synthetic snapshot is available before sign-in. Verify `/`, `/login`, `/workspace`, all five role logins, and sign-out after deployment.
 

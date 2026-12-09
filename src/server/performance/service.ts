@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { activityVisibility, assertEmployeeActivityVisible } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -71,8 +72,8 @@ async function ensureGoalCycle(access: Access, code = "FY26"): Promise<string> {
 
 export const createObjectiveSchema = z.object({
   title: z.string().trim().min(1).max(200),
-  ownerEmployeeId: z.string().uuid(),
-  parentObjectiveId: z.string().uuid().optional(),
+  ownerEmployeeId: z.guid(),
+  parentObjectiveId: z.guid().optional(),
 });
 
 export async function createObjective(access: Access, input: z.infer<typeof createObjectiveSchema>) {
@@ -93,7 +94,7 @@ export async function createObjective(access: Access, input: z.infer<typeof crea
 }
 
 export const createKeyResultSchema = z.object({
-  objectiveId: z.string().uuid(),
+  objectiveId: z.guid(),
   title: z.string().trim().min(1).max(200),
   target: z.number().positive(),
   unit: z.string().trim().min(1).max(20).default("pct"),
@@ -113,9 +114,9 @@ export async function createKeyResult(access: Access, input: z.infer<typeof crea
 }
 
 export const createCheckinSchema = z.object({
-  employeeId: z.string().uuid(),
-  objectiveId: z.string().uuid().optional(),
-  keyResultId: z.string().uuid().optional(),
+  employeeId: z.guid(),
+  objectiveId: z.guid().optional(),
+  keyResultId: z.guid().optional(),
   notes: z.string().trim().min(1).max(2000),
   progressPct: z.number().min(0).max(100).optional(),
 });
@@ -140,8 +141,8 @@ export async function createCheckin(access: Access, input: z.infer<typeof create
 }
 
 export const requestFeedbackSchema = z.object({
-  subjectEmployeeId: z.string().uuid(),
-  providerEmployeeId: z.string().uuid().optional(),
+  subjectEmployeeId: z.guid(),
+  providerEmployeeId: z.guid().optional(),
   reviewCycleCode: z.string().trim().min(1).max(40).default("FY26-H2"),
   prompt: z.string().trim().min(1).max(1000).default("Share strengths and one growth area."),
 });
@@ -162,8 +163,8 @@ export async function requestFeedback(access: Access, input: z.infer<typeof requ
 }
 
 export const submitFeedbackSchema = z.object({
-  requestId: z.string().uuid(),
-  authorEmployeeId: z.string().uuid(),
+  requestId: z.guid(),
+  authorEmployeeId: z.guid(),
   body: z.string().trim().min(1).max(4000),
   rating: z.number().int().min(1).max(5).optional(),
 });
@@ -184,8 +185,14 @@ export async function submitFeedback(access: Access, input: z.infer<typeof submi
 
 export async function listFeedback(access: Access, subjectEmployeeId: string) {
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
+  await assertEmployeeActivityVisible(access, subjectEmployeeId);
+  const visible = await activityVisibility(access);
+  // Entries written by someone ranked above the caller (or outside its department line) are not shown.
   const [rows] = await tenantTx(access, [
-    sqlClient`select id, author_employee_id, attributes, created_at from feedback_entries where tenant_id = ${access.tenantId} and subject_employee_id = ${subjectEmployeeId} order by created_at`,
+    sqlClient`select id, author_employee_id, attributes, created_at from feedback_entries
+      where tenant_id = ${access.tenantId} and subject_employee_id = ${subjectEmployeeId}
+        and (author_employee_id is null or author_employee_id = any(${visible.employeeIds}::uuid[]))
+      order by created_at`,
   ]);
   const entries = rows as Array<{ id: string; author_employee_id: string; attributes: { body: string; rating: number | null }; created_at: string }>;
   const anonymous = entries.length < MIN_ANONYMITY_COHORT;
@@ -222,7 +229,7 @@ export async function createCalibrationSession(access: Access, input: z.infer<ty
 }
 
 export const calibrationAdjustSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   from: z.string().trim().min(1).max(40),
   to: z.string().trim().min(1).max(40),
   reason: z.string().trim().min(1).max(500),
@@ -258,7 +265,7 @@ export async function recordCalibrationAdjustment(access: Access, sessionId: str
 export const createSuccessionSchema = z.object({
   positionCode: z.string().trim().min(1).max(40).default("SPN-OP-03"),
   candidates: z.array(z.object({
-    employeeId: z.string().uuid(),
+    employeeId: z.guid(),
     readiness: z.enum(["ready-now", "ready-1-2y", "ready-3y-plus"]),
     gaps: z.array(z.string().trim().min(1).max(120)).default([]),
   })).min(1).max(10),

@@ -173,7 +173,7 @@ export async function peopleCommandCentre(scope: Scope): Promise<Built> {
       ...(data.summary ? { delta: { value: joiners - num(summary.joiners_prev), format: "count" as const, label: versusPrevious, better: "neutral" as const } } : {}) },
     { id: "leavers", label: "Leavers", value: data.summary ? leavers : null, format: "count", hint: period, tone: leavers > 0 ? "attention" : "neutral",
       ...(data.summary ? { delta: { value: leavers - num(summary.leavers_prev), format: "count" as const, label: versusPrevious, better: "down" as const } } : {}) },
-    { id: "attrition", label: "Annualised attrition", value: attrition, format: "percent", hint: attrition === null ? "Needs headcount history" : `Leavers ÷ average headcount, ${period}`, tone: attrition !== null && attrition >= 15 ? "risk" : "neutral",
+    { id: "attrition", label: "Annualised attrition", value: attrition, format: "percent", ...(attrition === null ? { hintKey: "hint_needs_headcount_history" as const } : {}), hint: attrition === null ? "Needs headcount history" : `Leavers ÷ average headcount, ${period}`, tone: attrition !== null && attrition >= 15 ? "risk" : "neutral",
       ...(attrition !== null && attritionBefore !== null ? { delta: { value: round(attrition - attritionBefore, 1), format: "decimal" as const, unit: " pts", label: versusPrevious, better: "down" as const } } : {}) },
     { id: "attendance", label: "Attendance today", value: attendanceRate, format: "percent", hint: recorded ? `${num(attendance.present).toLocaleString("en-IN")} present of ${headcount.toLocaleString("en-IN")}` : attendanceBefore !== null ? `No attendance recorded today · ${dayLabel(String(before.day))}: ${attendanceBefore}%` : "No attendance recorded today", target: "attendance",
       ...(attendanceRate !== null && attendanceBefore !== null ? { delta: { value: round(attendanceRate - attendanceBefore, 1), format: "decimal" as const, unit: " pts", label: `vs ${dayLabel(String(before.day))}`, better: "up" as const } } : {}) },
@@ -285,7 +285,7 @@ export async function peopleCommandCentre(scope: Scope): Promise<Built> {
 
   const evidence = data.summary ? [
     `${plural(num(summary.records), "employee record")} read: ${headcount.toLocaleString("en-IN")} active today, ${num(summary.former).toLocaleString("en-IN")} former.`,
-    `Movement from ${monthNames[0] ?? "—"} to today; joining dates go back to ${summary.earliest ?? "—"}.`,
+    monthNames[0] && summary.earliest ? `Movement from ${monthNames[0]} to today; joining dates go back to ${summary.earliest}.` : "Movement is measured from the earliest joining date on record.",
     `Attrition uses last working days from exit cases, ${period}, against the average headcount over the same period.`,
     ...(noDepartment ? [`${plural(noDepartment, "active employee")} without a department ${noDepartment === 1 ? "is" : "are"} left out of the department views.`] : []),
     ...(model.length ? [`The model's monthly net change: average ${round(monthlyNet.reduce((sum, value) => sum + value, 0) / Math.max(monthlyNet.length, 1), 2)} over ${plural(monthlyNet.length, "month")}.`] : []),

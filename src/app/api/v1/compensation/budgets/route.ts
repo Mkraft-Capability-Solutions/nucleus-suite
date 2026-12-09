@@ -1,8 +1,19 @@
+import { workflowRecords } from "@/server/workflows/records";
 import { requireAccess } from "@/server/platform/access";
 import { fail, HttpError, ok, requestIdFrom } from "@/server/platform/http";
 import { createBudget, createBudgetSchema } from "@/server/compensation/service";
 
 export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const requestId = requestIdFrom(request.headers);
+  try {
+    const access = await requireAccess(request);
+    return await workflowRecords(access, "compensation/budgets", request, requestId);
+  } catch (error) {
+    return fail(error, requestId);
+  }
+}
 
 export async function POST(request: Request) {
   const requestId = requestIdFrom(request.headers);

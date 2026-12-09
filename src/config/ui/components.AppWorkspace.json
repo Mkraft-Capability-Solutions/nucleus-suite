@@ -11,7 +11,7 @@
   "display_10": "Close AI Assistant",
   "display_11": "Open Nucleus AI Assistant",
   "display_12": "Close Assistant",
-  "display_13": "Nucleus Assistant",
+  "display_13": "Nucleus Volt Assistant",
   "display_14": "Close Team Messages",
   "display_15": "Open Team Messages",
   "display_16": "Close Team Messages",
@@ -20,5 +20,5 @@
   "display_19": "Messages",
   "copy_20": "2",
   "fallback_1": "guest",
-  "demoNotice": "Enterprise Production · Connected to Neon PostgreSQL DB Engine · Live Transactions"
+  "demoNotice": "Enterprise Production · Live transactions"
 }

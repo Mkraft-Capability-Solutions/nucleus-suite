@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -65,7 +66,7 @@ export async function createLearningPath(access: Access, input: z.infer<typeof c
 }
 
 export const enrollSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   courseCode: z.string().trim().min(1).max(40),
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
@@ -119,9 +120,10 @@ export async function completeEnrollment(access: Access, enrollmentId: string, s
 export async function listEnrollments(access: Access, employeeId: string | null) {
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
   const filter = employeeId ?? null;
+  const visible = await activityVisibility(access);
   const [rows] = await tenantTx(access, [
     sqlClient`
-      select id, employee_id, attributes from enrollments where tenant_id = ${access.tenantId}
+      select id, employee_id, attributes from enrollments where tenant_id = ${access.tenantId} and employee_id = any(${visible.employeeIds}::uuid[])
         and (${filter}::uuid is null or employee_id = ${employeeId})
       order by created_at desc limit 100
     `,

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle, Eye, FileCheck, FileText, Plus, Printer, Trash2 } from "lucide-react";
 import styles from "../ComplianceView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 import { NS, fieldErrors, formatNumber, todayIso, useResource, useSubmit, useT, type Problem } from "./api";
 import FormFCertificate, { useFormFPrint } from "./FormFCertificate";
 import type { FormFView, Nominee } from "./types";
@@ -97,17 +98,11 @@ export default function FormFTab({ notify }: { notify: (title: string, message: 
         <div className={styles.inputCard}>
           <h3><FileText size={18} aria-hidden="true" /> {t(`${NS}.ff_setup`, "Gratuity nomination setup")}</h3>
           <div className={styles.formGrid}>
-            <label className={styles.field}>
-              <span className={styles.fieldLabel}>{t(`${NS}.ff_search`, "Search employee")}</span>
-              <input className={styles.input} type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t(`${NS}.ff_search_placeholder`, "Name or employee code")} />
-            </label>
-            <label className={styles.field}>
-              <span className={`${styles.fieldLabel} ${styles.required}`}>{t(`${NS}.ff_employee`, "Employee")}</span>
-              <select className={styles.input} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} aria-required="true" disabled={people.state.status !== "ready"}>
-                <option value="">{people.state.status === "loading" ? t(`${NS}.loading`, "Loading…") : t(`${NS}.ff_choose`, "Choose an employee")}</option>
-                {people.state.status === "ready" && people.state.data.map((p) => <option key={p.id} value={p.id}>{p.firstName} {p.lastName} ({p.employeeCode} · {p.department})</option>)}
-              </select>
-            </label>
+            <FilledField compact type="search" label={t(`${NS}.ff_search`, "Search employee")} value={search} onChange={(e) => setSearch(e.target.value)} hint={t(`${NS}.ff_search_placeholder`, "Name or employee code")} />
+            <FilledField as="select" compact required label={t(`${NS}.ff_employee`, "Employee")} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} disabled={people.state.status !== "ready"}>
+              <option value="">{people.state.status === "loading" ? t(`${NS}.loading`, "Loading…") : t(`${NS}.ff_choose`, "Choose an employee")}</option>
+              {people.state.status === "ready" && people.state.data.map((p) => <option key={p.id} value={p.id}>{p.firstName} {p.lastName} ({p.employeeCode} · {p.department})</option>)}
+            </FilledField>
           </div>
           {people.state.status === "error" && <p className={styles.errorNote} role="alert">{people.state.message}</p>}
           {people.state.status === "ready" && people.state.data.length === 0 && <p className={styles.stateNote}>{t(`${NS}.ff_no_people`, "No employee matches this search.")}</p>}
@@ -135,27 +130,21 @@ export default function FormFTab({ notify }: { notify: (title: string, message: 
               {drafts.map((d, i) => (
                 <fieldset key={i} className={styles.nomineeEditor} aria-invalid={draftInvalid(d) ? "true" : undefined}>
                   <legend className={styles.fieldLabel}>{t(`${NS}.ff_nominee_n`, "Nominee {n}", { n: i + 1 })}</legend>
-                  <input className={styles.input} aria-label={t(`${NS}.ff_col_name`, "Name")} placeholder={t(`${NS}.ff_col_name`, "Name")} value={d.name} maxLength={160} onChange={(e) => update(i, "name", e.target.value)} aria-required="true" />
-                  <input className={styles.input} aria-label={t(`${NS}.ff_col_relationship`, "Relationship")} placeholder={t(`${NS}.ff_col_relationship`, "Relationship")} value={d.relationship} maxLength={60} onChange={(e) => update(i, "relationship", e.target.value)} aria-required="true" />
-                  <input className={styles.input} type="number" min={0} max={120} aria-label={t(`${NS}.ff_col_age`, "Age")} placeholder={t(`${NS}.ff_col_age`, "Age")} value={d.age} onChange={(e) => update(i, "age", e.target.value)} aria-required="true" />
-                  <input className={styles.input} type="number" min={0.01} max={100} step="0.01" aria-label={t(`${NS}.ff_col_share`, "Share %")} placeholder={t(`${NS}.ff_col_share`, "Share %")} value={d.sharePercent} onChange={(e) => update(i, "sharePercent", e.target.value)} aria-required="true" />
-                  <input className={styles.input} aria-label={t(`${NS}.ff_col_address`, "Address")} placeholder={t(`${NS}.ff_col_address`, "Address")} value={d.address} maxLength={500} onChange={(e) => update(i, "address", e.target.value)} />
-                  <input className={styles.input} aria-label={t(`${NS}.ff_col_contingency`, "Contingency")} placeholder={t(`${NS}.ff_col_contingency`, "Contingency")} value={d.contingency} maxLength={300} onChange={(e) => update(i, "contingency", e.target.value)} />
+                  <FilledField compact required label={t(`${NS}.ff_col_name`, "Name")} value={d.name} maxLength={160} onChange={(e) => update(i, "name", e.target.value)} />
+                  <FilledField compact required label={t(`${NS}.ff_col_relationship`, "Relationship")} value={d.relationship} maxLength={60} onChange={(e) => update(i, "relationship", e.target.value)} />
+                  <FilledField compact required type="number" min={0} max={120} label={t(`${NS}.ff_col_age`, "Age")} value={d.age} onChange={(e) => update(i, "age", e.target.value)} />
+                  <FilledField compact required type="number" min={0.01} max={100} step="0.01" label={t(`${NS}.ff_col_share`, "Share %")} value={d.sharePercent} onChange={(e) => update(i, "sharePercent", e.target.value)} />
+                  <FilledField compact label={t(`${NS}.ff_col_address`, "Address")} value={d.address} maxLength={500} onChange={(e) => update(i, "address", e.target.value)} />
+                  <FilledField compact label={t(`${NS}.ff_col_contingency`, "Contingency")} value={d.contingency} maxLength={300} onChange={(e) => update(i, "contingency", e.target.value)} />
                   <button type="button" className={`${styles.btnSecondary} ${styles.smallBtn}`} onClick={() => setDrafts((list) => list.filter((_, j) => j !== i))} aria-label={t(`${NS}.ff_remove_n`, "Remove nominee {n}", { n: i + 1 })}><Trash2 size={12} aria-hidden="true" /></button>
                 </fieldset>
               ))}
               {errors.nominees && <p className={styles.fieldError}>{errors.nominees}</p>}
               <div className={styles.formGrid}>
                 {[0, 1].map((i) => (
-                  <label key={i} className={styles.field}>
-                    <span className={`${styles.fieldLabel} ${styles.required}`}>{t(`${NS}.ff_witness_n`, "Witness {n}", { n: i + 1 })}</span>
-                    <input className={styles.input} maxLength={160} value={witnesses[i]} onChange={(e) => setWitnesses((w) => w.map((v, j) => (j === i ? e.target.value : v)))} aria-required="true" />
-                  </label>
+                  <FilledField key={i} required label={t(`${NS}.ff_witness_n`, "Witness {n}", { n: i + 1 })} maxLength={160} value={witnesses[i]} onChange={(e) => setWitnesses((w) => w.map((v, j) => (j === i ? e.target.value : v)))} />
                 ))}
-                <label className={styles.field}>
-                  <span className={`${styles.fieldLabel} ${styles.required}`}>{t(`${NS}.ff_declared_on`, "Declaration date")}</span>
-                  <input type="date" className={styles.input} value={declarationDate} max={todayIso()} onChange={(e) => setDeclarationDate(e.target.value)} aria-required="true" />
-                </label>
+                <FilledField type="date" required label={t(`${NS}.ff_declared_on`, "Declaration date")} value={declarationDate} max={todayIso()} onChange={(e) => setDeclarationDate(e.target.value)} />
               </div>
               {problem && <p className={styles.errorNote} role="alert">{problem.message}</p>}
               <div className={styles.actionsRow}>

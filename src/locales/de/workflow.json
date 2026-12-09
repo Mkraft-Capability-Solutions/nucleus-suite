@@ -1,0 +1,140 @@
+{
+  "catalog": {
+    "LEAVE_REQUEST": {
+      "name": "Urlaubsgenehmigung",
+      "description": "Direkte Führungskraft, dann HRBP ab mehr als 3 Tagen und Abteilungsleitung ab mehr als 10 Tagen.",
+      "trigger": "Urlaubsantrag eingereicht",
+      "steps": {
+        "manager": "Genehmigung der Führungskraft",
+        "hrbp": "Genehmigung des HRBP",
+        "department_head": "Genehmigung der Abteilungsleitung"
+      }
+    },
+    "ATTENDANCE_REGULARIZATION": {
+      "name": "Zeitkorrektur",
+      "description": "Schichtleitung, dann Zeitbüro.",
+      "trigger": "Zeitkorrektur beantragt",
+      "steps": {
+        "supervisor": "Genehmigung der Schichtleitung",
+        "time_office": "Prüfung durch das Zeitbüro"
+      }
+    },
+    "JOINER_ONBOARDING": {
+      "name": "Onboarding neuer Mitarbeitender",
+      "description": "Zugewiesene Onboarding-Aufgaben beim Eintritt.",
+      "trigger": "Mitarbeitende eingetreten",
+      "steps": {
+        "access_provisioning": "Systemzugänge einrichten",
+        "asset_allocation": "Arbeitsmittel zuweisen",
+        "payroll_setup": "Lohnprofil einrichten",
+        "manager_welcome": "Begrüßung durch Führungskraft und Pate"
+      }
+    },
+    "PAYROLL_RUN_RELEASE": {
+      "name": "Lohnfreigabe",
+      "description": "Ersteller bereitet vor, Prüfer genehmigt, eine dritte Person aus Finanzen gibt frei.",
+      "trigger": "Lohnlauf zur Genehmigung eingereicht",
+      "steps": {
+        "checker": "Genehmigung des Lohnprüfers",
+        "finance_release": "Freigabe Finanzen"
+      }
+    },
+    "EXPENSE_CLAIM": {
+      "name": "Spesengenehmigung",
+      "description": "Führungskraft, Abteilungsleitung ab Stufe 2, Finanzen ab Stufe 3.",
+      "trigger": "Spesenantrag eingereicht",
+      "steps": {
+        "manager": "Genehmigung der Führungskraft",
+        "department_head": "Genehmigung der Abteilungsleitung",
+        "finance": "Genehmigung Finanzen"
+      }
+    },
+    "JOB_REQUISITION": {
+      "name": "Stellengenehmigung",
+      "description": "Abteilungsleitung, HRBP, dann Stellenplanprüfung durch Finanzen.",
+      "trigger": "Stellenanforderung eingereicht",
+      "steps": {
+        "department_head": "Genehmigung der Abteilungsleitung",
+        "hrbp": "Genehmigung des HRBP",
+        "finance": "Stellenplanprüfung Finanzen"
+      }
+    },
+    "EXIT_CLEARANCE": {
+      "name": "Austrittsfreigabe",
+      "description": "Parallele Abteilungsfreigaben als Voraussetzung für die Endabrechnung.",
+      "trigger": "Freigabe gestartet",
+      "steps": {
+        "it": "IT-Freigabe",
+        "assets": "Rückgabe der Arbeitsmittel",
+        "finance": "Offene Forderungen",
+        "manager_handover": "Übergabe an die Führungskraft"
+      }
+    }
+  },
+  "notifications": {
+    "taskAssigned": {
+      "title": "Genehmigung wartet auf Sie",
+      "body": "{process}: {step} benötigt Ihre Entscheidung."
+    },
+    "taskReminder": {
+      "title": "Genehmigungserinnerung",
+      "body": "{process}: {step} wartet auf Ihre Entscheidung."
+    },
+    "taskEscalated": {
+      "title": "Genehmigung an Sie eskaliert",
+      "body": "{process}: {step} hat die Frist überschritten und wurde an Sie eskaliert."
+    },
+    "instanceDecided": {
+      "title": "Antrag {state, select, approved {genehmigt} rejected {abgelehnt} completed {abgeschlossen} cancelled {storniert} other {aktualisiert}}",
+      "body": "{process} ist {state, select, approved {genehmigt} rejected {abgelehnt} completed {abgeschlossen} cancelled {storniert} other {aktualisiert}}."
+    },
+    "stuck": {
+      "title": "Workflow benötigt eine genehmigende Person",
+      "body": "{process}: Für {step} wurde keine berechtigte Person gefunden."
+    }
+  },
+  "inbox": {
+    "title": "Meine Genehmigungen",
+    "empty": "Nichts wartet auf Ihre Entscheidung.",
+    "loading": "Genehmigungen werden geladen",
+    "error": "Genehmigungen konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "due": "Fällig {due}",
+    "overdue": "Überfällig",
+    "actingFor": "Im Auftrag einer delegierenden Person",
+    "approve": "Genehmigen",
+    "reject": "Ablehnen",
+    "complete": "Als erledigt markieren",
+    "comment": "Kommentar",
+    "rejectReason": "Eine Ablehnung braucht eine Begründung mit mindestens 3 Zeichen.",
+    "decided": "Entscheidung gespeichert."
+  },
+  "errors": {
+    "SELF_APPROVAL": "Sie können Ihren eigenen Antrag nicht genehmigen.",
+    "PROXY_SELF_APPROVAL": "Sie können den Antrag einer Person, die an Sie delegiert hat, nicht genehmigen.",
+    "REPEAT_APPROVER": "Sie haben bereits einen früheren Schritt dieses Antrags entschieden.",
+    "SEGREGATION_OF_DUTIES": "Eine andere Person muss diesen Schritt entscheiden.",
+    "NOT_ASSIGNEE": "Diese Aufgabe ist jemand anderem zugewiesen.",
+    "TASK_NOT_PENDING": "Diese Aufgabe ist bereits entschieden.",
+    "NO_ELIGIBLE_APPROVER": "Keine berechtigte genehmigende Person gefunden.",
+    "INVALID_DECISION": "Diese Entscheidung gilt nicht für diesen Schritt.",
+    "VERSION_CONFLICT": "Der Antrag hat sich während Ihrer Entscheidung geändert. Aktualisieren und erneut versuchen."
+  },
+  "approvers": {
+    "reporting_manager": "Direkte Führungskraft",
+    "skip_level": "Übernächste Führungskraft",
+    "department_head": "Abteilungsleitung",
+    "hrbp": "HRBP",
+    "role_hr-manager": "HR-Manager",
+    "role_hr-admin": "HR-Administration",
+    "role_finance-approver": "Finanzfreigabe",
+    "role_payroll-admin": "Lohnadministration",
+    "role_time-office": "Zeitbüro",
+    "role_it-admin": "IT-Administration",
+    "role_asset-admin": "Inventarverwaltung"
+  },
+  "studio": {
+    "approver": "Zugewiesen an",
+    "approverDefault": "Prozessstandard"
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, Eye, Lock, Search, Upload, Users } from "lucide-react";
 import { Avatar, Badge, Button, EmptyState, ErrorState, Input, SkeletonRows, cx, ui } from "@/design/redesign/ui";
@@ -9,6 +10,8 @@ import { PEOPLE_CHANGED, VaultError, accessLink, useEmployeeFolder, usePeople, t
 import VaultUploadModal from "./VaultUploadModal";
 import VaultPreview from "./VaultPreview";
 import styles from "./Documents.module.css";
+import { notAvailableText } from "@/lib/not-available";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /**
  * People > Documents: a paginated, searchable person directory; choosing a person lists their
@@ -16,11 +19,11 @@ import styles from "./Documents.module.css";
  * the API; a 403 shows the permission-denied state.
  */
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 function useDateFormat() {
   const { locale } = useTranslation();
-  return (value: string | null) => (value ? new Intl.DateTimeFormat(locale || "en-IN", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${value.slice(0, 10)}T00:00:00`)) : "—");
+  return (value: string | null) => (value ? new Intl.DateTimeFormat(locale || "en-IN", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${value.slice(0, 10)}T00:00:00`)) : notAvailableText(locale));
 }
 
 function Denied() {
@@ -93,7 +96,7 @@ export default function PeopleVault() {
 }
 
 function PersonDocuments({ employeeId, name, date }: { employeeId: string; name: string; date: (value: string | null) => string }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const folder = useEmployeeFolder(employeeId);
   const [uploading, setUploading] = useState(false);
   const [previewing, setPreviewing] = useState<EmployeeDocument | null>(null);
@@ -107,7 +110,7 @@ function PersonDocuments({ employeeId, name, date }: { employeeId: string; name:
 
   async function download(document: EmployeeDocument) {
     try { window.location.assign((await accessLink(employeeId, document.id, "download")).url); }
-    catch (error) { setNotice({ tone: "danger", text: (error as Error).message }); }
+    catch (error) { setNotice({ tone: "danger", text: userErrorMessage(error) }); }
   }
 
   if (folder.error instanceof VaultError && (folder.error.status === 403 || folder.error.status === 404)) return <Denied />;
@@ -134,7 +137,7 @@ function PersonDocuments({ employeeId, name, date }: { employeeId: string; name:
               <tr key={document.id}>
                 <td>{document.title}</td>
                 <td>{t(`documents.category_${document.category.toLowerCase()}`, document.category.replace("_", " "))}</td>
-                <td>{document.expiryDate ? <Badge tone={document.expiryDate < new Date().toISOString().slice(0, 10) ? "danger" : "neutral"}>{date(document.expiryDate)}</Badge> : "—"}</td>
+                <td>{document.expiryDate ? <Badge tone={document.expiryDate < new Date().toISOString().slice(0, 10) ? "danger" : "neutral"}>{date(document.expiryDate)}</Badge> : notAvailableText(locale)}</td>
                 <td>{formatBytes(document.fileSizeBytes)}</td>
                 <td>{date(document.createdAt)}{document.uploadedBy ? ` · ${document.uploadedBy}` : ""}</td>
                 <td className={ui.actions}>

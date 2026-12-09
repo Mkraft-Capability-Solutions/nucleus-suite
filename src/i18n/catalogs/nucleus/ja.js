@@ -7,7 +7,7 @@
  * Description : "nucleus" catalog, Japanese (ja) translation of en.js.
  * =============================================================================
  */
-export default {
+const catalog = {
   meta: {
     title: 'Nucleus HRMS | MultipliersKraft の AI ネイティブ人事システム',
     description: 'Nucleus は、採用、オンボーディング、勤怠、給与、評価、学習、エンゲージメントを一つのインテリジェントな基盤でつなぎます。Nucleus AI と Volt 音声も搭載。ライブデモをご予約ください。',
@@ -532,6 +532,7 @@ export default {
     company: '会社名',
     companyPlaceholder: '会社名',
     employees: '従業員数',
+    teamSizes: { upTo50: '1–50', upTo200: '51–200', upTo500: '201–500', over500: '500+' },
     focus: '特に知りたい内容は？',
     focusAreas: { full: '人事ライフサイクル全体', attendance: '勤怠、休暇、給与計算', performance: '評価とエンゲージメント', volt: 'Volt のアーリーアクセス' },
     back: '戻る',
@@ -597,3 +598,5 @@ export default {
     skip: '本文へスキップ', // Machine translation; pending native-speaker review.
   },
 };
+
+export default catalog;

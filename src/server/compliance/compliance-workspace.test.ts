@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import type { Access } from "@/server/platform/access";
 
 const mocks = vi.hoisted(() => ({ enforce: vi.fn(), tenantTx: vi.fn(), recordAudit: vi.fn() }));
@@ -8,7 +9,7 @@ vi.mock("@/server/platform/access", () => ({ enforce: mocks.enforce, tenantTx: m
 
 const { buildMusterRoll, executeFactoryRegisterCommand, factoryRegisterCommandSchema } = await import("@/server/compliance/factory-registers");
 const { registerFormFSchema, shareTotalHundredths } = await import("@/server/compliance/form-f");
-const { assembleBatch, transitionGlBatch, renderGlExport, syncBatchStatus } = await import("@/server/compliance/erp-ledger");
+const { assembleBatch, exportGlBatch, GL_EXPORT_FORMATS, PALBON_JOURNAL_SCHEMA, transitionGlBatch, renderGlExport, syncBatchStatus } = await import("@/server/compliance/erp-ledger");
 const { stateMatrix, readVersion } = await import("@/server/compliance/rule-packs");
 
 const access = { tenantId: "t-1", context: { actorUserId: "u-1", membershipId: "m-1", tenantId: "t-1", permissions: [], roles: [] } } as unknown as Access;
@@ -60,6 +61,31 @@ describe("GL queue", () => {
     expect(batch.balanced).toBe(true);
     expect(renderGlExport(batch, "netsuite_csv").body).toContain(`"'=BANK"`);
     expect(assembleBatch(row, lines.slice(0, 1)).balanced).toBe(false);
+  });
+  it("renders a balanced PALBON Suites JSON journal from stored lines", () => {
+    const file = renderGlExport(assembleBatch(row, lines), "palbon_json");
+    expect(file).toMatchObject({ filename: "gl-2026-03-palbon.json", contentType: "application/json; charset=utf-8" });
+    const doc = JSON.parse(file.body) as { schema: string; journal: Record<string, unknown>; lines: Array<Record<string, unknown>> };
+    expect(doc.schema).toBe(PALBON_JOURNAL_SCHEMA);
+    expect(doc.journal).toMatchObject({ reference: uuid, period: "2026-03", currency: "INR", totals: { debitMinor: 1000, creditMinor: 1000, debit: "10.00", credit: "10.00", balanced: true } });
+    expect(doc.lines).toEqual([
+      { lineNo: 1, account: "SAL", costCentre: null, component: "gross", side: "debit", amountMinor: 1000, amount: "10.00", memo: "n" },
+      { lineNo: 2, account: "=BANK", costCentre: null, component: "net", side: "credit", amountMinor: 1000, amount: "10.00", memo: "n" },
+    ]);
+  });
+  it("accepts every listed export format and rejects unknown ones", () => {
+    expect(GL_EXPORT_FORMATS).toContain("palbon_json");
+    expect(z.enum(GL_EXPORT_FORMATS).safeParse("palbon_json").success).toBe(true);
+    expect(z.enum(GL_EXPORT_FORMATS).safeParse("palbon_xml").success).toBe(false);
+    const batch = assembleBatch(row, lines);
+    for (const format of GL_EXPORT_FORMATS) expect(renderGlExport(batch, format).body.length).toBeGreaterThan(0);
+  });
+  it("audits a PALBON export under the read permission", async () => {
+    mocks.tenantTx.mockResolvedValueOnce([[row], lines]);
+    const file = await exportGlBatch(access, uuid, "palbon_json", "req");
+    expect(file.filename).toBe("gl-2026-03-palbon.json");
+    expect(mocks.enforce).toHaveBeenCalledWith(access.context, "payroll.accounting.read", { tenantId: "t-1" });
+    expect(mocks.recordAudit).toHaveBeenCalledWith(access, expect.objectContaining({ action: "compliance.gl_export", after: { format: "palbon_json", lines: 2 } }));
   });
   it("refuses to reconcile without an ERP acknowledgement", async () => {
     mocks.tenantTx.mockResolvedValueOnce([[row], lines]);

@@ -99,10 +99,11 @@ export async function searchKnowledge(access: Access, query: string, limit: numb
       order by created_at desc limit 200
     `,
   ]);
-  const scored = (rows as Array<{ attributes: { title: string; section: string; text: string; keywords: string[]; checksum: string } }>)
+  const scored = (rows as Array<{ attributes: { title: string; section: string; text: string; keywords?: unknown; checksum: string } }>)
     .map((row) => ({
       passage: row.attributes,
-      score: row.attributes.keywords.reduce((score, keyword) => score + (normalized.includes(keyword.toLowerCase()) || terms.has(keyword.toLowerCase()) ? 1 : 0), 0),
+      // Chunks written by other ingesters may carry no keyword list; they simply do not match.
+      score: (Array.isArray(row.attributes.keywords) ? row.attributes.keywords.filter((k): k is string => typeof k === "string") : []).reduce((score, keyword) => score + (normalized.includes(keyword.toLowerCase()) || terms.has(keyword.toLowerCase()) ? 1 : 0), 0),
     }))
     .filter((result) => result.score > 0)
     .sort((a, b) => b.score - a.score)
@@ -193,7 +194,7 @@ export async function getRun(access: Access, runId: string) {
 }
 
 export const submitAiFeedbackSchema = z.object({
-  runId: z.string().uuid(),
+  runId: z.guid(),
   rating: z.enum(["up", "down"]),
   comment: z.string().trim().max(1000).optional(),
 });
@@ -212,8 +213,8 @@ export async function submitAiFeedback(access: Access, input: z.infer<typeof sub
 }
 
 export const requestReviewSchema = z.object({
-  runId: z.string().uuid(),
-  assigneeMembershipId: z.string().uuid().optional(),
+  runId: z.guid(),
+  assigneeMembershipId: z.guid().optional(),
   summary: z.string().trim().min(1).max(1000),
 });
 

@@ -11,7 +11,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const access = await requireAccess(request);
     const { id } = await params;
-    if (!z.string().uuid().safeParse(id).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid document reference." });
+    if (!z.guid().safeParse(id).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid document reference." });
     const download = new URL(request.url).searchParams.get("download") === "1";
     const file = await readLibraryFile(access, id, download ? "download" : "view", requestId);
     const name = file.fileName.replace(/["\\\r\n]/g, "");

@@ -5,27 +5,34 @@ import { Tabs } from "@base-ui/react/tabs";
 import { useSWRConfig } from "swr";
 import { Download, FileText, History, LayoutDashboard, Layers, Network, TriangleAlert, Upload, UserPlus, Users } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useTranslation } from "@/context/I18nContext";
 import { useHRMS } from "@/context/HRMSContext";
-import { getWorkbookRowsForModule, recordCellValue } from "@/lib/demo-workbook-adapter.mjs";
+import { getWorkbookRowsForModule, recordCellValueOrNull } from "@/lib/demo-workbook-adapter.mjs";
 import { downloadCSV } from "@/utils/exportUtils";
 import BulkOnboardingModal from "@/components/Workspace/BulkOnboardingModal";
 import { Button, MenuButton, PageHeader, Scope, cx, ui } from "@/design/redesign/ui";
-import { STATUS_LABELS, fullName, usePeople, type DirectoryRow, type DirectoryStatus } from "./data";
+import { OverflowMore, overflowTabsClass } from "@/components/Common/OverflowTabs";
+import { apiMessage, CORE_HR_NS, directoryCsv, fullName, usePeople, type DirectoryRow, type DirectoryStatus } from "./data";
 import Directory, { type PersonRow } from "./sections/Directory";
 import { Audit, Organisation, Overview, Positions } from "./sections/Registers";
-import EmployeeProfile from "./profile/EmployeeProfile";
+import { useEmployeeOpenRequests } from "@/components/Workspace/useComplianceAlerts";
+import type { EmployeeOpenRequest } from "@/lib/compliance-alerts";
+import EmployeeProfile, { type ProfileSection } from "./profile/EmployeeProfile";
 import EmployeeForm from "./form/EmployeeForm";
 import Flags from "./sections/Flags";
 
+import styles from './CoreHrWorkspace.module.css';
 type SectionId = "overview" | "directory" | "organisation" | "positions" | "flags" | "audit";
 
-const SECTIONS: Array<{ id: SectionId; label: string; icon: typeof Users }> = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "directory", label: "Directory", icon: Users },
-  { id: "organisation", label: "Organisation", icon: Network },
-  { id: "positions", label: "Positions", icon: Layers },
-  { id: "flags", label: "Warnings & alerts", icon: TriangleAlert },
-  { id: "audit", label: "Audit trail", icon: History },
+const NS = "modules.CoreHr.Workspace";
+
+const SECTIONS: Array<{ id: SectionId; icon: typeof Users }> = [
+  { id: "overview", icon: LayoutDashboard },
+  { id: "directory", icon: Users },
+  { id: "organisation", icon: Network },
+  { id: "positions", icon: Layers },
+  { id: "flags", icon: TriangleAlert },
+  { id: "audit", icon: History },
 ];
 
 /** Navigation sub-features (navigation.catalog.json) → the section that holds them. */
@@ -63,6 +70,7 @@ export default function CoreHrWorkspace({ activeSubFeature, tab }: { activeSubFe
   const { user, isEntitled, tenantAccess } = useAuth() as {
     user?: { role?: string }; isEntitled: (key: string) => boolean; tenantAccess?: { tenant?: { name?: string } } | null;
   };
+  const { t } = useTranslation();
   const { showToast } = (useHRMS() ?? {}) as { showToast?: (title: string, message: string, type?: string) => void };
   const people = usePeople();
   const { mutate: mutateCache } = useSWRConfig();
@@ -71,6 +79,10 @@ export default function CoreHrWorkspace({ activeSubFeature, tab }: { activeSubFe
   const [openPersonId, setOpenPersonId] = useState<string | null>(null);
   const [form, setForm] = useState<{ mode: "create" | "edit"; id: string | null } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  // Compliance alerts (banner Review, notification centre) open one employee at the section they concern.
+  const [pendingOpen, setPendingOpen] = useState<EmployeeOpenRequest | null>(null);
+  const [profileSection, setProfileSection] = useState<ProfileSection | undefined>(undefined);
+  useEmployeeOpenRequests(setPendingOpen);
 
   // Navigating from the menu to another People screen moves to its section.
   if (activeSubFeature !== lastSubFeature) {
@@ -85,7 +97,7 @@ export default function CoreHrWorkspace({ activeSubFeature, tab }: { activeSubFe
   const showSample = Boolean(tenantAccess) && isEntitled("administration.sample_data");
 
   const rows = useMemo<PersonRow[]>(() => {
-    const real = (people.data?.directory ?? []).map((row) => ({ ...row, name: fullName(row) }));
+    const real = (people.data?.directory ?? []).map((row) => ({ ...row, name: fullName(row, t(CORE_HR_NS, "unnamed")) }));
     if (!showSample) return real;
     const codes = new Set(real.map((row) => row.employee_code));
     const sample = (getWorkbookRowsForModule("person_record") as Array<{ source: Record<string, string> }>)
@@ -94,32 +106,39 @@ export default function CoreHrWorkspace({ activeSubFeature, tab }: { activeSubFe
         const [first = "", ...rest] = String(record.source["Full name"] ?? "").split(" ");
         const row: DirectoryRow = {
           id: `sample:${record.source["Employee code"]}`, employee_code: record.source["Employee code"], first_name: first, last_name: rest.join(" "),
-          designation: String(recordCellValue(record, "Position") ?? record.source["Designation"] ?? "—"), department: String(recordCellValue(record, "Department") ?? record.source["Org unit"] ?? "—"),
-          location: String(recordCellValue(record, "Location") ?? record.source["Location"] ?? "—"), band: record.source["Band"] ?? null, worker_class: record.source["Worker class"] ?? null,
+          designation: (recordCellValueOrNull(record, "Position") ?? record.source["Designation"] ?? null), department: (recordCellValueOrNull(record, "Department") ?? record.source["Org unit"] ?? null),
+          location: (recordCellValueOrNull(record, "Location") ?? record.source["Location"] ?? null), band: record.source["Band"] ?? null, worker_class: record.source["Worker class"] ?? null,
           manager_code: record.source["Manager code"] ?? null, manager_name: record.source["Manager name"] ?? null, joining_date: record.source["Date of joining"] ?? null,
           work_email: null, record_status: record.source["Status"] ?? "", status: toStatus(record.source["Status"]),
         };
-        return { ...row, name: String(record.source["Full name"] ?? fullName(row)), sample: true };
+        return { ...row, name: String(record.source["Full name"] ?? fullName(row, t(CORE_HR_NS, "unnamed"))), sample: true };
       });
     return [...real, ...sample];
-  }, [people.data, showSample]);
+  }, [people.data, showSample, t]);
+
+  // Applied during render once the directory has loaded (same pattern as the sub-feature sync above).
+  if (pendingOpen && people.data) {
+    setPendingOpen(null);
+    if (rows.some((row) => row.id === pendingOpen.employeeId)) {
+      setProfileSection(pendingOpen.section === "documents" ? "documents" : pendingOpen.section === "custom_fields" ? "custom" : "visa");
+      setOpenPersonId(pendingOpen.employeeId);
+    }
+  }
 
   const openPerson = rows.find((row) => row.id === openPersonId) ?? null;
-  const open = useCallback((row: PersonRow) => setOpenPersonId(row.id), []);
+  const open = useCallback((row: PersonRow) => { setProfileSection(undefined); setOpenPersonId(row.id); }, []);
   const openByCode = useCallback((code: string) => { const row = rows.find((item) => item.employee_code === code); if (row) setOpenPersonId(row.id); }, [rows]);
   const openById = useCallback((id: string) => { if (rows.some((row) => row.id === id)) setOpenPersonId(id); }, [rows]);
   const edit = useCallback((row: PersonRow) => setForm({ mode: "edit", id: row.id }), []);
+
   const add = useCallback(() => setForm({ mode: "create", id: null }), []);
 
   const activeCount = rows.filter((row) => row.status === "active" && !row.sample).length;
   const counts: Partial<Record<SectionId, number>> = { directory: rows.length };
 
   function exportAll() {
-    downloadCSV(
-      `employees-${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Employee code", "Name", "Designation", "Department", "Location", "Manager", "Joined", "Status", "Work email"],
-      rows.filter((row) => !row.sample).map((row) => [row.employee_code, row.name, row.designation, row.department, row.location, row.manager_name ?? "", row.joining_date ?? "", STATUS_LABELS[row.status].label, row.work_email ?? ""]),
-    );
+    const csv = directoryCsv(t, rows.filter((row) => !row.sample));
+    downloadCSV(csv.fileName, csv.headers, csv.rows);
   }
 
   return (
@@ -127,42 +146,44 @@ export default function CoreHrWorkspace({ activeSubFeature, tab }: { activeSubFe
       <div className={cx(ui.page, ui.fit)}>
         {openPerson ? (
           <EmployeeProfile
-            key={openPerson.id}
+            key={`${openPerson.id}:${profileSection ?? "summary"}`}
             person={openPerson}
+            initialSection={profileSection}
             organisation={organisation}
             canEdit={canEdit}
             showCareer={isEntitled("people.records.career_history")}
-            onBack={() => setOpenPersonId(null)}
+            onBack={() => { setOpenPersonId(null); setProfileSection(undefined); }}
             onEdit={() => edit(openPerson)}
             onOpenManager={openByCode}
           />
         ) : (
           <>
             <PageHeader
-              eyebrow="Core HR"
-              title="People"
-              description={people.data ? `${organisation ? `${organisation} · ` : ""}${activeCount.toLocaleString("en-IN")} active ${activeCount === 1 ? "employee" : "employees"}` : "Employee records, organisation structure, positions and documents."}
+              eyebrow={t(NS, "eyebrow")}
+              title={t(NS, "title")}
+              description={people.data ? `${organisation ? `${organisation} · ` : ""}${t(NS, "active_count", { count: activeCount })}` : t(NS, "description")}
               actions={
                 <>
-                  <MenuButton label="Export" icon={Download} actions={[{ label: "Directory as CSV", icon: Download, onSelect: exportAll, disabled: rows.length === 0 }]} />
-                  {canEdit && <Button icon={Upload} onClick={() => setImportOpen(true)}>Import</Button>}
-                  {canEdit && <Button variant="primary" icon={UserPlus} onClick={add}>Add employee</Button>}
+                  <MenuButton label={t(NS, "export")} icon={Download} actions={[{ label: t(NS, "export_csv"), icon: Download, onSelect: exportAll, disabled: rows.length === 0 }]} />
+                  {canEdit && <Button icon={Upload} onClick={() => setImportOpen(true)}>{t(NS, "import")}</Button>}
+                  {canEdit && <Button variant="primary" icon={UserPlus} onClick={add}>{t(NS, "add_employee")}</Button>}
                 </>
               }
             />
             <Tabs.Root className={ui.fit} value={section} onValueChange={(value) => setSection(value as SectionId)}>
-              <Tabs.List className={ui.tabsList} aria-label="People sections">
-                {SECTIONS.filter(({ id }) => id !== "flags" || showFlags).map(({ id, label, icon: Icon }) => (
+              <Tabs.List className={cx(ui.tabsList, overflowTabsClass)} aria-label={t(NS, "sections_aria")}>
+                {SECTIONS.filter(({ id }) => id !== "flags" || showFlags).map(({ id, icon: Icon }) => (
                   <Tabs.Tab key={id} value={id} className={ui.tab}>
-                    <Icon aria-hidden="true" />{label}{counts[id] !== undefined && <span className={ui.tabCount}>{counts[id]}</span>}
+                    <Icon aria-hidden="true" />{t(NS, `section_${id}`)}{counts[id] !== undefined && <span className={ui.tabCount}>{counts[id]}</span>}
                   </Tabs.Tab>
                 ))}
                 <Tabs.Indicator className={ui.tabIndicator} />
+                <OverflowMore />
               </Tabs.List>
-              <div className={ui.fit} style={{ marginTop: 16 }}>
+              <div className={`${ui.fit} ${styles.fit}`}>
                 <Tabs.Panel className={ui.fitPane} value="overview"><Overview data={people.data} people={rows} onOpen={open} onShow={(id) => setSection(id as SectionId)} /></Tabs.Panel>
                 <Tabs.Panel className={ui.fitPane} value="directory">
-                  <Directory rows={rows} loading={people.isLoading} error={people.error?.message ?? null} onRetry={() => void people.mutate()} canEdit={canEdit} onOpen={open} onEdit={edit} onAdd={add} />
+                  <Directory rows={rows} loading={people.isLoading} error={people.error ? apiMessage(t, people.error) : null} onRetry={() => void people.mutate()} canEdit={canEdit} onOpen={open} onEdit={edit} onAdd={add} />
                 </Tabs.Panel>
                 <Tabs.Panel className={ui.fitPane} value="organisation"><Organisation data={people.data} people={rows} canSeeGroup={isEntitled("people.legal_entities.group_structure")} onOpen={open} /></Tabs.Panel>
                 <Tabs.Panel className={ui.fitPane} value="positions"><Positions /></Tabs.Panel>
@@ -185,7 +206,7 @@ export default function CoreHrWorkspace({ activeSubFeature, tab }: { activeSubFe
           void people.mutate();
           void mutateCache((key) => typeof key === "string" && key.startsWith(`/api/v1/people/${id}`));
           void mutateCache((key) => typeof key === "string" && key.startsWith(`/api/v1/career-history/`));
-          showToast?.(mode === "edit" ? "Employee updated" : "Employee added", `${name} has been ${mode === "edit" ? "updated" : "added"}.`, "success");
+          showToast?.(t(NS, mode === "edit" ? "toast_updated_title" : "toast_added_title"), t(NS, mode === "edit" ? "toast_updated_body" : "toast_added_body", { name }), "success");
           if (mode === "create") setOpenPersonId(id);
         }}
       />

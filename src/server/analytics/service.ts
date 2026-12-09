@@ -89,7 +89,7 @@ async function ensureMciVersion(access: Access): Promise<string> {
 }
 
 export const computeMciSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   inputs: z.object({
     performance: z.number().min(0).max(100),
     skills: z.number().min(0).max(100),

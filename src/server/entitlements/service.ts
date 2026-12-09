@@ -1,4 +1,7 @@
+import { hasFullAccess } from "@/server/identity/full-access";
 import "server-only";
+import { enqueueKnowledgeSync } from "@/server/jobs/enqueue";
+import { cached, clearContextCache, prime } from "@/server/identity/context-cache";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
@@ -13,7 +16,14 @@ import type { ConfigValues, EntitlementState, ResolvedEntitlements } from "@/lib
 import { HttpError } from "@/server/platform/http";
 import type { Access } from "@/server/platform/access";
 
-type StoredRow = { feature_key: string; enabled: boolean; config: unknown };
+export type StoredRow = { feature_key: string; enabled: boolean; config: unknown };
+
+const entitlementsKey = (tenantId: string) => `entitlements:${tenantId}`;
+
+/** Seeds the per-tenant entitlement rows read in the same round trip as the authorization context. */
+export function primeEntitlementRows(tenantId: string, rows: StoredRow[]): void {
+  prime(entitlementsKey(tenantId), [`tenant:${tenantId}`], rows);
+}
 
 function toStates(rows: readonly StoredRow[]): EntitlementState[] {
   return rows.map((row) => ({
@@ -53,7 +63,8 @@ function platformPrelude(actorUserId: string) {
 /** Effective entitlements for the caller's active tenant (memoised on the Access object). */
 export async function entitlementsFor(access: Access): Promise<ResolvedEntitlements> {
   if (access.entitlements) return access.entitlements;
-  const rows = await loadRows(tenantPreludeFor(access), access.tenantId);
+  // Tenant-level settings: cached per tenant for the TTL, dropped at once when they change here.
+  const rows = await cached(entitlementsKey(access.tenantId), [`tenant:${access.tenantId}`], () => loadRows(tenantPreludeFor(access), access.tenantId));
   access.entitlements = resolveEntitlements(toStates(rows));
   return access.entitlements;
 }
@@ -73,6 +84,8 @@ function label(key: string) {
 
 /** Fails with 403 FEATURE_DISABLED unless `key` is active for the caller's tenant. */
 export async function requireEntitlement(access: Access, key: string): Promise<void> {
+  // Owner / super_admin roles reach every module of their own organisation, switched on or not (full-access.ts).
+  if (hasFullAccess(access.context.permissions)) return;
   const resolved = await entitlementsFor(access);
   const entry = resolved.entries[key];
   if (!entry) throw new Error(`Unknown entitlement key: ${key}`);
@@ -86,6 +99,7 @@ export async function requireEntitlement(access: Access, key: string): Promise<v
 }
 
 export async function isEntitled(access: Access, key: string): Promise<boolean> {
+  if (hasFullAccess(access.context.permissions)) return true;
   return (await entitlementsFor(access)).entries[key]?.active ?? false;
 }
 
@@ -232,6 +246,8 @@ export async function applyEntitlementChanges(args: {
   reason?: string;
   requestId?: string | null;
 }): Promise<ResolvedEntitlements> {
+  // Entitlements change: cached tenant settings and access contexts are stale.
+  clearContextCache();
   const prelude =
     args.authority === "platform"
       ? platformPrelude(args.actorUserId)
@@ -271,7 +287,11 @@ export async function applyEntitlementChanges(args: {
       `,
     ];
   });
-  if (writes.length) await sqlClient.transaction([...prelude, ...writes]);
+  if (writes.length) {
+    await sqlClient.transaction([...prelude, ...writes]);
+    // Company policy chunks include module settings; refresh them. Never fails the change.
+    await enqueueKnowledgeSync(args.tenantId, "module_settings_changed");
+  }
   return resolveEntitlements(
     toStates(await loadRows(prelude, args.tenantId)),
   );

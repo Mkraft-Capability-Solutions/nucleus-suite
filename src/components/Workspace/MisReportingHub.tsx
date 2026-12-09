@@ -10,6 +10,8 @@ import { CatalogueSection, QualitySection, RiskSection, SourcesSection, type Sec
 import ReportSection from "./mis-hub/ReportSection";
 import { useTeamHistory } from "./mis-hub/useTeamHistory";
 import styles from "./MisReportingHub.module.css";
+import { FilledField } from "@/components/Common/FilledField";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 type Toast = (title: string, message: string, type?: string) => void;
 type Props = { showToast?: Toast; onNavigate?: (tab: string, sub?: string) => void; setMisMasterData?: unknown };
@@ -42,7 +44,7 @@ export default function MisReportingHub({ showToast }: Props) {
       log(label(t, "eventChecked", { file: file.name }));
       showToast?.(label(t, "importChecked"), label(t, "qualityResult", { file: result.file, accepted: result.accepted, rejected: result.rejected.length }), "info");
     } catch (error) {
-      const message = error instanceof ImportCheckError ? label(t, error.key) : error instanceof Error ? error.message : "";
+      const message = error instanceof ImportCheckError ? label(t, error.key) : userErrorMessage(error);
       showToast?.(label(t, "importFailed"), message, "error");
     } finally {
       if (fileInput.current) fileInput.current.value = "";
@@ -82,8 +84,8 @@ export default function MisReportingHub({ showToast }: Props) {
           <h1 id="mis-title">{label(t, "title")}</h1>
           <p>{label(t, "period", { from: period.from, to: period.to })}</p>
           <div className={styles.contextGrid}>
-            <label><span>{label(t, "from")}</span><input type="date" value={period.from} max={period.to} onChange={(e) => e.target.value && setPeriod((p) => ({ ...p, from: e.target.value }))} /></label>
-            <label><span>{label(t, "to")}</span><input type="date" value={period.to} min={period.from} onChange={(e) => e.target.value && setPeriod((p) => ({ ...p, to: e.target.value }))} /></label>
+            <FilledField id="mis-period-from" type="date" compact label={label(t, "from")} value={period.from} max={period.to} onChange={(e) => e.target.value && setPeriod((p) => ({ ...p, from: e.target.value }))} />
+            <FilledField id="mis-period-to" type="date" compact label={label(t, "to")} value={period.to} min={period.from} onChange={(e) => e.target.value && setPeriod((p) => ({ ...p, to: e.target.value }))} />
           </div>
         </div>
         <div className={styles.headerActions}>

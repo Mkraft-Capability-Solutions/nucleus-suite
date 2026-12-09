@@ -4,10 +4,16 @@ import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { MAX_DOCUMENT_BYTES, detectFileKind } from "@/lib/documents/file-types";
-import { renderPdf } from "@/lib/documents/simple-pdf";
+import { maskTail, renderBrandedPayslip } from "@/lib/documents/payslip-layout";
+import { loadCompanyIdentity } from "@/server/documents/company-identity";
 import { authorize } from "@/server/identity/authorization";
 import { tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { listComponents } from "@/server/payroll/components";
+import { buildPayslipLines } from "@/server/payroll/payslips";
+import { discardFile, deleteVersionFile, fileStore, putVersionFile, readVersionFile, storageLimits } from "@/server/storage";
+import { assertWithinQuota } from "@/server/storage/quota";
+import { loadUsage, usageReport } from "@/server/storage/usage";
 import { classify, documentAccess, mayDelete, type DocumentAccess, type Reach } from "@/lib/documents/access";
 
 export { classify, documentAccess, mayDelete, type DocumentAccess, type Reach };
@@ -74,7 +80,7 @@ const LIBRARY_SELECT = `
     nullif(trim(e.designation), '') as designation, coalesce(nullif(trim(e.department), ''), '${NO_DEPARTMENT}') as department,
     coalesce(le.id::text, 'none') as company_id, coalesce(le.legal_name, '${NO_COMPANY}') as company, ${FORMER} as former,
     v.attributes->>'mime' as mime, case when v.attributes->>'size_bytes' ~ '^[0-9]+$' then (v.attributes->>'size_bytes')::bigint end as size_bytes,
-    v.attributes->>'file_name' as file_name, coalesce(v.attributes ? 'content_base64', false) or p.id is not null as has_file,
+    v.attributes->>'file_name' as file_name, coalesce(v.attributes ? 'content_base64' or v.attributes ? 'object_key', false) or p.id is not null as has_file,
     coalesce(v.created_at, d.created_at)::text as uploaded_at,
     case when ue.id is not null then trim(coalesce(ue.first_name, '') || ' ' || coalesce(ue.last_name, '')) else d.attributes->>'uploaded_by_name' end as uploaded_by,
     case when p.id is not null then 'system' else coalesce(d.attributes->>'source', 'record') end as source,
@@ -112,8 +118,8 @@ function toDocument(row: Row, rights: DocumentAccess): LibraryDocument {
 export const listFiltersSchema = z.object({
   company: z.string().max(80).optional(),
   department: z.string().max(120).optional(),
-  employee: z.string().uuid().optional(),
-  type: z.string().uuid().optional(),
+  employee: z.guid().optional(),
+  type: z.guid().optional(),
   search: z.string().max(80).optional(),
 });
 
@@ -191,8 +197,8 @@ export async function libraryTree(access: Access): Promise<LibraryTree> {
 /* ------------------------------------------------------------------ */
 
 export const uploadSchema = z.object({
-  employeeId: z.string().uuid(),
-  documentTypeId: z.string().uuid(),
+  employeeId: z.guid(),
+  documentTypeId: z.guid(),
   title: z.string().trim().min(1, "Give the document a title.").max(200),
   documentNumber: z.string().trim().max(60).optional(),
   issuedOn: z.iso.date().optional(),
@@ -208,6 +214,7 @@ export async function uploadToLibrary(access: Access, input: z.infer<typeof uplo
   const bytes = new Uint8Array(Buffer.from(input.contentBase64, "base64"));
   if (bytes.length === 0) throw new HttpError({ status: 422, code: "VALIDATION_FAILED", message: "The file is empty." });
   if (bytes.length > MAX_DOCUMENT_BYTES) throw new HttpError({ status: 413, code: "PAYLOAD_TOO_LARGE", message: "Files are limited to 10 MB." });
+  assertWithinQuota(bytes.length, await loadUsage(access, input.employeeId), storageLimits());
   const kind = detectFileKind(bytes, input.fileName);
   if (!kind) throw new HttpError({ status: 415, code: "UNSUPPORTED_MEDIA_TYPE", message: "This file type is not accepted. Upload a PDF, an image (PNG, JPEG, WebP), a Word or Excel file, or plain text." });
   const today = new Date().toISOString().slice(0, 10);
@@ -237,16 +244,25 @@ export async function uploadToLibrary(access: Access, input: z.infer<typeof uplo
     // A document HR files is accepted as filed; one a person files about themselves waits for HR to verify it.
     verification: source === "hr" ? "verified" : "pending", source, uploaded_by_user: access.context.actorUserId, uploaded_by_employee: rights.employeeId, uploaded_by_name: uploadedByName, current_version: 1,
   };
+  const versionId = randomUUID();
+  const store = fileStore();
+  // The bytes go to the bucket first; if the metadata transaction fails the object is removed again.
+  const stored = await putVersionFile(store, { tenantId: access.tenantId, documentId: id, versionId }, bytes, kind.mime);
+  try {
   await tenantTx(access, [
     sqlClient`insert into documents (id, tenant_id, document_type_id, employee_id, attributes) values (${id}, ${access.tenantId}, ${input.documentTypeId}, ${input.employeeId}, ${JSON.stringify(attributes)}::jsonb)`,
-    sqlClient`insert into document_versions (tenant_id, document_id, attributes) values (${access.tenantId}, ${id}, ${JSON.stringify({
-      version: 1, title: input.title, file_name: input.fileName, mime: kind.mime, size_bytes: bytes.length, sha256, scan: "available", scan_method: "file-signature",
-      content_base64: Buffer.from(bytes).toString("base64"), expires_at: input.expiresOn ?? null,
+    sqlClient`insert into document_versions (id, tenant_id, document_id, attributes) values (${versionId}, ${access.tenantId}, ${id}, ${JSON.stringify({
+      version: 1, title: input.title, file_name: input.fileName, mime: kind.mime, scan: "available", scan_method: "file-signature",
+      ...stored, expires_at: input.expiresOn ?? null,
     })}::jsonb)`,
     sqlClient`insert into audit_events (tenant_id, actor_user_id, membership_id, action, entity_type, entity_id, reason, after, request_id)
       values (${access.tenantId}, ${access.context.actorUserId}, ${access.context.membershipId}, 'document.upload', 'document', ${id},
         ${source === "self" ? "Uploaded to own folder" : "Uploaded to the employee's folder"}, ${JSON.stringify({ title: input.title, type: type.name, file_name: input.fileName, size_bytes: bytes.length, sha256 })}::jsonb, ${uuidOrNull(requestId)}::uuid)`,
   ]);
+  } catch (error) {
+    await discardFile(store, access.tenantId, stored);
+    throw error;
+  }
   return { id, title: input.title, mime: kind.mime, sizeBytes: bytes.length, verification: attributes.verification };
 }
 
@@ -270,15 +286,19 @@ export async function readLibraryFile(access: Access, id: string, intent: "view"
 
   let file: { bytes: Uint8Array; mime: string; fileName: string } | null = null;
   const [versions] = await tenantTx(access, [
-    sqlClient`select attributes->>'content_base64' as content, attributes->>'mime' as mime, attributes->>'file_name' as file_name, attributes->>'scan' as scan
+    sqlClient`select attributes->>'content_base64' as content, attributes->>'object_key' as object_key, attributes->>'mime' as mime, attributes->>'file_name' as file_name, attributes->>'scan' as scan
       from document_versions where tenant_id = ${access.tenantId} and document_id = ${id} order by created_at desc limit 1`,
   ]);
   const version = (versions as Row[])[0];
-  if (version?.content) {
-    if (version.scan && version.scan !== "available") throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: "This file has not passed its check yet." });
-    file = { bytes: new Uint8Array(Buffer.from(String(version.content), "base64")), mime: String(version.mime ?? "application/octet-stream"), fileName: String(version.file_name ?? `${document.title}.pdf`) };
+  // A payslip is always drawn fresh from its payroll run on the current company template.
+  const stored = !document.isPayslip && version && (version.content || version.object_key)
+    ? await readVersionFile(fileStore(), access.tenantId, { object_key: str(version.object_key), content_base64: str(version.content) })
+    : null;
+  if (stored) {
+    if (version?.scan && version.scan !== "available") throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: "This file has not passed its check yet." });
+    file = { bytes: stored, mime: String(version?.mime ?? "application/octet-stream"), fileName: String(version?.file_name ?? `${document.title}.pdf`) };
   } else if (document.isPayslip) {
-    file = await payslipPdf(access, id, document);
+    file = await renderPayslipForDocument(access, id, document);
   }
   if (!file) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "No file is stored for this record." });
   await tenantTx(access, [
@@ -289,28 +309,58 @@ export async function readLibraryFile(access: Access, id: string, intent: "view"
   return file;
 }
 
-/** A payslip is generated from its payroll run, so its copy is rendered from the run's figures. */
-async function payslipPdf(access: Access, id: string, document: LibraryDocument) {
+/** A payslip is generated from its payroll run, so its copy is rendered from the run's figures on the company's own template. */
+export async function renderPayslipForDocument(access: Access, id: string, document: LibraryDocument) {
   const [rows] = await tenantTx(access, [
-    sqlClient`select p.attributes as slip, t.name as organisation, coalesce(s.currency, t.default_currency, 'INR') as currency
+    sqlClient`select p.attributes as slip, p.payroll_run_employee_id as run_employee_id,
+        coalesce(r.currency, s.currency, t.default_currency, 'INR') as currency, coalesce(s.locale, 'en-IN') as locale,
+        e.legal_entity_id as legal_entity_id, coalesce(lc.attributes->>'name', e.location) as location, coalesce(dp.attributes->>'name', e.department) as department_name, e.joining_date::text as joining_date, e.bank_name, e.bank_account_no, e.pan_number, e.uan, e.esic_number,
+        pre.attributes->>'pay_days' as pay_days, pre.attributes->>'lop_days' as lop_days
       from payslips p join tenants t on t.id = p.tenant_id left join tenant_settings s on s.tenant_id = t.id
+      left join payroll_run_employees pre on pre.id = p.payroll_run_employee_id and pre.tenant_id = p.tenant_id
+      left join employees e on e.id = pre.employee_id and e.tenant_id = p.tenant_id
+      left join departments dp on dp.tenant_id = e.tenant_id and dp.attributes->>'code' = e.department
+      left join locations lc on lc.tenant_id = e.tenant_id and lc.attributes->>'code' = e.location
+      left join payroll_runs r on r.id = pre.payroll_run_id and r.tenant_id = p.tenant_id
       where p.tenant_id = ${access.tenantId} and p.document_id = ${id} limit 1`,
   ]);
-  const row = (rows as Array<{ slip: { period?: string; totals?: Record<string, number>; generated_at?: string }; organisation: string; currency: string }>)[0];
+  const row = (rows as Array<{ slip: { period?: string; totals?: Record<string, number>; generated_at?: string }; run_employee_id: string | null; currency: string; locale: string; legal_entity_id: string | null; location: string | null; department_name: string | null; joining_date: string | null; bank_name: string | null; bank_account_no: string | null; pan_number: string | null; uan: string | null; esic_number: string | null; pay_days: string | null; lop_days: string | null }>)[0];
   if (!row) return null;
-  const money = (minor: number | undefined) => (typeof minor === "number" ? new Intl.NumberFormat("en-IN", { style: "currency", currency: row.currency, maximumFractionDigits: 2 }).format(minor / 100) : "-");
-  const totals = row.slip.totals ?? {};
-  const bytes = renderPdf({
-    heading: `Payslip ${row.slip.period ?? ""}`.trim(),
-    subheading: `${document.company} - ${row.organisation}`,
-    lines: [
-      { label: "Employee", value: `${document.employeeName} (${document.employeeCode})` },
-      { label: "Designation", value: document.designation ?? "-" },
-      { label: "Department", value: document.department },
-      { label: "Pay period", value: row.slip.period ?? "-" },
-    ],
-    sections: [{ title: "Pay", lines: [{ label: "Gross pay", value: money(totals.gross_minor) }, { label: "Deductions", value: money(totals.deductions_minor) }, { label: "Net pay", value: money(totals.net_minor) }] }],
-    footer: `Generated from the finalised payroll run${row.slip.generated_at ? ` on ${row.slip.generated_at.slice(0, 10)}` : ""}. Document ${document.code ?? id}.`,
+  // The component lines the run recorded, labelled and ordered by the pay component master.
+  const breakdown = row.run_employee_id
+    ? await (async () => {
+        const [lineRows] = await tenantTx(access, [
+          sqlClient`select pay_component_id, (attributes->>'code') as code, (attributes->>'kind') as kind, (attributes->>'amount_minor')::bigint as amount
+            from payroll_lines where tenant_id = ${access.tenantId} and payroll_run_employee_id = ${row.run_employee_id} order by created_at`,
+        ]);
+        return buildPayslipLines(
+          (lineRows as Array<{ pay_component_id: string | null; code: string | null; kind: string | null; amount: number | string | null }>).map((line) => ({
+            componentId: line.pay_component_id, code: line.code ?? "", kind: line.kind ?? "earning", amountMinor: Number(line.amount ?? 0),
+          })),
+          await listComponents(access),
+        );
+      })()
+    : null;
+  const toLine = (line: { label: string; amountMinor: number }) => ({ label: line.label, amountMinor: line.amountMinor });
+  const identity = await loadCompanyIdentity(access, { legalEntityId: row.legal_entity_id, locale: row.locale });
+  const days = (value: string | null) => (value !== null && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null);
+  const bytes = renderBrandedPayslip({
+    identity,
+    period: row.slip.period ?? null,
+    employee: {
+      name: document.employeeName, code: document.employeeCode, designation: document.designation, department: row.department_name ?? document.department, location: row.location,
+      joiningDate: row.joining_date, bankName: row.bank_name, bankAccountMasked: maskTail(row.bank_account_no), panMasked: maskTail(row.pan_number), uan: row.uan, esiNumber: row.esic_number,
+    },
+    payDays: days(row.pay_days),
+    lopDays: days(row.lop_days),
+    currency: (row.currency || "INR").toUpperCase(),
+    earnings: (breakdown?.earnings ?? []).map(toLine),
+    deductions: (breakdown?.deductions ?? []).map(toLine),
+    employerContributions: (breakdown?.informational ?? []).map(toLine),
+    totals: { grossMinor: row.slip.totals?.gross_minor ?? null, deductionsMinor: row.slip.totals?.deductions_minor ?? null, netMinor: row.slip.totals?.net_minor ?? null },
+    generatedAt: row.slip.generated_at ?? null,
+    documentRef: document.code ?? id,
+    locale: row.locale,
   });
   return { bytes, mime: "application/pdf", fileName: `${document.title.replace(/[^\w.-]+/g, "-")}.pdf` };
 }
@@ -324,16 +374,54 @@ export async function deleteFromLibrary(access: Access, id: string, reason: stri
   if (document.isPayslip) throw new HttpError({ status: 422, code: "POLICY_VIOLATION", message: "Payslips stay with their payroll run and cannot be deleted here." });
   if (!document.canDelete) forbidden(rights.delete === "self" ? "You can delete only documents you uploaded yourself." : "Your role cannot delete documents.");
   const now = new Date().toISOString();
+  const [objects] = await tenantTx(access, [
+    sqlClient`select attributes->>'object_key' as object_key from document_versions where tenant_id = ${access.tenantId} and document_id = ${id} and attributes ? 'object_key'`,
+  ]);
   await tenantTx(access, [
     sqlClient`update documents set record_status = 'deleted', updated_at = now(),
         attributes = attributes || ${JSON.stringify({ deleted_at: now, deleted_by_user: access.context.actorUserId, deletion_reason: reason || null })}::jsonb
       where tenant_id = ${access.tenantId} and id = ${id}`,
     // The file itself is removed; the record of what was filed, and by whom, stays for the audit trail.
-    sqlClient`update document_versions set attributes = (attributes - 'content_base64') || ${JSON.stringify({ purged_at: now })}::jsonb, updated_at = now()
+    // The object key is kept as `pending_object_delete` until the object is really gone, so a failed delete can be retried.
+    sqlClient`update document_versions set updated_at = now(),
+        attributes = (attributes - 'content_base64' - 'object_key') || ${JSON.stringify({ purged_at: now })}::jsonb
+          || case when attributes ? 'object_key' then jsonb_build_object('pending_object_delete', attributes->'object_key') else '{}'::jsonb end
       where tenant_id = ${access.tenantId} and document_id = ${id}`,
     sqlClient`insert into audit_events (tenant_id, actor_user_id, membership_id, action, entity_type, entity_id, reason, after, request_id)
       values (${access.tenantId}, ${access.context.actorUserId}, ${access.context.membershipId}, 'document.delete', 'document', ${id},
         ${reason || "Deleted from the document library"}, ${JSON.stringify({ title: document.title, employee: document.employeeCode })}::jsonb, ${uuidOrNull(requestId)}::uuid)`,
   ]);
+  // The metadata is committed first; an object that fails to delete is retried by the purge scan, never left readable.
+  for (const row of objects as Row[]) {
+    try {
+      await deleteVersionFile(fileStore(), access.tenantId, { object_key: str(row.object_key) });
+      await tenantTx(access, [sqlClient`update document_versions set attributes = attributes - 'pending_object_delete' where tenant_id = ${access.tenantId} and document_id = ${id} and attributes->>'pending_object_delete' = ${str(row.object_key) ?? ""}`]);
+    } catch (error) {
+      console.warn("[documents.library] object delete deferred", { id, reason: (error as Error).name });
+    }
+  }
   return { id, deleted: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* Storage usage                                                       */
+/* ------------------------------------------------------------------ */
+
+export const storageUsageQuerySchema = z.object({ employeeId: z.guid().optional() });
+
+/** Used / limit bytes for one employee and, for callers who see everyone's documents, for the tenant. */
+export async function getStorageUsage(access: Access, query: z.infer<typeof storageUsageQuerySchema>) {
+  const rights = accessOf(access);
+  const reach = rights.write ?? rights.read;
+  if (!reach) forbidden("Your role cannot open documents.");
+  const employeeId = query.employeeId ?? rights.employeeId;
+  if (!employeeId) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Choose an employee.", details: [{ field: "employeeId", issue: "required" }] });
+  if (reach === "self" && employeeId !== rights.employeeId) forbidden("You can see the storage of your own folder only.");
+  const report = await usageReport(access, employeeId);
+  return {
+    employeeId,
+    employee: report.employee,
+    tenant: reach === "all" ? report.tenant : null,
+    maxFileBytes: storageLimits().maxFileBytes,
+  };
 }

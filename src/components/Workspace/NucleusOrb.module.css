@@ -1,0 +1,109 @@
+.root {
+  width: calc(var(--size) * 1px);
+  height: calc(var(--size) * 1px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: default;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.root[role="button"][tabindex] {
+  cursor: pointer;
+}
+
+.halo {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  --halo-base: 0.08;
+  background: radial-gradient(circle, transparent 60%, rgb(from var(--palette-hex-8b5cf6) r g b / calc(var(--assistant, 0) * 0.55 + var(--user, 0) * 0.25 + var(--halo-base))) 100%) border-box;
+  transform: rotate(var(--spin, 0deg)) scale(calc(1 + var(--user, 0) * 0.08 + var(--assistant, 0) * 0.12));
+  transition: opacity 0.2s ease;
+}
+
+.root[data-listening="true"] .halo {
+  --halo-base: 0.25;
+}
+
+.root[data-speaking="true"] .halo {
+  --halo-base: 0.4;
+}
+
+.glow {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  --glow-px: 8px;
+  --glow-rgb: 139, 92, 246;
+  box-shadow: 0 0 calc(var(--glow-px) + var(--user, 0) * 16px + var(--assistant, 0) * 20px) rgba(var(--glow-rgb), calc(0.3 + var(--user, 0) * 0.4 + var(--assistant, 0) * 0.45));
+}
+
+.root[data-speaking="true"] .glow {
+  --glow-px: 18px;
+  --glow-rgb: 236, 72, 153;
+}
+
+.root[data-listening="true"] .glow {
+  --glow-px: 14px;
+  --glow-rgb: 56, 189, 248;
+}
+
+.logo {
+  width: calc(var(--size) * 0.82px);
+  height: calc(var(--size) * 0.82px);
+  position: relative;
+  z-index: 1;
+  filter:
+    drop-shadow(0 0 calc(4px + var(--assistant, 0) * 10px) rgb(from var(--palette-hex-8b5cf6) r g b / calc(0.5 + var(--assistant, 0) * 0.4)))
+    drop-shadow(0 0 calc(2px + var(--user, 0) * 8px) rgb(from var(--palette-sky-400) r g b / calc(0.3 + var(--user, 0) * 0.5)));
+  transform: scale(calc(1 + var(--user, 0) * 0.04 + var(--assistant, 0) * 0.05));
+  transition: transform 0.1s ease;
+  animation: nucleusIdle 3.2s ease-in-out infinite;
+}
+
+.root[data-speaking="true"] .logo {
+  animation: nucleusSpeak 0.85s ease-in-out infinite;
+}
+
+.root[data-listening="true"] .logo {
+  animation: nucleusListen 1.1s ease-in-out infinite;
+}
+
+@keyframes nucleusIdle {
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 1; }
+}
+
+@keyframes nucleusListen {
+  0%, 100% { transform: scale(0.96); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes nucleusSpeak {
+  0% { transform: scale(0.94) rotate(-1deg); }
+  33% { transform: scale(1.06) rotate(1deg); }
+  66% { transform: scale(0.98) rotate(-0.5deg); }
+  100% { transform: scale(0.94) rotate(-1deg); }
+}
+
+/* Logo gradient stops (tokens only); listening / speaking swap the pillar hues. */
+.leftStop1 { stop-color: var(--palette-hex-4f46e5); }
+.leftStop3 { stop-color: var(--palette-blue-500); }
+.rightStop1 { stop-color: var(--palette-purple-500); }
+.rightStop2 { stop-color: var(--palette-hex-8b5cf6); }
+.logo[data-listening="true"] .leftStop1 { stop-color: var(--palette-sky-400); }
+.logo[data-listening="true"] .leftStop3 { stop-color: var(--palette-indigo-400); }
+.logo[data-speaking="true"] .rightStop1 { stop-color: var(--palette-pink-400); }
+.logo[data-speaking="true"] .rightStop2 { stop-color: var(--palette-pink-500); }
+.indigoStop { stop-color: var(--palette-indigo-500); }
+.skyStop { stop-color: var(--palette-sky-400); }
+.purpleStop { stop-color: var(--palette-purple-500); }
+.pinkStop { stop-color: var(--palette-pink-500); }
+.whiteStop { stop-color: var(--palette-white); }
+.lavenderStop { stop-color: var(--palette-purple-400); }
+.violetStop { stop-color: var(--palette-violet-600); }
+.deepIndigoStop { stop-color: var(--palette-hex-4338ca); }
+.highlight { fill: var(--palette-white); opacity: 0.8; }

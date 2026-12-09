@@ -3,7 +3,7 @@
 .container { display: flex; flex-direction: column; gap: 1.25rem; padding-block-end: 2rem; font-family: var(--f-ui, inherit); container-type: inline-size; }
 
 .header, .reconCard, .vendorCard, .tableCard {
-  background: var(--p-glass, var(--card));
+  background: var(--card-wash, var(--card));
   border: 1px solid var(--p-edge, var(--line));
   border-radius: var(--r-card);
   box-shadow: var(--shadow-raise);
@@ -14,7 +14,7 @@
 .headerActions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
 .badgeRow { display: flex; align-items: center; gap: 0.5rem; margin-block-end: 0.5rem; flex-wrap: wrap; }
-.livePill, .mfgPill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem; border-radius: var(--r-pill); font-size: 0.78rem; font-weight: 700; border: 1px solid currentColor; }
+.livePill, .mfgPill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem; border-radius: var(--r-pill); font-size: var(--fs-2xs); font-weight: 700; border: 1px solid currentColor; }
 .livePill { background: var(--signal-wash); color: var(--signal-ink); }
 .mfgPill { background: var(--info-wash); color: var(--info); }
 
@@ -55,20 +55,20 @@
 .reconCardHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-block-end: 1rem; }
 .reconCardHead > * { min-inline-size: 0; overflow-wrap: anywhere; }
 .reconCardHead h4 { margin: 0.3rem 0 0.2rem; font-size: 1rem; color: var(--text); }
-.recId { font-family: var(--f-num, monospace); font-size: 0.78rem; background: var(--card-2); padding: 0.2rem 0.5rem; border-radius: var(--r-data); border: 1px solid var(--p-edge, var(--line)); color: var(--text-2); font-weight: 600; }
-.siteText { font-size: 0.78rem; color: var(--text-2); }
-.statusBadge { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: var(--r-pill); white-space: nowrap; }
+.recId { font-family: var(--f-num); font-size: var(--fs-2xs); background: var(--card-2); padding: 0.2rem 0.5rem; border-radius: var(--r-data); border: 1px solid var(--p-edge, var(--line)); color: var(--text-2); font-weight: 600; }
+.siteText { font-size: var(--fs-2xs); color: var(--text-2); }
+.statusBadge { display: inline-flex; align-items: center; gap: 0.25rem; font-size: var(--fs-2xs); font-weight: 700; padding: 0.2rem 0.55rem; border-radius: var(--r-pill); white-space: nowrap; }
 .stApproved { background: var(--signal-wash); color: var(--signal-ink); }
 .stAction { background: var(--flag-wash); color: var(--flag); }
 .stDebit { background: var(--pending-wash); color: var(--pending); }
 .comparisonMetrics { display: flex; align-items: center; background: var(--card-2); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-control); padding: 0.75rem; margin-block-end: 1rem; }
 .metricBlock { flex: 1; text-align: center; }
-.metricBlock span { font-size: 0.78rem; color: var(--text-2); display: block; margin-block-end: 0.2rem; }
-.metricBlock strong { font-family: var(--f-num, monospace); font-size: 1.05rem; color: var(--text); }
-.metricCost, .metricCostVerified { font-family: var(--f-num, monospace); font-size: 0.78rem; margin-block-start: 0.2rem; }
+.metricBlock span { font-size: var(--fs-2xs); color: var(--text-2); display: block; margin-block-end: 0.2rem; }
+.metricBlock strong { font-family: var(--f-num); font-size: 1.05rem; color: var(--text); }
+.metricCost, .metricCostVerified { font-family: var(--f-num); font-size: var(--fs-2xs); margin-block-start: 0.2rem; }
 .metricCost { color: var(--text-2); }
 .metricCostVerified { color: var(--signal-ink); font-weight: 700; }
-.arrowBlock { font-size: 0.78rem; font-weight: 700; color: var(--text-3); padding-inline: 0.5rem; }
+.arrowBlock { font-size: var(--fs-2xs); font-weight: 700; color: var(--text-3); padding-inline: 0.5rem; }
 .discrepancyBox { display: flex; align-items: center; gap: 0.5rem; background: var(--flag-wash); border: 1px solid var(--flag); border-radius: var(--r-control); padding: 0.65rem 0.75rem; font-size: 0.8rem; color: var(--flag); margin-block-end: 1rem; }
 .reconActions { display: flex; flex-direction: column; gap: 0.4rem; }
 
@@ -76,8 +76,7 @@
 .tableCard { overflow: hidden; }
 .tableHeader { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1.1rem 1.5rem; border-block-end: 1px solid var(--p-edge, var(--line)); }
 .tableHeader h3 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text); }
-.searchInput { padding: 0.45rem 0.85rem; background: var(--p-glass, var(--card)); color: var(--text); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-control); font-size: 0.875rem; inline-size: min(280px, 100%); }
-.searchInput:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+.searchInput { inline-size: min(280px, 100%); }
 .tableScroll { overflow-x: auto; max-inline-size: 100%; }
 .dataTable { inline-size: 100%; border-collapse: collapse; font-size: 0.875rem; }
 .dataTable th { background: var(--card-2); padding: 0.75rem 1rem; text-align: start; font-weight: 700; color: var(--text-2); border-block-end: 1px solid var(--p-edge, var(--line)); white-space: nowrap; }
@@ -85,10 +84,10 @@
 .emptyCell { text-align: center; padding: 2rem; color: var(--text-3); }
 .workerName { font-weight: 700; color: var(--text); }
 .boldCell { font-weight: 700; color: var(--text); }
-.textRed { color: var(--flag); font-weight: 700; font-family: var(--f-num, monospace); }
-.uanText { font-family: var(--f-num, monospace); font-size: 0.78rem; color: var(--text-2); }
+.textRed { color: var(--flag); font-weight: 700; font-family: var(--f-num); }
+.uanText { font-family: var(--f-num); font-size: var(--fs-2xs); color: var(--text-2); }
 .pillRow { margin-block-start: 0.25rem; display: flex; gap: 0.35rem; flex-wrap: wrap; }
-.tagRed, .tagGreen, .tagBlue, .tagMuted, .bandPill, .restYes, .restNo { display: inline-block; padding: 0.15rem 0.45rem; border-radius: var(--r-data); font-size: 0.78rem; font-weight: 700; }
+.tagRed, .tagGreen, .tagBlue, .tagMuted, .bandPill, .restYes, .restNo { display: inline-block; padding: 0.15rem 0.45rem; border-radius: var(--r-data); font-size: var(--fs-2xs); font-weight: 700; }
 .tagRed { background: var(--flag-wash); color: var(--flag); }
 .tagGreen, .restYes { background: var(--signal-wash); color: var(--signal-ink); }
 .tagBlue, .bandPill { background: var(--info-wash); color: var(--info); }
@@ -106,7 +105,7 @@
 .vendorBottom button { flex: 1; }
 
 /* Dialogs */
-.modalOverlay { position: fixed; inset: 0; background: var(--overlay, var(--shadow-overlay)); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1rem; }
+.modalOverlay { position: fixed; inset: 0; background: var(--overlay, var(--shadow-overlay));display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1rem; }
 .modalLarge, .modalContainer { background: var(--p-glass, var(--card)); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-overlay, var(--r-card)); box-shadow: var(--shadow-overlay); inline-size: 100%; max-block-size: 90vh; overflow-y: auto; display: flex; flex-direction: column; }
 .modalLarge { max-inline-size: 860px; }
 .modalContainer { max-inline-size: 680px; }
@@ -124,13 +123,8 @@
 .formFieldFull { grid-column: 1 / -1; }
 .formGroup { display: flex; flex-direction: column; gap: 0.35rem; border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .formGroup label, .formGroup legend { font-size: 0.8125rem; font-weight: 600; color: var(--text-2); }
-.formGroup input, .formGroup select, .formGroup textarea { background: var(--p-glass, var(--card)); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-control); padding: 0.55rem 0.75rem; font-size: 0.875rem; color: var(--text); font-family: inherit; }
-.formGroup input:focus-visible, .formGroup select:focus-visible, .formGroup textarea:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
-.formGroup [aria-invalid="true"] { border-color: var(--flag); }
-.formGroup select:disabled { opacity: 0.6; }
 .radioRow { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--text); min-block-size: 28px; }
-.fieldError { color: var(--flag); font-size: 0.78rem; }
-.formHint { margin: 0; padding-inline: 1.5rem; font-size: 0.78rem; color: var(--text-3); }
+.formHint { margin: 0; padding-inline: 1.5rem; font-size: var(--fs-2xs); color: var(--text-3); }
 .restDayBanner { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; padding: 0.65rem 0.85rem; border-radius: var(--r-control); font-size: 0.8125rem; background: var(--signal-wash); color: var(--signal-ink); border: 1px solid var(--signal); }
 .modalActions { display: flex; justify-content: flex-end; gap: 0.75rem; padding: 1.25rem 1.5rem; border-block-start: 1px solid var(--p-edge, var(--line)); background: var(--card-2); margin-block-start: 1rem; }
 
@@ -144,3 +138,35 @@
 @media (prefers-reduced-motion: reduce) {
   .btnPrimary, .btnSecondary, .btnDebitNote, .btnInspect { transition: none; }
 }
+
+/* Owner directive: a popup is as large as its content (up to 90% of the view) and never shows blank space. */
+.modalLarge {
+  inline-size: min(var(--overlay-w-lg), calc(100vw - var(--overlay-gutter)));
+  max-inline-size: calc(100vw - var(--overlay-gutter));
+  block-size: auto;
+  max-block-size: var(--overlay-h-max);
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  .modalLarge { inline-size: 100vw; max-inline-size: 100vw; block-size: auto; max-block-size: calc(100dvh - var(--overlay-gutter)); border-radius: var(--r-overlay, var(--r-card)); }
+}
+
+/* Owner directive: light popups slide in from the right as a side sheet. */
+.modalContainer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: min(560px, 100vw);
+  max-inline-size: 100vw;
+  block-size: 100dvh;
+  max-block-size: 100dvh;
+  margin: 0;
+  overflow: auto;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  animation: sideSheetIn 220ms ease-out;
+}
+@keyframes sideSheetIn { from { transform: translateX(100%); } to { transform: none; } }
+[dir="rtl"] .modalContainer { animation-name: sideSheetInRtl; }
+@keyframes sideSheetInRtl { from { transform: translateX(-100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .modalContainer { animation: none; } }

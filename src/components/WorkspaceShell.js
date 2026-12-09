@@ -3,24 +3,26 @@ import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import AppWorkspace from '@/components/AppWorkspace';
+import BootLoader from '@/components/Common/BootLoader';
 
 function WorkspaceRoute() {
-    const { user, isSigningOut } = useAuth();
+    const { user, isSigningOut, isLoading } = useAuth();
     const router = useRouter();
     const pathname = usePathname();
 
     useEffect(() => {
-        if (isSigningOut) return;
+        // Decide only once the session check has answered: a slow check is not a signed-out visitor.
+        if (isSigningOut || isLoading) return;
         if (!user && pathname !== '/login') {
             router.replace('/login');
         } else if (user && pathname === '/login') {
             router.replace('/workspace');
         }
-    }, [user, pathname, router, isSigningOut]);
+    }, [user, pathname, router, isSigningOut, isLoading]);
 
-    // Signed out: the effect above sends the visitor to /login (the landing-themed log in screen).
+    // Session still resolving, or signed out and being sent to /login: show the boot loader, never a blank page.
     if (!user) {
-        return null;
+        return <BootLoader />;
     }
 
     return <AppWorkspace />;

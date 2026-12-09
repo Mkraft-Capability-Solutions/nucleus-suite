@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getJson, invalidateGetRequest } from "@/lib/client-api";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /**
  * Minimal read hook over the coalescing `getJson` client: an explicit loading / ready / error state machine
@@ -37,7 +38,7 @@ export function useApiResource<T>(path: string | null, select: (payload: unknown
       .catch((error: unknown) => {
         if (!active) return;
         const httpStatus = typeof error === "object" && error !== null && "status" in error ? ((error as { status: number | null }).status ?? null) : null;
-        setSettled({ key, path, result: { status: "error", message: error instanceof Error ? error.message : "", httpStatus } });
+        setSettled({ key, path, result: { status: "error", message: userErrorMessage(error), httpStatus } });
       });
     return () => {
       active = false;

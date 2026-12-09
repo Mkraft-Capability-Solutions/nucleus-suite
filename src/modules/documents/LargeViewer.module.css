@@ -1,0 +1,13 @@
+.image {
+  background-image: var(--ic-1);
+  transform: var(--ic-2);
+}
+
+.imageSized {
+  width: var(--ic-3);
+  height: var(--ic-4);
+}
+
+.scaled {
+  transform: var(--ic-1);
+}

@@ -5,6 +5,7 @@ import { useResource, type Translate } from "../admin/adminApi";
 import { StateBox } from "../admin/AdminParts";
 import type { IntegrationsOverview } from "./types";
 import styles from "../admin/Admin.module.css";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 const NS = "components.Workspace.IntegrationsView";
 
@@ -36,7 +37,7 @@ export default function PartnerTab({ t, overview }: { t: Translate; overview: In
             <span className={styles.kpiLabel}><Globe size={12} aria-hidden="true" /> {t(`${NS}.text_domains`, "Custom domains & SSL")}</span>
             {overview.domains.length === 0 ? <StateBox tone="empty">{t(`${NS}.text_no_domains`, "No custom domain is registered.")}</StateBox> : overview.domains.map((domain) => (
               <span key={domain.id} className={styles.help}>
-                <span className={styles.mono}>{domain.domain ?? "—"}</span>{" "}
+                <span className={styles.mono}>{domain.domain ?? <NotAvailable />}</span>{" "}
                 <span className={`${styles.badge} ${domain.verified ? styles.badgeOk : styles.badgeWarn}`}>{domain.verified ? t(`${NS}.text_verified`, "Verified") : t(`${NS}.text_unverified`, "Not verified")}</span>
               </span>
             ))}

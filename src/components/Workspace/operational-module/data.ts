@@ -1,4 +1,6 @@
+import { missingText } from "@/lib/display/missing";
 import type { FormField } from "@/lib/form-validation";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /**
  * Types and API helpers for OperationalModuleView. Records come from
@@ -8,6 +10,10 @@ import type { FormField } from "@/lib/form-validation";
  */
 
 export const NS = "components.Workspace.OperationalModuleView";
+/** A record dialog with more fields than this opens as a wide sheet. */
+export const WIDE_FIELD_COUNT = 8;
+/** Below this width a wide sheet becomes full screen. */
+export const COMPACT_QUERY = "(max-width: 800px)";
 
 export type Translate = (key: string, fallback: string, params?: Record<string, string | number>) => string;
 
@@ -61,7 +67,7 @@ export async function requestJson<T>(url: string, init: RequestInit, fallbackMes
   try {
     response = await fetch(url, { cache: "no-store", ...init });
   } catch {
-    throw new ApiError(fallbackMessage, 0, "NETWORK_ERROR", {});
+    throw new ApiError(userErrorMessage(new TypeError(fallbackMessage)), 0, "NETWORK_ERROR", {});
   }
   const body = (await response.json().catch(() => null)) as (T & ErrorBody) | null;
   if (!response.ok || body === null) {
@@ -69,7 +75,7 @@ export async function requestJson<T>(url: string, init: RequestInit, fallbackMes
     for (const detail of body?.error?.details ?? []) {
       if (detail.field && detail.issue && !fieldErrors[detail.field]) fieldErrors[detail.field] = detail.issue;
     }
-    throw new ApiError(body?.error?.message || fallbackMessage, response.status, body?.error?.code || "REQUEST_FAILED", fieldErrors);
+    throw new ApiError(userErrorMessage({ status: response.status }), response.status, body?.error?.code || "REQUEST_FAILED", fieldErrors);
   }
   return body;
 }
@@ -95,7 +101,8 @@ export async function fetchRecords(url: string, args: { page: number; pageSize: 
   const query = new URLSearchParams({ page: String(args.page), pageSize: String(args.pageSize) });
   if (args.search.trim()) query.set("search", args.search.trim());
   const body = await requestJson<Envelope<Array<ModuleRecord & { id: string }>>>(`${url}?${query}`, { signal }, fallback);
-  return { items: (Array.isArray(body.data) ? body.data : []).map(toRecord), total: body.meta?.total ?? 0 };
+  const meta = body.meta as { total?: number; writable?: boolean } | undefined;
+  return { items: (Array.isArray(body.data) ? body.data : []).map(toRecord), total: meta?.total ?? 0, writable: meta?.writable !== false };
 }
 
 export async function saveRecord(module: OperationalModule, target: { id: string } | null, payload: Record<string, unknown>, idempotencyKey: string, fallback: string): Promise<ModuleRecord> {
@@ -202,7 +209,15 @@ const ALIASES: Record<string, string[]> = {
   shift: ["shiftCode", "shift", "shiftId"],
   shiftcode: ["shiftCode", "shift", "shiftId"],
   form: ["formCode", "form"],
+  runtype: ["runType", "run_type", "scope"],
+  population: ["population", "employeeCount", "employee_count", "headcount"],
+  employees: ["employeeCount", "employee_count", "population", "headcount"],
+  employeename: ["employeeName", "employee_name", "name"],
 };
+
+/** camelCase ⇄ snake_case, so registry keys match domain-table columns (employee_count ⇄ employeeCount). */
+const toSnake = (value: string) => value.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`).replace(/[\s-]+/g, "_").toLowerCase();
+const toCamel = (value: string) => value.toLowerCase().replace(/[\s_-]+(\w)/g, (_, letter: string) => letter.toUpperCase());
 
 const LOOKUP_BY_COLUMN: Record<string, LookupKind> = {
   employee: "employees", person: "employees", worker: "employees",
@@ -213,8 +228,13 @@ const LOOKUP_BY_COLUMN: Record<string, LookupKind> = {
 
 const present = (value: unknown) => value !== undefined && value !== null && value !== "";
 
-/** Cell text for a registry column; resolves ids to master labels; "—" when the record has no value. */
+/** Cell text for a registry column; resolves ids to master labels; localised "Not available" when the record has no value. */
 export function recordValue(record: ModuleRecord, column: string, module: OperationalModule, lookups: Partial<Record<LookupKind, LookupState>>): string {
+  return recordValueOrNull(record, column, module, lookups) ?? missingText();
+}
+
+/** Cell text for a registry column, or null when the record holds no value for it. */
+export function recordValueOrNull(record: ModuleRecord, column: string, module: OperationalModule, lookups: Partial<Record<LookupKind, LookupState>>): string | null {
   const attrs = record.attributes;
   const key = norm(column);
   let value: unknown = attrs[column];
@@ -223,12 +243,17 @@ export function recordValue(record: ModuleRecord, column: string, module: Operat
     if (field) value = attrs[field.key];
   }
   if (!present(value) && ALIASES[key]) value = ALIASES[key].map((alias) => attrs[alias]).find(present);
+  if (!present(value)) {
+    const field = module.fields.find((item) => norm(item.label || "") === key || norm(item.key || "") === key);
+    const candidates = [column, field?.key].filter((name): name is string => Boolean(name)).flatMap((name) => [toSnake(name), toCamel(name)]);
+    value = candidates.map((name) => attrs[name]).find(present);
+  }
   if (!present(value) && (key === "period" || key === "periodfromto")) {
     value = attrs.periodFromPeriodTo ?? attrs.period ?? (attrs.startTime && attrs.endTime ? `${String(attrs.startTime)} – ${String(attrs.endTime)}` : undefined);
   }
   if (!present(value) && key === "assignment") value = [attrs.designation, attrs.location].filter(present).join(" · ") || undefined;
   if (!present(value) && (key === "status" || key === "publishstatus")) value = record.status;
-  if (!present(value)) return "—";
+  if (!present(value)) return null;
   const text = Array.isArray(value) ? value.map(String).join(", ") : String(value);
   const kind = LOOKUP_BY_COLUMN[key];
   const state = kind ? lookups[kind] : undefined;
@@ -236,7 +261,26 @@ export function recordValue(record: ModuleRecord, column: string, module: Operat
     const match = state.options.find((option) => option.value === text);
     if (match) return match.label;
   }
-  return text;
+  return formatMoneyText(text);
+}
+
+/** Amounts arrive as "145541.00 INR" (server field maps); show them in the page locale's currency format. */
+const MONEY_TEXT = /^(-?\d+(?:\.\d+)?) ([A-Z]{3})$/;
+export function formatMoneyText(text: string, locale = typeof document === "undefined" ? undefined : document.documentElement.lang || undefined): string {
+  const match = MONEY_TEXT.exec(text);
+  if (!match) return text;
+  try {
+    return new Intl.NumberFormat(locale, { style: "currency", currency: match[2], minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(match[1]));
+  } catch {
+    // Unknown ISO code: keep the server's text rather than guess a symbol.
+    return text;
+  }
+}
+
+/** Server-relative link to a record's PDF when the register links a document (payslips). */
+export function recordPdfUrl(record: ModuleRecord): string | null {
+  const id = record.attributes.documentId;
+  return typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id) ? `/api/v1/documents/library/${id}/file` : null;
 }
 
 export function currentState(record: ModuleRecord | null, module: OperationalModule): string | null {
@@ -251,4 +295,16 @@ export function buildPayload(values: Record<string, unknown>): Record<string, un
   const payload = { ...values };
   if (payload.startTime && payload.endTime && !payload.periodFromPeriodTo) payload.periodFromPeriodTo = `${String(payload.startTime)} - ${String(payload.endTime)}`;
   return payload;
+}
+
+/** Human heading for a record: its reference or name, else the first registry column with a value. Never the raw id. */
+export function recordHeading(record: ModuleRecord, module: OperationalModule, lookups: Partial<Record<LookupKind, LookupState>>): string {
+  const attrs = record.attributes;
+  const named = [attrs.reference, attrs.name, attrs.title, attrs.employeeName, attrs.period].find((value) => typeof value === "string" && value.trim() !== "");
+  if (typeof named === "string") return named;
+  for (const column of module.columns) {
+    const value = recordValueOrNull(record, column, module, lookups);
+    if (value !== null) return value;
+  }
+  return module.title;
 }

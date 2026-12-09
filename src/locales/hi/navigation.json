@@ -14,5 +14,640 @@
   "contractors": "अनुबंध कर्मचारी",
   "analytics": "प्रबंधन रिपोर्ट (MIS & Analytics)",
   "settings": "सिस्टम सेटिंग्स",
-  "accessControl": "अधिकार एवं सुरक्षा (RBAC)"
+  "accessControl": "अधिकार एवं सुरक्षा (RBAC)",
+  "platformConsole": "प्लेटफ़ॉर्म कंसोल",
+  "allCompanies": "सभी कंपनियाँ",
+  "companyUsers": "कंपनी के उपयोगकर्ता",
+  "allCompaniesDesc": "हर ग्राहक कंपनी, उसकी स्थिति, मॉड्यूल और सुविधाएँ",
+  "companyUsersDesc": "हर ग्राहक कंपनी के सदस्य और भूमिकाएँ",
+  "organisation": "संगठन",
+  "screenBeingBuilt": "यह स्क्रीन बनाई जा रही है",
+  "screenBeingBuiltBody": "{label} अभी उपलब्ध नहीं है। स्क्रीन तैयार होने तक इस पेज पर कुछ नहीं दिखाया जाता।",
+  "studioCompaniesFailed": "कंपनियाँ लोड नहीं हो सकीं।",
+  "studioCompany": "कंपनी",
+  "studioOwnCompany": "मेरा संगठन",
+  "studioNoCompanies": "अभी कोई कंपनी नहीं है।",
+  "studioStatus": "स्थिति",
+  "studioMembers": "सदस्य",
+  "studioMembersFailed": "सदस्य लोड नहीं हो सके।",
+  "studioRolesFailed": "भूमिकाएँ लोड नहीं हो सकीं।",
+  "studioReadOnly": "आप दूसरी कंपनी देख रहे हैं। उसकी पहुँच उसके अपने व्यवस्थापक बदलते हैं; आपका देखना ऑडिट लॉग में दर्ज होता है।",
+  "studioRoles": "भूमिकाएँ",
+  "studioRole": "भूमिका",
+  "studioLoading": "लोड हो रहा है…",
+  "studioRetry": "फिर से प्रयास करें",
+  "studioNoMembers": "इस कंपनी में अभी कोई सदस्य नहीं है।",
+  "studioName": "नाम",
+  "studioEmail": "ईमेल",
+  "workflowStudioSubtitle": "अपने संगठन में उपयोग होने वाले वर्कफ़्लो डिज़ाइन करें और चलाएँ।",
+  "workflowStepsNotAvailable": "चरण उपलब्ध नहीं · ट्रिगर: नया कर्मचारी",
+  "masterData": "मास्टर डेटा",
+  "masterDataDesc": "किसी कंपनी को चलाने के लिए आवश्यक संदर्भ और मास्टर डेटा बनाएँ",
+  "accessRestricted": "पहुँच प्रतिबंधित",
+  "platformOnly": "यह क्षेत्र सुपरएडमिन के लिए है।",
+  "tenantRequired": "इस मॉड्यूल का उपयोग करने के लिए कंपनी बनाएँ या चुनें।",
+  "menu": {
+    "home": {
+      "label": "होम",
+      "categories": {
+        "dashboards": "डैशबोर्ड",
+        "area_dashboards": "क्षेत्र डैशबोर्ड"
+      },
+      "screens": {
+        "my_day": {
+          "label": "मेरा दिन",
+          "description": "आपके कार्य, उपस्थिति और छुट्टी"
+        },
+        "my_team": {
+          "label": "मेरी टीम",
+          "description": "अनुमोदन और टीम की स्थिति"
+        },
+        "hr_operations": {
+          "label": "HR संचालन",
+          "description": "दैनिक HR कतार और अपवाद"
+        },
+        "executive_overview": {
+          "label": "कार्यकारी अवलोकन",
+          "description": "कंपनी-व्यापी KPI"
+        },
+        "attendance": {
+          "label": "उपस्थिति",
+          "description": "उपस्थिति और शिफ्ट कवरेज"
+        },
+        "hiring": {
+          "label": "भर्ती",
+          "description": "पाइपलाइन और ऑफ़र"
+        },
+        "payroll": {
+          "label": "पेरोल",
+          "description": "रन की स्थिति और लागत"
+        },
+        "performance": {
+          "label": "प्रदर्शन",
+          "description": "लक्ष्य और समीक्षाएँ"
+        },
+        "skills": {
+          "label": "कौशल",
+          "description": "क्षमता मानचित्र"
+        },
+        "governance": {
+          "label": "शासन",
+          "description": "एक्सेस और ऑडिट की स्थिति"
+        }
+      }
+    },
+    "people": {
+      "label": "कर्मचारी",
+      "categories": {
+        "employees": "कर्मचारी",
+        "joining_to_exit": "जॉइनिंग से एग्ज़िट तक",
+        "organisation": "संगठन",
+        "company_setup": "कंपनी सेटअप",
+        "documents_help": "दस्तावेज़ और सहायता",
+        "reports": "रिपोर्ट"
+      },
+      "screens": {
+        "employee_directory": {
+          "label": "कर्मचारी निर्देशिका",
+          "description": "सभी को खोजें और फ़िल्टर करें"
+        },
+        "employee_profile": {
+          "label": "कर्मचारी प्रोफ़ाइल",
+          "description": "एक कर्मचारी का पूरा रिकॉर्ड"
+        },
+        "employee_alerts": {
+          "label": "कर्मचारी अलर्ट",
+          "description": "चेतावनियाँ और संकेत"
+        },
+        "onboarding": {
+          "label": "ऑनबोर्डिंग",
+          "description": "नए कर्मचारी और कार्य"
+        },
+        "probation_reviews": {
+          "label": "परिवीक्षा समीक्षा",
+          "description": "देय पुष्टिकरण"
+        },
+        "resignations": {
+          "label": "इस्तीफ़े",
+          "description": "नोटिस और एग्ज़िट अनुरोध"
+        },
+        "exit_clearance": {
+          "label": "एग्ज़िट क्लीयरेंस",
+          "description": "हैंडओवर और नो-ड्यूज़"
+        },
+        "org_structure": {
+          "label": "संगठन संरचना",
+          "description": "विभाग और रिपोर्टिंग"
+        },
+        "positions": {
+          "label": "पद",
+          "description": "हर पद और उस पर कौन है"
+        },
+        "headcount_plan": {
+          "label": "हेडकाउंट योजना",
+          "description": "स्वीकृत बनाम भरे गए"
+        },
+        "workforce_planning": {
+          "label": "कार्यबल योजना",
+          "description": "भविष्य के हेडकाउंट की योजना"
+        },
+        "job_policy_assignment": {
+          "label": "जॉब और नीति असाइनमेंट",
+          "description": "ग्रेड, नीति और स्थान"
+        },
+        "legal_entities": {
+          "label": "कानूनी इकाइयाँ",
+          "description": "पंजीकृत कंपनियाँ"
+        },
+        "locations_sites": {
+          "label": "स्थान और साइटें",
+          "description": "कार्यालय, प्लांट, कार्यस्थल"
+        },
+        "documents": {
+          "label": "दस्तावेज़",
+          "description": "कर्मचारी और कंपनी फ़ाइलें"
+        },
+        "letters": {
+          "label": "पत्र",
+          "description": "जारी किए गए पत्र"
+        },
+        "policy_acknowledgements": {
+          "label": "नीति स्वीकृतियाँ",
+          "description": "किसने क्या पढ़ा है"
+        },
+        "announcements": {
+          "label": "घोषणाएँ",
+          "description": "कंपनी समाचार"
+        },
+        "hr_help_desk": {
+          "label": "HR हेल्प डेस्क",
+          "description": "प्रश्न और टिकट"
+        },
+        "self_service_requests": {
+          "label": "सेल्फ़-सर्विस अनुरोध",
+          "description": "कर्मचारियों के सामान्य अनुरोध"
+        },
+        "people_reports": {
+          "label": "कर्मचारी रिपोर्ट",
+          "description": "कर्मचारी मास्टर और कर्मचारी संख्या"
+        }
+      }
+    },
+    "time": {
+      "label": "समय और उपस्थिति",
+      "categories": {
+        "my_attendance": "मेरी उपस्थिति",
+        "team_control": "टीम और नियंत्रण",
+        "shifts": "शिफ्ट",
+        "time_tracking": "समय ट्रैकिंग",
+        "reports": "रिपोर्ट"
+      },
+      "screens": {
+        "check_in_out": {
+          "label": "चेक इन / आउट",
+          "description": "स्थान के साथ पंच करें"
+        },
+        "my_attendance": {
+          "label": "मेरी उपस्थिति",
+          "description": "मेरे दिन और घंटे"
+        },
+        "day_detail": {
+          "label": "दिन का विवरण",
+          "description": "एक दिन के पंच"
+        },
+        "attendance_overview": {
+          "label": "उपस्थिति अवलोकन",
+          "description": "आज और रुझान"
+        },
+        "team_attendance": {
+          "label": "टीम उपस्थिति",
+          "description": "मेरी टीम का इतिहास"
+        },
+        "exceptions": {
+          "label": "अपवाद",
+          "description": "छूटे पंच, देर से, जल्दी"
+        },
+        "recalculation": {
+          "label": "पुनर्गणना",
+          "description": "उपस्थिति फिर से चलाएँ"
+        },
+        "overtime": {
+          "label": "ओवरटाइम",
+          "description": "अतिरिक्त घंटे और अनुमोदन"
+        },
+        "gate_passes": {
+          "label": "गेट पास",
+          "description": "काम के दौरान थोड़ी देर बाहर"
+        },
+        "shifts": {
+          "label": "शिफ्ट",
+          "description": "शिफ्ट समय और नियम"
+        },
+        "rosters_calendar": {
+          "label": "रोस्टर और कैलेंडर",
+          "description": "कौन किस शिफ्ट में है"
+        },
+        "timesheets": {
+          "label": "टाइमशीट",
+          "description": "प्रोजेक्ट पर घंटे"
+        },
+        "field_staff": {
+          "label": "फ़ील्ड स्टाफ़",
+          "description": "चलते-फिरते कर्मचारी"
+        },
+        "travel_on_duty": {
+          "label": "यात्रा और ऑन ड्यूटी",
+          "description": "यात्राएँ और ऑन-ड्यूटी दिन"
+        },
+        "time_reports": {
+          "label": "समय रिपोर्ट",
+          "description": "उपस्थिति, ब्रेक और ओवरटाइम"
+        }
+      }
+    },
+    "leave": {
+      "label": "छुट्टी",
+      "categories": {
+        "requests": "अनुरोध",
+        "balances_rules": "शेष और नियम",
+        "reports": "रिपोर्ट"
+      },
+      "screens": {
+        "leave_overview": {
+          "label": "छुट्टी अवलोकन",
+          "description": "कौन अवकाश पर है, लंबित अनुरोध"
+        },
+        "leave_requests": {
+          "label": "छुट्टी अनुरोध",
+          "description": "आवेदन, अनुमोदन, रद्द करें"
+        },
+        "comp_off": {
+          "label": "कॉम्प-ऑफ़",
+          "description": "अतिरिक्त कार्यदिवसों की छुट्टी"
+        },
+        "leave_encashment": {
+          "label": "छुट्टी नकदीकरण",
+          "description": "छुट्टी को वेतन में बदलें"
+        },
+        "leave_balances": {
+          "label": "छुट्टी शेष",
+          "description": "शेष और लेजर"
+        },
+        "leave_policies": {
+          "label": "छुट्टी नीतियाँ",
+          "description": "प्रकार, संचय, आगे ले जाना"
+        },
+        "leave_reports": {
+          "label": "छुट्टी रिपोर्ट",
+          "description": "छुट्टी का उपयोग और रुझान"
+        }
+      }
+    },
+    "hiring": {
+      "label": "भर्ती",
+      "categories": {
+        "recruitment": "रिक्रूटमेंट",
+        "internal_moves": "आंतरिक स्थानांतरण",
+        "reports": "रिपोर्ट"
+      },
+      "screens": {
+        "hiring_overview": {
+          "label": "भर्ती अवलोकन",
+          "description": "पाइपलाइन एक नज़र में"
+        },
+        "job_requisitions": {
+          "label": "जॉब रिक्विज़िशन",
+          "description": "स्वीकृत रिक्तियाँ"
+        },
+        "candidates": {
+          "label": "उम्मीदवार",
+          "description": "आवेदन और प्रोफ़ाइल"
+        },
+        "interview_feedback": {
+          "label": "इंटरव्यू फ़ीडबैक",
+          "description": "स्कोरकार्ड"
+        },
+        "offers": {
+          "label": "ऑफ़र",
+          "description": "ऑफ़र लेटर और अनुमोदन"
+        },
+        "referrals": {
+          "label": "रेफ़रल",
+          "description": "कर्मचारी रेफ़रल"
+        },
+        "internal_jobs": {
+          "label": "आंतरिक नौकरियाँ",
+          "description": "कर्मचारियों के लिए रिक्तियाँ"
+        },
+        "succession": {
+          "label": "उत्तराधिकार",
+          "description": "तत्काल तैयार उत्तराधिकारी"
+        },
+        "hiring_reports": {
+          "label": "भर्ती रिपोर्ट",
+          "description": "फ़नल और प्रतिभा"
+        }
+      }
+    },
+    "payroll": {
+      "label": "पेरोल",
+      "categories": {
+        "run_payroll": "पेरोल चलाएँ",
+        "pay_setup": "वेतन सेटअप",
+        "claims_loans": "दावे और ऋण",
+        "tax_statutory": "कर और वैधानिक",
+        "accounting_exits": "लेखांकन और एग्ज़िट",
+        "reports": "रिपोर्ट"
+      },
+      "screens": {
+        "payroll_overview": {
+          "label": "पेरोल अवलोकन",
+          "description": "हर रन की स्थिति"
+        },
+        "payroll_run": {
+          "label": "पेरोल रन",
+          "description": "गणना, समीक्षा, लॉक"
+        },
+        "pre_payroll_checks": {
+          "label": "प्री-पेरोल जाँच",
+          "description": "रन से पहले समस्याएँ खोजें"
+        },
+        "bank_payments": {
+          "label": "बैंक भुगतान",
+          "description": "वेतन ट्रांसफ़र फ़ाइलें"
+        },
+        "reconciliation": {
+          "label": "मिलान",
+          "description": "वेतन का बैंक से मिलान"
+        },
+        "payslips": {
+          "label": "पेस्लिप",
+          "description": "देखें और डाउनलोड करें"
+        },
+        "salary_components": {
+          "label": "वेतन घटक",
+          "description": "आय और कटौतियाँ"
+        },
+        "salary_structures": {
+          "label": "वेतन संरचनाएँ",
+          "description": "CTC का मॉडल बनाएँ"
+        },
+        "compensation_benefits": {
+          "label": "क्षतिपूर्ति और लाभ",
+          "description": "बैंड और लाभ"
+        },
+        "expense_claims": {
+          "label": "व्यय दावे",
+          "description": "प्रतिपूर्ति"
+        },
+        "loans_advances": {
+          "label": "ऋण और अग्रिम",
+          "description": "ऋण, अग्रिम, अर्जित वेतन"
+        },
+        "tax_statutory": {
+          "label": "कर और वैधानिक",
+          "description": "PF, ESI, PT, TDS"
+        },
+        "tax_declarations": {
+          "label": "कर घोषणाएँ",
+          "description": "निवेश और अनुमान"
+        },
+        "statutory_forms": {
+          "label": "वैधानिक फ़ॉर्म",
+          "description": "रजिस्टर और रिटर्न"
+        },
+        "compliance_status": {
+          "label": "अनुपालन स्थिति",
+          "description": "क्या देय है और क्या दाखिल हुआ"
+        },
+        "gl_journals": {
+          "label": "GL और जर्नल",
+          "description": "पेरोल को खातों में पोस्ट करें"
+        },
+        "full_final": {
+          "label": "फ़ुल एंड फ़ाइनल",
+          "description": "एग्ज़िट पर निपटान"
+        },
+        "payroll_reports": {
+          "label": "पेरोल रिपोर्ट",
+          "description": "पेरोल, वेतन पर्चियाँ और वैधानिक"
+        }
+      }
+    },
+    "perf": {
+      "label": "प्रदर्शन और विकास",
+      "categories": {
+        "performance": "प्रदर्शन",
+        "learning_skills": "लर्निंग और कौशल"
+      },
+      "screens": {
+        "goals_reviews": {
+          "label": "लक्ष्य और समीक्षाएँ",
+          "description": "OKR, चेक-इन, मूल्यांकन"
+        },
+        "recognition": {
+          "label": "सम्मान",
+          "description": "पुरस्कार और सराहना"
+        },
+        "learning": {
+          "label": "लर्निंग",
+          "description": "पाठ्यक्रम और कार्यक्रम"
+        },
+        "my_learning": {
+          "label": "मेरी लर्निंग",
+          "description": "मेरे पाठ्यक्रम"
+        },
+        "skills": {
+          "label": "कौशल",
+          "description": "कौशल और कमियाँ"
+        }
+      }
+    },
+    "ops": {
+      "label": "संचालन",
+      "categories": {
+        "approvals": "अनुमोदन",
+        "assets": "संपत्तियाँ",
+        "contract_workforce": "अनुबंध कार्यबल",
+        "projects": "प्रोजेक्ट"
+      },
+      "screens": {
+        "approvals_inbox": {
+          "label": "अनुमोदन इनबॉक्स",
+          "description": "आपकी प्रतीक्षा में सब कुछ"
+        },
+        "assets": {
+          "label": "संपत्तियाँ",
+          "description": "जारी, वापसी, ट्रैक"
+        },
+        "contractors": {
+          "label": "ठेकेदार",
+          "description": "एजेंसियाँ और अनुबंध कर्मचारी"
+        },
+        "contractor_invoices": {
+          "label": "ठेकेदार इनवॉइस",
+          "description": "बिल जाँचें और अनुमोदित करें"
+        },
+        "projects_teams": {
+          "label": "प्रोजेक्ट और टीमें",
+          "description": "कौन किस पर काम करता है"
+        }
+      }
+    },
+    "insights": {
+      "label": "इनसाइट्स",
+      "categories": {
+        "analytics": "एनालिटिक्स",
+        "reports": "रिपोर्ट",
+        "ai_assistant": "AI सहायक"
+      },
+      "screens": {
+        "executive_analytics": {
+          "label": "कार्यकारी एनालिटिक्स",
+          "description": "बोर्ड-स्तरीय दृश्य"
+        },
+        "people_analytics": {
+          "label": "पीपल एनालिटिक्स",
+          "description": "विविधता, कार्यकाल, एट्रिशन"
+        },
+        "workforce_analytics": {
+          "label": "कार्यबल एनालिटिक्स",
+          "description": "क्षमता और उपयोग"
+        },
+        "payroll_analytics": {
+          "label": "पेरोल एनालिटिक्स",
+          "description": "लागत और अंतर"
+        },
+        "hiring_talent_analytics": {
+          "label": "भर्ती और टैलेंट एनालिटिक्स",
+          "description": "फ़नल और गुणवत्ता"
+        },
+        "reports": {
+          "label": "रिपोर्ट",
+          "description": "तैयार रिपोर्ट"
+        },
+        "report_builder": {
+          "label": "रिपोर्ट बिल्डर",
+          "description": "अपनी रिपोर्ट बनाएँ"
+        },
+        "assistant": {
+          "label": "सहायक",
+          "description": "सरल शब्दों में पूछें और करें"
+        },
+        "assistant_activity": {
+          "label": "सहायक गतिविधि",
+          "description": "सहायक ने क्या किया"
+        }
+      }
+    },
+    "admin": {
+      "label": "एडमिन",
+      "categories": {
+        "company_settings": "कंपनी सेटिंग्स",
+        "access_security": "एक्सेस और सुरक्षा",
+        "automation_integrations": "ऑटोमेशन और इंटीग्रेशन",
+        "compliance_rules": "अनुपालन नियम",
+        "design": "डिज़ाइन"
+      },
+      "screens": {
+        "settings": {
+          "label": "सेटिंग्स",
+          "description": "कंपनी की प्राथमिकताएँ"
+        },
+        "notifications": {
+          "label": "सूचनाएँ",
+          "description": "अलर्ट और चैनल"
+        },
+        "roles_permissions": {
+          "label": "भूमिकाएँ और अनुमतियाँ",
+          "description": "कौन क्या कर सकता है"
+        },
+        "access_scopes": {
+          "label": "एक्सेस स्कोप",
+          "description": "हर उपयोगकर्ता कौन सा डेटा देखता है"
+        },
+        "security": {
+          "label": "सुरक्षा",
+          "description": "साइन-इन और सत्र"
+        },
+        "audit_log": {
+          "label": "ऑडिट लॉग",
+          "description": "हर बदलाव, स्थायी रूप से"
+        },
+        "workflows": {
+          "label": "वर्कफ़्लो",
+          "description": "अनुमोदन श्रृंखलाएँ और नियम"
+        },
+        "integrations": {
+          "label": "इंटीग्रेशन",
+          "description": "जुड़े हुए सिस्टम"
+        },
+        "sync_monitor": {
+          "label": "सिंक मॉनिटर",
+          "description": "इंटीग्रेशन रन"
+        },
+        "rule_packs": {
+          "label": "नियम पैक",
+          "description": "राज्यवार वैधानिक नियम"
+        },
+        "test_cases": {
+          "label": "टेस्ट केस",
+          "description": "नियमों के अपेक्षित परिणाम"
+        },
+        "compliance_calendar": {
+          "label": "अनुपालन कैलेंडर",
+          "description": "फ़ाइलिंग की देय तिथियाँ"
+        },
+        "ui_components": {
+          "label": "UI घटक",
+          "description": "उत्पाद में प्रयुक्त हर घटक"
+        },
+        "menu_map": {
+          "label": "मेनू मानचित्र",
+          "description": "पुराने से नए मेनू नाम"
+        }
+      }
+    },
+    "platform": {
+      "label": "प्लेटफ़ॉर्म",
+      "categories": {
+        "platform": "प्लेटफ़ॉर्म"
+      },
+      "screens": {
+        "companies": {
+          "label": "कंपनियाँ",
+          "description": "सभी कंपनियाँ"
+        },
+        "company_users": {
+          "label": "कंपनी उपयोगकर्ता",
+          "description": "किसी कंपनी के उपयोगकर्ता"
+        },
+        "demo_data": {
+          "label": "डेमो डेटा",
+          "description": "डेमो डेटा लोड करें या हटाएँ"
+        },
+        "master_data": {
+          "label": "मास्टर डेटा",
+          "description": "साझा संदर्भ सूचियाँ"
+        }
+      }
+    },
+    "reports": {
+      "label": "रिपोर्ट",
+      "categories": {
+        "library": "लाइब्रेरी"
+      },
+      "screens": {
+        "report_library": {
+          "label": "रिपोर्ट लाइब्रेरी",
+          "description": "आपके द्वारा चलाई जा सकने वाली हर रिपोर्ट"
+        }
+      }
+    }
+  },
+  "menu_rail": "मुख्य मेनू",
+  "menu_caption": "मेनू",
+  "menu_expand": "मेनू खोलें",
+  "menu_collapse": "मेनू बंद करें",
+  "menu_feature_catalog": "फ़ीचर कैटलॉग"
 }

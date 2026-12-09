@@ -71,7 +71,7 @@ async function ensureRecognitionProgram(access: Access, code = "STAR-MONTHLY"): 
 }
 
 export const recognizeSchema = z.object({
-  recipientEmployeeId: z.string().uuid(),
+  recipientEmployeeId: z.guid(),
   message: z.string().trim().min(1).max(1000),
   points: z.number().int().min(0).max(10000).default(100),
 });
@@ -101,8 +101,8 @@ export async function recognizeEmployee(access: Access, input: z.infer<typeof re
 }
 
 export const referCandidateSchema = z.object({
-  candidateId: z.string().uuid(),
-  applicationId: z.string().uuid().optional(),
+  candidateId: z.guid(),
+  applicationId: z.guid().optional(),
   note: z.string().trim().max(500).optional(),
 });
 
@@ -185,7 +185,7 @@ export async function startSurveyRun(access: Access, surveyId: string, audience:
 }
 
 export const answerSurveySchema = z.object({
-  runId: z.string().uuid(),
+  runId: z.guid(),
   answers: z.record(z.string(), z.number().int().min(1).max(10)).refine((value) => Object.keys(value).length > 0, "At least one answer is required."),
   anonymous: z.boolean().default(true),
 });

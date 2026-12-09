@@ -16,7 +16,7 @@
 .searchInput:focus { outline: none; background: var(--hr-surface); border-color: var(--hr-accent-strong); box-shadow: 0 0 0 3px var(--hr-accent-soft); }
 .searchInput::-webkit-search-cancel-button { cursor: pointer; }
 .kbd, .shortcuts kbd {
-  font-family: var(--hr-font); font-size: 11px; line-height: 1; padding: 3px 6px; border-radius: var(--hr-radius-sm);
+  font-family: var(--hr-font); font-size: var(--fs-2xs); line-height: 1; padding: 3px 6px; border-radius: var(--hr-radius-sm);
   border: 1px solid var(--hr-border-strong); background: var(--hr-surface); color: var(--hr-text-3);
 }
 .kbd { position: absolute; right: 10px; pointer-events: none; }
@@ -41,7 +41,7 @@
 .iconTrigger[aria-pressed="true"] { background: var(--hr-accent-soft); color: var(--hr-accent-text); }
 .count {
   position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
-  background: var(--hr-danger); color: #fff; font-size: 10px; font-weight: var(--hr-weight-semibold); line-height: 16px; text-align: center;
+  background: var(--hr-danger); color: var(--palette-white); font-size: var(--fs-2xs); font-weight: var(--hr-weight-semibold); line-height: 16px; text-align: center;
 }
 
 .menuWide { min-width: 300px; max-width: min(360px, calc(100vw - 24px)); }
@@ -63,6 +63,7 @@
 .profileOrg { font-size: var(--hr-text-xs); color: var(--hr-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .profilePanel { width: 320px; max-width: calc(100vw - 24px); display: flex; flex-direction: column; gap: 2px; padding: var(--hr-space-2); }
 .profileHead { display: flex; align-items: center; gap: var(--hr-space-3); padding: var(--hr-space-2); }
+.profileSelect { padding: var(--hr-space-2); }
 .profileField { display: flex; flex-direction: column; gap: 4px; padding: var(--hr-space-2); font-size: var(--hr-text-xs); font-weight: var(--hr-weight-semibold); color: var(--hr-text-2); }
 .profileSection { padding: 0; }
 .swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hr-space-1); }
@@ -73,7 +74,7 @@
 }
 .swatch:hover { background: var(--hr-surface-hover); }
 .swatch[aria-checked="true"] { border-color: var(--hr-accent-strong); box-shadow: 0 0 0 1px var(--hr-accent-strong); background: var(--hr-accent-wash); }
-.swatchDot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgb(16 24 40 / 0.18); }
+.swatchDot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; box-shadow: inset 0 0 0 1px var(--palette-rgb-16-24-40-a18); }
 .profilePanel a.menuItem, .profilePanel a { text-decoration: none; }
 .shortcuts { display: flex; align-items: center; gap: var(--hr-space-2); padding: var(--hr-space-2) var(--hr-space-3); font-size: var(--hr-text-xs); color: var(--hr-text-3); }
 
@@ -86,16 +87,6 @@
 /* Quick actions are chips: pill-shaped, lighter than the page's buttons. */
 .quickList > button { border-radius: 999px; padding: 0 14px; }
 
-/* Customise drawer */
-.customise { padding: var(--hr-space-4) var(--hr-space-5); display: flex; flex-direction: column; gap: var(--hr-space-3); }
-.customiseCount { font-size: var(--hr-text-sm); color: var(--hr-text-2); }
-.customiseList { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hr-border); border-radius: var(--hr-radius-lg); }
-.customiseList li + li { border-top: 1px solid var(--hr-border); }
-.customiseRow { display: flex; align-items: center; gap: var(--hr-space-3); min-height: 48px; padding: 0 var(--hr-space-4); cursor: pointer; font-size: var(--hr-text-md); }
-.customiseRow input { width: 16px; height: 16px; accent-color: var(--hr-accent-strong); }
-.customiseRow svg { color: var(--hr-text-3); }
-.customiseDisabled { opacity: 0.5; cursor: not-allowed; }
-.customiseOrder { margin-left: auto; min-width: 22px; height: 22px; border-radius: 11px; background: var(--hr-accent-soft); color: var(--hr-accent-text); font-size: var(--hr-text-xs); font-weight: var(--hr-weight-semibold); display: inline-flex; align-items: center; justify-content: center; }
 
 /* The side menu is hidden on phones (LeftDock, 640px): the all-modules button takes its place. */
 .showNarrow { display: none; }

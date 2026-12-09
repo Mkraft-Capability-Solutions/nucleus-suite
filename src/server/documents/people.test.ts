@@ -11,6 +11,7 @@ vi.mock("@/lib/db", () => {
 vi.mock("@/server/platform/access", () => ({ tenantTx: mocks.tenantTx, uuidOrNull: (value: string | null) => value }));
 vi.mock("@/server/identity/authorization", () => ({ authorize: (_: unknown, request: { action: string }) => ({ allowed: mocks.allowed.has(request.action) }) }));
 vi.mock("@/server/alerts/engine", () => ({ recomputeEmployeeAlerts: mocks.recompute }));
+vi.mock("@/server/storage/usage", () => ({ loadUsage: async () => ({ employeeUsedBytes: 0, tenantUsedBytes: 0 }) }));
 
 const people = await import("@/server/documents/people");
 const signed = await import("@/lib/documents/signed-url");

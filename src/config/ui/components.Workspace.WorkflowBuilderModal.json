@@ -60,7 +60,7 @@
   "WorkflowBuilderModal_text_21": " Webhook Alert",
   "WorkflowBuilderModal_text_22": " Execution Audit Log",
   "WorkflowBuilderModal_text_23": "Clear Logs",
-  "WorkflowBuilderModal_text_24": "Streaming via Apache Kafka event broker (Virtual sandbox)",
+  "WorkflowBuilderModal_text_24": "Streaming via the event broker",
   "WorkflowBuilderModal_text_25": "Step Title",
   "WorkflowBuilderModal_text_26": "Sub-rule / Description",
   "WorkflowBuilderModal_placeholder_27": "e.g. Criteria, parameters, or targets",

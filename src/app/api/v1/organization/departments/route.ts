@@ -1,9 +1,20 @@
+import { workflowRecords } from "@/server/workflows/records";
 import { createHash } from "node:crypto";
 import { checkIdempotency, requireAccess, storeIdempotency } from "@/server/platform/access";
 import { fail, HttpError, ok, requestIdFrom, requireIdempotencyKey } from "@/server/platform/http";
 import { createDepartment, createDepartmentSchema } from "@/server/organization/service";
 
 export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const requestId = requestIdFrom(request.headers);
+  try {
+    const access = await requireAccess(request);
+    return await workflowRecords(access, "organization/departments", request, requestId);
+  } catch (error) {
+    return fail(error, requestId);
+  }
+}
 
 /** Department creation (organization page). Consequential write: Idempotency-Key required. */
 export async function POST(request: Request) {

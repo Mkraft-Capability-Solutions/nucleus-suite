@@ -1,7 +1,9 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import useSWR from "swr";
 import type { DocumentCategory, EmployeeDocument, EmployeeFolder, PersonFolder, UploadedDocument } from "@/server/documents/people";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /**
  * Client calls for People > Documents (the vault). Types mirror src/server/documents/people.ts
@@ -15,19 +17,19 @@ export const VAULT_ACCEPT = ".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/pn
 export const PEOPLE_CHANGED = "nucleus:people-changed";
 
 export class VaultError extends Error {
-  constructor(message: string, readonly status: number, readonly code: string, readonly details: Array<{ field: string; issue: string }>) { super(message); }
+  constructor(message: string, readonly status: number, readonly code: string, readonly details: Array<{ field: string; issue: string; messageKey?: string; used?: number; limit?: number }>) { super(message); }
 }
 
 async function readJson<T>(response: Response): Promise<T> {
   const body = await response.json().catch(() => null);
-  if (!response.ok) throw new VaultError(body?.error?.message ?? `Request failed (${response.status}).`, response.status, body?.error?.code ?? "ERROR", body?.error?.details ?? []);
+  if (!response.ok) throw new VaultError(userErrorMessage({ status: response.status }), response.status, body?.error?.code ?? "ERROR", body?.error?.details ?? []);
   return body as T;
 }
 const get = async <T,>(url: string) => readJson<T>(await fetch(url, { cache: "no-store", credentials: "same-origin" }));
 
 export type PeopleMeta = { page: number; pageSize: number; total: number; canUpload: boolean; scope: "all" | "self" };
 
-export function usePeople(page: number, search: string, pageSize = 25) {
+export function usePeople(page: number, search: string, pageSize: number = DEFAULT_PAGE_SIZE) {
   const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (search.trim()) query.set("search", search.trim());
   return useSWR(`/api/v1/documents/people?${query.toString()}`, (url: string) => get<{ data: PersonFolder[]; meta: PeopleMeta }>(url), { revalidateOnFocus: false, shouldRetryOnError: false, keepPreviousData: true });

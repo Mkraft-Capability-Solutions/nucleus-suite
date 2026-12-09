@@ -24,7 +24,7 @@ export async function saveEmployeeMaster(id: string, patch: PatchEmployeeMaster,
     body: JSON.stringify(patch),
   });
   const body = await response.json().catch(() => null);
-  if (!response.ok) throw new MasterSaveError(body?.error?.message ?? "The change could not be saved.", response.status, body?.error?.details ?? []);
+  if (!response.ok) throw new MasterSaveError(body?.error?.message ?? "", response.status, body?.error?.details ?? []);
   window.dispatchEvent(new CustomEvent(PEOPLE_CHANGED_EVENT, { detail: { employeeId: id, kind } }));
   return (body as { data: EmployeeMasterView }).data;
 }

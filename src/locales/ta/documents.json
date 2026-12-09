@@ -1,0 +1,139 @@
+{
+  "payslip": {
+    "title": "{period} க்கான சம்பளச் சீட்டு",
+    "employeeName": "பணியாளர் பெயர்",
+    "employeeCode": "பணியாளர் குறியீடு",
+    "designation": "பதவி",
+    "department": "துறை",
+    "location": "இடம்",
+    "joiningDate": "பணியில் சேர்ந்த தேதி",
+    "bankAccount": "வங்கிக் கணக்கு",
+    "pan": "PAN",
+    "uan": "UAN",
+    "esiNumber": "ESI எண்",
+    "payDays": "சம்பள நாட்கள்",
+    "lopDays": "சம்பள இழப்பு நாட்கள்",
+    "earnings": "வருவாய்",
+    "deductions": "பிடித்தங்கள்",
+    "description": "விவரம்",
+    "amount": "தொகை",
+    "grossEarnings": "மொத்த வருவாய்",
+    "totalDeductions": "மொத்த பிடித்தங்கள்",
+    "netPay": "நிகர ஊதியம்",
+    "netPayInWords": "நிகர ஊதியம் சொற்களில்",
+    "employerContributions": "முதலாளி பங்களிப்புகள்",
+    "notRecorded": "-",
+    "systemGenerated": "இது கணினியால் உருவாக்கப்பட்ட சம்பளச் சீட்டு; கையொப்பம் தேவையில்லை.",
+    "generatedOn": "{date} அன்று உருவாக்கப்பட்டது",
+    "documentRef": "ஆவணம் {ref}",
+    "cin": "CIN",
+    "pf": "PF குறியீடு",
+    "esi": "ESI குறியீடு",
+    "gstin": "GSTIN",
+    "pan_company": "PAN",
+    "tan": "TAN",
+    "pt": "PT பதிவு"
+  },
+  "letter": {
+    "date": "தேதி",
+    "reference": "குறிப்பு",
+    "to": "To",
+    "subject": "பொருள்",
+    "dear": "அன்புள்ள {name},",
+    "closing": "தங்கள் உண்மையுள்ள,",
+    "forCompany": "{company} சார்பாக",
+    "authorisedSignatory": "அங்கீகரிக்கப்பட்ட கையொப்பமிடுபவர்",
+    "registeredOffice": "பதிவு அலுவலகம்",
+    "cin": "CIN",
+    "page": "பக்கம் {page} / {total}",
+    "generatedOn": "{date} அன்று உருவாக்கப்பட்டது"
+  },
+  "words": {
+    "and": "and",
+    "only": "only",
+    "zero": "Zero",
+    "ones": [
+      "",
+      "One",
+      "Two",
+      "Three",
+      "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight",
+      "Nine",
+      "Ten",
+      "Eleven",
+      "Twelve",
+      "Thirteen",
+      "Fourteen",
+      "Fifteen",
+      "Sixteen",
+      "Seventeen",
+      "Eighteen",
+      "Nineteen"
+    ],
+    "tens": [
+      "",
+      "",
+      "Twenty",
+      "Thirty",
+      "Forty",
+      "Fifty",
+      "Sixty",
+      "Seventy",
+      "Eighty",
+      "Ninety"
+    ],
+    "hundred": "Hundred",
+    "thousand": "Thousand",
+    "lakh": "Lakh",
+    "crore": "Crore",
+    "million": "Million",
+    "billion": "Billion",
+    "currency": {
+      "INR": {
+        "major": "Rupees",
+        "minor": "Paise"
+      },
+      "USD": {
+        "major": "US Dollars",
+        "minor": "Cents"
+      },
+      "EUR": {
+        "major": "Euro",
+        "minor": "Cents"
+      },
+      "GBP": {
+        "major": "Pounds",
+        "minor": "Pence"
+      },
+      "SGD": {
+        "major": "Singapore Dollars",
+        "minor": "Cents"
+      },
+      "AED": {
+        "major": "Dirhams",
+        "minor": "Fils"
+      },
+      "AUD": {
+        "major": "Australian Dollars",
+        "minor": "Cents"
+      },
+      "CAD": {
+        "major": "Canadian Dollars",
+        "minor": "Cents"
+      }
+    }
+  },
+  "policy": {
+    "version": "பதிப்பு {version}",
+    "effectiveFrom": "நடைமுறைக்கு வரும் தேதி",
+    "status": "நிலை",
+    "owner": "கொள்கை உரிமையாளர்",
+    "reference": "குறிப்பு",
+    "coverNote": "இந்தக் கொள்கை {company} நிறுவனத்தால் வெளியிடப்பட்டு அனைத்து ஊழியர்களுக்கும் பொருந்தும். மனிதவளத் துறையிடம் உள்ள பிரதியே கட்டுப்படுத்தப்பட்ட பிரதி.",
+    "active": "நடைமுறையில்"
+  }
+}

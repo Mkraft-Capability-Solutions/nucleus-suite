@@ -1,0 +1,140 @@
+{
+  "catalog": {
+    "LEAVE_REQUEST": {
+      "name": "Aprobación de ausencias",
+      "description": "Responsable directo, después HRBP por encima de 3 días y jefe de departamento por encima de 10 días.",
+      "trigger": "Solicitud de ausencia enviada",
+      "steps": {
+        "manager": "Aprobación del responsable directo",
+        "hrbp": "Aprobación del HRBP",
+        "department_head": "Aprobación del jefe de departamento"
+      }
+    },
+    "ATTENDANCE_REGULARIZATION": {
+      "name": "Regularización de asistencia",
+      "description": "Supervisor de turno y después oficina de tiempos.",
+      "trigger": "Regularización solicitada",
+      "steps": {
+        "supervisor": "Aprobación del supervisor de turno",
+        "time_office": "Verificación de la oficina de tiempos"
+      }
+    },
+    "JOINER_ONBOARDING": {
+      "name": "Incorporación de nuevos empleados",
+      "description": "Tareas de incorporación asignadas cuando un empleado se incorpora.",
+      "trigger": "Empleado incorporado",
+      "steps": {
+        "access_provisioning": "Conceder acceso a sistemas",
+        "asset_allocation": "Asignar activos",
+        "payroll_setup": "Configurar perfil de nómina",
+        "manager_welcome": "Bienvenida del responsable y mentor"
+      }
+    },
+    "PAYROLL_RUN_RELEASE": {
+      "name": "Liberación de nómina",
+      "description": "El preparador elabora, el revisor aprueba y una tercera persona de finanzas libera.",
+      "trigger": "Nómina enviada para aprobación",
+      "steps": {
+        "checker": "Aprobación del revisor de nómina",
+        "finance_release": "Liberación de finanzas"
+      }
+    },
+    "EXPENSE_CLAIM": {
+      "name": "Aprobación de gastos",
+      "description": "Responsable, jefe de departamento por encima del nivel 2 y finanzas por encima del nivel 3.",
+      "trigger": "Gasto enviado",
+      "steps": {
+        "manager": "Aprobación del responsable directo",
+        "department_head": "Aprobación del jefe de departamento",
+        "finance": "Aprobación de finanzas"
+      }
+    },
+    "JOB_REQUISITION": {
+      "name": "Aprobación de vacantes",
+      "description": "Jefe de departamento, HRBP y después control de plantilla de finanzas.",
+      "trigger": "Vacante enviada",
+      "steps": {
+        "department_head": "Aprobación del jefe de departamento",
+        "hrbp": "Aprobación del HRBP",
+        "finance": "Control de plantilla de finanzas"
+      }
+    },
+    "EXIT_CLEARANCE": {
+      "name": "Liquidación de salida",
+      "description": "Autorizaciones departamentales en paralelo que condicionan el finiquito.",
+      "trigger": "Liquidación iniciada",
+      "steps": {
+        "it": "Autorización de TI",
+        "assets": "Devolución de activos",
+        "finance": "Deudas financieras",
+        "manager_handover": "Traspaso con el responsable"
+      }
+    }
+  },
+  "notifications": {
+    "taskAssigned": {
+      "title": "Aprobación pendiente de usted",
+      "body": "{process}: {step} necesita su decisión."
+    },
+    "taskReminder": {
+      "title": "Recordatorio de aprobación",
+      "body": "{process}: {step} está esperando su decisión."
+    },
+    "taskEscalated": {
+      "title": "Aprobación escalada a usted",
+      "body": "{process}: {step} superó su plazo y se le ha escalado."
+    },
+    "instanceDecided": {
+      "title": "Solicitud {state, select, approved {aprobada} rejected {rechazada} completed {completada} cancelled {cancelada} other {actualizada}}",
+      "body": "{process} está {state, select, approved {aprobada} rejected {rechazada} completed {completada} cancelled {cancelada} other {actualizada}}."
+    },
+    "stuck": {
+      "title": "El flujo necesita un aprobador",
+      "body": "{process}: no se encontró ningún aprobador válido para {step}."
+    }
+  },
+  "inbox": {
+    "title": "Mis aprobaciones",
+    "empty": "No hay nada pendiente de su decisión.",
+    "loading": "Cargando aprobaciones",
+    "error": "No se pudieron cargar las aprobaciones.",
+    "retry": "Reintentar",
+    "due": "Vence {due}",
+    "overdue": "Vencida",
+    "actingFor": "En nombre de quien delegó",
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "complete": "Marcar como hecha",
+    "comment": "Comentario",
+    "rejectReason": "Un rechazo necesita un motivo de al menos 3 caracteres.",
+    "decided": "Decisión registrada."
+  },
+  "errors": {
+    "SELF_APPROVAL": "No puede aprobar su propia solicitud.",
+    "PROXY_SELF_APPROVAL": "No puede aprobar la solicitud de alguien que le delegó.",
+    "REPEAT_APPROVER": "Ya decidió un paso anterior de esta solicitud.",
+    "SEGREGATION_OF_DUTIES": "Otra persona debe decidir este paso.",
+    "NOT_ASSIGNEE": "Esta tarea está asignada a otra persona.",
+    "TASK_NOT_PENDING": "Esta tarea ya está decidida.",
+    "NO_ELIGIBLE_APPROVER": "No se encontró ningún aprobador válido.",
+    "INVALID_DECISION": "Esta decisión no se aplica a este paso.",
+    "VERSION_CONFLICT": "La solicitud cambió mientras decidía. Actualice y vuelva a intentarlo."
+  },
+  "approvers": {
+    "reporting_manager": "Responsable directo",
+    "skip_level": "Responsable de segundo nivel",
+    "department_head": "Jefe de departamento",
+    "hrbp": "HRBP",
+    "role_hr-manager": "Responsables de RR. HH.",
+    "role_hr-admin": "Administradores de RR. HH.",
+    "role_finance-approver": "Aprobadores de finanzas",
+    "role_payroll-admin": "Administradores de nómina",
+    "role_time-office": "Oficina de tiempos",
+    "role_it-admin": "Administradores de TI",
+    "role_asset-admin": "Administradores de activos"
+  },
+  "studio": {
+    "approver": "Asignado a",
+    "approverDefault": "Predeterminado del proceso"
+  }
+}

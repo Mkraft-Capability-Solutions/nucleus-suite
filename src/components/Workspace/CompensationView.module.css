@@ -51,7 +51,7 @@
 }
 
 .statCard {
-    background: var(--p-glass, var(--card));
+    background: var(--card-wash, var(--card));
     border: 1px solid var(--p-edge, var(--line));
     border-radius: var(--r-card);
     padding: 1.1rem 1.25rem;
@@ -61,7 +61,7 @@
     box-shadow: var(--shadow-raise);
 }
 
-.statLabel { font-size: 0.78rem; color: var(--text-2); font-weight: 600; }
+.statLabel { font-size: var(--fs-2xs); color: var(--text-2); font-weight: 600; }
 
 .statValue {
     font-family: var(--f-num);
@@ -74,10 +74,10 @@
 
 .statValueSmall { font-size: 1.1rem; }
 
-.statSub { font-family: var(--f-num); font-size: 0.76rem; color: var(--signal-ink); font-weight: 600; }
+.statSub { font-family: var(--f-num); font-size: var(--fs-2xs); color: var(--signal-ink); font-weight: 600; }
 
 .card {
-    background: var(--p-glass, var(--card));
+    background: var(--card-wash, var(--card));
     border: 1px solid var(--p-edge, var(--line));
     border-radius: var(--r-card);
     padding: 1.5rem;
@@ -156,7 +156,7 @@
 .flexValue { color: var(--info); font-size: 0.95rem; font-weight: 700; font-family: var(--f-num); }
 
 .muted { color: var(--text-2); font-size: 0.85rem; margin: 0 0 1.25rem; }
-.micro { color: var(--text-3); font-size: 0.78rem; }
+.micro { color: var(--text-3); font-size: var(--fs-2xs); }
 
 .stateBox { display: flex; align-items: center; gap: 0.6rem; padding: 1rem; border-radius: var(--r-control); background: var(--card-2); border: 1px dashed var(--line); color: var(--text-2); font-size: 0.85rem; }
 .stateError { border-style: solid; background: var(--flag-wash); color: var(--flag); }
@@ -193,7 +193,7 @@
     transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.btnSecondary:hover { background: var(--card-2); border-color: var(--text-3); }
+.btnSecondary:not([data-intent]):hover { background: var(--card-2); border-color: var(--text-3); }
 .btnPrimary:disabled, .btnSecondary:disabled { opacity: 0.55; cursor: not-allowed; }
 .btnPrimary:focus-visible, .btnSecondary:focus-visible, .flexLabel input:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 
@@ -203,4 +203,8 @@
 @container (max-width: 760px){
 .cardHeader, .headerRow{flex-wrap:wrap;gap:12px;min-width:0}
 .cardHeader > *, .headerRow > *{min-width:0;max-width:100%}
+}
+
+.bandMarker {
+  inset-inline-start: calc(var(--pos) * 1%);
 }

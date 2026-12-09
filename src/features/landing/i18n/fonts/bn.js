@@ -11,4 +11,5 @@
 import '@fontsource-variable/noto-serif-bengali/wght.css';
 
 /** Locale these fonts serve. */
-export default 'bn';
+const locale = 'bn';
+export default locale;

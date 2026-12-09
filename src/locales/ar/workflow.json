@@ -1,0 +1,140 @@
+{
+  "catalog": {
+    "LEAVE_REQUEST": {
+      "name": "اعتماد الإجازة",
+      "description": "المدير المباشر، ثم شريك أعمال الموارد البشرية لأكثر من 3 أيام ورئيس القسم لأكثر من 10 أيام.",
+      "trigger": "تم تقديم طلب الإجازة",
+      "steps": {
+        "manager": "اعتماد المدير المباشر",
+        "hrbp": "اعتماد شريك أعمال الموارد البشرية",
+        "department_head": "اعتماد رئيس القسم"
+      }
+    },
+    "ATTENDANCE_REGULARIZATION": {
+      "name": "تسوية الحضور",
+      "description": "مشرف الوردية ثم مكتب الوقت.",
+      "trigger": "تم طلب التسوية",
+      "steps": {
+        "supervisor": "اعتماد مشرف الوردية",
+        "time_office": "تحقق مكتب الوقت"
+      }
+    },
+    "JOINER_ONBOARDING": {
+      "name": "تهيئة الموظف الجديد",
+      "description": "مهام التهيئة المسندة عند انضمام الموظف.",
+      "trigger": "انضم الموظف",
+      "steps": {
+        "access_provisioning": "منح صلاحيات الأنظمة",
+        "asset_allocation": "تخصيص الأصول",
+        "payroll_setup": "إعداد ملف الرواتب",
+        "manager_welcome": "ترحيب المدير والزميل المرشد"
+      }
+    },
+    "PAYROLL_RUN_RELEASE": {
+      "name": "إطلاق الرواتب",
+      "description": "المُعد يجهّز، والمراجع يعتمد، وشخص ثالث من المالية يطلق.",
+      "trigger": "تم تقديم دورة الرواتب للاعتماد",
+      "steps": {
+        "checker": "اعتماد مراجع الرواتب",
+        "finance_release": "إطلاق المالية"
+      }
+    },
+    "EXPENSE_CLAIM": {
+      "name": "اعتماد المصروفات",
+      "description": "المدير، ورئيس القسم فوق الفئة 2، والمالية فوق الفئة 3.",
+      "trigger": "تم تقديم مطالبة المصروفات",
+      "steps": {
+        "manager": "اعتماد المدير المباشر",
+        "department_head": "اعتماد رئيس القسم",
+        "finance": "اعتماد المالية"
+      }
+    },
+    "JOB_REQUISITION": {
+      "name": "اعتماد طلب التوظيف",
+      "description": "رئيس القسم، وشريك أعمال الموارد البشرية، ثم تحقق المالية من عدد الموظفين.",
+      "trigger": "تم تقديم طلب التوظيف",
+      "steps": {
+        "department_head": "اعتماد رئيس القسم",
+        "hrbp": "اعتماد شريك أعمال الموارد البشرية",
+        "finance": "تحقق المالية من عدد الموظفين"
+      }
+    },
+    "EXIT_CLEARANCE": {
+      "name": "إخلاء طرف المغادرة",
+      "description": "إخلاءات متوازية للأقسام تسبق التسوية النهائية.",
+      "trigger": "بدأ إخلاء الطرف",
+      "steps": {
+        "it": "إخلاء تقنية المعلومات",
+        "assets": "إعادة الأصول",
+        "finance": "المستحقات المالية",
+        "manager_handover": "تسليم المدير"
+      }
+    }
+  },
+  "notifications": {
+    "taskAssigned": {
+      "title": "اعتماد بانتظارك",
+      "body": "{process}: {step} يحتاج إلى قرارك."
+    },
+    "taskReminder": {
+      "title": "تذكير بالاعتماد",
+      "body": "{process}: {step} بانتظار قرارك."
+    },
+    "taskEscalated": {
+      "title": "تم تصعيد الاعتماد إليك",
+      "body": "{process}: تجاوز {step} المهلة وتم تصعيده إليك."
+    },
+    "instanceDecided": {
+      "title": "الطلب {state, select, approved {معتمد} rejected {مرفوض} completed {مكتمل} cancelled {ملغى} other {محدّث}}",
+      "body": "{process} {state, select, approved {معتمد} rejected {مرفوض} completed {مكتمل} cancelled {ملغى} other {محدّث}}."
+    },
+    "stuck": {
+      "title": "سير العمل يحتاج إلى معتمِد",
+      "body": "{process}: لم يُعثر على معتمِد مؤهل لـ {step}."
+    }
+  },
+  "inbox": {
+    "title": "اعتماداتي",
+    "empty": "لا يوجد ما ينتظر قرارك.",
+    "loading": "جارٍ تحميل الاعتمادات",
+    "error": "تعذر تحميل الاعتمادات.",
+    "retry": "إعادة المحاولة",
+    "due": "الاستحقاق {due}",
+    "overdue": "متأخر",
+    "actingFor": "نيابة عن المفوِّض",
+    "approve": "اعتماد",
+    "reject": "رفض",
+    "complete": "وضع علامة منجز",
+    "comment": "تعليق",
+    "rejectReason": "يتطلب الرفض سببًا من 3 أحرف على الأقل.",
+    "decided": "تم تسجيل القرار."
+  },
+  "errors": {
+    "SELF_APPROVAL": "لا يمكنك اعتماد طلبك الخاص.",
+    "PROXY_SELF_APPROVAL": "لا يمكنك اعتماد طلب شخص فوّضك.",
+    "REPEAT_APPROVER": "لقد قررت بالفعل خطوة سابقة من هذا الطلب.",
+    "SEGREGATION_OF_DUTIES": "يجب أن يقرر شخص آخر هذه الخطوة.",
+    "NOT_ASSIGNEE": "هذه المهمة مسندة إلى شخص آخر.",
+    "TASK_NOT_PENDING": "تم البت في هذه المهمة بالفعل.",
+    "NO_ELIGIBLE_APPROVER": "لم يُعثر على معتمِد مؤهل.",
+    "INVALID_DECISION": "هذا القرار لا ينطبق على هذه الخطوة.",
+    "VERSION_CONFLICT": "تغيّر الطلب أثناء اتخاذك القرار. حدّث الصفحة وأعد المحاولة."
+  },
+  "approvers": {
+    "reporting_manager": "المدير المباشر",
+    "skip_level": "مدير المستوى الأعلى",
+    "department_head": "رئيس القسم",
+    "hrbp": "شريك أعمال الموارد البشرية",
+    "role_hr-manager": "مديرو الموارد البشرية",
+    "role_hr-admin": "مسؤولو الموارد البشرية",
+    "role_finance-approver": "معتمدو المالية",
+    "role_payroll-admin": "مسؤولو الرواتب",
+    "role_time-office": "مكتب الوقت",
+    "role_it-admin": "مسؤولو تقنية المعلومات",
+    "role_asset-admin": "مسؤولو الأصول"
+  },
+  "studio": {
+    "approver": "مُسند إلى",
+    "approverDefault": "افتراضي العملية"
+  }
+}

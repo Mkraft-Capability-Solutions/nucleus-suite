@@ -2,6 +2,7 @@ import "server-only";
 
 import type { ResolvedEntitlement } from "@/lib/entitlements/types";
 import { entitlementsFor } from "@/server/entitlements/service";
+import { activityVisibility } from "@/server/identity/visibility";
 import { barPanel, dayLabel, humanise, linePanel, listPanel, num, partsPanel, plural, tablePanel, withSource } from "../compose";
 import { plain, runAll, type Row, type Scope } from "../query";
 import type { Kpi, Panel } from "../types";
@@ -16,7 +17,8 @@ const first = (rows: Row[] | null): Row => rows?.[0] ?? {};
 /* ================================================================== */
 
 export async function governanceBoard(scope: Scope): Promise<Built> {
-  // $1 tenant · $2 timezone
+  // $1 tenant · $2 timezone. Activity ladder: "recent" names only actors the viewer may see.
+  const auditVisible = await activityVisibility(scope.access);
   const [data, entitlements] = await Promise.all([
     runAll(scope.access, {
       people: plain(scope, `
@@ -45,7 +47,10 @@ export async function governanceBoard(scope: Scope): Promise<Built> {
       recent: plain(scope, `
         select a.action, a.entity_type, a.reason, to_char(a.created_at at time zone $2::text, 'YYYY-MM-DD HH24:MI') as at,
           (select u.name from "user" u where u.id = a.actor_user_id) as actor
-        from audit_events a where a.tenant_id = $1::uuid order by a.created_at desc limit 10`),
+        from audit_events a where a.tenant_id = $1::uuid
+          and (a.actor_user_id = any($3::text[]) or ($4::boolean and (a.actor_user_id is null or a.action like 'platform.%'
+            or not exists (select 1 from memberships pm where pm.tenant_id = a.tenant_id and pm.user_id = a.actor_user_id))))
+        order by a.created_at desc limit 10`, [auditVisible.userIds, auditVisible.seesPlatformActions]),
       ai: plain(scope, `
         select coalesce(attributes->>'status', record_status, 'recorded') as name, count(*)::int as value
         from ai_runs where tenant_id = $1::uuid group by 1 order by 2 desc`),

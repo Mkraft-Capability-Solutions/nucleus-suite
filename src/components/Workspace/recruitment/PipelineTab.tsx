@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, GripVertical, Sparkles } from "lucide-react";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "../RecruitmentView.module.css";
 import type { Translate } from "../workspaceHttp";
 import type { PipelineBoard, PipelineCard } from "./types";
@@ -112,24 +113,20 @@ function CandidateCard({ t, card, busy, dragging, onDragStart, onDragEnd, onAdva
           : card.skills.map((skill) => <span key={skill} className={styles.skillTag}>{skill}</span>)}
       </div>
       <div className={styles.cardFooter}>
-        <label className={styles.stageRow}>
-          {t(`${NS}.text_stage`, "Stage")}
-          <select
-            className={styles.stageSelect}
-            value={card.stage}
-            disabled={busy || !card.nextStage}
-            onChange={(event) => { if (event.target.value === card.nextStage) onAdvance(); }}
-            title={t(`${NS}.title_jump_directly_to_any_stage`, "Move to the next stage")}
-          >
-            <option value={card.stage}>{card.stageLabel}</option>
-            {card.nextStage && <option value={card.nextStage}>{card.nextStageLabel ?? card.nextStage}</option>}
-          </select>
-        </label>
+        <FilledField as="select" compact className={styles.stageRow} id={`pipeline-stage-${card.applicationId}`} label={t(`${NS}.text_stage`, "Stage")}
+          value={card.stage}
+          disabled={busy || !card.nextStage}
+          onChange={(event) => { if (event.target.value === card.nextStage) onAdvance(); }}
+          title={t(`${NS}.title_jump_directly_to_any_stage`, "Move to the next stage")}
+        >
+          <option value={card.stage}>{card.stageLabel}</option>
+          {card.nextStage && <option value={card.nextStage}>{card.nextStageLabel ?? card.nextStage}</option>}
+        </FilledField>
         <div className={styles.cardNavRow}>
           <button type="button" className={styles.stepBtn} disabled title={backReason} aria-label={backReason}>
             <ChevronLeft size={14} aria-hidden="true" />{t(`${NS}.text_prev`, "Prev")}
           </button>
-          <button type="button" className={`${styles.stepBtn} ${styles.stepBtnNext}`} disabled={busy || !card.nextStage} onClick={onAdvance}
+          <button data-intent="primary" type="button" className={`${styles.stepBtn} ${styles.stepBtnNext}`} disabled={busy || !card.nextStage} onClick={onAdvance}
             title={card.nextStageLabel ? t(`${NS}.title_advance_to`, "Advance to {stage}", { stage: card.nextStageLabel }) : t(`${NS}.text_drop_final_short`, "Last stage reached")}>
             {busy ? t(`${NS}.text_moving`, "Moving…") : t(`${NS}.text_next`, "Next")}<ChevronRight size={14} aria-hidden="true" />
           </button>

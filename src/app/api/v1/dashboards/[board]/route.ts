@@ -7,7 +7,7 @@ import { fail, HttpError, requestIdFrom } from "@/server/platform/http";
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/v1/dashboards/{s1…s10}?location=&department=&months= — one dashboard, computed from the
+ * GET /api/v1/dashboards/{s1…s11}?location=&department=&months= — one dashboard, computed from the
  * organisation's own records. GET /api/v1/dashboards/filters — the boards the caller may open and
  * the locations and departments for the filter row.
  */

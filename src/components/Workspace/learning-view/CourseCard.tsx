@@ -4,6 +4,8 @@ import PlayArrowOutlined from "@mui/icons-material/PlayArrowOutlined";
 import { useTranslation } from "@/context/I18nContext";
 import type { LearningItem } from "./types";
 import styles from "../LearningView.module.css";
+import type { CSSProperties } from "react";
+import iconSize from "@/styles/icon-size.module.css";
 
 export const NS = "learningView";
 
@@ -31,7 +33,7 @@ export default function CourseCard({ item, pending, onComplete }: Props) {
         </div>
         {pct !== null && (
           <div className={styles.progressBarTrack} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className={styles.progressBarFill} style={{ width: `${pct}%` }} />
+            <div className={styles.progressBarFill} style={{ "--w": pct } as CSSProperties} />
           </div>
         )}
         <button
@@ -41,7 +43,7 @@ export default function CourseCard({ item, pending, onComplete }: Props) {
           title={item.complete.reason ?? undefined}
           onClick={() => onComplete(item)}
         >
-          <PlayArrowOutlined sx={{ fontSize: 14 }} />
+          <PlayArrowOutlined className={iconSize.s14} />
           {item.complete.allowed ? t(`${NS}.mark_complete`, "Record completion") : t(`${NS}.completed`, "Completed")}
         </button>
       </div>

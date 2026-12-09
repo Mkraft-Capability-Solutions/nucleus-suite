@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  */
 export function GET(request: Request) {
   return readRoute(request, "form-f", (access, params) =>
-    loadFormF(access, parseOrThrow(z.string().uuid("Choose an employee."), params.get("employeeId") ?? "", "Choose an employee.")),
+    loadFormF(access, parseOrThrow(z.guid("Choose an employee."), params.get("employeeId") ?? "", "Choose an employee.")),
   );
 }
 

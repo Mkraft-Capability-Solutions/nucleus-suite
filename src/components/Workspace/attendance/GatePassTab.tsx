@@ -1,13 +1,16 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useState } from "react";
 import { CheckCircle2, KeyRound, Plus, XCircle } from "lucide-react";
 import styles from "../AttendanceView.module.css";
+import type { CSSProperties } from "react";
 import { errorMessage, newIdempotencyKey, sendJson, type GatePass, type SessionStrip } from "./attendanceApi";
 import type { Resource } from "./useResource";
 import { formatDate, type Tr } from "./useAttendanceText";
 import StateNote from "./StateNote";
 import DecisionDialog from "./DecisionDialog";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 type Notify = (title: string, message: string, tone: "success" | "error" | "info") => void;
 
@@ -84,7 +87,7 @@ export default function GatePassTab({ tr, locale, linked, ownEmployeeId, session
           {!linked ? <p className={styles.tiny}>{tr("text_not_linked_short", "No employee record is linked to your account.")}</p> : !allowance ? <StateNote tr={tr} state={session} compact /> : (
             <>
               <div className={styles.quotaValue}>{allowance.usedMinutes} <span className={styles.quotaUnit}>{allowance.ceilingMinutes !== null ? tr("text_of_minutes", "/ {limit} minutes", { limit: allowance.ceilingMinutes }) : tr("text_minutes_unit", "minutes")}</span></div>
-              <div className={styles.progressBar}><div className={`${styles.progressFill} ${fillClass(allowance.usedMinutes, allowance.ceilingMinutes)}`} style={{ width: percent(allowance.usedMinutes, allowance.ceilingMinutes) }} /></div>
+              <div className={styles.progressBar}><div className={`${styles.progressFill} ${fillClass(allowance.usedMinutes, allowance.ceilingMinutes)}`} style={{ "--w": percent(allowance.usedMinutes, allowance.ceilingMinutes) } as CSSProperties} /></div>
               <span className={styles.tiny}>{allowance.ceilingMinutes !== null ? tr("text_ceiling_policy", "Personal passes count against the monthly ceiling set in the gate-pass policy.") : tr("text_no_ceiling", "No monthly ceiling is configured in the gate-pass policy.")}</span>
             </>
           )}
@@ -100,7 +103,7 @@ export default function GatePassTab({ tr, locale, linked, ownEmployeeId, session
           {!linked ? <p className={styles.tiny}>{tr("text_not_linked_short", "No employee record is linked to your account.")}</p> : !allowance ? <StateNote tr={tr} state={session} compact /> : (
             <>
               <div className={styles.quotaValue}>{allowance.usedRequests} <span className={styles.quotaUnit}>{allowance.requestLimit !== null ? tr("text_of_requests", "/ {limit} requests", { limit: allowance.requestLimit }) : tr("text_requests_unit", "requests")}</span></div>
-              <div className={styles.progressBar}><div className={`${styles.progressFill} ${fillClass(allowance.usedRequests, allowance.requestLimit)}`} style={{ width: percent(allowance.usedRequests, allowance.requestLimit) }} /></div>
+              <div className={styles.progressBar}><div className={`${styles.progressFill} ${fillClass(allowance.usedRequests, allowance.requestLimit)}`} style={{ "--w": percent(allowance.usedRequests, allowance.requestLimit) } as CSSProperties} /></div>
               <span className={styles.tiny}>{allowance.requestLimit !== null ? tr("text_limit_policy", "Submitted and approved personal passes count towards the limit.") : tr("text_no_request_limit", "No monthly request limit is configured")}</span>
             </>
           )}
@@ -127,7 +130,7 @@ export default function GatePassTab({ tr, locale, linked, ownEmployeeId, session
         {passes.status !== "ready" ? <StateNote tr={tr} state={passes} onRetry={onReload} /> : passes.data.length === 0 ? (
           <p className={styles.note}>{tr("text_gp_empty", "No gate passes have been requested yet.")}</p>
         ) : (
-          <div className={styles.tableWrapper}>
+          <PagedRows rows={passes.data}>{(pageRows, pager) => (<><div className={styles.tableWrapper}>
             <table className={styles.table}>
               <thead>
                 <tr>
@@ -143,38 +146,46 @@ export default function GatePassTab({ tr, locale, linked, ownEmployeeId, session
                 </tr>
               </thead>
               <tbody>
-                {passes.data.map((pass) => (
+                {pageRows.map((pass) => (
                   <tr key={pass.id}>
-                    <td><strong>{pass.employee_name || "—"}</strong><div className={styles.mono}>{pass.employee_code}</div></td>
-                    <td>{formatDate(locale, pass.date) ?? "—"}</td>
-                    <td><span className={`${styles.badge} ${pass.pass_type?.toLowerCase().startsWith("official") ? styles.badgeBlue : styles.badgeAmber}`}>{pass.pass_type ?? "—"}</span></td>
-                    <td><strong>{pass.minutes !== null ? tr("text_minutes_value", "{minutes} min", { minutes: pass.minutes }) : "—"}</strong></td>
-                    <td className={styles.reasonCell}>{pass.reason ?? "—"}{pass.rejection_note && <div className={styles.dangerText}>{pass.rejection_note}</div>}</td>
-                    <td className={styles.mono}>{pass.approver_code ?? "—"}</td>
+                    <td><strong>{pass.employee_name || <NotAvailable />}</strong><div className={styles.mono}>{pass.employee_code}</div></td>
+                    <td>{formatDate(locale, pass.date) ?? <NotAvailable />}</td>
+                    <td><span className={`${styles.badge} ${pass.pass_type?.toLowerCase().startsWith("official") ? styles.badgeBlue : styles.badgeAmber}`}>{pass.pass_type ?? <NotAvailable />}</span></td>
+                    <td><strong>{pass.minutes !== null ? tr("text_minutes_value", "{minutes} min", { minutes: pass.minutes }) : tr("text_not_available", "Not available")}</strong></td>
+                    <td className={styles.reasonCell}>{pass.reason ?? <NotAvailable />}{pass.rejection_note && <div className={styles.dangerText}>{pass.rejection_note}</div>}</td>
+                    <td className={styles.mono}>{pass.approver_code ?? <NotAvailable />}</td>
                     <td><span className={`${styles.badge} ${STATUS_CLASS[pass.status]}`}>{statusLabel(tr, pass.status)}</span></td>
-                    <td className={styles.okText}>{(pass.status === "approved" || pass.status === "credited") && pass.minutes !== null ? tr("text_added_to_net", "+{minutes} min added to net", { minutes: pass.minutes }) : "—"}</td>
+                    <td className={styles.okText}>{(pass.status === "approved" || pass.status === "credited") && pass.minutes !== null ? tr("text_added_to_net", "+{minutes} min added to net", { minutes: pass.minutes }) : tr("text_not_available", "Not available")}</td>
                     <td className={styles.alignEnd}>
                       {pass.status === "pending_approval" && pass.employee_id !== ownEmployeeId ? (
                         <div className={styles.inline}>
-                          <button type="button" className={`${styles.btnPrimary} ${styles.smallBtn}`} disabled={busyId === pass.id} onClick={() => { void decide(pass, true); }}>
+                          <button data-intent="success" type="button" className={`${styles.btnPrimary} ${styles.smallBtn}`} disabled={busyId === pass.id} onClick={() => { void decide(pass, true); }}>
                             <CheckCircle2 size={13} aria-hidden="true" />{tr("text_approve", "Approve")}
                           </button>
-                          <button type="button" className={`${styles.btnSecondary} ${styles.smallBtn} ${styles.dangerText}`} disabled={busyId === pass.id} onClick={() => setRejecting(pass)}>
+                          <button data-intent="danger" type="button" className={`${styles.btnSecondary} ${styles.smallBtn} ${styles.dangerText}`} disabled={busyId === pass.id} onClick={() => setRejecting(pass)}>
                             <XCircle size={13} aria-hidden="true" />{tr("text_reject", "Reject")}
                           </button>
                         </div>
-                      ) : <span className={styles.tiny}>—</span>}
+                      ) : <NotAvailable className={styles.tiny} />}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>{pager}</>)}</PagedRows>
         )}
       </div>
 
       <DecisionDialog tr={tr} open={rejecting !== null} minLength={1} title={tr("text_reject_gate_pass", "Reject gate pass")}
-        subject={rejecting ? `${rejecting.employee_name || rejecting.employee_code} · ${formatDate(locale, rejecting.date) ?? "—"}` : ""}
+        subject={rejecting ? tr("text_gp_reject_subject", "Gate pass for {date}", { date: formatDate(locale, rejecting.date) ?? tr("text_not_available", "Not available") }) : ""}
+        person={rejecting ? { name: rejecting.employee_name || rejecting.employee_code, meta: [rejecting.employee_code] } : undefined}
+        facts={rejecting ? [
+          { id: "date", label: tr("AttendanceView_text_50", "Date"), value: formatDate(locale, rejecting.date) ?? tr("text_not_available", "Not available") },
+          { id: "type", label: tr("AttendanceView_text_121", "Pass Type"), value: rejecting.pass_type ?? tr("text_not_available", "Not available") },
+          { id: "minutes", label: tr("text_gp_duration", "Duration"), value: rejecting.minutes !== null ? tr("text_minutes_value", "{minutes} min", { minutes: rejecting.minutes }) : tr("text_not_available", "Not available") },
+          { id: "reason", label: tr("AttendanceView_text_131", "Reason / Purpose"), value: rejecting.reason ?? tr("text_not_available", "Not available") },
+        ] : undefined}
+        consequence={tr("text_gp_reject_consequence", "The pass is not granted and no minutes are credited to net working time.")}
         onClose={() => setRejecting(null)} onConfirm={(remarks) => (rejecting ? decide(rejecting, false, remarks) : Promise.resolve(null))} />
     </div>
   );

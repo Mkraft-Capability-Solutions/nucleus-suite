@@ -6,7 +6,7 @@ import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/ac
 import { HttpError } from "@/server/platform/http";
 
 export const createDelegationSchema = z.object({
-  delegateMembershipId: z.string().uuid(),
+  delegateMembershipId: z.guid(),
   scopes: z.array(z.string().trim().min(1).max(80)).min(1).max(10),
   validFrom: z.string().datetime({ offset: true }),
   validTo: z.string().datetime({ offset: true }),

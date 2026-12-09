@@ -25,7 +25,7 @@ export const dynamic = "force-dynamic";
  */
 export const talentPipelineQuerySchema = z.object({
   view: z.enum(TALENT_PIPELINE_VIEWS).default("board"),
-  requisitionId: z.string().uuid().optional(),
+  requisitionId: z.guid().optional(),
 });
 
 export async function GET(request: Request) {

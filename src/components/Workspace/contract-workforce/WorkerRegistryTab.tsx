@@ -2,10 +2,12 @@
 
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "../ContractWorkforceView.module.css";
 import { NS, formatMoney, type Loadable, type Translate } from "./api";
 import { categoryLabel, complianceLabel } from "./labels";
 import type { WorkerPage } from "../ContractWorkforceView";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 type Props = {
   t: Translate; state: Loadable<WorkerPage>; search: string; page: number; pageSize: number;
@@ -24,9 +26,8 @@ export default function WorkerRegistryTab({ t, state, search, page, pageSize, on
       <div className={styles.tableCard}>
         <div className={styles.tableHeader}>
           <h3>{t(`${NS}.text_registry_title`, "Principal employer contract worker registry")}</h3>
-          <input type="search" className={styles.searchInput} value={search} onChange={(event) => onSearch(event.target.value)}
-            placeholder={t(`${NS}.placeholder_search_worker_by_name_trade_vendor_site`, "Search worker by name, trade, vendor, site...")}
-            aria-label={t(`${NS}.placeholder_search_worker_by_name_trade_vendor_site`, "Search worker by name, trade, vendor, site...")} />
+          <FilledField compact id="cw-registry-search" type="search" className={styles.searchInput} value={search} onChange={(event) => onSearch(event.target.value)}
+            label={t(`${NS}.placeholder_search_worker_by_name_trade_vendor_site`, "Search worker by name, trade, vendor, site...")} />
         </div>
         <div className={styles.tableScroll}>
           <table className={styles.dataTable}>
@@ -55,7 +56,7 @@ export default function WorkerRegistryTab({ t, state, search, page, pageSize, on
               {state.status === "ready" && state.data.rows.map((w) => (
                 <tr key={w.id}>
                   <td>
-                    <code>{w.workerCode ?? "—"}</code>
+                    <code>{w.workerCode ?? <NotAvailable />}</code>
                     <div className={styles.workerName}>{w.name ?? notRecorded}</div>
                   </td>
                   <td>{w.agencyName ?? notRecorded}{w.contractCode && <div className={styles.uanText}>{w.contractCode}</div>}</td>

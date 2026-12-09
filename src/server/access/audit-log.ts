@@ -1,6 +1,7 @@
 import "server-only";
 
 import { sqlClient } from "@/lib/db";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import { decodeCursor, encodeCursor, HttpError } from "@/server/platform/http";
 
@@ -45,6 +46,7 @@ export async function listAuditEvents(
   }
   const patterns = SCOPE_PREFIXES[args.scope].map((prefix) => `${prefix}%`);
   const like = `%${args.search.replace(/[%_\\]/g, "").slice(0, 80)}%`;
+  const visible = await activityVisibility(access);
   const [rows] = await tenantTx(access, [
     sqlClient`
       select a.id, a.action, a.entity_type, a.entity_id, a.reason, a.created_at::text as created_at,
@@ -52,6 +54,8 @@ export async function listAuditEvents(
       from audit_events a
       left join "user" u on u.id = a.actor_user_id
       where a.tenant_id = ${access.tenantId}
+        and (a.actor_user_id = any(${visible.userIds}::text[]) or (${visible.seesPlatformActions}::boolean and (a.actor_user_id is null
+          or a.action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = a.tenant_id and pm.user_id = a.actor_user_id))))
         and (cardinality(${patterns}::text[]) = 0 or a.action like any(${patterns}::text[]))
         and (${like} = '%%' or (a.action || ' ' || a.entity_type || ' ' || coalesce(a.reason, '') || ' ' || coalesce(u.name, '')) ilike ${like})
         and (${cursorAt}::timestamptz is null or (a.created_at, a.id) < (${cursorAt}::timestamptz, ${cursorId}::uuid))
@@ -89,11 +93,14 @@ export function csvCell(value: unknown): string {
 
 export async function exportAuditCsv(access: Access): Promise<string> {
   enforce(access.context, "audit.read", { tenantId: access.tenantId });
+  const visible = await activityVisibility(access);
   const [rows] = await tenantTx(access, [
     sqlClient`
       select a.id, a.created_at::text as created_at, coalesce(u.email, a.actor_user_id) as actor, a.action, a.entity_type, a.entity_id, a.reason
       from audit_events a left join "user" u on u.id = a.actor_user_id
       where a.tenant_id = ${access.tenantId}
+        and (a.actor_user_id = any(${visible.userIds}::text[]) or (${visible.seesPlatformActions}::boolean and (a.actor_user_id is null
+          or a.action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = a.tenant_id and pm.user_id = a.actor_user_id))))
       order by a.created_at desc, a.id desc
       limit 5000
     `,

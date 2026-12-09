@@ -2,13 +2,13 @@
  * Accent colour of the redesigned interface: the brand colour used for primary buttons, the
  * selected item in navigation, focus and highlights. A per-browser preference (like appearance),
  * applied before first paint as `html[data-accent]`. The tokens for each accent live in
- * src/design/redesign/theme.module.css; Classic is unaffected.
+ * src/design/redesign/theme.module.css (swatches render from those tokens); Classic is unaffected.
  */
 
 export const ACCENTS = [
-  { id: "indigo", name: "Indigo", swatch: "#4338ca" },
-  { id: "red", name: "Red", swatch: "#e50914" },
-  { id: "sky", name: "Sky", swatch: "#cce5ff" },
+  { id: "indigo", name: "Indigo" },
+  { id: "red", name: "Red" },
+  { id: "sky", name: "Sky" },
 ] as const;
 
 export type AccentId = (typeof ACCENTS)[number]["id"];

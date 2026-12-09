@@ -1,0 +1,264 @@
+{
+  "hub": {
+    "title": "レポートライブラリ",
+    "subtitle": "お使いのロールで実行できるレポートをすべて一か所にまとめています。レポートを選び、フィルターを設定して実行し、結果をエクスポートします。",
+    "module_title": "{area}レポート",
+    "module_subtitle": "この分野のレポートです。すべてのレポートは、メインメニューの「レポート」にあります。",
+    "search": "レポートを検索",
+    "domain": "分野",
+    "all_domains": "すべての分野",
+    "favourites": "お気に入り",
+    "recent": "最近実行したもの",
+    "saved_views": "保存済みビュー",
+    "all_reports": "すべてのレポート",
+    "no_results": "検索条件に一致するレポートはありません。",
+    "no_reports": "この分野には、お使いのロールで利用できるレポートはありません。",
+    "no_favourites": "レポートにスターを付けると、ここにピン留めされます。",
+    "no_recent": "実行したレポートがここに表示されます。",
+    "no_views": "フィルターの組み合わせを保存すると、ここで再利用できます。",
+    "open": "レポートを開く",
+    "insights": "ダッシュボードを開く",
+    "coming_soon": "近日公開",
+    "pending_note": "このレポートは一覧に表示されていますが、データソースがまだ接続されていないため、実行できません。",
+    "favourite_add": "お気に入りに追加",
+    "favourite_remove": "お気に入りから削除",
+    "favourite_failed": "お気に入りを更新できませんでした。",
+    "load_failed": "レポートライブラリを読み込めませんでした。",
+    "retry": "再試行",
+    "loading": "レポートを読み込み中",
+    "back": "レポートに戻る",
+    "scope_self": "自分のレコード",
+    "scope_team": "自分のチーム",
+    "scope_tenant": "組織全体",
+    "kind_run": "実行",
+    "kind_export": "エクスポート",
+    "rows_count": "{count, plural, other {#行}}",
+    "run_at": "{date}に実行"
+  },
+  "run": {
+    "filters": "フィルター",
+    "run": "レポートを実行",
+    "running": "実行中",
+    "results": "結果",
+    "history": "実行履歴",
+    "no_history": "このレポートはまだ実行されていません。",
+    "no_rows": "これらの条件に一致する行はありません。",
+    "run_failed": "レポートを実行できませんでした。",
+    "required": "必須",
+    "total": "{count, plural, other {#行}}",
+    "page_of": "{page} / {pages} ページ",
+    "previous": "前のページ",
+    "next": "次のページ",
+    "page_size": "1ページの行数",
+    "not_run": "フィルターを設定してレポートを実行すると、行が表示されます。",
+    "generated": "生成日時: {time}",
+    "export": "エクスポート",
+    "export_csv": "CSV",
+    "export_xlsx": "Excel",
+    "export_pdf": "PDF",
+    "export_started": "{format}形式のエクスポートをダウンロードしています。",
+    "save_view": "ビューを保存",
+    "view_name": "ビュー名",
+    "view_saved": "ビュー「{name}」を保存しました。",
+    "view_save_failed": "ビューを保存できませんでした。",
+    "apply_view": "保存済みビューを適用",
+    "no_view": "保存済みビューなし",
+    "delete_view": "ビューを削除",
+    "view_deleted": "保存済みビューを削除しました。",
+    "view_delete_failed": "ビューを削除できませんでした。",
+    "clear": "フィルターをクリア",
+    "pending_title": "まだ利用できません",
+    "pending_body": "このレポートはカタログに登録されていますが、データソースがまだ接続されていません。お客様側での変更なしに、実行できるようになります。",
+    "yes": "はい",
+    "no": "いいえ",
+    "range_order": "終了日は開始日以降の日付にしてください。",
+    "export_failed": "エクスポートを作成できませんでした。",
+    "export_too_large": "エクスポートが大きすぎます。フィルターを絞り込んでもう一度お試しください。",
+    "use_filters": "このフィルターを使う"
+  },
+  "domains": {
+    "people": "人材",
+    "attendance_time": "勤怠管理",
+    "leave": "休暇",
+    "payroll": "給与",
+    "statutory": "法定対応",
+    "talent": "タレント",
+    "recruitment": "採用",
+    "assets": "資産",
+    "audit": "監査"
+  },
+  "filters": {
+    "period": "期間",
+    "from": "開始日",
+    "to": "終了日",
+    "legalEntityId": "法人",
+    "location": "勤務地",
+    "department": "部署",
+    "costCentre": "コストセンター",
+    "status": "ステータス",
+    "search": "検索",
+    "all": "すべて"
+  },
+  "export": {
+    "generated": "生成日: {date}、{rows, plural, other {#行}}",
+    "confidential": "機密。個人情報を含みます。権限のある方にのみ共有してください。"
+  },
+  "columns": {
+    "employee_code": "従業員コード",
+    "employee_name": "従業員",
+    "designation": "役職",
+    "department": "部署",
+    "location": "勤務地",
+    "legal_entity": "法人",
+    "category": "区分",
+    "status": "ステータス",
+    "joining_date": "入社日",
+    "manager_name": "上長",
+    "active": "在籍",
+    "on_notice": "退職予告期間中",
+    "separated": "退職",
+    "total": "合計",
+    "present_days": "出勤日数",
+    "absent_days": "欠勤日数",
+    "weekly_off_days": "週休日",
+    "leave_days": "休暇日数",
+    "overtime_minutes": "残業",
+    "gate_pass_minutes": "外出許可時間",
+    "attendance_date": "日付",
+    "shift_code": "シフト",
+    "break_start_time": "休憩開始",
+    "break_end_time": "休憩終了",
+    "break_minutes": "休憩時間",
+    "break_type": "休憩種別",
+    "deducted": "控除済み",
+    "leave_type": "休暇種別",
+    "days": "日数",
+    "requests": "申請数",
+    "month": "月",
+    "approved_days": "承認済み日数",
+    "pending_days": "承認待ち日数",
+    "rejected_days": "却下日数",
+    "period": "期間",
+    "run": "給与計算",
+    "currency": "通貨",
+    "gross": "総支給額",
+    "deductions": "控除",
+    "net": "差引支給額",
+    "shift": "シフト",
+    "attended_days": "出勤日数",
+    "payable_ot_minutes": "支給対象残業",
+    "basic": "基本給",
+    "head": "法定項目",
+    "state_code": "州",
+    "employee_share": "従業員負担分",
+    "employer_share": "事業主負担分",
+    "employees": "従業員数",
+    "due_date": "納付期限",
+    "overdue_days": "超過日数",
+    "occurred_at": "日時",
+    "action": "操作",
+    "entity_type": "レコード種別",
+    "actor": "実行者",
+    "reason": "理由"
+  },
+  "catalog": {
+    "employee_master": {
+      "title": "従業員マスター",
+      "description": "部署、勤務地、法人、ステータス、上長を含む、対象範囲内のすべての従業員。"
+    },
+    "headcount_by_department": {
+      "title": "部署別人員数",
+      "description": "部署・勤務地別の、在籍者、退職予告期間中、退職者の人数。"
+    },
+    "attrition_register": {
+      "title": "離職者台帳",
+      "description": "期間別の離職者と、その理由、勤続年数、部署。"
+    },
+    "team_attendance_summary": {
+      "title": "チーム勤怠サマリー",
+      "description": "指定期間における、従業員ごとの出勤・欠勤・週休・休暇・残業の日数。"
+    },
+    "break_register": {
+      "title": "休憩台帳",
+      "description": "勤務セッション内で取得したすべての休憩について、時間、種別、控除の有無を表示します。"
+    },
+    "overtime_register": {
+      "title": "残業台帳",
+      "description": "従業員・日付別の、承認済みおよび支給対象の残業。"
+    },
+    "muster_roll": {
+      "title": "出勤名簿",
+      "description": "期間と事業所ごとの、法定の日次出勤名簿。"
+    },
+    "leave_by_type": {
+      "title": "休暇種別の内訳",
+      "description": "過去6か月の、休暇種別ごとの承認済み休暇日数と申請数。"
+    },
+    "leave_monthly_trend": {
+      "title": "休暇の月次推移",
+      "description": "月ごとの、承認済み・承認待ち・却下の休暇日数。"
+    },
+    "leave_balance": {
+      "title": "休暇残高",
+      "description": "従業員・休暇種別ごとの、期首残高、付与、取得、期末残高。"
+    },
+    "payslip_register": {
+      "title": "給与明細台帳",
+      "description": "期間とステータス別の、総支給額・控除・差引支給額を含む給与明細。"
+    },
+    "wage_register": {
+      "title": "賃金台帳",
+      "description": "従業員ごとの勤怠、残業、総支給額、差引支給額を含む月次賃金。報酬へのアクセス権がない場合、支給項目は非表示になります。"
+    },
+    "salary_variance": {
+      "title": "給与差異",
+      "description": "総支給額と差引支給額の前月比の変化と、その要因。"
+    },
+    "loan_register": {
+      "title": "貸付・前払金台帳",
+      "description": "元本、回収額、未返済残高を含む、未完了の貸付と前払金。"
+    },
+    "statutory_dues": {
+      "title": "法定納付額",
+      "description": "期間ごとに納付すべき PF、ESI、PT、LWF、TDS と、納付期限、チャラン、超過日数。"
+    },
+    "pf_ecr_register": {
+      "title": "PF ECR台帳",
+      "description": "電子チャラン・申告書レイアウトによる積立基金の拠出額。"
+    },
+    "gratuity_form_f": {
+      "title": "グラチュイティ指名台帳",
+      "description": "事業所ごとの、受領済みおよび未処理のグラチュイティ指名。"
+    },
+    "performance_ratings": {
+      "title": "パフォーマンス評価",
+      "description": "部署・サイクル別の評価結果と分布。"
+    },
+    "hiring_funnel": {
+      "title": "採用ファネル",
+      "description": "要員申請・期間別の、応募から内定、入社までの推移。"
+    },
+    "asset_register": {
+      "title": "資産台帳",
+      "description": "保有者、場所、ステータスを含む会社資産。"
+    },
+    "audit_trail": {
+      "title": "監査証跡",
+      "description": "組織全体で、誰がいつ何をしたかを新しい順に表示します。"
+    }
+  },
+  "statuses": {
+    "active": "在籍",
+    "on_leave": "休暇中",
+    "on_notice": "退職予告期間中",
+    "resigned": "辞職",
+    "separated": "退職",
+    "generated": "生成済み",
+    "published": "公開済み",
+    "viewed": "閲覧済み",
+    "archived": "アーカイブ済み",
+    "pending": "保留中",
+    "filed": "提出済み",
+    "late": "遅刻"
+  }
+}

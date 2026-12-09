@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" data-nucleus-icon="contract-workforce">
+  <rect x="4" y="4.5" width="16" height="15" rx="3.5"/><path d="M8 9.5h8M8 13.5h5"/><circle cx="16" cy="15.5" r="2.2" fill="var(--nucleus-accent, #7C3AED)"/>
+</svg>

@@ -17,7 +17,7 @@ export type Ticket = {
   category: string;
   priority: Priority;
   status: string;
-  raisedBy: { employeeId: string | null; name: string | null; code: string | null; department: string | null };
+  raisedBy: { employeeId: string | null; name: string | null; code: string | null; department: string | null; departmentName?: string | null };
   assignee: { employeeId: string | null; name: string | null };
   createdAt: string;
   updatedAt: string;

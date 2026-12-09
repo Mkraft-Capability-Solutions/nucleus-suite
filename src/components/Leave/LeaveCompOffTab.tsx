@@ -1,8 +1,10 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { Badge, ResourceView } from "./LeaveBits";
 import styles from "./Leave.module.css";
 import { formatDays, formatLeaveDate, useLeaveChanged, useLeaveT, type CompOffEntry, type Resource } from "./leave-client";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 const NS = "components.Leave.LeaveCompOffTab";
 
@@ -65,7 +67,7 @@ export default function LeaveCompOffTab({ resource, reload }: { resource: Resour
               {rows.length === 0 ? (
                 <div className={styles.state}>{t(`${NS}.text_empty`, "No comp-off credits have been granted.")}</div>
               ) : (
-                <div className={styles.tableWrap}>
+                <PagedRows rows={rows}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
                   <table className={styles.table}>
                     <thead>
                       <tr>
@@ -78,10 +80,10 @@ export default function LeaveCompOffTab({ resource, reload }: { resource: Resour
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((row) => (
+                      {pageRows.map((row) => (
                         <tr key={row.id}>
                           <td className={styles.mono}>{row.creditId ?? row.id.slice(0, 8)}</td>
-                          <td>{row.employeeName ?? row.employeeCode ?? "—"}</td>
+                          <td>{row.employeeName ?? row.employeeCode ?? <NotAvailable />}</td>
                           <td>{formatLeaveDate(row.earnedOn, locale)}</td>
                           <td>{formatLeaveDate(row.expiresOn, locale)}{row.status === "open" && row.daysToExpiry !== null ? ` · ${t(`${NS}.text_in_days`, "in {days} day(s)", { days: row.daysToExpiry })}` : ""}</td>
                           <td>{formatDays(row.daysRemaining, locale)}</td>
@@ -94,7 +96,7 @@ export default function LeaveCompOffTab({ resource, reload }: { resource: Resour
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </div>{pager}</>)}</PagedRows>
               )}
             </div>
           </div>

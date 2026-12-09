@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import {
   OVERRIDE_REASON_MIN_LENGTH,
@@ -648,6 +649,8 @@ export async function loadRequisitionRegisterScreen(
 ): Promise<RequisitionRegisterScreen> {
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
   const planYear = planYearOf(args.planYear);
+  // Activity ladder: the approval trail names only actors the caller may see.
+  const auditVisible = await activityVisibility(access);
 
   const [lines, [requisitionRows, conversionRows, auditRows, departmentRows]] = await Promise.all([
     listEstablishment(access, { planYear }),
@@ -694,6 +697,7 @@ export async function loadRequisitionRegisterScreen(
         where a.tenant_id = ${access.tenantId}
           and a.entity_type = 'requisition'
           and a.action in ('talent.requisition_create', 'talent.requisition_approve', 'talent.requisition_override')
+          and (a.actor_user_id = any(${auditVisible.approvers.nameableUserIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (a.actor_user_id is null or a.action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = a.tenant_id and pm.user_id = a.actor_user_id))))
         order by a.created_at asc
         limit ${AUDIT_LIMIT}
       `,
@@ -1004,7 +1008,7 @@ export const requisitionRegisterQuerySchema = z.object({
   state: z.enum(REQUISITION_DISPLAY_STATES).optional(),
   /** Present only while the raise form is being filled in. */
   previewRequisitionType: z.enum(REQUISITION_TYPES).optional(),
-  previewDepartmentId: z.string().uuid().optional(),
+  previewDepartmentId: z.guid().optional(),
   previewDesignation: z.string().trim().min(1).max(120).optional(),
   previewPositions: z.coerce.number().int().min(1).max(99).optional(),
   previewAgainstPositionCode: z.string().trim().max(40).optional(),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef } from "react";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /**
  * Small fetch helpers for the workspace views that talk to `/api/v1/**` directly.
@@ -23,14 +24,14 @@ export class ApiError extends Error {
 type ErrorPayload = { error?: { message?: string; code?: string; details?: Array<{ field?: string; issue?: string }> } };
 
 async function unwrap<T>(response: Response | null, fallback: string): Promise<T> {
-  if (!response) throw new ApiError(fallback, 0, null, {});
+  if (!response) throw new ApiError(userErrorMessage(new TypeError(fallback)), 0, null, {});
   const payload = (await response.json().catch(() => null)) as ({ data?: T } & ErrorPayload) | null;
   if (!response.ok || !payload || payload.data === undefined) {
     const fields: Record<string, string> = {};
     for (const detail of payload?.error?.details ?? []) {
       if (detail.field && detail.issue && !fields[detail.field]) fields[detail.field] = detail.issue;
     }
-    throw new ApiError(payload?.error?.message || fallback, response.status, payload?.error?.code ?? null, fields);
+    throw new ApiError(userErrorMessage({ status: response.status }), response.status, payload?.error?.code ?? null, fields);
   }
   return payload.data;
 }
@@ -53,7 +54,7 @@ export async function sendJson<T>(url: string, init: { method: "POST" | "PATCH";
 }
 
 export function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
+  return error instanceof ApiError && error.message ? error.message : fallback;
 }
 
 /**

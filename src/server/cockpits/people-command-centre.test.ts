@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  attritionByQuarter,
   attritionTone,
   buildFlowGraph,
   buildRadarAxes,
@@ -12,6 +13,7 @@ import {
   leaveDaysInWindow,
   separationRate,
   shiftMonths,
+  trailingQuarters,
 } from "./people-command-centre";
 import type { ClearanceBoardRow } from "@/server/lifecycle/clearance-board";
 
@@ -137,6 +139,12 @@ describe("crossTab", () => {
     expect(matrix.values[1]).toEqual([0, null]);
   });
 
+  it("reports each cell as a percentage of its population in rate mode", () => {
+    const matrix = crossTab(people, (row) => row.department, (row) => row.location, (row) => row.separated, { rows: 8, columns: 6 }, "rate");
+    expect(matrix.values[0]).toEqual([50, 0]);
+    expect(matrix.values[1]).toEqual([0, null]);
+  });
+
   it("falls back to Unassigned for a blank key", () => {
     const matrix = crossTab([{ d: "", l: "" }], (row) => row.d, (row) => row.l, () => false);
     expect(matrix.rows).toEqual(["Unassigned"]);
@@ -232,5 +240,42 @@ describe("leaveDaysInWindow", () => {
 
   it("never counts more days than the request itself recorded", () => {
     expect(leaveDaysInWindow([{ startsOn: "2026-09-01", endsOn: "2026-09-10", days: 6 }], "2026-09-01", "2026-09-30")).toBe(6);
+  });
+});
+
+describe("trailingQuarters", () => {
+  it("returns the quarters ending with today's, oldest first, across a year boundary", () => {
+    expect(trailingQuarters("2026-02-10", 5)).toEqual([
+      { year: 2025, quarter: 1 }, { year: 2025, quarter: 2 }, { year: 2025, quarter: 3 }, { year: 2025, quarter: 4 }, { year: 2026, quarter: 1 },
+    ]);
+  });
+});
+
+describe("attritionByQuarter", () => {
+  const departments = new Map([["E-1", "Engineering"], ["E-2", "Engineering"], ["E-3", "Sales"]]);
+  it("groups dated exits by quarter of the last working day and department, zero-filling empty quarters", () => {
+    const result = attritionByQuarter(
+      [
+        { code: "E-1", lastWorkingDay: "2026-11-02" },
+        { code: "E-2", lastWorkingDay: "2026-01-15" },
+        { code: "E-3", lastWorkingDay: "2026-03-31" },
+        { code: "E-9", lastWorkingDay: "2026-04-01" },
+        { code: "E-1", lastWorkingDay: "2024-12-31" },
+        { code: "E-1", lastWorkingDay: "2026-12-31" },
+        { code: "E-2", lastWorkingDay: null },
+      ],
+      departments,
+      "2026-11-25",
+      5,
+    );
+    expect(result.quarters[0]).toEqual({ year: 2025, quarter: 4 });
+    expect(result.departments).toEqual(["Engineering", "Sales", "Unassigned"]);
+    expect(result.counts).toEqual([[0, 1, 0, 0, 1], [0, 1, 0, 0, 0], [0, 0, 1, 0, 0]]);
+    expect(result.unmatchedExits).toBe(1);
+  });
+  it("returns no departments when no exit falls in the window", () => {
+    const result = attritionByQuarter([{ code: "E-1", lastWorkingDay: "2020-01-01" }], departments, "2026-11-25", 5);
+    expect(result.departments).toEqual([]);
+    expect(result.quarters).toHaveLength(5);
   });
 });

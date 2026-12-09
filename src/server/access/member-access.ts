@@ -1,7 +1,9 @@
 import "server-only";
+import { clearContextCache } from "@/server/identity/context-cache";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql } from "@/server/organization/org-labels";
 import {
   deriveUiAccess,
   isPrivilegedRoleCode,
@@ -31,6 +33,8 @@ export type MemberSummary = {
   email: string | null;
   employeeCode: string | null;
   department: string | null;
+  /** The department master's name (the stored code when no master matches). */
+  departmentName: string | null;
   roleCodes: string[];
   roleNames: string[];
   overrideCount: number;
@@ -56,7 +60,7 @@ export type MemberAccess = {
 };
 
 type MemberRow = {
-  id: string; status: string; name: string; email: string | null; employee_code: string | null; department: string | null;
+  id: string; status: string; name: string; email: string | null; employee_code: string | null; department: string | null; department_name: string | null;
   role_codes: string[] | null; role_names: string[] | null; override_count: number | string | null;
 };
 
@@ -68,6 +72,7 @@ function mapMember(row: MemberRow): MemberSummary {
     email: row.email,
     employeeCode: row.employee_code,
     department: row.department,
+    departmentName: row.department_name ?? row.department,
     roleCodes: row.role_codes ?? [],
     roleNames: row.role_names ?? [],
     overrideCount: Number(row.override_count ?? 0),
@@ -78,6 +83,7 @@ async function selectMembers(access: Access, membershipId: string | null): Promi
   const [rows] = await tenantTx(access, [
     sqlClient`
       select m.id, m.status, coalesce(nullif(u.name, ''), u.email, '') as name, u.email, e.employee_code, e.department,
+        ${sqlClient.unsafe(departmentNameSql("e"))} as department_name,
         coalesce(array_agg(distinct r.code) filter (where r.code is not null), '{}') as role_codes,
         coalesce(array_agg(distinct r.name) filter (where r.name is not null), '{}') as role_names,
         (select count(*) from resource_grants g
@@ -104,7 +110,7 @@ export async function listMembers(access: Access): Promise<MemberSummary[]> {
 }
 
 async function loadMemberAccess(access: Access, membershipId: string): Promise<MemberAccess> {
-  if (!z.string().uuid().safeParse(membershipId).success) {
+  if (!z.guid().safeParse(membershipId).success) {
     throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The member was not found in this tenant." });
   }
   const member = (await selectMembers(access, membershipId))[0];
@@ -215,6 +221,8 @@ export async function setMemberOverrides(
   input: z.infer<typeof setOverridesSchema>,
   requestId: string,
 ): Promise<MemberAccess> {
+  // Roles, permissions, memberships or entitlements change: resolved access contexts are stale.
+  clearContextCache();
   enforce(access.context, "membership.manage", { tenantId: access.tenantId });
   assertNotSelf(access, membershipId);
   const before = await loadMemberAccess(access, membershipId);
@@ -250,6 +258,8 @@ export async function clearMemberOverrides(
   input: z.infer<typeof clearOverridesSchema>,
   requestId: string,
 ): Promise<MemberAccess> {
+  // Roles, permissions, memberships or entitlements change: resolved access contexts are stale.
+  clearContextCache();
   enforce(access.context, "membership.manage", { tenantId: access.tenantId });
   assertNotSelf(access, membershipId);
   const before = await loadMemberAccess(access, membershipId);

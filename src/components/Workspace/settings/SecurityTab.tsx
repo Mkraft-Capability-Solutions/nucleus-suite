@@ -1,11 +1,15 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useId, useState, type ReactNode } from "react";
 import { Laptop, Lock, Shield, ShieldCheck, Smartphone } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
 import { formatDateTime, useResource, type Translate } from "../admin/adminApi";
 import { Notice, StateBox, Switch, useToast } from "../admin/AdminParts";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "../admin/Admin.module.css";
+import NotAvailable from "@/components/Common/NotAvailable";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 const NS = "components.Workspace.SettingsView";
 
@@ -16,7 +20,7 @@ async function authPost(path: string, body: unknown, fallback: string): Promise<
   if (!response) return { ok: false, message: fallback };
   if (response.ok) return { ok: true, message: "" };
   const payload = (await response.json().catch(() => null)) as { message?: string } | null;
-  return { ok: false, message: payload?.message || fallback };
+  return { ok: false, message: userErrorMessage({ status: response.status }) };
 }
 
 /** Password via better-auth /api/auth/change-password; sessions via /api/auth/list-sessions and revoke-other-sessions. */
@@ -64,11 +68,7 @@ export default function SecurityTab({ t }: { t: Translate }) {
   );
 
   const pwField = (key: string, label: string, value: string, set: (v: string) => void, auto: string) => (
-    <div className={styles.field}>
-      <label className={styles.label} htmlFor={`${id}-${key}`}>{label}<span className={styles.required} aria-hidden="true">*</span></label>
-      <input id={`${id}-${key}`} type="password" autoComplete={auto} className={`${styles.input} ${errors[key] ? styles.inputInvalid : ""}`} value={value} aria-required="true" aria-invalid={Boolean(errors[key])} onChange={(event) => set(event.target.value)} />
-      {errors[key] && <span className={styles.fieldError}>{errors[key]}</span>}
-    </div>
+    <FilledField id={`${id}-${key}`} type="password" autoComplete={auto} required label={label} value={value} onChange={(event) => set(event.target.value)} error={errors[key]} />
   );
 
   return (
@@ -90,9 +90,9 @@ export default function SecurityTab({ t }: { t: Translate }) {
           {pwField("current", t(`${NS}.text_current_password`, "Current password"), current, setCurrent, "current-password")}
           {pwField("next", t(`${NS}.text_new_password`, "New password (12+ characters)"), next, setNext, "new-password")}
           {pwField("confirm", t(`${NS}.text_confirm_password`, "Confirm new password"), confirm, setConfirm, "new-password")}
-          <div className={styles.footer} style={{ gridColumn: "1 / -1" }}>
+          <div className={`${styles.footer} ${styles.footerFullRow}`}>
             <span>{message && <Notice tone={message.tone}>{message.text}</Notice>}</span>
-            <button type="submit" className={styles.btnPrimary} disabled={busy}>{busy ? t(`${NS}.text_saving`, "Saving…") : t(`${NS}.text_update_password`, "Update password")}</button>
+            <button data-intent="success" type="submit" className={styles.btnPrimary} disabled={busy}>{busy ? t(`${NS}.text_saving`, "Saving…") : t(`${NS}.text_update_password`, "Update password")}</button>
           </div>
         </form>
       </section>
@@ -105,12 +105,12 @@ export default function SecurityTab({ t }: { t: Translate }) {
         {sessions.state.status === "error" && <StateBox tone="error">{sessions.state.message}</StateBox>}
         {sessions.state.status === "ready" && sessions.state.data.length === 0 && <StateBox tone="empty">{t(`${NS}.text_no_sessions`, "No active sessions were returned.")}</StateBox>}
         {sessions.state.status === "ready" && sessions.state.data.length > 0 && (
-          <div className={styles.tableWrap}><table className={styles.table}>
+          <PagedRows rows={sessions.state.data}>{(pageRows, pager) => (<><div className={styles.tableWrap}><table className={styles.table}>
             <thead><tr><th scope="col">{t(`${NS}.col_device`, "Device / browser")}</th><th scope="col">{t(`${NS}.col_ip`, "IP address")}</th><th scope="col">{t(`${NS}.col_started`, "Signed in")}</th><th scope="col">{t(`${NS}.col_expires`, "Expires")}</th></tr></thead>
-            <tbody>{sessions.state.data.map((session) => (
-              <tr key={session.id}><td>{session.userAgent || "—"}</td><td className={styles.mono}>{session.ipAddress || "—"}</td><td>{formatDateTime(session.createdAt, locale)}</td><td>{formatDateTime(session.expiresAt, locale)}</td></tr>
+            <tbody>{pageRows.map((session) => (
+              <tr key={session.id}><td>{session.userAgent || <NotAvailable />}</td><td className={styles.mono}>{session.ipAddress || <NotAvailable />}</td><td>{formatDateTime(session.createdAt, locale) ?? <NotAvailable />}</td><td>{formatDateTime(session.expiresAt, locale) ?? <NotAvailable />}</td></tr>
             ))}</tbody>
-          </table></div>
+          </table></div>{pager}</>)}</PagedRows>
         )}
       </section>
     </>
@@ -129,7 +129,7 @@ function useSessions(t: Translate, version: number) {
         if (!response.ok || !Array.isArray(payload)) throw new Error(t(`${NS}.text_sessions_failed`, "Sessions could not be loaded."));
         setState({ status: "ready", data: payload as Session[] });
       })
-      .catch((error: unknown) => setState({ status: "error", message: error instanceof Error ? error.message : "" }));
+      .catch((error: unknown) => setState({ status: "error", message: userErrorMessage(error)}));
   }
   return { state };
 }

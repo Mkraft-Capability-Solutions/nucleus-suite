@@ -458,7 +458,7 @@ export async function readLearningProgress(access: Access): Promise<LearningProj
 
 export const recordCompletionSchema = z.object({
   action: z.literal("complete"),
-  enrollmentId: z.string().uuid(),
+  enrollmentId: z.guid(),
   scorePct: z.number().min(0).max(100).optional(),
 });
 

@@ -1,0 +1,21 @@
+/* Glass KPI icon (pilot). Colours come only from the --kpi-* tokens defined for every theme. */
+.icon { inline-size: 48px; block-size: 48px; flex-shrink: 0; display: block; overflow: visible; }
+
+.core { --gk-1: var(--kpi-core-1); --gk-2: var(--kpi-core-2); --gk-3: var(--kpi-core-3); }
+.positive { --gk-1: var(--kpi-positive-1); --gk-2: var(--kpi-positive-2); --gk-3: var(--kpi-positive-3); }
+.warning { --gk-1: var(--kpi-warning-1); --gk-2: var(--kpi-warning-2); --gk-3: var(--kpi-warning-3); }
+.structure { --gk-1: var(--kpi-structure-1); --gk-2: var(--kpi-structure-2); --gk-3: var(--kpi-structure-3); }
+.finance { --gk-1: var(--kpi-finance-1); --gk-2: var(--kpi-finance-2); --gk-3: var(--kpi-finance-3); }
+
+.stop1 { stop-color: var(--gk-1); }
+.stop2 { stop-color: var(--gk-2); }
+.stop3 { stop-color: var(--gk-3); }
+.plateStart { stop-color: var(--gk-1); stop-opacity: var(--kpi-plate-opacity); }
+.plateEnd { stop-color: var(--gk-3); stop-opacity: calc(var(--kpi-plate-opacity) * 0.45); }
+.edge { stroke-opacity: var(--kpi-border-opacity); }
+/* The ring is the card surface itself, so the dot reads as cut out of the plate in every theme. */
+.badge { stroke: var(--card); }
+
+@media (max-width: 479px) {
+  .icon { inline-size: 40px; block-size: 40px; }
+}

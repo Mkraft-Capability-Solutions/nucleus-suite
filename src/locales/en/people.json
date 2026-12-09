@@ -11,6 +11,6 @@
   "manager": "Reporting Manager",
   "location": "Base Location",
   "status": "Employment Status",
-  "dossier": "Employee Dossier",
+  "dossier": "Employee Profile",
   "exportDirectory": "Export Directory"
 }

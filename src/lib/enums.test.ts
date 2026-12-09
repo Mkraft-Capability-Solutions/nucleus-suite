@@ -1,4 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+
+// Isolate from the real database module: its dynamic import is slow under load and
+// the resolver is specified to fall back to the static dictionary when the DB is unreachable.
+vi.mock('@/lib/db', () => ({
+  get db(): never {
+    throw new Error('database unavailable in unit tests');
+  },
+}));
+vi.mock('@/lib/db/schema', () => ({ systemEnums: {} }));
+
 import {
   EmploymentTypeEnum,
   RequisitionStatusEnum,

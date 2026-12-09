@@ -1,0 +1,264 @@
+{
+  "hub": {
+    "title": "Report library",
+    "subtitle": "Every report your role may run, in one place. Pick a report, set its filters, run it and export the result.",
+    "module_title": "{area} reports",
+    "module_subtitle": "Reports for this area. The full library is under Reports in the main menu.",
+    "search": "Search reports",
+    "domain": "Area",
+    "all_domains": "All areas",
+    "favourites": "Favourites",
+    "recent": "Recently run",
+    "saved_views": "Saved views",
+    "all_reports": "All reports",
+    "no_results": "No reports match your search.",
+    "no_reports": "No reports are available for your role in this area.",
+    "no_favourites": "Star a report to pin it here.",
+    "no_recent": "Reports you run appear here.",
+    "no_views": "Save a filter combination to reuse it here.",
+    "open": "Open report",
+    "insights": "Open dashboard",
+    "coming_soon": "Coming soon",
+    "pending_note": "This report is listed but its data source is not connected yet, so it cannot be run.",
+    "favourite_add": "Add to favourites",
+    "favourite_remove": "Remove from favourites",
+    "favourite_failed": "Could not update your favourites.",
+    "load_failed": "The report library could not be loaded.",
+    "retry": "Retry",
+    "loading": "Loading reports",
+    "back": "Back to reports",
+    "scope_self": "Your own records",
+    "scope_team": "Your team",
+    "scope_tenant": "Whole organisation",
+    "kind_run": "Run",
+    "kind_export": "Export",
+    "rows_count": "{count, plural, one {# row} other {# rows}}",
+    "run_at": "Run on {date}"
+  },
+  "run": {
+    "filters": "Filters",
+    "run": "Run report",
+    "running": "Running",
+    "results": "Results",
+    "history": "Run history",
+    "no_history": "This report has not been run yet.",
+    "no_rows": "No rows match these filters.",
+    "run_failed": "The report could not be run.",
+    "required": "Required",
+    "total": "{count, plural, one {# row} other {# rows}}",
+    "page_of": "Page {page} of {pages}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page_size": "Rows per page",
+    "not_run": "Set the filters and run the report to see its rows.",
+    "generated": "Generated {time}",
+    "export": "Export",
+    "export_csv": "CSV",
+    "export_xlsx": "Excel",
+    "export_pdf": "PDF",
+    "export_started": "Your {format} export is downloading.",
+    "save_view": "Save view",
+    "view_name": "View name",
+    "view_saved": "Saved view {name}.",
+    "view_save_failed": "The view could not be saved.",
+    "apply_view": "Apply saved view",
+    "no_view": "No saved view",
+    "delete_view": "Delete view",
+    "view_deleted": "Saved view deleted.",
+    "view_delete_failed": "The view could not be deleted.",
+    "clear": "Clear filters",
+    "pending_title": "Not available yet",
+    "pending_body": "This report is in the catalogue, but its data source is not connected yet. It will become runnable without any change on your side.",
+    "yes": "Yes",
+    "no": "No",
+    "range_order": "The end date must be on or after the start date.",
+    "export_failed": "The export could not be created.",
+    "export_too_large": "This export is too large. Narrow the filters and try again.",
+    "use_filters": "Use these filters"
+  },
+  "domains": {
+    "people": "People",
+    "attendance_time": "Attendance and time",
+    "leave": "Leave",
+    "payroll": "Payroll",
+    "statutory": "Statutory",
+    "talent": "Talent",
+    "recruitment": "Recruitment",
+    "assets": "Assets",
+    "audit": "Audit"
+  },
+  "filters": {
+    "period": "Period",
+    "from": "From",
+    "to": "To",
+    "legalEntityId": "Legal entity",
+    "location": "Location",
+    "department": "Department",
+    "costCentre": "Cost centre",
+    "status": "Status",
+    "search": "Search",
+    "all": "All"
+  },
+  "export": {
+    "generated": "Generated {date}, {rows, plural, one {# row} other {# rows}}",
+    "confidential": "Confidential. Contains personal data; share only with authorised people."
+  },
+  "columns": {
+    "employee_code": "Employee code",
+    "employee_name": "Employee",
+    "designation": "Designation",
+    "department": "Department",
+    "location": "Location",
+    "legal_entity": "Legal entity",
+    "category": "Category",
+    "status": "Status",
+    "joining_date": "Joining date",
+    "manager_name": "Manager",
+    "active": "Active",
+    "on_notice": "On notice",
+    "separated": "Separated",
+    "total": "Total",
+    "present_days": "Present days",
+    "absent_days": "Absent days",
+    "weekly_off_days": "Weekly offs",
+    "leave_days": "Leave days",
+    "overtime_minutes": "Overtime",
+    "gate_pass_minutes": "Gate pass time",
+    "attendance_date": "Date",
+    "shift_code": "Shift",
+    "break_start_time": "Break start",
+    "break_end_time": "Break end",
+    "break_minutes": "Break duration",
+    "break_type": "Break type",
+    "deducted": "Deducted",
+    "leave_type": "Leave type",
+    "days": "Days",
+    "requests": "Requests",
+    "month": "Month",
+    "approved_days": "Approved days",
+    "pending_days": "Pending days",
+    "rejected_days": "Rejected days",
+    "period": "Period",
+    "run": "Payroll run",
+    "currency": "Currency",
+    "gross": "Gross",
+    "deductions": "Deductions",
+    "net": "Net",
+    "shift": "Shift",
+    "attended_days": "Attended days",
+    "payable_ot_minutes": "Payable overtime",
+    "basic": "Basic",
+    "head": "Statutory head",
+    "state_code": "State",
+    "employee_share": "Employee share",
+    "employer_share": "Employer share",
+    "employees": "Employees",
+    "due_date": "Due date",
+    "overdue_days": "Days overdue",
+    "occurred_at": "When",
+    "action": "Action",
+    "entity_type": "Record type",
+    "actor": "By",
+    "reason": "Reason"
+  },
+  "catalog": {
+    "employee_master": {
+      "title": "Employee master",
+      "description": "Every employee in your scope with department, location, legal entity, status and manager."
+    },
+    "headcount_by_department": {
+      "title": "Headcount by department",
+      "description": "Active, on-notice and separated employees by department and location."
+    },
+    "attrition_register": {
+      "title": "Attrition register",
+      "description": "Leavers by period with reason, tenure and department."
+    },
+    "team_attendance_summary": {
+      "title": "Team attendance summary",
+      "description": "Present, absent, weekly-off, leave and overtime days per employee for a date range."
+    },
+    "break_register": {
+      "title": "Break register",
+      "description": "Every break taken inside a work session with its duration, type and whether it was deducted."
+    },
+    "overtime_register": {
+      "title": "Overtime register",
+      "description": "Approved and payable overtime by employee and day."
+    },
+    "muster_roll": {
+      "title": "Muster roll",
+      "description": "Statutory daily attendance muster for a period and establishment."
+    },
+    "leave_by_type": {
+      "title": "Leave by type",
+      "description": "Approved leave days and requests per leave type over the last six months."
+    },
+    "leave_monthly_trend": {
+      "title": "Leave monthly trend",
+      "description": "Approved, pending and rejected leave days per month."
+    },
+    "leave_balance": {
+      "title": "Leave balance",
+      "description": "Opening, accrued, taken and closing balance per employee and leave type."
+    },
+    "payslip_register": {
+      "title": "Payslip register",
+      "description": "Payslips with gross, deductions and net pay by period and state."
+    },
+    "wage_register": {
+      "title": "Wage register",
+      "description": "Monthly wages with attendance, overtime, gross and net per employee; pay fields are hidden without compensation access."
+    },
+    "salary_variance": {
+      "title": "Salary variance",
+      "description": "Month-on-month change in gross and net pay with the drivers."
+    },
+    "loan_register": {
+      "title": "Loan and advance register",
+      "description": "Open loans and advances with principal, recoveries and outstanding balance."
+    },
+    "statutory_dues": {
+      "title": "Statutory dues",
+      "description": "PF, ESI, PT, LWF and TDS payable for a period with due dates, challans and overdue days."
+    },
+    "pf_ecr_register": {
+      "title": "PF ECR register",
+      "description": "Provident fund contributions in the electronic challan cum return layout."
+    },
+    "gratuity_form_f": {
+      "title": "Gratuity nomination register",
+      "description": "Gratuity nominations received and pending by establishment."
+    },
+    "performance_ratings": {
+      "title": "Performance ratings",
+      "description": "Review ratings by department and cycle with distribution."
+    },
+    "hiring_funnel": {
+      "title": "Hiring funnel",
+      "description": "Applications to offers to joiners by requisition and period."
+    },
+    "asset_register": {
+      "title": "Asset register",
+      "description": "Company assets with holder, location and status."
+    },
+    "audit_trail": {
+      "title": "Audit trail",
+      "description": "Who did what and when across the organisation, newest first."
+    }
+  },
+  "statuses": {
+    "active": "Active",
+    "on_leave": "On leave",
+    "on_notice": "On notice",
+    "resigned": "Resigned",
+    "separated": "Separated",
+    "generated": "Generated",
+    "published": "Published",
+    "viewed": "Viewed",
+    "archived": "Archived",
+    "pending": "Pending",
+    "filed": "Filed",
+    "late": "Late"
+  }
+}

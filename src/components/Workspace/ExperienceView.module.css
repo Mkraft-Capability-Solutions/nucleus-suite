@@ -3,7 +3,7 @@
     flex-direction: column;
     gap: 1.25rem;
     animation: fadeIn 0.25s ease-out;
-    font-family: var(--f-ui, 'Archivo', sans-serif);
+    font-family: var(--f-ui);
 }
 
 @keyframes fadeIn {
@@ -110,7 +110,7 @@
 
 .dimCard {
     background: var(--card);
-    backdrop-filter: blur(8px);
+
     border: 1px solid var(--line);
     border-radius: var(--r-control, 5px);
     padding: 1rem;
@@ -171,7 +171,7 @@
     transition: background 0.15s ease;
 }
 
-.btnPrimary:hover {
+.btnPrimary:not([data-intent]):hover {
     background: var(--signal-ink);
 }
 

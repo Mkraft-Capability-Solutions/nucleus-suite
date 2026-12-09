@@ -6,7 +6,7 @@ import { calculateRun } from "@/server/payroll/service";
 
 export const dynamic = "force-dynamic";
 
-const bodySchema = z.object({ employeeIds: z.array(z.string().uuid()).max(500).optional() });
+const bodySchema = z.object({ employeeIds: z.array(z.guid()).max(500).optional() });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const requestId = requestIdFrom(request.headers);

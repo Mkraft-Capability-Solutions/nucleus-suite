@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import { NucleusLockup } from '@/features/theming/nucleus-lockup';
 import { ThemeSwitcher } from '@/features/theming/theme-switcher';
 import type { LandingText } from '../i18n/landing-text';
 import { NAV_SECTIONS } from '../header/nav-sections';
@@ -13,7 +14,8 @@ import { SectionNav } from '../header/section-nav';
 import { SectionDots } from '../section-dots/section-dots';
 import { SECTION_DOTS } from '../section-dots/section-dot-ids';
 
-export function SiteHeader({ t }: { readonly t: LandingText }): ReactNode {
+/** `base` is '' on the landing page and '/' on other public pages, so section links return to the landing page. */
+export function SiteHeader({ t, base = '' }: { readonly t: LandingText; readonly base?: string }): ReactNode {
   const links = NAV_SECTIONS.map((id) => ({ id, label: t(`nav.${id}`) }));
   const dots = SECTION_DOTS.map((id) => ({ id, label: t(`dots.${id}`) }));
   return (
@@ -23,27 +25,26 @@ export function SiteHeader({ t }: { readonly t: LandingText }): ReactNode {
         <p className="lp-wrap">
           <span className="lp-banner-tag">{t('announce.badge')}</span>
           {t.rich('announce.text', { b: (children, key) => <b key={key}>{children}</b> })}
-          <a href="#volt" className="lp-banner-link">{t('announce.link')}</a>
+          <a href={`${base}#volt`} className="lp-banner-link">{t('announce.link')}</a>
         </p>
       </div>
       <header className="lp-header">
         <div className="lp-wrap lp-grid lp-header-grid">
-          <a href="#top" className="lp-brand" aria-label={t('nav.brand')}>
-            <span className="lp-mark" aria-hidden="true" />
-            <span aria-hidden="true">Nucleus</span>
+          <a href={base ? '/' : '#top'} className="lp-brand" aria-label={t('nav.brand')}>
+            <NucleusLockup />
           </a>
-          <SectionNav label={t('nav.label')} menuLabel={t('nav.menu')} links={links}>
+          <SectionNav label={t('nav.label')} menuLabel={t('nav.menu')} links={links} base={base}>
             <Link href="/login" className="lp-login">{t('nav.logIn')}</Link>
-            <a href="#demo" className="lp-btn lp-btn-primary lp-btn-sm">{t('hero.cta')}<ArrowRight aria-hidden="true" className="lp-flip-rtl" /></a>
+            <a href={`${base}#demo`} className="lp-btn lp-btn-primary lp-btn-sm">{t('hero.cta')}<ArrowRight aria-hidden="true" className="lp-flip-rtl" /></a>
           </SectionNav>
           <div className="lp-actions">
             <ThemeSwitcher placement="header" />
             <Link href="/login" className="lp-login lp-wide-only">{t('nav.logIn')}</Link>
-            <a href="#demo" className="lp-btn lp-btn-primary lp-btn-sm lp-wide-only">{t('hero.cta')}<ArrowRight aria-hidden="true" className="lp-flip-rtl" /></a>
+            <a href={`${base}#demo`} className="lp-btn lp-btn-primary lp-btn-sm lp-wide-only">{t('hero.cta')}<ArrowRight aria-hidden="true" className="lp-flip-rtl" /></a>
           </div>
         </div>
       </header>
-      <SectionDots label={t('dots.label')} items={dots} />
+      {base ? null : <SectionDots label={t('dots.label')} items={dots} />}
     </>
   );
 }

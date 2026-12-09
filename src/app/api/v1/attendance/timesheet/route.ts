@@ -1,6 +1,7 @@
 import { requireAccess } from "@/server/platform/access";
 import { HttpError, collection, fail, requestIdFrom } from "@/server/platform/http";
 import { listMonthlyTimesheet } from "@/server/attendance/engine-console";
+import { employeeOrSelf } from "@/server/platform/query-defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
   try {
     const access = await requireAccess(request);
     const params = new URL(request.url).searchParams;
-    const employeeId = (params.get("employeeId") ?? "").trim();
+    const employeeId = employeeOrSelf(access, params.get("employeeId")) ?? "";
     const period = (params.get("period") ?? "").trim();
     if (!UUID.test(employeeId)) {
       throw new HttpError({

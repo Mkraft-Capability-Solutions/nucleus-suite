@@ -281,7 +281,7 @@ function stepAside(rect: Rect, obstacles: readonly Rect[], current: { x: number;
   return { x, y, free: inside(x, y) && !hits(final, obstacles) };
 }
 
-function render(parts: Parts, frame: Frame, box: SceneBox, percentValue: number, locale: string, hovered: string | null): void {
+function render(parts: Parts, frame: Frame, box: SceneBox, percentValue: number, locale: string, hovered: string | null, speed = 1): void {
   const { reduced } = frame;
   const t = reduced ? 1e4 : frame.time / 1000;
   const ms = t * 1000;
@@ -399,7 +399,7 @@ function render(parts: Parts, frame: Frame, box: SceneBox, percentValue: number,
     const orbit = node.orbit;
     const target = hovered === node.id ? 1 : 0;
     node.hover = frame.reduced ? target : approach(node.hover, target, frame.delta, HOVER_TAU);
-    if (!reduced) node.travelled += angularSpeed(orbit) * (1 - node.hover) * (frame.delta / 1000);
+    if (!reduced) node.travelled += angularSpeed(orbit) * speed * (1 - node.hover) * (frame.delta / 1000);
     const theta = node.theta + node.travelled - (1 - travel) * 1.2 + hp * 1.6;
     const tilt = orbit.tilt * (1 - 0.5 * centerShift);
     const point = ellipsePoint({ x: cx, y: cy }, orbit.a * scale, orbit.b * scale * flatten, tilt, theta);
@@ -463,10 +463,22 @@ function render(parts: Parts, frame: Frame, box: SceneBox, percentValue: number,
 export interface HeroMotionProps {
   readonly percentValue: number;
   readonly children: ReactNode;
+  /** false: the scene rests in place (no scroll pinning), e.g. on the log in page. */
+  readonly pin?: boolean;
+  /** Id of the element naming the section. */
+  readonly labelledBy?: string;
+  /** Work in progress (signing in, next page loading): nodes orbit faster and glow. */
+  readonly busy?: boolean;
 }
 
-export function HeroMotion({ percentValue, children }: HeroMotionProps): ReactNode {
+/** Orbit speed while busy (× the resting Kepler speed): visibly alive, still unhurried. */
+const BUSY_SPEED = 2.2;
+/** Time constant (ms) for easing between resting and busy speed, so the change never jumps. */
+const SPEED_TAU = 400;
+
+export function HeroMotion({ percentValue, children, pin = true, labelledBy = 'hero-title', busy = false }: HeroMotionProps): ReactNode {
   const sectionRef = useRef<HTMLElement>(null);
+  const speedRef = useRef(1);
   const partsRef = useRef<Parts | null>(null);
   const hoveredRef = useRef<string | null>(null);
   const focusedRef = useRef<string | null>(null);
@@ -477,6 +489,7 @@ export function HeroMotion({ percentValue, children }: HeroMotionProps): ReactNo
     if (!partsRef.current) {
       partsRef.current = collect(root);
       measure(partsRef.current);
+      if (!pin) partsRef.current.pinned = false;
     }
     return partsRef.current;
   };
@@ -485,12 +498,16 @@ export function HeroMotion({ percentValue, children }: HeroMotionProps): ReactNo
     sectionRef,
     (frame, box) => {
       const parts = ensureParts();
-      if (parts) render(parts, frame, box, percentValue, document.documentElement.dataset.locale ?? 'en', hoveredRef.current ?? focusedRef.current);
+      speedRef.current = approach(speedRef.current, busy ? BUSY_SPEED : 1, frame.delta, SPEED_TAU);
+      if (parts) render(parts, frame, box, percentValue, document.documentElement.dataset.locale ?? 'en', hoveredRef.current ?? focusedRef.current, speedRef.current);
     },
     {
       onMeasure: () => {
         const parts = ensureParts();
-        if (parts) measure(parts);
+        if (parts) {
+          measure(parts);
+          if (!pin) parts.pinned = false;
+        }
       },
     },
   );
@@ -515,7 +532,9 @@ export function HeroMotion({ percentValue, children }: HeroMotionProps): ReactNo
     <section
       ref={sectionRef}
       className="lp-hero"
-      aria-labelledby="hero-title"
+      data-static={pin ? undefined : ''}
+      data-busy={busy ? '' : undefined}
+      aria-labelledby={labelledBy}
       onClick={onClick}
       onPointerOver={(event) => {
         hoveredRef.current = nodeOf(event.target)?.dataset.heroNode ?? null;

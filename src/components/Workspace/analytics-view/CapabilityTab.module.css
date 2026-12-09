@@ -1,0 +1,12 @@
+.rangeDynFlex {
+  flex: 1;
+}
+
+.mciField {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.mutedDynMarginBlockEnd {
+  margin-block-end: 1rem;
+}

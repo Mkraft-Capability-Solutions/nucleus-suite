@@ -61,11 +61,14 @@ describe("advanceAllowanceFor", () => {
 
 describe("toWageRow", () => {
   const row: WageArg = {
-    id: "E1", employee_code: "EMP001", first_name: "Asha", last_name: "Rao", designation: null, department: "Ops", location: "Pune", category: "skilled",
+    id: "E1", employee_code: "EMP001", first_name: "Asha", last_name: "Rao", designation: null, department: "OU-110", location: "LOC-PUN", department_name: "Operations", location_name: null, category: "skilled",
     currency: null, basic_salary_minor: "2500000", shift: "A", ot_minutes: "95.7", attended_days: "22", day_rows: "22", gross_minor: "3000000", net_minor: null,
   };
   it("returns pay fields when compensation is visible", () => {
     expect(toWageRow(row, true)).toMatchObject({ name: "Asha Rao", basicMinor: 2500000, grossMinor: 3000000, netMinor: null, payableOtMinutes: 95, attendedDays: 22, attendanceRecorded: true, currency: "INR", masked: false });
+  });
+  it("returns master names alongside the stored codes", () => {
+    expect(toWageRow(row, true)).toMatchObject({ department: "OU-110", departmentName: "Operations", location: "LOC-PUN", locationName: "LOC-PUN" });
   });
   it("masks pay fields server-side when compensation is not visible", () => {
     expect(toWageRow(row, false)).toMatchObject({ basicMinor: null, grossMinor: null, netMinor: null, masked: true, shift: "A" });

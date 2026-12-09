@@ -1,0 +1,26 @@
+.page { display: grid; gap: 16px; padding: 16px; max-width: 1280px; margin-inline: auto; color: var(--text); min-width: 0; }
+.header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.title { margin: 0; font-size: 1.35rem; }
+.state { margin: 0; color: var(--text-2); }
+.error { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px; border: 1px solid var(--flag); border-radius: var(--r-card); background: var(--flag-wash); color: var(--text); }
+.list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.card { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); min-width: 0; }
+.cardHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.process { margin: 0; font-size: 1rem; }
+.step { margin: 0; color: var(--text-2); }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge { display: inline-flex; align-items: center; min-height: 24px; padding-inline: 10px; border-radius: var(--r-pill); font-size: 0.8rem; border: 1px solid var(--line); background: var(--card-2); color: var(--text-2); }
+.badgeOk { border-color: var(--status-ok); background: var(--status-ok-wash); color: var(--text); }
+.badgeSoon { border-color: var(--pending); background: var(--pending-wash); color: var(--text); }
+.badgeOverdue { border-color: var(--flag); background: var(--flag-wash); color: var(--text); }
+.badgeInfo { border-color: var(--info); background: var(--info-wash); color: var(--text); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn { min-height: 40px; padding-inline: 16px; border-radius: var(--r-control); font: inherit; cursor: pointer; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btnPrimary { border: 1px solid var(--signal); background: var(--signal); color: var(--on-signal); }
+.btnDanger { border: 1px solid var(--flag); background: var(--flag-wash); color: var(--flag); }
+.btnGhost { border: 1px solid var(--line); background: var(--card-2); color: var(--text); }
+.done { margin: 0; font-size: 0.85rem; color: var(--status-ok); }
+.skeleton { height: 120px; border-radius: var(--r-card); background: var(--card-2); }
+@media (prefers-reduced-motion: no-preference) { .skeleton { animation: pulse 1.4s ease-in-out infinite; } }
+@keyframes pulse { 50% { opacity: 0.5; } }

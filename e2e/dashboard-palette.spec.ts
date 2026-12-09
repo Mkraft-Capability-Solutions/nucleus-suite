@@ -1,10 +1,10 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 test('executive filters and narrative actions use readable theme pairs', async ({ page }, info) => {
   test.setTimeout(150000);
   await page.goto('/login');
   await page.getByLabel('Email Address').fill('superadmin@nucleus.com');
-  await page.getByLabel('Password', { exact: true }).fill(process.env.DEMO_TEST_PASSWORD!);
+  await page.getByLabel('Password', { exact: true }).fill(process.env.N_DEFAULT_PASSWORD!);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   await page.getByRole('button', { name: 'Switch Dashboard Console', exact: true }).click();

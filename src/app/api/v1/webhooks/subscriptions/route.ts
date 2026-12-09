@@ -5,7 +5,7 @@ import { subscribeWebhook } from "@/server/integrations/service";
 
 export const dynamic = "force-dynamic";
 
-const bodySchema = z.object({ endpointId: z.string().uuid(), events: z.array(z.string().trim().min(1).max(80)).min(1).max(30) });
+const bodySchema = z.object({ endpointId: z.guid(), events: z.array(z.string().trim().min(1).max(80)).min(1).max(30) });
 
 export async function POST(request: Request) {
   const requestId = requestIdFrom(request.headers);

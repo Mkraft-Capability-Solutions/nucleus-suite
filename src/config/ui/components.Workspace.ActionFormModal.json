@@ -54,7 +54,7 @@
       ]
     },
     "legal_entity": {
-      "title": "Create legal entity (SCR-001)",
+      "title": "Create legal entity",
       "submit": "Create legal entity",
       "fields": [
         [
@@ -125,7 +125,7 @@
       ]
     },
     "location": {
-      "title": "Create location master (SCR-002)",
+      "title": "Create location master",
       "submit": "Create location",
       "fields": [
         [
@@ -1066,7 +1066,7 @@
           "select",
           true,
           [
-            "People Command Centre",
+            "Command Centre",
             "Manager Cockpit",
             "Nucleus Intelligence"
           ]

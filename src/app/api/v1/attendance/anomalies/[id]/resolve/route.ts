@@ -16,7 +16,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const access = await requireAccess(request);
     const key = requireIdempotencyKey(request.headers);
     const { id } = await params;
-    if (!z.string().uuid().safeParse(id).success) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
+    if (!z.guid().safeParse(id).success) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
     const parsed = resolveAnomalySchema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       throw new HttpError({ status: 400, code: "VALIDATION_FAILED", message: parsed.error.issues[0]?.message ?? "Invalid anomaly resolution payload.", details: parsed.error.issues.map((issue) => ({ field: issue.path.join("."), issue: issue.message })) });

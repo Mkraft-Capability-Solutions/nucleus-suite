@@ -10,10 +10,15 @@ import { HttpError } from "@/server/platform/http";
  *   permission `createInvite` enforces, so only people who can invite see the list).
  * - `document-types`: the tenant's document types, for the document upload form (employee.write — the
  *   permission `createDocument` enforces).
- * Both are tenant-scoped, read-only and bounded.
+ * - `location-types` / `states`: global reference vocabularies of the Location / Work Site Master (FRM-PLT-02), from
+ *   `system_enums` (migration 0079), behind tenant.manage — the permission `createLocation` enforces.
+ * All are read-only and bounded; tenant lists are tenant-scoped.
  */
 
-export const LOOKUP_LISTS = ["roles", "document-types"] as const;
+export const LOOKUP_LISTS = ["roles", "document-types", "location-types", "states"] as const;
+
+/** `system_enums.category` behind each reference list. */
+const ENUM_CATEGORY = { "location-types": "LOCATION_TYPE", states: "IN_STATE" } as const;
 export type LookupList = (typeof LOOKUP_LISTS)[number];
 export type LookupItem = { id: string; code: string; name: string };
 
@@ -42,6 +47,16 @@ export async function listLookup(access: Access, list: LookupList, search: strin
                    where tenant_id = ${access.tenantId}
                      and coalesce(attributes->>'name', attributes->>'code', '') ilike ${needle}
                    order by 3 asc, id asc limit 200`,
+      ]);
+      return rows as LookupItem[];
+    }
+    case "location-types":
+    case "states": {
+      enforce(access.context, "tenant.manage", { tenantId: access.tenantId });
+      const [rows] = await tenantTx(access, [
+        sqlClient`select id, code, label as name from system_enums
+                   where category = ${ENUM_CATEGORY[list]} and is_active and (label ilike ${needle} or code ilike ${needle})
+                   order by sort_order asc, label asc limit 200`,
       ]);
       return rows as LookupItem[];
     }

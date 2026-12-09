@@ -11,9 +11,9 @@
           "items": [
             {
               "id": "s1",
-              "label": "People Command Centre",
+              "label": "Command Centre",
               "targetTab": "dashboard",
-              "icon": "LayoutGrid",
+              "icon": "InsightsOutlined",
               "desc": "Executive leadership KPIs, headcount forecast & org health radar",
               "tag": "CHRO"
             },
@@ -21,7 +21,7 @@
               "id": "s2",
               "label": "HR Operations Console",
               "targetTab": "dashboard",
-              "icon": "Users",
+              "icon": "ManageAccountsOutlined",
               "desc": "SLA approval queue, onboarding pipeline & absence heatmap",
               "tag": "HRBP"
             },
@@ -29,7 +29,7 @@
               "id": "s3",
               "label": "Attendance & Shifts",
               "targetTab": "dashboard",
-              "icon": "Clock",
+              "icon": "ScheduleOutlined",
               "desc": "Punches, shift roster strip with gaps & paired-punch AI",
               "tag": "Ops"
             },
@@ -37,7 +37,7 @@
               "id": "s4",
               "label": "Talent Acquisition",
               "targetTab": "dashboard",
-              "icon": "UserPlus",
+              "icon": "PersonSearchOutlined",
               "desc": "Hiring funnel, aged reqs with blockers & candidate AI match",
               "tag": "TA Lead"
             },
@@ -45,7 +45,7 @@
               "id": "s5",
               "label": "Payroll Control Room",
               "targetTab": "dashboard",
-              "icon": "CreditCard",
+              "icon": "PointOfSaleOutlined",
               "desc": "8-stage cycle stepper, cost bridge & blocking exceptions",
               "tag": "Finance"
             },
@@ -53,7 +53,7 @@
               "id": "s6",
               "label": "Performance & Talent",
               "targetTab": "dashboard",
-              "icon": "TrendingUp",
+              "icon": "AutoGraphOutlined",
               "desc": "9-Box talent grid, calibration bias flags & succession",
               "tag": "Talent"
             },
@@ -61,7 +61,7 @@
               "id": "s7",
               "label": "Manager Cockpit",
               "targetTab": "dashboard",
-              "icon": "CheckCircle2",
+              "icon": "SupervisorAccountOutlined",
               "desc": "3-item weekly brief, 1-click approvals & team signals",
               "tag": "Lead"
             },
@@ -69,7 +69,7 @@
               "id": "s8",
               "label": "Employee Home",
               "targetTab": "dashboard",
-              "icon": "Award",
+              "icon": "CottageOutlined",
               "desc": "Shift clock ring, leave balances, net pay preview & AI policy",
               "tag": "Employee"
             },
@@ -77,7 +77,7 @@
               "id": "s9",
               "label": "Magnetix Capability",
               "targetTab": "dashboard",
-              "icon": "BookOpen",
+              "icon": "PsychologyOutlined",
               "desc": "NCI index, skill coverage matrix & business signal proof",
               "tag": "L&D"
             },
@@ -107,29 +107,53 @@
               "id": "core_people",
               "label": "People Core",
               "targetTab": "people_core",
-              "icon": "Users",
+              "icon": "PeopleAltOutlined",
               "desc": "Central employee directory, personal details & digital profiles"
             },
             {
               "id": "core_attendance",
               "label": "Smart Attendance",
               "targetTab": "attendance",
-              "icon": "Clock",
+              "icon": "AccessTime",
               "desc": "Real-time clock-in/out, biometric turnstile sync & overtime"
+            },
+            {
+              "id": "attendance_workspace",
+              "label": "Attendance Workspace",
+              "targetTab": "attendance",
+              "icon": "SpaceDashboardOutlined",
+              "desc": "Your days, team, requests, exceptions, overtime and rules in one redesigned workspace",
+              "tag": "Redesigned"
             },
             {
               "id": "core_leaves",
               "label": "Leave Management",
               "targetTab": "leaves",
-              "icon": "Calendar",
+              "icon": "BeachAccessOutlined",
               "desc": "Leave policies, rollover accrual & approval matrices"
+            },
+            {
+              "id": "leave_workspace",
+              "label": "Leave Workspace",
+              "targetTab": "leaves",
+              "icon": "VerticalSplitOutlined",
+              "desc": "Balances, requests, who is away, comp-off and leave rules in one redesigned workspace",
+              "tag": "Redesigned"
             },
             {
               "id": "core_onboarding",
               "label": "Onboarding & Lifecycle",
               "targetTab": "onboarding",
-              "icon": "Layers",
+              "icon": "RocketLaunchOutlined",
               "desc": "New hire onboarding workflows, document checklist & exits"
+            },
+            {
+              "id": "lifecycle_workspace",
+              "label": "Lifecycle Workspace",
+              "targetTab": "onboarding",
+              "icon": "PersonOutline",
+              "desc": "Joiners, exits and onboarding templates in one redesigned workspace",
+              "tag": "Redesigned"
             }
           ]
         },
@@ -140,28 +164,28 @@
               "id": "core_org",
               "label": "Organization Management",
               "targetTab": "team",
-              "icon": "Building2",
+              "icon": "CorporateFareOutlined",
               "desc": "Departments, designations, reporting lines & visual org chart"
             },
             {
               "id": "core_workforce",
               "label": "Workforce Management",
               "targetTab": "contract_workforce",
-              "icon": "Users",
+              "icon": "Diversity3Outlined",
               "desc": "Worker classification, contractor pools & staffing"
             },
             {
               "id": "core_operations",
               "label": "HR Operations & Helpdesk",
               "targetTab": "helpdesk",
-              "icon": "HelpCircle",
+              "icon": "SupportOutlined",
               "desc": "Employee service desk, query resolution & letters"
             },
             {
               "id": "core_compliance",
               "label": "Statutory Compliance",
               "targetTab": "compliance",
-              "icon": "ShieldCheck",
+              "icon": "VerifiedUserOutlined",
               "desc": "2026 Labour Codes simulator, 50% wage floor & PF/ESI",
               "tag": "2026 Code"
             }
@@ -174,7 +198,7 @@
               "id": "legal_entity",
               "label": "Legal Entity Master",
               "targetTab": "legal_entity",
-              "icon": "Building2",
+              "icon": "BusinessOutlined",
               "desc": "Manage corporate legal entities, incorporation details, and tax registrations.",
               "tag": "Master"
             },
@@ -182,7 +206,7 @@
               "id": "location_master",
               "label": "Location / Work Site Master",
               "targetTab": "location_master",
-              "icon": "MapPin",
+              "icon": "PlaceOutlined",
               "desc": "Manage physical locations, plant sites, holiday calendars, shift groups and geofencing.",
               "tag": "Master"
             },
@@ -190,7 +214,7 @@
               "id": "access_scope",
               "label": "Access Scope Administration",
               "targetTab": "access_scope",
-              "icon": "AdminPanelSettingsOutlined",
+              "icon": "LockPersonOutlined",
               "desc": "Manage access scope administration with a scoped work queue, record history and controlled actions.",
               "tag": "Security"
             },
@@ -230,7 +254,7 @@
               "id": "sanctioned_strength",
               "label": "Sanctioned Strength Board",
               "targetTab": "sanctioned_strength",
-              "icon": "GroupsOutlined",
+              "icon": "GroupAddOutlined",
               "desc": "Manage sanctioned strength board with a scoped work queue, record history and controlled actions.",
               "tag": "Hierarchy"
             },
@@ -246,7 +270,7 @@
               "id": "clearance_board",
               "label": "Clearance Board",
               "targetTab": "clearance_board",
-              "icon": "ExitToAppOutlined",
+              "icon": "ChecklistOutlined",
               "desc": "Manage clearance board with a scoped work queue, record history and controlled actions.",
               "tag": "Master"
             },
@@ -357,7 +381,7 @@
               "targetTab": "shift_master",
               "tag": "Master",
               "desc": "Shift definition, timings, grace period, breaks, and overtime rules",
-              "icon": "Clock"
+              "icon": "TimelapseOutlined"
             },
             {
               "id": "roster_schedule",
@@ -365,7 +389,7 @@
               "targetTab": "roster_schedule",
               "tag": "Schedule",
               "desc": "Shift scheduling, site allocations, rest days, and roster publishing",
-              "icon": "Calendar"
+              "icon": "CalendarViewWeekOutlined"
             }
           ]
         },
@@ -402,7 +426,7 @@
               "targetTab": "compensatory_off",
               "tag": "Self Service",
               "desc": "Comp-off grant claims, weekend / holiday work justification",
-              "icon": "EventAvailableOutlined"
+              "icon": "EditCalendarOutlined"
             },
             {
               "id": "leave_encashment",
@@ -410,7 +434,7 @@
               "targetTab": "leave_encashment",
               "tag": "Payout",
               "desc": "Earned leave encashment and payroll payout workflow",
-              "icon": "PaidOutlined"
+              "icon": "CurrencyExchangeOutlined"
             },
             {
               "id": "probation_confirmation",
@@ -418,7 +442,7 @@
               "targetTab": "probation_confirmation",
               "tag": "Governance",
               "desc": "Probation assessment, confirmation review, and extension decisions",
-              "icon": "CheckCircle2"
+              "icon": "HowToRegOutlined"
             },
             {
               "id": "resignation_exit",
@@ -445,7 +469,7 @@
               "id": "document_vault",
               "label": "Documents",
               "targetTab": "documents",
-              "icon": "FolderSharedOutlined",
+              "icon": "SnippetFolderOutlined",
               "desc": "Every employee document, filed by company, department and person: folders or one list; upload, open and delete.",
               "tag": "Organization"
             }
@@ -466,7 +490,7 @@
               "id": "talent_ats",
               "label": "Talent ATS",
               "targetTab": "recruitment",
-              "icon": "UserPlus",
+              "icon": "ContactPageOutlined",
               "desc": "Requisitions, candidate pipeline & scorecards",
               "tag": "Pipeline"
             },
@@ -481,14 +505,14 @@
               "id": "talent_learning",
               "label": "Learning & L&D",
               "targetTab": "learning",
-              "icon": "BookOpen",
+              "icon": "MenuBookOutlined",
               "desc": "Course catalog, mandatory tracks & certifications"
             },
             {
               "id": "talent_skills",
               "label": "Skills & Capability",
               "targetTab": "experience",
-              "icon": "Sparkles",
+              "icon": "AutoAwesomeOutlined",
               "desc": "Nucleus capability index & skill gap radar"
             }
           ]
@@ -500,21 +524,21 @@
               "id": "talent_succession",
               "label": "Succession Planning",
               "targetTab": "performance",
-              "icon": "Layers",
+              "icon": "StairsOutlined",
               "desc": "9-Box talent calibration & critical bench strength"
             },
             {
               "id": "talent_mobility",
               "label": "Internal Mobility (ijp)",
               "targetTab": "recruitment",
-              "icon": "ArrowUpRight",
+              "icon": "MoveUpOutlined",
               "desc": "Internal job postings & career path transitions"
             },
             {
               "id": "talent_recognition",
               "label": "Recognition & Rewards",
               "targetTab": "experience",
-              "icon": "Award",
+              "icon": "MilitaryTechOutlined",
               "desc": "Peer appreciation badges & employee rewards ledger"
             }
           ]
@@ -526,7 +550,7 @@
               "id": "requisitions",
               "label": "Recruitment Requisitions",
               "targetTab": "requisitions",
-              "icon": "WorkOutline",
+              "icon": "PostAddOutlined",
               "desc": "Manage recruitment requisitions with a scoped work queue, record history and controlled actions.",
               "tag": "Master"
             },
@@ -534,7 +558,7 @@
               "id": "referrals",
               "label": "Referral Tracking",
               "targetTab": "referrals",
-              "icon": "PersonAddAltOutlined",
+              "icon": "ConnectWithoutContactOutlined",
               "desc": "Manage referral tracking with a scoped work queue, record history and controlled actions.",
               "tag": "Pipeline"
             },
@@ -568,7 +592,7 @@
               "targetTab": "candidate_application",
               "tag": "ATS",
               "desc": "Candidate profile intake, resume parsing, and requisition mapping",
-              "icon": "PersonAddAltOutlined"
+              "icon": "ContactMailOutlined"
             },
             {
               "id": "interview_feedback",
@@ -576,7 +600,7 @@
               "targetTab": "interview_feedback",
               "tag": "Evaluation",
               "desc": "Panel assessment, competency scoring, and hiring recommendations",
-              "icon": "FactCheckOutlined"
+              "icon": "RateReviewOutlined"
             },
             {
               "id": "offer_management",
@@ -584,7 +608,7 @@
               "targetTab": "offer_management",
               "tag": "Offers",
               "desc": "Compensation proposals, approval matrices, and offer letter release",
-              "icon": "DescriptionOutlined"
+              "icon": "HandshakeOutlined"
             }
           ]
         }
@@ -603,7 +627,7 @@
               "id": "payroll_global",
               "label": "Global Payroll",
               "targetTab": "payroll",
-              "icon": "CreditCard",
+              "icon": "PublicOutlined",
               "desc": "Gross-to-Net DAG calculation, pay cycles & bank files",
               "tag": "Gross-to-Net"
             },
@@ -611,21 +635,21 @@
               "id": "payroll_comp",
               "label": "Compensation & Benefits",
               "targetTab": "compensation",
-              "icon": "DollarSign",
+              "icon": "PaidOutlined",
               "desc": "Salary banding, compa-ratio & benefits setup"
             },
             {
               "id": "payroll_claims",
               "label": "Reimbursements & Claims",
               "targetTab": "payroll",
-              "icon": "FileText",
-              "desc": "Employee expense reports, fuel claims & receipt OCR"
+              "icon": "LocalAtmOutlined",
+              "desc": "Employee expense reports, fuel claims & receipt scanning"
             },
             {
               "id": "payroll_ewa",
               "label": "Loans, Advances & EWA",
               "targetTab": "payroll",
-              "icon": "TrendingUp",
+              "icon": "SavingsOutlined",
               "desc": "Earned Wage Access liquidity & automated EMI deductions"
             }
           ]
@@ -637,21 +661,21 @@
               "id": "payroll_tax",
               "label": "Tax & Statutory",
               "targetTab": "compliance",
-              "icon": "ShieldCheck",
+              "icon": "PercentOutlined",
               "desc": "PF ECR, ESIC challans, PT & TDS 24Q filing verification"
             },
             {
               "id": "payroll_accounting",
               "label": "Payroll Accounting (GL)",
               "targetTab": "payroll",
-              "icon": "Building2",
+              "icon": "AccountBalanceWalletOutlined",
               "desc": "Balanced salary journal & ERP general ledger sync"
             },
             {
               "id": "payroll_fnf",
               "label": "Full & Final Settlement",
-              "targetTab": "onboarding",
-              "icon": "CheckCircle2",
+              "targetTab": "payroll",
+              "icon": "AssignmentTurnedInOutlined",
               "desc": "Exit recovery calculation, notice pay & gratuity DAG"
             }
           ]
@@ -663,7 +687,7 @@
               "id": "payroll_runs",
               "label": "Payroll Run Cockpit",
               "targetTab": "payroll_runs",
-              "icon": "PaymentsOutlined",
+              "icon": "PlayCircleOutline",
               "desc": "Manage payroll run cockpit with a scoped work queue, record history and controlled actions.",
               "tag": "Master"
             },
@@ -671,7 +695,7 @@
               "id": "pre_payroll_audit",
               "label": "Pre-payroll Audit",
               "targetTab": "pre_payroll_audit",
-              "icon": "FactCheckOutlined",
+              "icon": "FindInPageOutlined",
               "desc": "Manage pre-payroll audit with a scoped work queue, record history and controlled actions.",
               "tag": "Policy"
             },
@@ -719,7 +743,7 @@
               "id": "gl_mapping",
               "label": "GL Mapping And Journal",
               "targetTab": "gl_mapping",
-              "icon": "AccountTreeOutlined",
+              "icon": "MediationOutlined",
               "desc": "Manage gl mapping and journal with a scoped work queue, record history and controlled actions.",
               "tag": "Statutory"
             },
@@ -745,7 +769,7 @@
               "targetTab": "pay_component_master",
               "tag": "Master",
               "desc": "Earnings, deductions, statutory flags, and wage calculation formulas",
-              "icon": "CalculateOutlined"
+              "icon": "TableChartOutlined"
             },
             {
               "id": "reimbursement_claim",
@@ -753,7 +777,7 @@
               "targetTab": "reimbursement_claim",
               "tag": "Claims",
               "desc": "Flexible benefits, expense proofs, bill verification, and payouts",
-              "icon": "ReceiptLongOutlined"
+              "icon": "PriceCheckOutlined"
             },
             {
               "id": "salary_advance",
@@ -761,7 +785,7 @@
               "targetTab": "salary_advance",
               "tag": "Advance",
               "desc": "Emergency salary advances, limit checks, and EMI deductions",
-              "icon": "PaidOutlined"
+              "icon": "CreditScoreOutlined"
             }
           ]
         }
@@ -780,14 +804,14 @@
               "id": "ops_rosters",
               "label": "Shift Planning & Rosters",
               "targetTab": "attendance",
-              "icon": "Calendar",
+              "icon": "ViewTimelineOutlined",
               "desc": "Multi-shift rotations & auto-roster assignments"
             },
             {
               "id": "ops_projects",
               "label": "Projects & Pod Allocation",
               "targetTab": "projects",
-              "icon": "Briefcase",
+              "icon": "WorkspacesOutlined",
               "desc": "Agile engineering pods & sprint velocities",
               "tag": "Sprints"
             },
@@ -795,14 +819,14 @@
               "id": "ops_field",
               "label": "Field Workforce",
               "targetTab": "attendance",
-              "icon": "Clock",
+              "icon": "ExploreOutlined",
               "desc": "Geo-fenced punches, route waypoints & field visits"
             },
             {
               "id": "ops_contract",
               "label": "Contract Workforce",
               "targetTab": "contract_workforce",
-              "icon": "Users",
+              "icon": "HandymanOutlined",
               "desc": "Turnstile biometric vs vendor invoice reconciliation"
             }
           ]
@@ -814,21 +838,21 @@
               "id": "ops_assets",
               "label": "Assets & Gate Passes",
               "targetTab": "onboarding",
-              "icon": "ShieldCheck",
+              "icon": "Inventory2Outlined",
               "desc": "IT equipment custody, serial logs & gate clearance"
             },
             {
               "id": "ops_travel",
               "label": "Travel & Duty Management",
               "targetTab": "payroll",
-              "icon": "FileText",
+              "icon": "FlightTakeoffOutlined",
               "desc": "Travel requisitions, per diem rates & flight booking"
             },
             {
               "id": "ops_timesheets",
               "label": "Timesheets & Productivity",
               "targetTab": "projects",
-              "icon": "Clock",
+              "icon": "TimerOutlined",
               "desc": "Task timers, billable client hours & weekly review"
             }
           ]
@@ -850,7 +874,7 @@
               "targetTab": "contractor_invoice",
               "tag": "Vendor",
               "desc": "Contract worker billing verification, attendance cross-check, and pass-through payments",
-              "icon": "ReceiptOutlined"
+              "icon": "RequestPageOutlined"
             }
           ]
         },
@@ -881,36 +905,36 @@
             {
               "id": "analytics_exec",
               "label": "Executive Dashboards",
-              "targetTab": "dashboard",
-              "icon": "LayoutGrid",
+              "targetTab": "analytics",
+              "icon": "LeaderboardOutlined",
               "desc": "Cross-domain executive KPI pulse & forecasts"
             },
             {
               "id": "analytics_people",
               "label": "People Intelligence",
               "targetTab": "analytics",
-              "icon": "Users",
+              "icon": "QueryStatsOutlined",
               "desc": "Demographic diversity ratios & attrition trends"
             },
             {
               "id": "analytics_workforce",
               "label": "Workforce Analytics",
               "targetTab": "analytics",
-              "icon": "Clock",
+              "icon": "DonutLargeOutlined",
               "desc": "Overtime heatmaps & shift utilization"
             },
             {
               "id": "analytics_payroll",
               "label": "Payroll Analytics",
               "targetTab": "analytics",
-              "icon": "CreditCard",
+              "icon": "StackedLineChartOutlined",
               "desc": "Wage bill monthly bridge & statutory liabilities"
             },
             {
               "id": "analytics_talent",
               "label": "Talent Analytics",
               "targetTab": "analytics",
-              "icon": "UserPlus",
+              "icon": "PieChartOutline",
               "desc": "Time-to-hire metrics & candidate funnel conversion"
             }
           ]
@@ -922,7 +946,7 @@
               "id": "analytics_copilot",
               "label": "AI Copilot & Agents",
               "targetTab": "dashboard",
-              "icon": "Sparkles",
+              "icon": "AssistantOutlined",
               "desc": "Autonomous reasoning agent & policy citations",
               "tag": "Grounded AI",
               "tagViolet": true
@@ -931,7 +955,7 @@
               "id": "analytics_custom",
               "label": "Custom Reports Builder",
               "targetTab": "analytics",
-              "icon": "FileText",
+              "icon": "DashboardCustomizeOutlined",
               "desc": "Dynamic query builder & CSV/PDF scheduler"
             }
           ]
@@ -959,7 +983,7 @@
               "id": "operational_reports",
               "label": "Operational Reports",
               "targetTab": "operational_reports",
-              "icon": "AssessmentOutlined",
+              "icon": "SummarizeOutlined",
               "desc": "Manage operational reports with a scoped work queue, record history and controlled actions.",
               "tag": "Policy"
             },
@@ -969,7 +993,54 @@
               "targetTab": "helpdesk_ticket",
               "tag": "Service",
               "desc": "Service tickets, category triage, SLA tracking, and resolution audit",
-              "icon": "SupportAgentOutlined"
+              "icon": "ConfirmationNumberOutlined"
+            }
+          ]
+        },
+        {
+          "heading": "Report Library",
+          "items": [
+            {
+              "id": "reports_hub",
+              "label": "Report Library",
+              "targetTab": "reports",
+              "icon": "LibraryBooksOutlined",
+              "desc": "Every report you may run, with favourites, saved views and run history"
+            },
+            {
+              "id": "reports_people",
+              "label": "People Reports",
+              "targetTab": "reports",
+              "icon": "RecentActorsOutlined",
+              "desc": "Employee master and headcount reports"
+            },
+            {
+              "id": "reports_time",
+              "label": "Time Reports",
+              "targetTab": "reports",
+              "icon": "WatchLaterOutlined",
+              "desc": "Attendance, break and overtime reports"
+            },
+            {
+              "id": "reports_leave",
+              "label": "Leave Reports",
+              "targetTab": "reports",
+              "icon": "DateRangeOutlined",
+              "desc": "Leave usage and trend reports"
+            },
+            {
+              "id": "reports_payroll",
+              "label": "Payroll Reports",
+              "targetTab": "reports",
+              "icon": "TollOutlined",
+              "desc": "Payroll, payslip and statutory reports"
+            },
+            {
+              "id": "reports_hiring",
+              "label": "Hiring Reports",
+              "targetTab": "reports",
+              "icon": "FilterAltOutlined",
+              "desc": "Hiring funnel and talent reports"
             }
           ]
         }
@@ -988,14 +1059,22 @@
               "id": "platform_integrations",
               "label": "Integrations & API",
               "targetTab": "integrations",
-              "icon": "Settings",
+              "icon": "HubOutlined",
               "desc": "Enterprise ERP connectors, Slack webhooks & REST API"
+            },
+            {
+              "id": "workflow_inbox",
+              "label": "My approvals",
+              "targetTab": "workflow_inbox",
+              "icon": "CheckCircleOutline",
+              "desc": "Pending approvals and tasks across every process",
+              "tag": "Inbox"
             },
             {
               "id": "platform_workflows",
               "label": "Workflow Automation Studio",
               "targetTab": "onboarding",
-              "icon": "Layers",
+              "icon": "SchemaOutlined",
               "desc": "Visual node flowchart studio & execution DAG",
               "tag": "Flowchart"
             },
@@ -1003,7 +1082,7 @@
               "id": "platform_roles",
               "label": "Access Control & RBAC Studio",
               "targetTab": "access_control",
-              "icon": "ShieldCheck",
+              "icon": "KeyOutlined",
               "desc": "Per-user access configuration & organization-wide role matrix",
               "tag": "Studio",
               "tagTeal": true
@@ -1012,7 +1091,7 @@
               "id": "platform_settings",
               "label": "Settings & Configuration",
               "targetTab": "settings",
-              "icon": "Sliders",
+              "icon": "Tune",
               "desc": "Legal entities, operating units & holiday calendars"
             }
           ]
@@ -1024,21 +1103,21 @@
               "id": "platform_security",
               "label": "Security Center",
               "targetTab": "settings",
-              "icon": "Shield",
+              "icon": "ShieldOutlined",
               "desc": "Single Sign-On (SSO), MFA & zero-trust cloud IAM"
             },
             {
               "id": "platform_notifications",
               "label": "Notifications & Alerts",
               "targetTab": "settings",
-              "icon": "Bell",
+              "icon": "NotificationsOutlined",
               "desc": "Alert channels, email digest rules & SLA triggers"
             },
             {
               "id": "platform_audit",
               "label": "Immutable Audit Logs",
               "targetTab": "settings",
-              "icon": "FileText",
+              "icon": "ManageSearchOutlined",
               "desc": "Cryptographically verifiable activity ledger"
             }
           ]
@@ -1100,6 +1179,43 @@
               "tag": "Audit"
             }
           ]
+        },
+        {
+          "heading": "Platform console",
+          "items": [
+            {
+              "id": "platform_companies",
+              "label": "All companies",
+              "targetTab": "platform_companies",
+              "icon": "Apps",
+              "desc": "Every client company, its status, modules and features",
+              "platformAdminOnly": true
+            },
+            {
+              "id": "platform_company_users",
+              "label": "Company users",
+              "targetTab": "platform_company_users",
+              "icon": "List",
+              "desc": "Members and roles of each client company",
+              "platformAdminOnly": true
+            },
+            {
+              "id": "demo_data",
+              "label": "Demo data",
+              "targetTab": "demo_data",
+              "icon": "ExtensionOutlined",
+              "desc": "Generate, preview and clean up demo data for an organisation",
+              "platformAdminOnly": true
+            },
+            {
+              "id": "platform_master_data",
+              "label": "Master data",
+              "targetTab": "platform_master_data",
+              "icon": "StorageOutlined",
+              "desc": "Create the reference and master data a company needs to run",
+              "platformAdminOnly": true
+            }
+          ]
         }
       ]
     }
@@ -1107,12 +1223,12 @@
   "operationalIcons": {
     "legal_entity": "BusinessOutlined",
     "location_master": "PlaceOutlined",
-    "access_scope": "AdminPanelSettingsOutlined",
+    "access_scope": "LockPersonOutlined",
     "person_record": "BadgeOutlined",
     "assignment_admin": "AssignmentIndOutlined",
     "position_register": "AccountTreeOutlined",
-    "sanctioned_strength": "GroupsOutlined",
-    "document_vault": "FolderSharedOutlined",
+    "sanctioned_strength": "GroupAddOutlined",
+    "document_vault": "SnippetFolderOutlined",
     "attendance_detail": "EventAvailableOutlined",
     "overtime_register": "MoreTimeOutlined",
     "attendance_exceptions": "EventBusyOutlined",
@@ -1125,29 +1241,29 @@
     "rule_pack_manager": "PolicyOutlined",
     "golden_case_library": "ScienceOutlined",
     "sync_monitor": "SyncOutlined",
-    "gl_mapping": "AccountTreeOutlined",
+    "gl_mapping": "MediationOutlined",
     "reconciliation": "CompareArrowsOutlined",
     "approval_inbox": "ApprovalOutlined",
     "joining_chain": "PlaylistAddCheckOutlined",
-    "clearance_board": "ExitToAppOutlined",
+    "clearance_board": "ChecklistOutlined",
     "asset_register": "DevicesOutlined",
     "recognition_register": "EmojiEventsOutlined",
     "letters_register": "MailOutline",
     "statutory_register": "GavelOutlined",
     "loans_advances": "RequestQuoteOutlined",
-    "requisitions": "WorkOutline",
-    "referrals": "PersonAddAltOutlined",
+    "requisitions": "PostAddOutlined",
+    "referrals": "ConnectWithoutContactOutlined",
     "contractor_reconciliation": "EngineeringOutlined",
     "integration_config": "SettingsEthernetOutlined",
     "agent_ledger": "SmartToyOutlined",
-    "operational_reports": "AssessmentOutlined",
+    "operational_reports": "SummarizeOutlined",
     "check_in_out": "Fingerprint",
     "my_attendance": "CalendarMonthOutlined",
     "gate_passes": "MeetingRoomOutlined",
     "leave_requests": "EventNoteOutlined",
     "leave_ledger": "HistoryEduOutlined",
-    "payroll_runs": "PaymentsOutlined",
-    "pre_payroll_audit": "FactCheckOutlined",
+    "payroll_runs": "PlayCircleOutline",
+    "pre_payroll_audit": "FindInPageOutlined",
     "salary_simulator": "CalculateOutlined",
     "payslips": "ReceiptOutlined",
     "full_and_final": "TaskAltOutlined",
@@ -1156,19 +1272,19 @@
     "learning_paths": "SchoolOutlined",
     "announcement_management": "CampaignOutlined",
     "obligation_calendar": "EventRepeatOutlined",
-    "shift_master": "AccessTime",
-    "roster_schedule": "CalendarMonthOutlined",
-    "compensatory_off": "EventAvailableOutlined",
-    "leave_encashment": "PaidOutlined",
-    "probation_confirmation": "CheckCircleOutline",
+    "shift_master": "TimelapseOutlined",
+    "roster_schedule": "CalendarViewWeekOutlined",
+    "compensatory_off": "EditCalendarOutlined",
+    "leave_encashment": "CurrencyExchangeOutlined",
+    "probation_confirmation": "HowToRegOutlined",
     "resignation_exit": "ExitToAppOutlined",
-    "pay_component_master": "CalculateOutlined",
-    "reimbursement_claim": "ReceiptLongOutlined",
-    "salary_advance": "PaidOutlined",
-    "candidate_application": "PersonAddAltOutlined",
-    "interview_feedback": "CheckCircleOutline",
-    "offer_management": "MailOutline",
-    "contractor_invoice": "ReceiptOutlined",
-    "helpdesk_ticket": "SupportAgentOutlined"
+    "pay_component_master": "TableChartOutlined",
+    "reimbursement_claim": "PriceCheckOutlined",
+    "salary_advance": "CreditScoreOutlined",
+    "candidate_application": "ContactMailOutlined",
+    "interview_feedback": "RateReviewOutlined",
+    "offer_management": "HandshakeOutlined",
+    "contractor_invoice": "RequestPageOutlined",
+    "helpdesk_ticket": "ConfirmationNumberOutlined"
   }
 }

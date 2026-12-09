@@ -4,26 +4,63 @@ import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { completedServiceYears, daysInclusive } from "@/server/payroll/settlement";
 
 // F&F settlement department clearance departments
 const FNF_DEPARTMENTS = ["hr", "it", "finance", "admin"] as const;
 type FnfDepartment = typeof FNF_DEPARTMENTS[number];
 
-// Gratuity: 15/26 * monthly_basic * years (after 5 years of service)
-function computeGratuity(basicMonthlyMinor: number, tenureYears: number): number {
-  if (tenureYears < 5) return 0;
-  return Math.floor((15 / 26) * basicMonthlyMinor * tenureYears);
+/**
+ * Gratuity: 15/26 x last drawn monthly basic x COMPLETED years of service, payable after 5
+ * completed years. Integer minor-unit arithmetic: multiply first, divide once, floor.
+ */
+export function computeGratuity(basicMonthlyMinor: number, completedYears: number): number {
+  if (!Number.isSafeInteger(basicMonthlyMinor) || basicMonthlyMinor <= 0 || completedYears < 5) return 0;
+  return Math.floor((15 * basicMonthlyMinor * Math.trunc(completedYears)) / 26);
 }
 
 // Notice period shortfall deduction
-function computeNoticeDeduction(basicMonthlyMinor: number, noticePeriodDays: number, actualDaysWorked: number): number {
+export function computeNoticeDeduction(basicMonthlyMinor: number, noticePeriodDays: number, actualDaysWorked: number): number {
   if (actualDaysWorked >= noticePeriodDays) return 0;
   const shortfall = noticePeriodDays - actualDaysWorked;
-  return Math.floor((basicMonthlyMinor / 26) * shortfall);
+  return Math.floor((basicMonthlyMinor * shortfall) / 26);
+}
+
+export type FnfFigures = {
+  tenureYears: number;
+  completedYears: number;
+  gratuityMinor: number;
+  elEncashmentMinor: number;
+  noticeDeductionMinor: number;
+  travelAdvanceMinor: number;
+  earningsMinor: number;
+  recoveriesMinor: number;
+  netPayableMinor: number;
+};
+
+/** The settlement statement's figures; earnings - recoveries = net payable, all in minor units. */
+export function computeFnfFigures(input: {
+  joiningDate: string; exitDate: string; basicMonthlyMinor: number | string | null; elBalanceDays: number | string | null;
+  noticePeriodDays: number; daysServed: number; travelAdvanceMinor: number;
+}): FnfFigures {
+  const basic = Number(input.basicMonthlyMinor ?? 0);
+  const basicMonthly = Number.isSafeInteger(basic) && basic > 0 ? basic : 0;
+  const completedYears = completedServiceYears(input.joiningDate, input.exitDate);
+  const days = Math.max(0, daysInclusive(input.joiningDate, input.exitDate) - 1);
+  const tenureYears = Math.round((days / 365.25) * 10) / 10;
+  const el = Number(input.elBalanceDays ?? 0);
+  const elDays = Number.isFinite(el) && el > 0 ? el : 0;
+  const gratuityMinor = computeGratuity(basicMonthly, completedYears);
+  // Half-day balances are common: scale to hundredths so the product stays an integer.
+  const elEncashmentMinor = Math.floor((basicMonthly * Math.round(elDays * 100)) / (26 * 100));
+  const noticeDeductionMinor = computeNoticeDeduction(basicMonthly, input.noticePeriodDays, input.daysServed);
+  const earningsMinor = gratuityMinor + elEncashmentMinor;
+  const recoveriesMinor = noticeDeductionMinor + input.travelAdvanceMinor;
+  return { tenureYears, completedYears, gratuityMinor, elEncashmentMinor, noticeDeductionMinor, travelAdvanceMinor: input.travelAdvanceMinor, earningsMinor, recoveriesMinor, netPayableMinor: earningsMinor - recoveriesMinor };
 }
 
 export const initiateFnfSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   exitDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   noticePeriodDays: z.number().int().min(0).max(365).default(30),
   travelAdvanceMinor: z.number().int().min(0).default(0),
@@ -56,27 +93,20 @@ export async function initiateFnfSettlement(access: Access, input: z.infer<typeo
     throw new HttpError({ status: 409, code: "CONFLICT", message: "An active F&F settlement already exists for this employee." });
   }
 
-  // Calculate tenure
-  const joiningDate = new Date(emp.joining_date);
-  const exitDate = new Date(input.exitDate);
-  const tenureMs = exitDate.getTime() - joiningDate.getTime();
-  const tenureYears = tenureMs / (1000 * 60 * 60 * 24 * 365.25);
-  const basicMonthly = emp.basic_salary_minor ?? 0;
-
-  // Compute gratuity
-  const gratuityMinor = computeGratuity(basicMonthly, tenureYears);
-
   // Get EL balance
   const [balRows] = await tenantTx(access, [
     sqlClient`select balance::float from leave_balances where tenant_id = ${access.tenantId} and employee_id = ${input.employeeId} and leave_type = 'EL' order by as_of_date desc limit 1`,
   ]);
   const elBalance = (balRows as Array<{ balance: number }>)[0]?.balance ?? 0;
-  const elEncashmentMinor = Math.floor((basicMonthly / 26) * elBalance);
-
-  // Compute notice deduction (assume all days worked for now — actual calculation requires punch data)
-  const noticeDeductionMinor = computeNoticeDeduction(basicMonthly, input.noticePeriodDays, input.noticePeriodDays);
-
-  const netPayableMinor = gratuityMinor + elEncashmentMinor - noticeDeductionMinor - input.travelAdvanceMinor;
+  if (!emp.joining_date) throw new HttpError({ status: 422, code: "POLICY_VIOLATION", message: "The employee has no joining date, so service cannot be computed." });
+  if (input.exitDate < emp.joining_date) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "The exit date is before the joining date.", details: [{ field: "exitDate", issue: "Must be on or after the joining date." }] });
+  const basicMonthly = Number(emp.basic_salary_minor ?? 0);
+  // Notice deduction assumes the full notice was served; the actual figure needs punch data.
+  const figures = computeFnfFigures({
+    joiningDate: emp.joining_date, exitDate: input.exitDate, basicMonthlyMinor: emp.basic_salary_minor, elBalanceDays: elBalance,
+    noticePeriodDays: input.noticePeriodDays, daysServed: input.noticePeriodDays, travelAdvanceMinor: input.travelAdvanceMinor,
+  });
+  const { tenureYears, gratuityMinor, elEncashmentMinor, noticeDeductionMinor, netPayableMinor } = figures;
 
   const id = crypto.randomUUID();
   const initialClearances: Record<string, { status: string; remarks: string | null; verified_at: string | null; verified_by: string | null }> = {};
@@ -91,7 +121,8 @@ export async function initiateFnfSettlement(access: Access, input: z.infer<typeo
         ${id}, ${access.tenantId}, ${input.employeeId}, ${input.exitDate},
         'pending',
         ${JSON.stringify({
-          tenure_years: Math.round(tenureYears * 10) / 10,
+          tenure_years: tenureYears,
+          completed_service_years: figures.completedYears,
           el_balance: elBalance,
           basic_salary_minor: basicMonthly,
           gratuity_minor: gratuityMinor,
@@ -120,12 +151,15 @@ export async function initiateFnfSettlement(access: Access, input: z.infer<typeo
     employeeId: input.employeeId,
     exitDate: input.exitDate,
     status: "pending",
-    tenureYears: Math.round(tenureYears * 10) / 10,
+    tenureYears,
+    completedYears: figures.completedYears,
     elBalance,
     gratuityMinor,
     elEncashmentMinor,
     noticeDeductionMinor,
-    travelAdvanceMino: input.travelAdvanceMinor,
+    travelAdvanceMinor: input.travelAdvanceMinor,
+    earningsMinor: figures.earningsMinor,
+    recoveriesMinor: figures.recoveriesMinor,
     netPayableMinor,
   };
 }

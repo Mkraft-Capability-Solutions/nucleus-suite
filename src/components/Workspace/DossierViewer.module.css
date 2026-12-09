@@ -1,0 +1,109 @@
+/*
+ * Employee dossier viewer (EmployeeDossierModal.js) inside the dialog kit: the section tabs sit in the kit's progress
+ * band; panels fill the body. Global tokens only; logical properties (RTL).
+ */
+
+.headExtra {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-block: calc(-1 * var(--space-3));
+  margin-inline: calc(-1 * var(--space-2));
+  min-inline-size: 0;
+}
+
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.item[data-wide="true"] {
+  grid-column: 1 / -1;
+}
+
+.label {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.value {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.value[data-missing="true"] {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.table th {
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--line);
+  color: var(--text);
+}
+
+.table tr:last-child td {
+  border-block-end: 0;
+}
+
+.identity { display: flex; align-items: center; gap: var(--space-3); min-inline-size: 0; }
+.bigAvatar { flex: none; display: grid; place-items: center; inline-size: 64px; block-size: 64px; border-radius: 50%; background: var(--hue-2-wash); color: var(--hue-2); font: 700 var(--fs-xl) var(--f-ui); }
+.identityText { min-inline-size: 0; }
+.identityName { margin: 0; font-size: var(--fs-lg); font-weight: 650; color: var(--text); overflow-wrap: anywhere; }
+.identityCode { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.factIcon { display: inline-flex; align-items: center; gap: var(--space-1); }
+.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--space-2); }

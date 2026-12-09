@@ -1,0 +1,8 @@
+.matrixGridDynGridTemplateColumns {
+  grid-template-columns: var(--ic-1);
+}
+
+.partFillDynWidthBackground {
+  width: var(--ic-2);
+  background: var(--ic-3);
+}

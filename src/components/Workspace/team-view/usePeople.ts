@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getJson, invalidateGetRequest } from "@/lib/client-api";
 import type { PersonItem } from "./data";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 export type PeopleState =
   | { status: "loading" }
@@ -26,7 +27,7 @@ export function usePeople(search: string) {
           setState(Array.isArray(typed?.data) ? { status: "ready", items: typed.data, total: typed.meta?.total ?? null } : { status: "error", message: "" });
         })
         .catch((error: unknown) => {
-          if (!cancelled) setState({ status: "error", message: error instanceof Error ? error.message : "" });
+          if (!cancelled) setState({ status: "error", message: userErrorMessage(error)});
         });
     }, 250);
     return () => {

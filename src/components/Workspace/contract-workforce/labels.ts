@@ -54,3 +54,23 @@ export function evidenceLabel(t: Translate, evidence: { status: string | null; p
     ? t(`${NS}.text_evidence_value`, "{status} · {period}", { status: evidence.status, period: evidence.period })
     : evidence.status;
 }
+
+/** Kit tone for a reconciliation verdict (pills and callouts). */
+export function verdictTone(verdict: Verdict): "ok" | "warn" | "danger" | "info" {
+  switch (verdict) {
+    case "within_tolerance": return "ok";
+    case "approved": return "ok";
+    case "action_required": return "warn";
+    case "disputed": return "danger";
+    default: {
+      const unreachable: never = verdict;
+      return unreachable;
+    }
+  }
+}
+
+/** Audit actions recorded on a contractor invoice, as words; never the internal action code. */
+export function auditActionLabel(t: Translate, action: string): string {
+  if (action === "contractor.invoice_dispute") return t(`${NS}.text_audit_action_dispute`, "Variance decision recorded");
+  return t(`${NS}.text_audit_action_other`, "Invoice updated");
+}

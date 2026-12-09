@@ -1,0 +1,139 @@
+{
+  "payslip": {
+    "title": "{period} の給与明細",
+    "employeeName": "従業員名",
+    "employeeCode": "従業員コード",
+    "designation": "役職",
+    "department": "部署",
+    "location": "勤務地",
+    "joiningDate": "入社日",
+    "bankAccount": "銀行口座",
+    "pan": "PAN",
+    "uan": "UAN",
+    "esiNumber": "ESI番号",
+    "payDays": "支給日数",
+    "lopDays": "無給日数",
+    "earnings": "支給",
+    "deductions": "控除",
+    "description": "項目",
+    "amount": "金額",
+    "grossEarnings": "総支給額",
+    "totalDeductions": "控除合計",
+    "netPay": "差引支給額",
+    "netPayInWords": "差引支給額（文字表記）",
+    "employerContributions": "事業主負担分",
+    "notRecorded": "-",
+    "systemGenerated": "この給与明細はシステムで作成されたもので、署名は不要です。",
+    "generatedOn": "{date} 作成",
+    "documentRef": "文書 {ref}",
+    "cin": "CIN",
+    "pf": "PFコード",
+    "esi": "ESIコード",
+    "gstin": "GSTIN",
+    "pan_company": "PAN",
+    "tan": "TAN",
+    "pt": "PT登録"
+  },
+  "letter": {
+    "date": "日付",
+    "reference": "参照",
+    "to": "To",
+    "subject": "件名",
+    "dear": "{name} 様",
+    "closing": "敬具",
+    "forCompany": "{company} 代理",
+    "authorisedSignatory": "権限ある署名者",
+    "registeredOffice": "登記上の本店",
+    "cin": "CIN",
+    "page": "{page} / {total} ページ",
+    "generatedOn": "{date} 作成"
+  },
+  "words": {
+    "and": "and",
+    "only": "only",
+    "zero": "Zero",
+    "ones": [
+      "",
+      "One",
+      "Two",
+      "Three",
+      "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight",
+      "Nine",
+      "Ten",
+      "Eleven",
+      "Twelve",
+      "Thirteen",
+      "Fourteen",
+      "Fifteen",
+      "Sixteen",
+      "Seventeen",
+      "Eighteen",
+      "Nineteen"
+    ],
+    "tens": [
+      "",
+      "",
+      "Twenty",
+      "Thirty",
+      "Forty",
+      "Fifty",
+      "Sixty",
+      "Seventy",
+      "Eighty",
+      "Ninety"
+    ],
+    "hundred": "Hundred",
+    "thousand": "Thousand",
+    "lakh": "Lakh",
+    "crore": "Crore",
+    "million": "Million",
+    "billion": "Billion",
+    "currency": {
+      "INR": {
+        "major": "Rupees",
+        "minor": "Paise"
+      },
+      "USD": {
+        "major": "US Dollars",
+        "minor": "Cents"
+      },
+      "EUR": {
+        "major": "Euro",
+        "minor": "Cents"
+      },
+      "GBP": {
+        "major": "Pounds",
+        "minor": "Pence"
+      },
+      "SGD": {
+        "major": "Singapore Dollars",
+        "minor": "Cents"
+      },
+      "AED": {
+        "major": "Dirhams",
+        "minor": "Fils"
+      },
+      "AUD": {
+        "major": "Australian Dollars",
+        "minor": "Cents"
+      },
+      "CAD": {
+        "major": "Canadian Dollars",
+        "minor": "Cents"
+      }
+    }
+  },
+  "policy": {
+    "version": "バージョン {version}",
+    "effectiveFrom": "施行日",
+    "status": "状態",
+    "owner": "ポリシー責任者",
+    "reference": "参照番号",
+    "coverNote": "本ポリシーは {company} が発行し、全従業員に適用されます。人事部が保管するものを管理版とします。",
+    "active": "施行中"
+  }
+}

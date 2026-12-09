@@ -4,9 +4,13 @@ import type { ReactNode } from "react";
 import { AlertCircle, RefreshCcw } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
 import type { Source } from "@/lib/cockpits/source-types";
+import KpiFigure from "@/components/Common/KpiFigure";
+import GlassKpiIcon from "@/components/Common/GlassKpiIcon";
+import { kpiFigureFor, type KpiFigure as KpiFigureModel, type KpiGlyph } from "@/components/Common/kpi-figure";
 import shared from "../DashboardShared.module.css";
 import styles from "./CockpitParts.module.css";
 
+import own from './CockpitParts.module.css';
 /** Shared building blocks for every cockpit screen: KPI tile, chart card and honest loading / error states. */
 
 type Translate = (key: string, fallback: string, params?: Record<string, unknown>) => string;
@@ -21,26 +25,53 @@ export function formatNumber(value: number, locale: string | undefined, digits =
   return new Intl.NumberFormat(locale || undefined, { maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(value);
 }
 
-export function KpiTile({ icon, label, source, unit, digits = 0, tone = "default" }: {
+export function KpiTile({ icon, label, source, unit, digits = 0, tone = "default", of, glyph, figure, metricKey }: {
   icon: ReactNode; label: string; source: Source<number | null>; unit?: string; digits?: number; tone?: "default" | "sky";
+  /** The whole this value is part of (e.g. active headcount), when the card already has it. */
+  of?: number | null;
+  glyph?: KpiGlyph;
+  /** An explicit infographic built from data the card already receives; otherwise derived from the value. */
+  figure?: KpiFigureModel;
+  /** Stable metric key (pilot): renders the glass KPI icon on the right instead of the left icon. All-or-none per row. */
+  metricKey?: string;
 }) {
   const t = useT();
   const { locale } = useTranslation();
   const value = source.available && typeof source.value === "number" ? source.value : null;
+  if (metricKey) {
+    // Server reasons are internal and English-only: the user sees one localized line instead.
+    const footnote = value === null ? t(`${NS}.text_no_data_yet`, "No data recorded for this period yet.") : source.origin;
+    return (
+      <div className={`${shared.kpiTile} ${styles.glassTile}`}>
+        <div className={styles.glassHead}>
+          {value === null ? (
+            <span className={styles.unavailableValue}>{t(`${NS}.text_not_available`, "Not available")}</span>
+          ) : (
+            <span className={shared.kpiValue}>{formatNumber(value, locale, digits)}{unit && <small>{unit}</small>}</span>
+          )}
+          <GlassKpiIcon metricKey={metricKey} />
+        </div>
+        <span className={styles.glassLabel}>{label}</span>
+        {value !== null && <span className={styles.glassFigure}><KpiFigure figure={figure ?? kpiFigureFor({ value, unit, of, glyph })} hue={tone === "sky" ? 6 : 1} /></span>}
+        <span className={`${styles.origin} ${styles.glassOrigin}`} title={footnote}>{footnote}</span>
+      </div>
+    );
+  }
   return (
     <div className={shared.kpiTile}>
       <div className={shared.kpiTopRow}>
         <div className={`${shared.kpiIconSquircle} ${tone === "sky" ? shared.kpiIconSky : ""}`}>{icon}</div>
+        {value !== null && <KpiFigure figure={figure ?? kpiFigureFor({ value, unit, of, glyph })} hue={tone === "sky" ? 6 : 1} />}
       </div>
       <div className={shared.kpiValueRow}>
         {value === null ? (
-          <span className={styles.unavailableValue} title={source.message}>{t(`${NS}.text_not_available`, "Not available")}</span>
+          <span className={styles.unavailableValue}>{t(`${NS}.text_not_available`, "Not available")}</span>
         ) : (
           <span className={shared.kpiValue}>{formatNumber(value, locale, digits)}{unit && <small>{unit}</small>}</span>
         )}
       </div>
       <span className={shared.kpiLabel}>{label}</span>
-      <span className={styles.origin}>{value === null ? source.message : source.origin}</span>
+      <span className={styles.origin}>{value === null ? t(`${NS}.text_no_data_yet`, "No data recorded for this period yet.") : source.origin}</span>
     </div>
   );
 }
@@ -60,11 +91,11 @@ export function ChartCard({ title, subtitle, tools, span, source, children, minH
         </div>
         {tools && <div className={shared.cardTools}>{tools}</div>}
       </div>
-      <div className={shared.cardBody} style={{ minHeight }}>
+      <div className={`${shared.cardBody} ${own.body}`} style={{ '--ic-1': `${minHeight}px` }}>
         {source.available ? children : (
           <div className={styles.unavailable} role="note">
             <AlertCircle size={18} aria-hidden="true" />
-            <p>{source.message || t(`${NS}.text_feed_unavailable`, "This data is not available yet.")}</p>
+            <p>{t(`${NS}.text_feed_unavailable`, "This data is not available yet.")}</p>
           </div>
         )}
       </div>

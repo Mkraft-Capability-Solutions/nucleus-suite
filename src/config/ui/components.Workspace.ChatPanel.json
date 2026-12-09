@@ -40,7 +40,7 @@
           "id": 102,
           "sender": "David Miller",
           "avatar": "https://ui-avatars.com/api/?name=David+Miller&background=7C3AED&color=fff",
-          "text": "Kafka event stream is live with 340/340 golden compliance tests passing.",
+          "text": "Event stream is live.",
           "time": "09:34 AM",
           "isOwn": false
         }

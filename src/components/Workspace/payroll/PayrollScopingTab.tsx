@@ -6,6 +6,8 @@ import { currentPeriod, formatMoney, formatNumber, useResource } from "./payroll
 import { DataState, NS, usePayrollT } from "./PayrollParts";
 import type { WageRegister } from "./payroll-types";
 import styles from "../PayrollView.module.css";
+import NotAvailable from "@/components/Common/NotAvailable";
+import { FilledField } from "@/components/Common/FilledField";
 
 const PAGE_SIZE = 50;
 
@@ -52,8 +54,8 @@ export default function PayrollScopingTab() {
           {viewer === null
             ? t(`${NS}.text_scope_loading`, "Checking your access…")
             : masked
-              ? t(`${NS}.text_scope_masked`, "Your role ({roles}) cannot read compensation, so pay fields are withheld. Attendance and overtime remain visible.", { roles: viewer.roles.join(", ") || "—" })
-              : t(`${NS}.text_scope_full`, "Your role ({roles}) may read compensation: basic, gross and net pay are shown.", { roles: viewer.roles.join(", ") || "—" })}
+              ? t(`${NS}.text_scope_masked`, "Your role ({roles}) cannot read compensation, so pay fields are withheld. Attendance and overtime remain visible.", { roles: viewer.roles.join(", ") || t("common.not_available", "Not available") })
+              : t(`${NS}.text_scope_full`, "Your role ({roles}) may read compensation: basic, gross and net pay are shown.", { roles: viewer.roles.join(", ") || t("common.not_available", "Not available") })}
         </div>
         <p className={styles.micro}>{t(`${NS}.text_role_preview_note`, "Role perspectives follow your signed-in role; preview another role from Access Control.")}</p>
       </section>
@@ -62,10 +64,8 @@ export default function PayrollScopingTab() {
         <div className={styles.tableHeader}>
           <strong id="scoping-table" className={styles.strongText}>{t(`${NS}.text_workforce_register`, "Workforce attendance and pay register")}</strong>
           <form className={styles.row} onSubmit={(event) => { event.preventDefault(); setPage(1); setQuery(search.trim()); }}>
-            <label className={styles.srOnly} htmlFor="scoping-period">{t(`${NS}.text_period`, "Period")}</label>
-            <input id="scoping-period" type="month" className={styles.formInput} value={period} onChange={(event) => { setPage(1); setPeriod(event.target.value); }} />
-            <label className={styles.srOnly} htmlFor="scoping-search">{t(`${NS}.text_search_employees`, "Search employees")}</label>
-            <input id="scoping-search" type="search" className={styles.formInput} maxLength={80} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t(`${NS}.text_search_employees`, "Search employees")} />
+            <FilledField compact id="scoping-period" type="month" label={t(`${NS}.text_period`, "Period")} value={period} onChange={(event) => { setPage(1); setPeriod(event.target.value); }} />
+            <FilledField compact id="scoping-search" type="search" label={t(`${NS}.text_search_employees`, "Search employees")} maxLength={80} value={search} onChange={(event) => setSearch(event.target.value)} />
             <button type="submit" className={`${styles.btnSecondary} ${styles.btnSmall}`}>{t(`${NS}.text_search`, "Search")}</button>
           </form>
         </div>
@@ -96,12 +96,12 @@ export default function PayrollScopingTab() {
                           <td className={styles.numeric}>{row.employeeCode}</td>
                           <td>
                             <div className={styles.strongText}>{row.name}</div>
-                            <div className={styles.micro}>{[row.designation, row.department, row.location].filter(Boolean).join(" · ")}</div>
+                            <div className={styles.micro}>{[row.designation, row.departmentName, row.locationName].filter(Boolean).join(" · ")}</div>
                           </td>
-                          <td><span className={`${styles.badge} ${styles.badgeInfo}`}>{row.category ?? "—"}</span></td>
+                          <td><span className={`${styles.badge} ${styles.badgeInfo}`}>{row.category ?? <NotAvailable />}</span></td>
                           <td>{row.shift ?? <span className={styles.micro}>{t(`${NS}.text_no_attendance`, "No attendance")}</span>}</td>
-                          <td className={styles.numeric}>{row.attendanceRecorded ? formatNumber(row.payableOtMinutes / 60, locale, 1) : "—"}</td>
-                          <td className={styles.numeric}>{row.attendanceRecorded ? formatNumber(row.attendedDays, locale, 1) : "—"}</td>
+                          <td className={styles.numeric}>{row.attendanceRecorded ? formatNumber(row.payableOtMinutes / 60, locale, 1) : t("common.not_available", "Not available")}</td>
+                          <td className={styles.numeric}>{row.attendanceRecorded ? formatNumber(row.attendedDays, locale, 1) : t("common.not_available", "Not available")}</td>
                           <td className={styles.numeric}>{pay(row.basicMinor)}</td>
                           <td className={styles.numeric}>{pay(row.grossMinor)}</td>
                           <td className={`${styles.numeric} ${styles.positive}`}>{pay(row.netMinor)}</td>

@@ -1,4 +1,6 @@
 import "server-only";
+import { csvCell } from "@/utils/csv";
+import { permissionSet } from "@/server/identity/full-access";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
@@ -9,17 +11,18 @@ export const createExportSchema = z.object({
   resource: z.enum(["employees", "leave-requests", "payroll-lines", "attendance-days", "loans"]),
   format: z.enum(["csv", "json"]),
   period: z.string().regex(/^\d{4}-\d{2}$/).optional(),
-  employeeId: z.string().uuid().optional(),
+  employeeId: z.guid().optional(),
 });
 
-function toCsv(rows: Array<Record<string, unknown>>): string {
+/**
+ * RFC 4180 CSV. Text cells go through csvCell, which quotes them and neutralises spreadsheet formula
+ * prefixes (= + - @) so an exported value can never execute in Excel; numbers are written as numbers.
+ */
+export function toCsv(rows: Array<Record<string, unknown>>): string {
   if (rows.length === 0) return "";
   const headers = Object.keys(rows[0] ?? {});
-  const escape = (value: unknown) => {
-    const text = value === null || value === undefined ? "" : String(value);
-    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
-  return [headers.join(","), ...rows.map((row) => headers.map((header) => escape(row[header])).join(","))].join("\n");
+  const cell = (value: unknown) => (typeof value === "number" || typeof value === "bigint" ? String(value) : csvCell(value));
+  return [headers.map(csvCell).join(","), ...rows.map((row) => headers.map((header) => cell(row[header])).join(","))].join("\r\n");
 }
 
 export async function createExport(access: Access, input: z.infer<typeof createExportSchema>, requestId: string) {
@@ -98,7 +101,7 @@ export async function buildExport(access: Access, exportId: string): Promise<{ r
 }
 
 export async function listExports(access: Access) {
-  const grants = new Set(access.context.permissions);
+  const grants = permissionSet(access.context.permissions);
   if (!grants.has("employee.read") && !grants.has("payroll.read")) {
     enforce(access.context, "employee.read", { tenantId: access.tenantId });
   }
@@ -113,7 +116,7 @@ export async function listExports(access: Access) {
 }
 
 export async function getExport(access: Access, exportId: string) {
-  const grants = new Set(access.context.permissions);
+  const grants = permissionSet(access.context.permissions);
   if (!grants.has("employee.read") && !grants.has("payroll.read")) {
     enforce(access.context, "employee.read", { tenantId: access.tenantId });
   }

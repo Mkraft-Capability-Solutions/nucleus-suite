@@ -5,14 +5,14 @@ import { hashPassword } from "better-auth/crypto";
 import { config } from "dotenv";
 import { migrationConfigurationProblems, readRuntimeConfiguration } from "../src/lib/runtime-config";
 
-config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local", ".env"], quiet: true });
+config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local"], quiet: true });
 
 type DemoUser = { name: string; email: string; role: keyof typeof rolePermissions };
 type DemoTenant = { name: string; slug: string; users: DemoUser[] };
 
 const rolePermissions = {
   owner: null,
-  "hr-manager": ["tenant.read", "employee.read", "employee.write", "attendance.read", "leave.read", "leave.approve", "role.manage", "membership.manage"],
+  "hr-manager": ["tenant.read", "employee.read", "employee.write", "attendance.read", "leave.read", "leave.approve", "role.read", "role.manage", "membership.manage"],
   "payroll-admin": ["tenant.read", "employee.read", "attendance.read", "payroll.read", "payroll.run"],
   employee: ["tenant.read", "employee.read", "attendance.read", "leave.read"],
 } as const;

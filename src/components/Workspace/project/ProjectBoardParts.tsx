@@ -4,6 +4,7 @@ import NextImage from "next/image";
 import { CheckCircle, Clock, Plus } from "lucide-react";
 import { avatarDataUri } from "@/lib/avatar";
 import styles from "../ProjectView.module.css";
+import type { CSSProperties } from "react";
 import type { Translate } from "../workspaceHttp";
 import { TASK_COLUMNS, type BoardProject, type BoardTask, type TaskColumn } from "./types";
 import { NS } from "./ProjectForms";
@@ -31,7 +32,7 @@ export function ProjectCards({ t, locale, projects, activeId, canWrite, onSelect
             </span>
             <span className={styles.projDesc}>{project.description ?? t(`${NS}.text_no_description`, "No description recorded.")}</span>
             <span className={styles.progressWrapper} role="img" aria-label={project.progressPercent === null ? t(`${NS}.text_no_tasks_yet`, "No tasks yet") : t(`${NS}.text_progress`, "{percent}% done", { percent: project.progressPercent })}>
-              <span className={styles.progressBar} style={{ inlineSize: `${project.progressPercent ?? 0}%` }} />
+              <span className={styles.progressBar} style={{ "--w": project.progressPercent ?? 0 } as CSSProperties} />
             </span>
             <span className={styles.projMeta}>
               <span className={styles.projMembers}>
@@ -104,7 +105,7 @@ export function TaskBoard({ t, locale, tasks, busyId, canWrite, onMove }: {
                   {canWrite && (
                     <div className={styles.taskActions}>
                       {prev && <button type="button" className={styles.stepBtn} disabled={busy} onClick={() => onMove(task, prev)}>{t(`${NS}.${BACK_LABEL[column][0]}`, BACK_LABEL[column][1])}</button>}
-                      {next && <button type="button" className={`${styles.stepBtn} ${styles.stepBtnNext}`} disabled={busy} onClick={() => onMove(task, next)}>{busy ? t(`${NS}.text_moving`, "Moving…") : t(`${NS}.${NEXT_LABEL[column][0]}`, NEXT_LABEL[column][1])}</button>}
+                      {next && <button data-intent="primary" type="button" className={`${styles.stepBtn} ${styles.stepBtnNext}`} disabled={busy} onClick={() => onMove(task, next)}>{busy ? t(`${NS}.text_moving`, "Moving…") : t(`${NS}.${NEXT_LABEL[column][0]}`, NEXT_LABEL[column][1])}</button>}
                     </div>
                   )}
                 </article>

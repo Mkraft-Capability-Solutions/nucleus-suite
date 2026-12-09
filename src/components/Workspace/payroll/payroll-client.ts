@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getJson, invalidateGetRequest } from "@/lib/client-api";
+import { userErrorMessage } from "@/lib/errors/user-message";
+import { useApiRefresh } from "@/lib/http/use-api-refresh";
 
 /**
  * Client helpers shared by the payroll and compensation workspace screens: a
@@ -21,14 +23,19 @@ export type ResourceHandle<T> = { state: Resource<T>; reload: () => void };
 
 type Envelope = { data?: unknown; meta?: Record<string, unknown> };
 
-/** Load `path` (null = do not load) and expose `data` (and `meta`) from the `{ data, meta }` envelope. */
-export function useResource<T>(path: string | null): ResourceHandle<T> {
+/**
+ * Load `path` (null = do not load) and expose `data` (and `meta`) from the `{ data, meta }` envelope. `allowed` (from
+ * usePermissionState) holds the request until the member's permissions are known and, when they are not allowed, shows
+ * the localized "no access" state without calling the endpoint.
+ */
+export function useResource<T>(path: string | null, allowed: boolean | null = true): ResourceHandle<T> {
   const [state, setState] = useState<Resource<T>>({ status: "loading" });
   const [nonce, setNonce] = useState(0);
+  const target = allowed ? path : null;
   useEffect(() => {
-    if (!path) return;
+    if (!target) return;
     let cancelled = false;
-    getJson(path)
+    getJson(target)
       .then((body) => {
         const envelope = (body ?? {}) as Envelope;
         if (!cancelled) setState({ status: "ready", data: envelope.data as T, meta: envelope.meta ?? {} });
@@ -36,17 +43,20 @@ export function useResource<T>(path: string | null): ResourceHandle<T> {
       .catch((error: unknown) => {
         if (cancelled) return;
         const status = typeof error === "object" && error !== null && "status" in error ? (error as { status: number | null }).status : null;
-        setState({ status: "error", message: error instanceof Error ? error.message : String(error), code: status });
+        setState({ status: "error", message: userErrorMessage(error), code: status });
       });
     return () => {
       cancelled = true;
     };
-  }, [path, nonce]);
+  }, [target, nonce]);
   const reload = useCallback(() => {
-    if (path) invalidateGetRequest(path);
+    if (!target) return;
+    invalidateGetRequest(target);
     setState({ status: "loading" });
     setNonce((value) => value + 1);
-  }, [path]);
+  }, [target]);
+  useApiRefresh(target, () => setNonce((value) => value + 1));
+  if (allowed === false && path) return { state: { status: "error", message: userErrorMessage({ status: 403 }), code: 403 }, reload };
   return { state, reload };
 }
 

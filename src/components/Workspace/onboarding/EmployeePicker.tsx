@@ -5,6 +5,8 @@ import { Search, X } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
 import { getData, type Translate } from "./api";
 import styles from "./EmployeePicker.module.css";
+import { FilledFieldFrame } from "@/components/Common/FilledField";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /**
  * Searchable employee picker over GET /api/v1/people?search=. The server applies the
@@ -81,7 +83,7 @@ export default function EmployeePicker({ id, label, value, onChange, required, e
         })
         .catch((err: unknown) => {
           if (controller.signal.aborted) return;
-          setState({ status: "error", items: [], message: err instanceof Error ? err.message : t(`${NS}.text_load_failed`, "Employees could not be loaded.") });
+          setState({ status: "error", items: [], message: userErrorMessage(err)});
         });
     }, 250);
     return () => { controller.abort(); window.clearTimeout(timer); };
@@ -111,10 +113,11 @@ export default function EmployeePicker({ id, label, value, onChange, required, e
 
   return (
     <div className={styles.wrap} ref={wrapRef}>
-      <label htmlFor={inputId} className={styles.label}>
-        {label}{required ? <span className={styles.req} aria-hidden="true">*</span> : <span className={styles.optional}>{t(`${NS}.text_optional`, "Optional")}</span>}
-      </label>
       {value ? (
+        <>
+        <span className={styles.label}>
+          {label}{required ? <span className={styles.req} aria-hidden="true">*</span> : <span className={styles.optional}>{t(`${NS}.text_optional`, "Optional")}</span>}
+        </span>
         <div className={`${styles.chip} ${error ? styles.bad : ""}`}>
           <span className={styles.chipText}>
             <strong>{value.name}</strong>
@@ -126,28 +129,33 @@ export default function EmployeePicker({ id, label, value, onChange, required, e
             </button>
           )}
         </div>
+        </>
       ) : (
-        <div className={`${styles.inputWrap} ${error ? styles.bad : ""}`}>
-          <Search size={15} aria-hidden="true" className={styles.icon} />
-          <input
-            id={inputId}
-            role="combobox"
-            aria-expanded={open}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-required={required || undefined}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={describedBy}
-            aria-activedescendant={open && state.items[active] ? `${listId}-${state.items[active].id}` : undefined}
-            className={styles.input}
-            value={query}
-            disabled={disabled}
-            placeholder={t(`${NS}.text_search`, "Search by name or employee code")}
-            onFocus={() => setOpen(true)}
-            onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
-            onKeyDown={onKeyDown}
-          />
-        </div>
+        <FilledFieldFrame
+          id={inputId}
+          label={required ? label : <>{label} <span className={styles.optional}>{t(`${NS}.text_optional`, "Optional")}</span></>}
+          required={required}
+          hint={t(`${NS}.text_search`, "Search by name or employee code")}
+          describedBy={describedBy}
+          endAdornment={<Search size={15} aria-hidden="true" className={styles.icon} />}
+        >
+          {(control) => (
+            <input
+              {...control}
+              aria-invalid={error ? true : undefined}
+              role="combobox"
+              aria-expanded={open}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={open && state.items[active] ? `${listId}-${state.items[active].id}` : undefined}
+              value={query}
+              disabled={disabled}
+              onFocus={() => setOpen(true)}
+              onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
+              onKeyDown={onKeyDown}
+            />
+          )}
+        </FilledFieldFrame>
       )}
       {open && !value && (
         <ul id={listId} role="listbox" className={styles.list} aria-label={label}>

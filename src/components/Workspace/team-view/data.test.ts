@@ -12,6 +12,11 @@ describe("team directory", () => {
     expect(toMember(p({ metadata: { shift: "Night", skills: ["Go", 3] } }))).toMatchObject({ shift: "Night", skills: ["Go"] });
   });
 
+  it("shows master names instead of stored codes", () => {
+    const member = toMember(p({ designation: "DES-01", designationName: "Engineer", department: "OU-100", departmentName: "Engineering", location: "LOC-BLR", locationName: "Bengaluru" }));
+    expect(member).toMatchObject({ role: "Engineer", dept: "Engineering", location: "Bengaluru" });
+  });
+
   it("filters by pod and skill", () => {
     const members = [toMember(p({ metadata: { skills: ["Rust"] } })), toMember(p({ id: "2", department: null, employeeCode: "E2" }))];
     expect(pods(members)).toEqual(["Eng"]);

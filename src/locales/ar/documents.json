@@ -1,0 +1,139 @@
+{
+  "payslip": {
+    "title": "قسيمة راتب {period}",
+    "employeeName": "اسم الموظف",
+    "employeeCode": "رمز الموظف",
+    "designation": "المسمى الوظيفي",
+    "department": "القسم",
+    "location": "الموقع",
+    "joiningDate": "تاريخ الالتحاق",
+    "bankAccount": "الحساب المصرفي",
+    "pan": "PAN",
+    "uan": "UAN",
+    "esiNumber": "رقم ESI",
+    "payDays": "أيام الأجر",
+    "lopDays": "أيام بدون أجر",
+    "earnings": "المستحقات",
+    "deductions": "الاستقطاعات",
+    "description": "الوصف",
+    "amount": "المبلغ",
+    "grossEarnings": "إجمالي المستحقات",
+    "totalDeductions": "إجمالي الاستقطاعات",
+    "netPay": "صافي الأجر",
+    "netPayInWords": "صافي الأجر كتابةً",
+    "employerContributions": "مساهمات صاحب العمل",
+    "notRecorded": "-",
+    "systemGenerated": "هذه قسيمة راتب صادرة آليًا ولا تتطلب توقيعًا.",
+    "generatedOn": "أُنشئ في {date}",
+    "documentRef": "المستند {ref}",
+    "cin": "CIN",
+    "pf": "رمز PF",
+    "esi": "رمز ESI",
+    "gstin": "GSTIN",
+    "pan_company": "PAN",
+    "tan": "TAN",
+    "pt": "تسجيل PT"
+  },
+  "letter": {
+    "date": "التاريخ",
+    "reference": "المرجع",
+    "to": "To",
+    "subject": "الموضوع",
+    "dear": "عزيزي/عزيزتي {name}،",
+    "closing": "مع خالص التحية،",
+    "forCompany": "عن {company}",
+    "authorisedSignatory": "المفوض بالتوقيع",
+    "registeredOffice": "المكتب المسجل",
+    "cin": "CIN",
+    "page": "الصفحة {page} من {total}",
+    "generatedOn": "أُنشئ في {date}"
+  },
+  "words": {
+    "and": "and",
+    "only": "only",
+    "zero": "Zero",
+    "ones": [
+      "",
+      "One",
+      "Two",
+      "Three",
+      "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight",
+      "Nine",
+      "Ten",
+      "Eleven",
+      "Twelve",
+      "Thirteen",
+      "Fourteen",
+      "Fifteen",
+      "Sixteen",
+      "Seventeen",
+      "Eighteen",
+      "Nineteen"
+    ],
+    "tens": [
+      "",
+      "",
+      "Twenty",
+      "Thirty",
+      "Forty",
+      "Fifty",
+      "Sixty",
+      "Seventy",
+      "Eighty",
+      "Ninety"
+    ],
+    "hundred": "Hundred",
+    "thousand": "Thousand",
+    "lakh": "Lakh",
+    "crore": "Crore",
+    "million": "Million",
+    "billion": "Billion",
+    "currency": {
+      "INR": {
+        "major": "Rupees",
+        "minor": "Paise"
+      },
+      "USD": {
+        "major": "US Dollars",
+        "minor": "Cents"
+      },
+      "EUR": {
+        "major": "Euro",
+        "minor": "Cents"
+      },
+      "GBP": {
+        "major": "Pounds",
+        "minor": "Pence"
+      },
+      "SGD": {
+        "major": "Singapore Dollars",
+        "minor": "Cents"
+      },
+      "AED": {
+        "major": "Dirhams",
+        "minor": "Fils"
+      },
+      "AUD": {
+        "major": "Australian Dollars",
+        "minor": "Cents"
+      },
+      "CAD": {
+        "major": "Canadian Dollars",
+        "minor": "Cents"
+      }
+    }
+  },
+  "policy": {
+    "version": "الإصدار {version}",
+    "effectiveFrom": "ساري المفعول من",
+    "status": "الحالة",
+    "owner": "مالك السياسة",
+    "reference": "المرجع",
+    "coverNote": "تصدر هذه السياسة عن {company} وتنطبق على جميع موظفي الشركة. النسخة المعتمدة هي المحفوظة لدى الموارد البشرية.",
+    "active": "سارية"
+  }
+}

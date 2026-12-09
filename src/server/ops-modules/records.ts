@@ -5,6 +5,7 @@ import { sqlClient } from "@/lib/db";
 import { createModuleRecord, getModuleRecord, updateModuleRecord, type OperationalModuleConfig } from "@/server/ops/modules-service";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { DOMAIN_SOURCES, FIELD_MAPS } from "./field-maps";
 import { isUndefinedTable, moduleStates, resolveModuleStore, type ModuleStore } from "./module-store";
 
 /**
@@ -22,7 +23,7 @@ export type ModuleRecord = {
   updatedAt: string | null;
 };
 
-type TableRow = {
+export type TableRow = {
   id: string;
   employee_id: string | null;
   status: string | null;
@@ -53,7 +54,7 @@ function columns(store: ModuleStore & { kind: "table" }): string {
     : "id, employee_id, status, attributes, created_at, updated_at";
 }
 
-function fromRow(row: TableRow): ModuleRecord {
+export function fromRow(row: TableRow): ModuleRecord {
   const attributes = { ...(row.attributes ?? {}) };
   if (row.start_time && attributes.startTime === undefined) attributes.startTime = row.start_time;
   if (row.end_time && attributes.endTime === undefined) attributes.endTime = row.end_time;
@@ -104,6 +105,61 @@ async function withTable<T>(store: ModuleStore & { kind: "table" }, run: () => P
 
 export type ListArgs = { page: number; pageSize: number; search?: string | null };
 
+/**
+ * Domain registers: a read-only projection of the owning module's table (or of a computed source, DOMAIN_SOURCES).
+ * Every source has tenant_id; status comes from `status` or `record_status`, system columns are folded into the
+ * attributes, the linked employee's name is resolved inside the same tenant, and the module's field map (FIELD_MAPS)
+ * adds the registry's field keys and column labels computed from the real columns, so the generic screen shows values.
+ *
+ * Performance: `inner` (filter, order, limit) is applied to the base rows FIRST; the field map's lookups then run only for
+ * the rows of the requested page (or the one requested record), never for the whole table. Placeholders bind in order:
+ * the tenant first, then the placeholders of `inner`.
+ */
+const SOURCE = (table: string, moduleId?: string) => (moduleId && Object.hasOwn(DOMAIN_SOURCES, moduleId) ? `(${DOMAIN_SOURCES[moduleId]})` : `"${table}"`);
+/** Search over the stored row and the linked employee's name and code (cheap; no field-map lookups). */
+const SEARCH = `(?::text is null or to_jsonb(b)::text ilike ? or exists (select 1 from employees pe where pe.tenant_id = b.tenant_id::uuid and pe.id::text = to_jsonb(b)->>'employee_id'
+    and (coalesce(pe.first_name, '') || ' ' || coalesce(pe.last_name, '') || ' ' || coalesce(pe.employee_code, '')) ilike ?))`;
+const ORDER = (alias: string, json: string) => `${json}->>'period' desc nulls last, ${json}->>'created_at' desc nulls last, ${alias}.id desc`;
+
+export const DOMAIN_PROJECTION = (table: string, moduleId?: string, inner = "") => {
+  const map = moduleId && Object.hasOwn(FIELD_MAPS, moduleId) ? Object.entries(FIELD_MAPS[moduleId]) : [];
+  // Keys are fixed registry identifiers (never user input); quotes are escaped regardless.
+  const mapped = map.length ? ` || jsonb_strip_nulls(jsonb_build_object(${map.map(([key, sql]) => `'${key.replace(/'/g, "''")}', (${sql})`).join(", ")}))` : "";
+  return `
+  select t.id::text as id,
+         j->>'employee_id' as employee_id,
+         coalesce(j->>'status', j->>'record_status') as status,
+         coalesce(j->'attributes', '{}'::jsonb)
+           || (j - 'attributes' - 'tenant_id' - 'version' - 'id')
+           || jsonb_strip_nulls(jsonb_build_object('employeeName', nullif(trim(coalesce(e.first_name, '') || ' ' || coalesce(e.last_name, '')), ''), 'employeeCode', e.employee_code))${mapped} as attributes,
+         j->>'created_at' as created_at,
+         j->>'updated_at' as updated_at
+    from (select b.* from ${SOURCE(table, moduleId)} b where b.tenant_id = ? ${inner}) t
+    cross join lateral (select to_jsonb(t) as j) row_json
+    left join employees e on e.tenant_id = t.tenant_id::uuid and e.id::text = j->>'employee_id'
+   order by ${ORDER("t", "j")}`;
+};
+
+/** One page of a domain register: filter, order and page the base rows, then project only that page. */
+export const DOMAIN_PAGE = (table: string, moduleId?: string) => DOMAIN_PROJECTION(table, moduleId, `and ${SEARCH} order by ${ORDER("b", "to_jsonb(b)")} limit ? offset ?`);
+/** Row count of a domain register under the same search, without projecting any row. */
+export const DOMAIN_COUNT = (table: string, moduleId?: string) => `select count(*)::int as total from ${SOURCE(table, moduleId)} b where b.tenant_id = ? and ${SEARCH}`;
+/** One record of a domain register by id. */
+export const DOMAIN_ONE = (table: string, moduleId?: string) => DOMAIN_PROJECTION(table, moduleId, "and b.id::text = ? limit 1");
+
+function readOnly(moduleId: string): HttpError {
+  return new HttpError({ status: 405, code: "READ_ONLY_REGISTER", message: `Records in '${moduleId}' are owned by their module screen and are created and changed there.` });
+}
+
+async function listDomain(access: Access, moduleId: string, table: string, args: ListArgs, pattern: string | null) {
+  const offset = (args.page - 1) * args.pageSize;
+  const [countRows, rows] = await tenantTx(access, [
+    statement(DOMAIN_COUNT(table, moduleId), [access.tenantId, pattern, pattern, pattern]),
+    statement(DOMAIN_PAGE(table, moduleId), [access.tenantId, pattern, pattern, pattern, args.pageSize, offset]),
+  ]);
+  return { items: (rows as TableRow[]).map(fromRow), total: (countRows as Array<{ total: number }>)[0]?.total ?? 0 };
+}
+
 async function listEvents(access: Access, service: OperationalModuleConfig, args: ListArgs, pattern: string | null) {
   const offset = (args.page - 1) * args.pageSize;
   const [countRows, rows] = await tenantTx(access, [
@@ -132,12 +188,25 @@ async function listEvents(access: Access, service: OperationalModuleConfig, args
   return { items, total };
 }
 
+/** Whether a module's records can be written through this API (domain registers are read-only). */
+export function moduleWritable(moduleId: string): boolean {
+  return resolveModuleStore(moduleId).kind !== "domain";
+}
+
 export async function listRecords(access: Access, moduleId: string, args: ListArgs): Promise<{ items: ModuleRecord[]; total: number }> {
   const store = resolveModuleStore(moduleId);
   enforce(access.context, store.read, { tenantId: access.tenantId });
   const search = args.search?.trim().slice(0, 100);
   const pattern = search ? `%${search}%` : null;
   if (store.kind === "service") return listEvents(access, store.service, args, pattern);
+  if (store.kind === "domain") {
+    try { return await listDomain(access, moduleId, store.table, args, pattern); }
+    catch (error) { if (isUndefinedTable(error)) throw storageUnavailable(moduleId); throw error; }
+  }
+  // A generic table with a field map is listed through the projection, so its registry columns show the stored values.
+  if (Object.hasOwn(FIELD_MAPS, moduleId)) {
+    return withTable(store, () => listDomain(access, moduleId, store.table, args, pattern), (service) => listEvents(access, service, args, pattern));
+  }
   return withTable(store, async () => {
     const offset = (args.page - 1) * args.pageSize;
     const [countRows, rows] = await tenantTx(access, [
@@ -162,8 +231,17 @@ export async function getRecord(access: Access, moduleId: string, id: string): P
   enforce(access.context, store.read, { tenantId: access.tenantId });
   if (store.kind === "service") return getEvent(access, moduleId, id);
   if (!UUID.test(id)) throw notFound(moduleId, id);
+  if (store.kind === "domain") {
+    const [rows] = await tenantTx(access, [statement(DOMAIN_ONE(store.table, moduleId), [access.tenantId, id])]);
+    const row = (rows as TableRow[])[0];
+    if (!row) throw notFound(moduleId, id);
+    return fromRow(row);
+  }
+  const sql = Object.hasOwn(FIELD_MAPS, moduleId)
+    ? DOMAIN_ONE(store.table, moduleId)
+    : `select ${columns(store)} from "${store.table}" where tenant_id = ? and id = ?::uuid limit 1`;
   return withTable(store, async () => {
-    const [rows] = await tenantTx(access, [statement(`select ${columns(store)} from "${store.table}" where tenant_id = ? and id = ?::uuid limit 1`, [access.tenantId, id])]);
+    const [rows] = await tenantTx(access, [statement(sql, [access.tenantId, id])]);
     const row = (rows as TableRow[])[0];
     if (!row) throw notFound(moduleId, id);
     return fromRow(row);
@@ -173,6 +251,7 @@ export async function getRecord(access: Access, moduleId: string, id: string): P
 export async function createRecord(access: Access, moduleId: string, payload: Record<string, unknown>, requestId: string): Promise<ModuleRecord> {
   const store = resolveModuleStore(moduleId);
   enforce(access.context, store.write, { tenantId: access.tenantId });
+  if (store.kind === "domain") throw readOnly(moduleId);
   const viaService = async () => {
     const created = await createModuleRecord(access, moduleId, payload, requestId);
     return fromEvent(created.id, created.attributes, created.createdAt);
@@ -227,6 +306,7 @@ async function updateTable(access: Access, store: ModuleStore & { kind: "table" 
 export async function updateRecord(access: Access, moduleId: string, id: string, patch: Record<string, unknown>, requestId: string): Promise<ModuleRecord> {
   const store = resolveModuleStore(moduleId);
   enforce(access.context, store.write, { tenantId: access.tenantId });
+  if (store.kind === "domain") throw readOnly(moduleId);
   const viaService = async () => {
     await getModuleRecord(access, moduleId, id); // 404 when the record does not exist
     const updated = await updateModuleRecord(access, moduleId, id, patch, requestId);
@@ -240,6 +320,7 @@ export async function updateRecord(access: Access, moduleId: string, id: string,
 export async function transitionRecord(access: Access, moduleId: string, id: string, requested: string, requestId: string): Promise<ModuleRecord> {
   const store = resolveModuleStore(moduleId);
   enforce(access.context, store.write, { tenantId: access.tenantId });
+  if (store.kind === "domain") throw readOnly(moduleId);
   const states = moduleStates(moduleId);
   const state = states.length ? states.find((item) => item.toLowerCase() === requested.trim().toLowerCase()) : requested.trim();
   if (!state) {
@@ -258,6 +339,7 @@ export async function transitionRecord(access: Access, moduleId: string, id: str
 export async function deleteRecord(access: Access, moduleId: string, id: string, requestId: string): Promise<{ id: string; deleted: true }> {
   const store = resolveModuleStore(moduleId);
   enforce(access.context, store.write, { tenantId: access.tenantId });
+  if (store.kind === "domain") throw readOnly(moduleId);
   if (store.kind === "service") {
     throw new HttpError({ status: 405, code: "METHOD_NOT_ALLOWED", message: "Records in this module are kept for audit and cannot be deleted. Move the record to a closing state instead." });
   }

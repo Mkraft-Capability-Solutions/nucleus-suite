@@ -491,7 +491,7 @@ export async function buildManagerCockpit(
   };
   const unavailableSources = Object.entries(feeds)
     .filter(([, feed]) => !feed.available)
-    .map(([name, feed]) => ({ name, message: feed.message ?? "Permission or source unavailable." }));
+    .map(([name, feed]) => ({ name, message: feed.message ?? "Permission or source unavailable.", ...(feed.failed ? { failed: true } : {}) }));
 
   return {
     manager: { employeeId: managerEmployeeId, linked: managerEmployeeId !== null },

@@ -39,6 +39,9 @@ export async function mutateOperationalRecord(access: Access, resource: string, 
   const creating = args.action === "create";
   const editing = args.action === "edit";
   const transition = creating || editing ? undefined : transitionDefinition(resource, args.action);
+  // Travel and expense transitions carry stage checks, policy limits and payroll postings that live in the desk
+  // (src/server/modules/travel-expense); applying them here would skip all three.
+  if (transition?.desk) throw new HttpError({ status: 409, code: "DESK_OWNED_TRANSITION", message: "Travel requests and expense claims are submitted and decided on the travel & expense desk." });
   const scope = operationalScope(access, definition.permission, transition?.approval ? "approve" : "write");
   if(resource === "expenses" && args.action === "reimburse") enforce(access.context,"payroll.accounting.write",{tenantId:access.tenantId});
   const parsed = creating || editing ? parseOperationalInput(resource, args.input) : transitionInput.safeParse(args.input);

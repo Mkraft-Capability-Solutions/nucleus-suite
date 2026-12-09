@@ -5,6 +5,7 @@ import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { discardFile, fileStore, putVersionFile } from "@/server/storage";
 
 // ---------------------------------------------------------------------------
 // Reference-data ensures (idempotent, tenant-scoped, audited once)
@@ -163,7 +164,7 @@ export const createRequisitionSchema = z.object({
   title: z.string().trim().min(1).max(200),
   departmentName: z.string().trim().min(1).max(80).default("Operations"),
   positionCode: z.string().trim().min(1).max(40).default("POS-01"),
-  hiringManagerEmployeeId: z.string().uuid(),
+  hiringManagerEmployeeId: z.guid(),
   manpowerRef: z.string().trim().max(40).optional(),
 });
 
@@ -262,7 +263,7 @@ export async function approveRequisition(access: Access, id: string, requestId: 
 // ---------------------------------------------------------------------------
 
 export const createJdSchema = z.object({
-  requisitionId: z.string().uuid().optional(),
+  requisitionId: z.guid().optional(),
   title: z.string().trim().min(1).max(200),
   requirements: z.array(z.object({
     ref: z.string().trim().min(1).max(40),
@@ -399,6 +400,9 @@ export async function submitResume(access: Access, candidateId: string, input: z
   const versionId = crypto.randomUUID();
   const lines = text.split("\n");
   const locator = lines.map((line, index) => ({ line: index + 1, hash: createHash("sha256").update(line).digest("hex").slice(0, 16) }));
+  const store = fileStore();
+  const stored = await putVersionFile(store, { tenantId: access.tenantId, documentId, versionId }, new Uint8Array(bytes), input.mimeType);
+  try {
   await tenantTx(access, [
     sqlClient`
       insert into documents (id, tenant_id, document_type_id, candidate_id, attributes)
@@ -407,13 +411,17 @@ export async function submitResume(access: Access, candidateId: string, input: z
     sqlClient`
       insert into document_versions (id, tenant_id, document_id, attributes)
       values (${versionId}, ${access.tenantId}, ${documentId},
-        ${JSON.stringify({ version: 1, title: input.title, mime: input.mimeType, size_bytes: bytes.length, sha256: checksum, scan: "available" })}::jsonb)
+        ${JSON.stringify({ version: 1, title: input.title, mime: input.mimeType, scan: "available", ...stored })}::jsonb)
     `,
     sqlClient`
       insert into candidate_documents (tenant_id, candidate_id, document_id, attributes)
       values (${access.tenantId}, ${candidateId}, ${documentId}, '{"kind":"resume"}'::jsonb)
     `,
   ]);
+  } catch (error) {
+    await discardFile(store, access.tenantId, stored);
+    throw error;
+  }
   const extractionId = crypto.randomUUID();
   await tenantTx(access, [
     sqlClient`
@@ -426,9 +434,9 @@ export async function submitResume(access: Access, candidateId: string, input: z
 }
 
 export const submitApplicationSchema = z.object({
-  requisitionId: z.string().uuid(),
-  candidateId: z.string().uuid(),
-  extractionId: z.string().uuid(),
+  requisitionId: z.guid(),
+  candidateId: z.guid(),
+  extractionId: z.guid(),
   consent: z.literal(true),
 });
 
@@ -480,7 +488,7 @@ const FORBIDDEN_SCORE_KEYS = [
 ];
 
 export const scoreApplicationSchema = z.object({
-  jobDescriptionId: z.string().uuid(),
+  jobDescriptionId: z.guid(),
   scoreValue: z.number().int().min(0).max(100),
   extractionChecksum: z.string().min(1),
   findings: z.array(z.object({
@@ -580,7 +588,7 @@ export async function scoreApplication(access: Access, applicationId: string, in
 // ---------------------------------------------------------------------------
 
 export const disposeApplicationSchema = z.object({
-  resultId: z.string().uuid(),
+  resultId: z.guid(),
   decision: z.enum(["advance", "hold", "needs_review", "reject"]),
   reason: z.string().trim().min(1).max(500),
 });
@@ -673,6 +681,15 @@ export async function listApplications(access: Access, args: { requisitionId?: s
   return { items: rows, total: ((countRows as Array<{ total: number }>)[0]?.total ?? 0) };
 }
 
+/** Applications per pipeline stage across the whole tenant (one grouped query; a missing stage counts as "applied"). */
+export async function countApplicationsByStage(access: Access): Promise<Record<string, number>> {
+  enforce(access.context, "employee.read", { tenantId: access.tenantId });
+  const [rows] = await tenantTx(access, [
+    sqlClient`select coalesce(attributes->>'stage', 'applied') as stage, count(*)::int as n from applications where tenant_id = ${access.tenantId} group by 1`,
+  ]);
+  return Object.fromEntries((rows as Array<{ stage: string; n: number }>).map((row) => [row.stage, row.n]));
+}
+
 export async function getApplication(access: Access, applicationId: string) {  enforce(access.context, "employee.read", { tenantId: access.tenantId });
   const [appRows] = await tenantTx(access, [
     sqlClient`select id, candidate_id, requisition_id, attributes from applications where tenant_id = ${access.tenantId} and id = ${applicationId} limit 1`,
@@ -708,7 +725,7 @@ export async function getApplication(access: Access, applicationId: string) {  e
 // ---------------------------------------------------------------------------
 
 export const createOfferSchema = z.object({
-  applicationId: z.string().uuid(),
+  applicationId: z.guid(),
   positionCode: z.string().trim().min(1).max(40).default("SPN-OP-03"),
   basicMinor: z.number().int().positive(),
   currency: z.string().regex(/^[A-Z]{3}$/).default("INR"),

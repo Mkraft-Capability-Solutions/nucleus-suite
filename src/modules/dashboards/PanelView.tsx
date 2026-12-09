@@ -1,19 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { PagedRows } from "@/components/Common/usePagedRows";
+import { useCallback, useMemo, useState } from "react";
 import { ArrowUpRight, BarChart3, Lock, Table2 } from "lucide-react";
 import type { MatrixPanel, Panel } from "@/server/dashboards/types";
-import { Badge, EmptyState, IconButton, cx, ui } from "@/design/redesign/ui";
-import { EChart, PALETTE, barOption, bridgeOption, heatmapOption, lineOption, radarOption, sankeyOption, scatterOption, useChartMode } from "./charts";
+import { Badge, EmptyState, IconButton, TableState, cx, ui } from "@/design/redesign/ui";
+import { EChart, type ChartText, barOption, bridgeOption, heatmapOption, lineOption, radarOption, sankeyOption, scatterOption, seriesColourVar, useChartMode } from "./charts";
 import { formatValue, type ValueFormat } from "./format";
+import { useTranslation } from "@/context/I18nContext";
 import styles from "./Dashboards.module.css";
+import own from './PanelView.module.css';
+import { notAvailableText } from "@/lib/not-available";
+
+const NS = "modules.dashboards.PanelView";
+type Translate = (key: string, params?: Record<string, string | number>) => string;
 
 const SPAN_CLASS: Record<number, string> = { 4: styles.span4, 5: styles.span5, 6: styles.span6, 7: styles.span7, 8: styles.span8, 12: styles.span12 };
 
 type TableShape = { columns: Array<{ key: string; label: string; format?: ValueFormat }>; rows: Array<Record<string, string | number | null>> };
 
 /** Every chart has a table view: the same numbers, readable without colour or hover. */
-function asTable(panel: Panel): TableShape | null {
+function asTable(panel: Panel, t: Translate): TableShape | null {
   switch (panel.kind) {
     case "bar":
     case "line": {
@@ -27,7 +34,7 @@ function asTable(panel: Panel): TableShape | null {
     case "parts": {
       const total = panel.items.reduce((sum, item) => sum + item.value, 0);
       return {
-        columns: [{ key: "name", label: "" }, { key: "value", label: "Count", format: panel.format }, { key: "share", label: "Share", format: "percent" }],
+        columns: [{ key: "name", label: "" }, { key: "value", label: t("colCount"), format: panel.format }, { key: "share", label: t("colShare"), format: "percent" }],
         rows: panel.items.map((item) => ({ name: item.name, value: item.value, share: total ? Math.round((item.value / total) * 1000) / 10 : null })),
       };
     }
@@ -43,17 +50,17 @@ function asTable(panel: Panel): TableShape | null {
       };
     case "scatter":
       return {
-        columns: [{ key: "label", label: "" }, { key: "group", label: "Group" }, { key: "x", label: panel.xLabel, format: panel.xFormat }, { key: "y", label: panel.yLabel, format: panel.yFormat }],
+        columns: [{ key: "label", label: "" }, { key: "group", label: t("colGroup") }, { key: "x", label: panel.xLabel, format: panel.xFormat }, { key: "y", label: panel.yLabel, format: panel.yFormat }],
         rows: panel.points.map((point) => ({ label: point.label, group: point.group, x: point.x, y: point.y })),
       };
     case "bridge":
       return {
-        columns: [{ key: "name", label: "" }, { key: "value", label: "Amount", format: panel.format }],
+        columns: [{ key: "name", label: "" }, { key: "value", label: t("colAmount"), format: panel.format }],
         rows: panel.steps.map((step) => ({ name: step.total ? step.name : `${step.value >= 0 ? "+ " : "− "}${step.name}`, value: step.total ? step.value : Math.abs(step.value) })),
       };
     case "sankey":
       return {
-        columns: [{ key: "from", label: "From" }, { key: "to", label: "To" }, { key: "value", label: "People", format: "count" }],
+        columns: [{ key: "from", label: t("colFrom") }, { key: "to", label: t("colTo") }, { key: "value", label: t("colPeople"), format: "count" }],
         rows: panel.links.map((link) => ({ from: link.source, to: link.target, value: link.value })),
       };
     case "matrix":
@@ -75,7 +82,7 @@ function MatrixGrid({ panel }: { panel: MatrixPanel }) {
     <div className={styles.matrix}>
       <div className={styles.matrixRowAxis}><span>{panel.rowAxis} →</span></div>
       <div className={styles.matrixBody}>
-        <div className={styles.matrixGrid} style={{ gridTemplateColumns: `auto repeat(${panel.cols.length}, minmax(0, 1fr))` }}>
+        <div className={`${styles.matrixGrid ?? ''} ${own.matrixGridDynGridTemplateColumns}`} style={{ '--ic-1': `auto repeat(${panel.cols.length}, minmax(0, 1fr))` }}>
           {panel.rows.map((rowName, row) => [
             <span key={`r${row}`} className={styles.matrixRowLabel}>{rowName}</span>,
             ...panel.cols.map((_, col) => {
@@ -99,30 +106,32 @@ function MatrixGrid({ panel }: { panel: MatrixPanel }) {
   );
 }
 
-function DataTable({ table, currency }: { table: TableShape; currency: string }) {
+function DataTable({ table, currency, locale }: { table: TableShape; currency: string; locale: string }) {
+  const { t } = useTranslation();
   return (
-    <div className={ui.tableWrap}>
+    <TableState isEmpty={table.rows.length === 0} columns={table.columns.length} emptyTitle={t("common.no_rows_title", "No records for this view")} emptyHint={t("common.no_rows_hint", "Nothing matches the current period and filters. Widen the period or clear filters to see records.")}>
+    <PagedRows rows={table.rows}>{(pageRows, pager) => (<><div className={ui.tableWrap}>
       <table className={ui.table}>
         <thead><tr>{table.columns.map((column) => <th key={column.key} className={column.format && column.format !== "text" && column.format !== "date" ? ui.numeric : undefined}>{column.label}</th>)}</tr></thead>
         <tbody>
-          {table.rows.map((row, index) => (
+          {pageRows.map((row, index) => (
             <tr key={index}>
               {table.columns.map((column) => {
                 const value = row[column.key];
                 const numeric = typeof value === "number";
-                return <td key={column.key} className={numeric ? ui.numeric : undefined}>{numeric || column.format ? formatValue(value, column.format ?? "text", currency) : value ?? "—"}</td>;
+                return <td key={column.key} className={numeric ? ui.numeric : undefined}>{numeric || column.format ? formatValue(value, column.format ?? "text", currency, locale) : value ?? notAvailableText(locale)}</td>;
               })}
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </div>{pager}</>)}</PagedRows>
+    </TableState>
   );
 }
 
 /** Part-to-whole as a sorted bar list (name, bar, value, share): easier to compare than a donut. */
-function PartsList({ items, format, currency }: { items: Array<{ name: string; value: number }>; format: ValueFormat; currency: string }) {
-  const mode = useChartMode();
+function PartsList({ items, format, currency, locale }: { items: Array<{ name: string; value: number }>; format: ValueFormat; currency: string; locale: string }) {
   const sorted = [...items].sort((a, b) => b.value - a.value);
   const total = sorted.reduce((sum, item) => sum + item.value, 0);
   const max = Math.max(1, ...sorted.map((item) => item.value));
@@ -131,9 +140,9 @@ function PartsList({ items, format, currency }: { items: Array<{ name: string; v
       {sorted.map((item, index) => (
         <li key={item.name} className={styles.partRow}>
           <span className={styles.partName}>{item.name}</span>
-          <span className={styles.partTrack} aria-hidden="true"><span className={styles.partFill} style={{ width: `${(item.value / max) * 100}%`, background: PALETTE[mode].series[Math.min(index, 7)] }} /></span>
-          <span className={styles.partValue}>{formatValue(item.value, format, currency)}</span>
-          <span className={styles.partShare}>{total ? `${Math.round((item.value / total) * 100)}%` : ""}</span>
+          <span className={styles.partTrack} aria-hidden="true"><span className={`${styles.partFill ?? ''} ${own.partFillDynWidthBackground}`} style={{ '--ic-2': `${(item.value / max) * 100}%`, '--ic-3': seriesColourVar(Math.min(index, 7)) }} /></span>
+          <span className={styles.partValue}>{formatValue(item.value, format, currency, locale)}</span>
+          <span className={styles.partShare}>{total ? formatValue(Math.round((item.value / total) * 100), "percent", currency, locale) : ""}</span>
         </li>
       ))}
     </ul>
@@ -143,24 +152,27 @@ function PartsList({ items, format, currency }: { items: Array<{ name: string; v
 const TONE_BADGE = { positive: "success", attention: "warning", risk: "danger", neutral: "neutral" } as const;
 
 export default function PanelView({ panel, currency, onNavigate }: { panel: Panel; currency: string; onNavigate?: (tab: string) => void }) {
+  const { t: translate, locale } = useTranslation();
+  const t = useCallback<Translate>((key, params) => translate(NS, key, params), [translate]);
   const mode = useChartMode();
   const [view, setView] = useState<"chart" | "table">("chart");
   const format = panel.format ?? "count";
-  const table = useMemo(() => asTable(panel), [panel]);
+  const table = useMemo(() => asTable(panel, t), [panel, t]);
   const chartable = ["bar", "line", "heatmap", "radar", "scatter", "bridge", "matrix", "sankey"].includes(panel.kind);
   const ok = panel.state === "ok";
 
   const option = useMemo(() => {
-    const common = { mode, format, currency, label: panel.title };
+    const text: ChartText = { total: t("seriesTotal"), increase: t("seriesIncrease"), decrease: t("seriesDecrease"), size: t("seriesSize") };
+    const common = { mode, format, currency, locale, label: panel.title };
     if (panel.kind === "bar") return barOption({ ...common, categories: panel.categories, series: panel.series, horizontal: panel.horizontal });
     if (panel.kind === "line") return lineOption({ ...common, categories: panel.categories, series: panel.series, band: panel.band });
     if (panel.kind === "heatmap") return heatmapOption({ ...common, x: panel.x, y: panel.y, cells: panel.cells, scale: panel.scale, showZero: panel.showZero, notes: panel.notes });
     if (panel.kind === "radar") return radarOption({ ...common, indicators: panel.indicators, series: panel.series });
-    if (panel.kind === "scatter") return scatterOption({ ...common, points: panel.points, xLabel: panel.xLabel, yLabel: panel.yLabel, xFormat: panel.xFormat, yFormat: panel.yFormat, sizeLabel: panel.sizeLabel, xRef: panel.xRef, yRef: panel.yRef, groupHues: panel.groupHues });
+    if (panel.kind === "scatter") return scatterOption({ ...common, text, points: panel.points, xLabel: panel.xLabel, yLabel: panel.yLabel, xFormat: panel.xFormat, yFormat: panel.yFormat, sizeLabel: panel.sizeLabel, xRef: panel.xRef, yRef: panel.yRef, groupHues: panel.groupHues });
     if (panel.kind === "sankey") return sankeyOption({ ...common, nodes: panel.nodes, links: panel.links });
-    if (panel.kind === "bridge") return bridgeOption({ ...common, steps: panel.steps });
+    if (panel.kind === "bridge") return bridgeOption({ ...common, text, steps: panel.steps });
     return null;
-  }, [panel, mode, format, currency]);
+  }, [panel, mode, format, currency, locale, t]);
 
   const height = panel.kind === "scatter" && panel.points.some((point) => point.size !== undefined) ? 420
     : panel.kind === "radar" || panel.kind === "scatter" || panel.kind === "sankey" ? 300
@@ -168,14 +180,14 @@ export default function PanelView({ panel, currency, onNavigate }: { panel: Pane
     : panel.kind === "heatmap" ? Math.max(220, panel.y.length * (panel.y.length > 12 ? 26 : 36) + 80) : 260;
 
   let body;
-  if (panel.state === "forbidden") body = <EmptyState icon={Lock} title="Not available for your role">{panel.emptyMessage}</EmptyState>;
-  else if (panel.state === "unavailable") body = <EmptyState title="Could not be loaded">This source could not be read. The rest of the dashboard is unaffected; try again later.</EmptyState>;
-  else if (!ok) body = <EmptyState title="Nothing to show yet">{panel.emptyMessage}</EmptyState>;
-  else if (chartable && view === "table" && table) body = <DataTable table={table} currency={currency} />;
+  if (panel.state === "forbidden") body = <EmptyState icon={Lock} title={t("forbidden")}>{panel.emptyMessage}</EmptyState>;
+  else if (panel.state === "unavailable") body = <EmptyState title={t("unavailableTitle")}>{t("unavailableBody")}</EmptyState>;
+  else if (!ok) body = <EmptyState title={t("emptyTitle")}>{panel.emptyMessage}</EmptyState>;
+  else if (chartable && view === "table" && table) body = <DataTable table={table} currency={currency} locale={locale} />;
   else if (panel.kind === "matrix") body = <MatrixGrid panel={panel} />;
-  else if (chartable && option) body = <div className={styles.chartBody}><EChart option={option} height={height} label={`${panel.title}. Switch to the table view for the values.`} /></div>;
-  else if (panel.kind === "parts") body = view === "table" && table ? <DataTable table={table} currency={currency} /> : <PartsList items={panel.items} format={format} currency={currency} />;
-  else if (panel.kind === "table") body = <DataTable table={{ columns: panel.columns, rows: panel.rows }} currency={currency} />;
+  else if (chartable && option) body = <div className={styles.chartBody}><EChart option={option} height={height} label={t("chartLabel", { title: panel.title })} /></div>;
+  else if (panel.kind === "parts") body = view === "table" && table ? <DataTable table={table} currency={currency} locale={locale} /> : <PartsList items={panel.items} format={format} currency={currency} locale={locale} />;
+  else if (panel.kind === "table") body = <DataTable table={{ columns: panel.columns, rows: panel.rows }} currency={currency} locale={locale} />;
   else if (panel.kind === "list") {
     body = (
       <ul className={styles.list}>
@@ -183,7 +195,7 @@ export default function PanelView({ panel, currency, onNavigate }: { panel: Pane
           const content = (
             <>
               <span className={styles.listText}><span className={styles.listLabel}>{item.label}</span>{item.detail && <span className={styles.listDetail}>{item.detail}</span>}</span>
-              {item.value !== undefined && item.value !== null && <span className={styles.listValue}>{formatValue(item.value, item.format ?? "count", currency)}</span>}
+              {item.value !== undefined && item.value !== null && <span className={styles.listValue}>{formatValue(item.value, item.format ?? "count", currency, locale)}</span>}
               {item.status && <Badge tone={item.tone ? TONE_BADGE[item.tone] : "neutral"}>{item.status}</Badge>}
             </>
           );
@@ -208,9 +220,9 @@ export default function PanelView({ panel, currency, onNavigate }: { panel: Pane
         </div>
         <div className={styles.panelTools}>
           {ok && (chartable || panel.kind === "parts") && (
-            <IconButton size="sm" label={view === "chart" ? "Show as a table" : "Show as a chart"} icon={view === "chart" ? Table2 : BarChart3} onClick={() => setView(view === "chart" ? "table" : "chart")} aria-pressed={view === "table"} />
+            <IconButton size="sm" label={view === "chart" ? t("showTable") : t("showChart")} icon={view === "chart" ? Table2 : BarChart3} onClick={() => setView(view === "chart" ? "table" : "chart")} aria-pressed={view === "table"} />
           )}
-          {panel.target && onNavigate && <IconButton size="sm" label="Open the records" icon={ArrowUpRight} onClick={() => onNavigate(panel.target!)} />}
+          {panel.target && onNavigate && <IconButton size="sm" label={t("openRecords")} icon={ArrowUpRight} onClick={() => onNavigate(panel.target!)} />}
         </div>
       </div>
       <div className={panel.kind === "list" || panel.kind === "table" || (view === "table" && ok) ? styles.panelBodyFlush : styles.panelBody}>{body}</div>

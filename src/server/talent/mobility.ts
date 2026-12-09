@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql, locationNameSql } from "@/server/organization/org-labels";
 import { operationalResources } from "@/lib/operational-catalog";
 import { tenantTx, type Access } from "@/server/platform/access";
 import { operationalScope } from "@/server/workflows/operational-access";
@@ -306,7 +307,7 @@ export function projectMobilityRow(raw: MobilityRegisterRaw, viewer: MobilityVie
 export const mobilityRegisterQuery = z
   .object({
     status: z.string().trim().min(1).max(40).optional(),
-    employeeId: z.string().uuid().optional(),
+    employeeId: z.guid().optional(),
     search: z.string().trim().max(100).optional(),
     page: z.coerce.number().int().min(1).max(10_000).optional(),
     pageSize: z.coerce.number().int().min(1).max(100).optional(),
@@ -340,7 +341,7 @@ export async function listMobilityRegister(access: Access, query: MobilityRegist
   const [rows] = await tenantTx(access, [
     sqlClient`
       select r.id, r.version, r.status, r.created_at, r.updated_at, r.employee_id, r.created_by_membership_id, r.data,
-        e.employee_code, e.first_name, e.last_name, e.designation, e.department, e.location, e.status as employee_status,
+        e.employee_code, e.first_name, e.last_name, e.designation, ${sqlClient.unsafe(departmentNameSql("e"))} as department, ${sqlClient.unsafe(locationNameSql("e"))} as location, e.status as employee_status,
         coalesce(${viewerEmployeeId}::uuid is not null and e.manager_employee_id = ${viewerEmployeeId}::uuid, false) as reports_to_viewer
       from hrms_operation_records r
       left join employees e on e.tenant_id = r.tenant_id and e.id = r.employee_id

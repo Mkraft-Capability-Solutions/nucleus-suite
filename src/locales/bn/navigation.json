@@ -14,5 +14,640 @@
   "contractors": "চুক্তিভিত্তিক কর্মী",
   "analytics": "ব্যবস্থাপনা রিপোর্ট (MIS)",
   "settings": "সিস্টেম সেটিংস",
-  "accessControl": "নিরাপত্তা ও অনুমতি (RBAC)"
+  "accessControl": "নিরাপত্তা ও অনুমতি (RBAC)",
+  "platformConsole": "প্ল্যাটফর্ম কনসোল",
+  "allCompanies": "সব কোম্পানি",
+  "companyUsers": "কোম্পানির ব্যবহারকারী",
+  "allCompaniesDesc": "প্রতিটি ক্লায়েন্ট কোম্পানি, তার অবস্থা, মডিউল ও ফিচার",
+  "companyUsersDesc": "প্রতিটি ক্লায়েন্ট কোম্পানির সদস্য ও ভূমিকা",
+  "organisation": "সংস্থা",
+  "screenBeingBuilt": "এই স্ক্রিনটি তৈরি হচ্ছে",
+  "screenBeingBuiltBody": "{label} এখনও উপলব্ধ নয়। স্ক্রিন তৈরি না হওয়া পর্যন্ত এই পাতায় কিছু দেখানো হয় না।",
+  "studioCompaniesFailed": "কোম্পানিগুলি লোড করা যায়নি।",
+  "studioCompany": "কোম্পানি",
+  "studioOwnCompany": "আমার প্রতিষ্ঠান",
+  "studioNoCompanies": "এখনও কোনো কোম্পানি নেই।",
+  "studioStatus": "অবস্থা",
+  "studioMembers": "সদস্য",
+  "studioMembersFailed": "সদস্যদের লোড করা যায়নি।",
+  "studioRolesFailed": "ভূমিকাগুলি লোড করা যায়নি।",
+  "studioReadOnly": "আপনি অন্য একটি কোম্পানি দেখছেন। এর অ্যাক্সেস এর নিজস্ব অ্যাডমিনরা বদলান; আপনার দেখা অডিট লগে নথিভুক্ত হয়।",
+  "studioRoles": "ভূমিকা",
+  "studioRole": "ভূমিকা",
+  "studioLoading": "লোড হচ্ছে…",
+  "studioRetry": "আবার চেষ্টা করুন",
+  "studioNoMembers": "এই কোম্পানিতে এখনও কোনো সদস্য নেই।",
+  "studioName": "নাম",
+  "studioEmail": "ইমেল",
+  "workflowStudioSubtitle": "আপনার প্রতিষ্ঠানে ব্যবহৃত ওয়ার্কফ্লো ডিজাইন ও চালান।",
+  "workflowStepsNotAvailable": "ধাপ উপলব্ধ নয় · ট্রিগার: নতুন যোগদানকারী",
+  "masterData": "মাস্টার ডেটা",
+  "masterDataDesc": "একটি কোম্পানি চালাতে প্রয়োজনীয় রেফারেন্স ও মাস্টার ডেটা তৈরি করুন",
+  "accessRestricted": "অ্যাক্সেস সীমিত",
+  "platformOnly": "এই অংশটি সুপারঅ্যাডমিনের জন্য।",
+  "tenantRequired": "এই মডিউল ব্যবহার করতে একটি কোম্পানি তৈরি বা নির্বাচন করুন।",
+  "menu": {
+    "home": {
+      "label": "হোম",
+      "categories": {
+        "dashboards": "ড্যাশবোর্ড",
+        "area_dashboards": "ক্ষেত্র ড্যাশবোর্ড"
+      },
+      "screens": {
+        "my_day": {
+          "label": "আমার দিন",
+          "description": "আপনার কাজ, উপস্থিতি ও ছুটি"
+        },
+        "my_team": {
+          "label": "আমার টিম",
+          "description": "অনুমোদন ও টিমের অবস্থা"
+        },
+        "hr_operations": {
+          "label": "HR কার্যক্রম",
+          "description": "দৈনিক HR সারি ও ব্যতিক্রম"
+        },
+        "executive_overview": {
+          "label": "নির্বাহী সংক্ষিপ্তসার",
+          "description": "কোম্পানি-ব্যাপী KPI"
+        },
+        "attendance": {
+          "label": "উপস্থিতি",
+          "description": "উপস্থিতি ও শিফট কভারেজ"
+        },
+        "hiring": {
+          "label": "নিয়োগ",
+          "description": "পাইপলাইন ও অফার"
+        },
+        "payroll": {
+          "label": "পেরোল",
+          "description": "রানের অবস্থা ও খরচ"
+        },
+        "performance": {
+          "label": "কর্মদক্ষতা",
+          "description": "লক্ষ্য ও পর্যালোচনা"
+        },
+        "skills": {
+          "label": "দক্ষতা",
+          "description": "সক্ষমতা মানচিত্র"
+        },
+        "governance": {
+          "label": "পরিচালনা",
+          "description": "অ্যাক্সেস ও অডিটের অবস্থা"
+        }
+      }
+    },
+    "people": {
+      "label": "কর্মী",
+      "categories": {
+        "employees": "কর্মী",
+        "joining_to_exit": "যোগদান থেকে প্রস্থান",
+        "organisation": "সংস্থা",
+        "company_setup": "কোম্পানি সেটআপ",
+        "documents_help": "নথি ও সহায়তা",
+        "reports": "রিপোর্ট"
+      },
+      "screens": {
+        "employee_directory": {
+          "label": "কর্মী ডিরেক্টরি",
+          "description": "সবাইকে খুঁজুন ও ফিল্টার করুন"
+        },
+        "employee_profile": {
+          "label": "কর্মী প্রোফাইল",
+          "description": "একজন কর্মীর সম্পূর্ণ রেকর্ড"
+        },
+        "employee_alerts": {
+          "label": "কর্মী সতর্কতা",
+          "description": "সতর্কবার্তা ও চিহ্ন"
+        },
+        "onboarding": {
+          "label": "অনবোর্ডিং",
+          "description": "নতুন যোগদানকারী ও কাজ"
+        },
+        "probation_reviews": {
+          "label": "প্রবেশন পর্যালোচনা",
+          "description": "বকেয়া নিশ্চিতকরণ"
+        },
+        "resignations": {
+          "label": "পদত্যাগ",
+          "description": "নোটিশ ও প্রস্থানের অনুরোধ"
+        },
+        "exit_clearance": {
+          "label": "প্রস্থান ক্লিয়ারেন্স",
+          "description": "হস্তান্তর ও নো-ডিউস"
+        },
+        "org_structure": {
+          "label": "সংগঠন কাঠামো",
+          "description": "বিভাগ ও রিপোর্টিং"
+        },
+        "positions": {
+          "label": "পদ",
+          "description": "প্রতিটি পদ ও তাতে কে আছেন"
+        },
+        "headcount_plan": {
+          "label": "হেডকাউন্ট পরিকল্পনা",
+          "description": "অনুমোদিত বনাম পূরণকৃত"
+        },
+        "workforce_planning": {
+          "label": "কর্মীবাহিনী পরিকল্পনা",
+          "description": "ভবিষ্যৎ হেডকাউন্টের পরিকল্পনা"
+        },
+        "job_policy_assignment": {
+          "label": "চাকরি ও নীতি বরাদ্দ",
+          "description": "গ্রেড, নীতি ও অবস্থান"
+        },
+        "legal_entities": {
+          "label": "আইনি সত্তা",
+          "description": "নিবন্ধিত কোম্পানি"
+        },
+        "locations_sites": {
+          "label": "অবস্থান ও সাইট",
+          "description": "অফিস, প্ল্যান্ট, কর্মস্থল"
+        },
+        "documents": {
+          "label": "নথিপত্র",
+          "description": "কর্মী ও কোম্পানির ফাইল"
+        },
+        "letters": {
+          "label": "চিঠি",
+          "description": "জারি করা চিঠি"
+        },
+        "policy_acknowledgements": {
+          "label": "নীতি স্বীকৃতি",
+          "description": "কে কী পড়েছেন"
+        },
+        "announcements": {
+          "label": "ঘোষণা",
+          "description": "কোম্পানির খবর"
+        },
+        "hr_help_desk": {
+          "label": "HR হেল্প ডেস্ক",
+          "description": "প্রশ্ন ও টিকিট"
+        },
+        "self_service_requests": {
+          "label": "স্ব-সেবা অনুরোধ",
+          "description": "কর্মীদের সাধারণ অনুরোধ"
+        },
+        "people_reports": {
+          "label": "কর্মী রিপোর্ট",
+          "description": "কর্মচারী মাস্টার ও কর্মীসংখ্যা"
+        }
+      }
+    },
+    "time": {
+      "label": "সময় ও উপস্থিতি",
+      "categories": {
+        "my_attendance": "আমার উপস্থিতি",
+        "team_control": "টিম ও নিয়ন্ত্রণ",
+        "shifts": "শিফট",
+        "time_tracking": "সময় ট্র্যাকিং",
+        "reports": "রিপোর্ট"
+      },
+      "screens": {
+        "check_in_out": {
+          "label": "চেক ইন / আউট",
+          "description": "অবস্থানসহ পাঞ্চ করুন"
+        },
+        "my_attendance": {
+          "label": "আমার উপস্থিতি",
+          "description": "আমার দিন ও ঘণ্টা"
+        },
+        "day_detail": {
+          "label": "দিনের বিবরণ",
+          "description": "একদিনের পাঞ্চ"
+        },
+        "attendance_overview": {
+          "label": "উপস্থিতি সংক্ষিপ্তসার",
+          "description": "আজ ও প্রবণতা"
+        },
+        "team_attendance": {
+          "label": "টিম উপস্থিতি",
+          "description": "আমার টিমের ইতিহাস"
+        },
+        "exceptions": {
+          "label": "ব্যতিক্রম",
+          "description": "বাদ পড়া পাঞ্চ, দেরি, আগে"
+        },
+        "recalculation": {
+          "label": "পুনর্গণনা",
+          "description": "উপস্থিতি আবার চালান"
+        },
+        "overtime": {
+          "label": "ওভারটাইম",
+          "description": "অতিরিক্ত ঘণ্টা ও অনুমোদন"
+        },
+        "gate_passes": {
+          "label": "গেট পাস",
+          "description": "কাজের সময় স্বল্প বাইরে যাওয়া"
+        },
+        "shifts": {
+          "label": "শিফট",
+          "description": "শিফটের সময় ও নিয়ম"
+        },
+        "rosters_calendar": {
+          "label": "রোস্টার ও ক্যালেন্ডার",
+          "description": "কে কোন শিফটে"
+        },
+        "timesheets": {
+          "label": "টাইমশিট",
+          "description": "প্রকল্পে ঘণ্টা"
+        },
+        "field_staff": {
+          "label": "ফিল্ড স্টাফ",
+          "description": "চলমান কর্মী"
+        },
+        "travel_on_duty": {
+          "label": "ভ্রমণ ও অন ডিউটি",
+          "description": "সফর ও অন-ডিউটি দিন"
+        },
+        "time_reports": {
+          "label": "সময় রিপোর্ট",
+          "description": "উপস্থিতি, বিরতি ও ওভারটাইম"
+        }
+      }
+    },
+    "leave": {
+      "label": "ছুটি",
+      "categories": {
+        "requests": "অনুরোধ",
+        "balances_rules": "ব্যালেন্স ও নিয়ম",
+        "reports": "রিপোর্ট"
+      },
+      "screens": {
+        "leave_overview": {
+          "label": "ছুটির সংক্ষিপ্তসার",
+          "description": "কে ছুটিতে, অমীমাংসিত অনুরোধ"
+        },
+        "leave_requests": {
+          "label": "ছুটির অনুরোধ",
+          "description": "আবেদন, অনুমোদন, বাতিল"
+        },
+        "comp_off": {
+          "label": "কম্প-অফ",
+          "description": "অতিরিক্ত কাজের দিনের ছুটি"
+        },
+        "leave_encashment": {
+          "label": "ছুটি নগদীকরণ",
+          "description": "ছুটিকে বেতনে রূপান্তর"
+        },
+        "leave_balances": {
+          "label": "ছুটির ব্যালেন্স",
+          "description": "ব্যালেন্স ও খতিয়ান"
+        },
+        "leave_policies": {
+          "label": "ছুটির নীতি",
+          "description": "ধরন, সঞ্চয়, ক্যারি-ফরোয়ার্ড"
+        },
+        "leave_reports": {
+          "label": "ছুটির রিপোর্ট",
+          "description": "ছুটির ব্যবহার ও প্রবণতা"
+        }
+      }
+    },
+    "hiring": {
+      "label": "নিয়োগ",
+      "categories": {
+        "recruitment": "রিক্রুটমেন্ট",
+        "internal_moves": "অভ্যন্তরীণ বদলি",
+        "reports": "রিপোর্ট"
+      },
+      "screens": {
+        "hiring_overview": {
+          "label": "নিয়োগ সংক্ষিপ্তসার",
+          "description": "এক নজরে পাইপলাইন"
+        },
+        "job_requisitions": {
+          "label": "চাকরির রিকুইজিশন",
+          "description": "অনুমোদিত শূন্যপদ"
+        },
+        "candidates": {
+          "label": "প্রার্থী",
+          "description": "আবেদন ও প্রোফাইল"
+        },
+        "interview_feedback": {
+          "label": "ইন্টারভিউ মতামত",
+          "description": "স্কোরকার্ড"
+        },
+        "offers": {
+          "label": "অফার",
+          "description": "অফার লেটার ও অনুমোদন"
+        },
+        "referrals": {
+          "label": "রেফারেল",
+          "description": "কর্মী রেফারেল"
+        },
+        "internal_jobs": {
+          "label": "অভ্যন্তরীণ চাকরি",
+          "description": "কর্মীদের জন্য শূন্যপদ"
+        },
+        "succession": {
+          "label": "উত্তরাধিকার",
+          "description": "এখনই প্রস্তুত উত্তরসূরি"
+        },
+        "hiring_reports": {
+          "label": "নিয়োগ রিপোর্ট",
+          "description": "ফানেল ও প্রতিভা"
+        }
+      }
+    },
+    "payroll": {
+      "label": "পেরোল",
+      "categories": {
+        "run_payroll": "পেরোল চালান",
+        "pay_setup": "বেতন সেটআপ",
+        "claims_loans": "দাবি ও ঋণ",
+        "tax_statutory": "কর ও বিধিবদ্ধ",
+        "accounting_exits": "হিসাব ও প্রস্থান",
+        "reports": "রিপোর্ট"
+      },
+      "screens": {
+        "payroll_overview": {
+          "label": "পেরোল সংক্ষিপ্তসার",
+          "description": "প্রতিটি রানের অবস্থা"
+        },
+        "payroll_run": {
+          "label": "পেরোল রান",
+          "description": "গণনা, পর্যালোচনা, লক"
+        },
+        "pre_payroll_checks": {
+          "label": "প্রি-পেরোল যাচাই",
+          "description": "রানের আগে সমস্যা খুঁজুন"
+        },
+        "bank_payments": {
+          "label": "ব্যাংক পেমেন্ট",
+          "description": "বেতন স্থানান্তর ফাইল"
+        },
+        "reconciliation": {
+          "label": "মিলকরণ",
+          "description": "বেতন ব্যাংকের সাথে মেলান"
+        },
+        "payslips": {
+          "label": "পেস্লিপ",
+          "description": "দেখুন ও ডাউনলোড করুন"
+        },
+        "salary_components": {
+          "label": "বেতন উপাদান",
+          "description": "আয় ও কর্তন"
+        },
+        "salary_structures": {
+          "label": "বেতন কাঠামো",
+          "description": "CTC মডেল করুন"
+        },
+        "compensation_benefits": {
+          "label": "ক্ষতিপূরণ ও সুবিধা",
+          "description": "ব্যান্ড ও সুবিধা"
+        },
+        "expense_claims": {
+          "label": "খরচের দাবি",
+          "description": "প্রতিপূরণ"
+        },
+        "loans_advances": {
+          "label": "ঋণ ও অগ্রিম",
+          "description": "ঋণ, অগ্রিম, আগাম মজুরি"
+        },
+        "tax_statutory": {
+          "label": "কর ও বিধিবদ্ধ",
+          "description": "PF, ESI, PT, TDS"
+        },
+        "tax_declarations": {
+          "label": "কর ঘোষণা",
+          "description": "বিনিয়োগ ও প্রক্ষেপণ"
+        },
+        "statutory_forms": {
+          "label": "বিধিবদ্ধ ফর্ম",
+          "description": "রেজিস্টার ও রিটার্ন"
+        },
+        "compliance_status": {
+          "label": "সম্মতির অবস্থা",
+          "description": "কী বকেয়া ও কী দাখিল"
+        },
+        "gl_journals": {
+          "label": "GL ও জার্নাল",
+          "description": "পেরোল হিসাবে পোস্ট করুন"
+        },
+        "full_final": {
+          "label": "ফুল অ্যান্ড ফাইনাল",
+          "description": "প্রস্থানে নিষ্পত্তি"
+        },
+        "payroll_reports": {
+          "label": "পেরোল রিপোর্ট",
+          "description": "পেরোল, বেতন রসিদ ও বিধিবদ্ধ"
+        }
+      }
+    },
+    "perf": {
+      "label": "পারফরম্যান্স ও বিকাশ",
+      "categories": {
+        "performance": "কর্মদক্ষতা",
+        "learning_skills": "শিক্ষা ও দক্ষতা"
+      },
+      "screens": {
+        "goals_reviews": {
+          "label": "লক্ষ্য ও পর্যালোচনা",
+          "description": "OKR, চেক-ইন, মূল্যায়ন"
+        },
+        "recognition": {
+          "label": "স্বীকৃতি",
+          "description": "পুরস্কার ও প্রশংসা"
+        },
+        "learning": {
+          "label": "শিক্ষা",
+          "description": "কোর্স ও প্রোগ্রাম"
+        },
+        "my_learning": {
+          "label": "আমার শিক্ষা",
+          "description": "আমার কোর্স"
+        },
+        "skills": {
+          "label": "দক্ষতা",
+          "description": "দক্ষতা ও ঘাটতি"
+        }
+      }
+    },
+    "ops": {
+      "label": "কার্যক্রম",
+      "categories": {
+        "approvals": "অনুমোদন",
+        "assets": "সম্পদ",
+        "contract_workforce": "চুক্তিভিত্তিক কর্মীবাহিনী",
+        "projects": "প্রকল্প"
+      },
+      "screens": {
+        "approvals_inbox": {
+          "label": "অনুমোদন ইনবক্স",
+          "description": "আপনার অপেক্ষায় থাকা সবকিছু"
+        },
+        "assets": {
+          "label": "সম্পদ",
+          "description": "প্রদান, ফেরত, ট্র্যাক"
+        },
+        "contractors": {
+          "label": "ঠিকাদার",
+          "description": "এজেন্সি ও চুক্তিভিত্তিক কর্মী"
+        },
+        "contractor_invoices": {
+          "label": "ঠিকাদার ইনভয়েস",
+          "description": "বিল যাচাই ও অনুমোদন করুন"
+        },
+        "projects_teams": {
+          "label": "প্রকল্প ও টিম",
+          "description": "কে কীসে কাজ করছেন"
+        }
+      }
+    },
+    "insights": {
+      "label": "অন্তর্দৃষ্টি",
+      "categories": {
+        "analytics": "বিশ্লেষণ",
+        "reports": "রিপোর্ট",
+        "ai_assistant": "AI সহকারী"
+      },
+      "screens": {
+        "executive_analytics": {
+          "label": "নির্বাহী বিশ্লেষণ",
+          "description": "বোর্ড-স্তরের দৃশ্য"
+        },
+        "people_analytics": {
+          "label": "কর্মী বিশ্লেষণ",
+          "description": "বৈচিত্র্য, কার্যকাল, অ্যাট্রিশন"
+        },
+        "workforce_analytics": {
+          "label": "কর্মীবাহিনী বিশ্লেষণ",
+          "description": "সক্ষমতা ও ব্যবহার"
+        },
+        "payroll_analytics": {
+          "label": "পেরোল বিশ্লেষণ",
+          "description": "খরচ ও তারতম্য"
+        },
+        "hiring_talent_analytics": {
+          "label": "নিয়োগ ও ট্যালেন্ট বিশ্লেষণ",
+          "description": "ফানেল ও গুণমান"
+        },
+        "reports": {
+          "label": "রিপোর্ট",
+          "description": "তৈরি রিপোর্ট"
+        },
+        "report_builder": {
+          "label": "রিপোর্ট বিল্ডার",
+          "description": "নিজের রিপোর্ট তৈরি করুন"
+        },
+        "assistant": {
+          "label": "সহকারী",
+          "description": "সহজ কথায় জিজ্ঞাসা করুন ও কাজ করুন"
+        },
+        "assistant_activity": {
+          "label": "সহকারীর কার্যকলাপ",
+          "description": "সহকারী কী করেছে"
+        }
+      }
+    },
+    "admin": {
+      "label": "অ্যাডমিন",
+      "categories": {
+        "company_settings": "কোম্পানি সেটিংস",
+        "access_security": "অ্যাক্সেস ও নিরাপত্তা",
+        "automation_integrations": "অটোমেশন ও ইন্টিগ্রেশন",
+        "compliance_rules": "সম্মতির নিয়ম",
+        "design": "ডিজাইন"
+      },
+      "screens": {
+        "settings": {
+          "label": "সেটিংস",
+          "description": "কোম্পানির পছন্দ"
+        },
+        "notifications": {
+          "label": "বিজ্ঞপ্তি",
+          "description": "সতর্কতা ও চ্যানেল"
+        },
+        "roles_permissions": {
+          "label": "ভূমিকা ও অনুমতি",
+          "description": "কে কী করতে পারেন"
+        },
+        "access_scopes": {
+          "label": "অ্যাক্সেসের পরিধি",
+          "description": "প্রত্যেক ব্যবহারকারী কোন ডেটা দেখেন"
+        },
+        "security": {
+          "label": "নিরাপত্তা",
+          "description": "সাইন-ইন ও সেশন"
+        },
+        "audit_log": {
+          "label": "অডিট লগ",
+          "description": "প্রতিটি পরিবর্তন, স্থায়ীভাবে"
+        },
+        "workflows": {
+          "label": "ওয়ার্কফ্লো",
+          "description": "অনুমোদন শৃঙ্খল ও নিয়ম"
+        },
+        "integrations": {
+          "label": "ইন্টিগ্রেশন",
+          "description": "সংযুক্ত সিস্টেম"
+        },
+        "sync_monitor": {
+          "label": "সিঙ্ক মনিটর",
+          "description": "ইন্টিগ্রেশন রান"
+        },
+        "rule_packs": {
+          "label": "নিয়ম প্যাক",
+          "description": "রাজ্যভিত্তিক বিধিবদ্ধ নিয়ম"
+        },
+        "test_cases": {
+          "label": "টেস্ট কেস",
+          "description": "নিয়মের প্রত্যাশিত ফলাফল"
+        },
+        "compliance_calendar": {
+          "label": "সম্মতি ক্যালেন্ডার",
+          "description": "দাখিলের শেষ তারিখ"
+        },
+        "ui_components": {
+          "label": "UI উপাদান",
+          "description": "পণ্যে ব্যবহৃত প্রতিটি উপাদান"
+        },
+        "menu_map": {
+          "label": "মেনু মানচিত্র",
+          "description": "পুরনো থেকে নতুন মেনুর নাম"
+        }
+      }
+    },
+    "platform": {
+      "label": "প্ল্যাটফর্ম",
+      "categories": {
+        "platform": "প্ল্যাটফর্ম"
+      },
+      "screens": {
+        "companies": {
+          "label": "কোম্পানি",
+          "description": "সব কোম্পানি"
+        },
+        "company_users": {
+          "label": "কোম্পানির ব্যবহারকারী",
+          "description": "একটি কোম্পানির ব্যবহারকারী"
+        },
+        "demo_data": {
+          "label": "ডেমো ডেটা",
+          "description": "ডেমো ডেটা লোড বা সরান"
+        },
+        "master_data": {
+          "label": "মাস্টার ডেটা",
+          "description": "শেয়ার করা রেফারেন্স তালিকা"
+        }
+      }
+    },
+    "reports": {
+      "label": "রিপোর্ট",
+      "categories": {
+        "library": "লাইব্রেরি"
+      },
+      "screens": {
+        "report_library": {
+          "label": "রিপোর্ট লাইব্রেরি",
+          "description": "আপনি যে সব রিপোর্ট চালাতে পারেন"
+        }
+      }
+    }
+  },
+  "menu_rail": "প্রধান মেনু",
+  "menu_caption": "মেনু",
+  "menu_expand": "মেনু প্রসারিত করুন",
+  "menu_collapse": "মেনু সংকুচিত করুন",
+  "menu_feature_catalog": "ফিচার ক্যাটালগ"
 }

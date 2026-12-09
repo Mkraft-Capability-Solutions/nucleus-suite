@@ -10,9 +10,9 @@
 
 .note { margin: 0.75rem 0 0; font-size: 12.5px; line-height: 1.5; color: var(--text-3); }
 
-.mono { font-family: var(--f-mono, ui-monospace, monospace); font-size: 12px; color: var(--text-2); }
+.mono { font-family: var(--f-mono, ui-monospace, monospace); font-size: var(--fs-2xs); color: var(--text-2); }
 
-.cellSub { display: block; margin-block-start: 2px; font-size: 12px; color: var(--text-3); }
+.cellSub { display: block; margin-block-start: 2px; font-size: var(--fs-2xs); color: var(--text-3); }
 
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 
@@ -31,11 +31,15 @@
 .listItem:last-child { border-block-end: 0; }
 .rowMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .rowText { margin: 0.4rem 0 0; font-size: 13px; line-height: 1.45; color: var(--text); }
-.rowNote { margin: 0.3rem 0 0; font-size: 12px; color: var(--text-2); }
+.rowNote { margin: 0.3rem 0 0; font-size: var(--fs-2xs); color: var(--text-2); }
 
-.decisionForm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-block-start: 0.65rem; }
-.field { min-block-size: 36px; min-inline-size: 0; padding-inline: 0.75rem; border: 1px solid var(--line); border-radius: var(--r-control, 8px); background: var(--card-2); color: var(--text); font: inherit; font-size: 13px; }
-.field:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
-.field:disabled { opacity: 0.6; }
+.decisionForm { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin-block-start: 0.65rem; }
+
 .fieldGrow { flex: 1 1 220px; }
-.formError { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--flag); }
+.decisionField { flex: 0 1 200px; }
+
+/* Classes added after the last commit. */
+.dynHeightWidth {
+  height: 240px;
+  width: 100%;
+}

@@ -35,7 +35,7 @@ async function advanceExposure(access: Access, employeeId: string): Promise<void
 }
 
 export const requestAdvanceSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   amountMinor: z.number().int().positive(),
   period: z.string().regex(/^\d{4}-\d{2}$/),
   reason: z.string().trim().min(1).max(300),

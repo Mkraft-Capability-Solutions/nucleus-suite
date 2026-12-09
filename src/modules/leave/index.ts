@@ -7,3 +7,4 @@ export { default as LeaveView } from '@/components/Workspace/LeaveView';
 export { default as LeaveApplicationDialog } from '@/components/Leave/LeaveApplicationDialog';
 export { default as LeavePolicyReference } from '@/components/Leave/LeavePolicyReference';
 export { default as LeaveWorkflowPanel } from '@/components/Leave/LeaveWorkflowPanel';
+export { default as LeaveWorkspace } from './LeaveWorkspace';

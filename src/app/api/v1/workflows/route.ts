@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAccess } from "@/server/platform/access";
 import { fail, ok, rejectCrossOrigin, requestIdFrom, requireIdempotencyKey } from "@/server/platform/http";
-import { CONDITION_OPERATORS, createWorkflow, createWorkflowSchema, listWorkflows, MAX_STEPS, STEP_TYPES, SUBJECT_TYPES } from "@/server/workflows/workflow-definitions";
+import { CONDITION_OPERATORS, createWorkflow, createWorkflowSchema, listWorkflows, MAX_STEPS, STEP_TYPES, APPROVER_OPTIONS, SUBJECT_TYPES } from "@/server/workflows/workflow-definitions";
 import { parseBody, runOnce } from "@/server/engagement/route-support";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         data: items.map((item) => ({ type: "workflow", ...item })),
-        meta: { requestId, stepTypes: STEP_TYPES, operators: CONDITION_OPERATORS, subjectTypes: SUBJECT_TYPES, maxSteps: MAX_STEPS },
+        meta: { requestId, stepTypes: STEP_TYPES, approvers: APPROVER_OPTIONS, operators: CONDITION_OPERATORS, subjectTypes: SUBJECT_TYPES, maxSteps: MAX_STEPS },
         links: { self: "/api/v1/workflows" },
       },
       { headers: { "cache-control": "no-store", "x-request-id": requestId } },

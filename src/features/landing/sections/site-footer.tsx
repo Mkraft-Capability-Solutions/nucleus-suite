@@ -1,13 +1,14 @@
 /**
  * Site footer: the MultipliersKraft website footer (new/Closing.jsx SiteFooter), rebuilt on the Nucleus tokens.
  * Server-rendered; only the newsletter form and the motion wrapper are client islands. Same structure as the original:
- *   CTA row ("Capability, multiplied." + Book a demo) · brand column (logo, about, newsletter, social row) and four
+ *   CTA row ("Capability, multiplied." + Log in + Book a demo) · brand column (logo, about, newsletter, social row) and four
  *   link columns (absolute multiplierskraft.com URLs) · contact cards · the big wordmark (reads "Nucleus": subtle
  *   gradient fill with a sheen, rising on entry, scroll parallax) · legal row (copyright, motto).
  * Deviation: the original's language switcher is omitted (this route is English-only today). "Book a demo" goes to
  * this page's #demo booking section.
  */
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
 import { SectionHeading } from '../components/section-heading';
 import type { LandingText } from '../i18n/landing-text';
@@ -18,17 +19,22 @@ import { NewsletterForm } from '../site-footer/newsletter-form';
 import { SocialIcon } from '../site-footer/social-icons';
 import '../styles/site-footer.css';
 
-export function SiteFooter({ t, year }: { readonly t: LandingText; readonly year: number }): ReactNode {
+export function SiteFooter({ t, year, base = '' }: { readonly t: LandingText; readonly year: number; readonly base?: string }): ReactNode {
   return (
     <FooterMotion label={t('footer.label')}>
       <div className="lp-glow lp-glow-end" data-parallax-glow="0.2" aria-hidden="true" />
       <div className="ft-container">
         <div className="ft-cta">
           <SectionHeading text={t('footer.big')} as="p" className="ft-big" />
-          <a href="#demo" className="lp-btn lp-btn-primary ft-cta-btn" data-reveal-item="">
-            {t('footer.bookDemo')}
-            <ArrowRight aria-hidden="true" className="lp-flip-rtl" />
-          </a>
+          <div className="ft-cta-actions" data-reveal-item="">
+            <Link href="/login" className="lp-btn lp-btn-ghost ft-cta-btn">
+              {t('nav.logIn')}
+            </Link>
+            <a href={`${base}#demo`} className="lp-btn lp-btn-primary ft-cta-btn">
+              {t('footer.bookDemo')}
+              <ArrowRight aria-hidden="true" className="lp-flip-rtl" />
+            </a>
+          </div>
         </div>
         <div className="ft-grid">
           <div className="ft-brand" data-reveal-item="">

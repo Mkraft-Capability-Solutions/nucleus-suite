@@ -10,6 +10,8 @@ import EmployeePicker, { type EmployeeOption } from "./EmployeePicker";
 import StateNote from "./StateNote";
 import { useResource } from "./useResource";
 import { printLetter } from "./printLetter";
+import own from './LettersTab.module.css';
+import { FilledField } from "@/components/Common/FilledField";
 
 /**
  * HR letter studio. The letter is generated and stored by POST /api/v1/hr-letters/generate
@@ -116,19 +118,13 @@ export default function LettersTab({ formatDateTime }: { formatDateTime: (iso: s
       <div className={styles.letterStudioGrid}>
         <section className={styles.card} aria-labelledby="letter-config-title">
           <h4 id="letter-config-title" className={styles.cardTitleSm}>{t(`${NS}.letters_config`, "Letter details")}</h4>
-          <div className={styles.stack} style={{ marginBlockStart: 14 }}>
-            <div className={styles.formGroup}>
-              <label htmlFor="letter-template">{t(`${NS}.field_template`, "Template")}<span className={styles.req} aria-hidden="true">*</span></label>
-              <select id="letter-template" className={styles.formInput} value={type} onChange={(event) => changeInputs(() => setType(event.target.value as LetterType))}>
-                {TEMPLATES.map((item) => <option key={item.value} value={item.value} disabled={!item.supported}>{label(item)}{item.supported ? "" : ` · ${t(`${NS}.letter_unsupported_short`, "not available")}`}</option>)}
-              </select>
-            </div>
+          <div className={`${styles.stack} ${own.stackDynMarginBlockStart}`}>
+            <FilledField as="select" id="letter-template" required label={t(`${NS}.field_template`, "Template")} value={type} onChange={(event) => changeInputs(() => setType(event.target.value as LetterType))}>
+              {TEMPLATES.map((item) => <option key={item.value} value={item.value} disabled={!item.supported}>{label(item)}{item.supported ? "" : ` · ${t(`${NS}.letter_unsupported_short`, "not available")}`}</option>)}
+            </FilledField>
             <EmployeePicker id="letter-employee" label={t(`${NS}.field_employee`, "Employee")} required value={employee} onChange={(value) => changeInputs(() => setEmployee(value))} />
             {template.fields.map((field) => (
-              <div key={field.key} className={styles.formGroup}>
-                <label htmlFor={`letter-${field.key}`}>{label(field)} <span className={styles.muted}>{t(`${NS}.hint_optional`, "Optional")}</span></label>
-                <input id={`letter-${field.key}`} type={field.type} className={styles.formInput} value={custom[field.key] ?? ""} min={field.type === "number" ? 0 : undefined} onChange={(event) => changeInputs(() => setCustom((current) => ({ ...current, [field.key]: event.target.value })))} />
-              </div>
+              <FilledField key={field.key} id={`letter-${field.key}`} type={field.type} label={label(field)} hint={t(`${NS}.hint_optional`, "Optional")} value={custom[field.key] ?? ""} min={field.type === "number" ? 0 : undefined} onChange={(event) => changeInputs(() => setCustom((current) => ({ ...current, [field.key]: event.target.value })))} />
             ))}
             {!template.supported && <p className={styles.unavailable}>{t(`${NS}.letter_unsupported`, "The letter service has no promotion template yet, so this letter cannot be generated.")}</p>}
             {error && <p className={styles.formError} role="alert">{error}</p>}

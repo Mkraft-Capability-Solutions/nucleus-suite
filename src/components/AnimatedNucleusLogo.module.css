@@ -3,9 +3,9 @@
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: var(--card, #ffffff);
-  border: 2.5px solid var(--line-glow, rgba(99, 102, 241, 0.25));
-  box-shadow: 0 8px 30px rgba(99, 102, 241, 0.2), 0 0 1px rgba(0,0,0,0.05);
+  background: var(--card, var(--palette-white));
+  border: 2.5px solid var(--line-glow, var(--palette-rgb-99-102-241-a25));
+  box-shadow: 0 8px 30px var(--palette-rgb-99-102-241-a2), 0 0 1px var(--palette-black-a05);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -18,8 +18,8 @@
 
 .circleLogoWrapper:hover {
   transform: scale(1.05);
-  box-shadow: 0 12px 36px rgba(99, 102, 241, 0.3), 0 0 20px rgba(139, 92, 246, 0.35);
-  border-color: var(--signal, #7c3aed);
+  box-shadow: 0 12px 36px var(--palette-rgb-99-102-241-a3), 0 0 20px var(--palette-rgb-139-92-246-a35);
+  border-color: var(--signal, var(--palette-violet-600));
 }
 
 .svgLogo {
@@ -31,17 +31,17 @@
 
 /* Base Stylized Ribbon Paths */
 .leftStem {
-  filter: drop-shadow(0 2px 6px rgba(59, 130, 246, 0.3));
+  filter: drop-shadow(0 2px 6px var(--palette-rgb-59-130-246-a3));
   animation: stemGlow 4s ease-in-out infinite alternate;
 }
 
 .centerRibbon {
-  filter: drop-shadow(0 4px 10px rgba(99, 102, 241, 0.35));
+  filter: drop-shadow(0 4px 10px var(--palette-rgb-99-102-241-a35));
   animation: ribbonSweep 3s ease-in-out infinite alternate;
 }
 
 .rightStem {
-  filter: drop-shadow(0 2px 6px rgba(168, 85, 247, 0.3));
+  filter: drop-shadow(0 2px 6px var(--palette-rgb-168-85-247-a3));
   animation: stemGlow 4s ease-in-out infinite alternate 1.5s;
 }
 
@@ -49,7 +49,7 @@
 .nucleusCenterDot {
   transform-origin: 48px 46px;
   animation: nucleusPulse 2.4s ease-in-out infinite;
-  filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.6));
+  filter: drop-shadow(0 0 8px var(--palette-rgb-139-92-246-a6));
 }
 
 .nucleusCenterHighlight {
@@ -59,29 +59,29 @@
 
 /* State: Listening (Microphone Active) */
 .circleLogoWrapper.listening {
-  border-color: #38bdf8;
-  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.2), 0 12px 35px rgba(56, 189, 248, 0.35);
+  border-color: var(--palette-sky-400);
+  box-shadow: 0 0 0 4px var(--palette-rgb-56-189-248-a2), 0 12px 35px var(--palette-rgb-56-189-248-a35);
 }
 
 .listening .nucleusCenterDot {
   animation: nucleusListeningPulse 1.2s ease-in-out infinite;
-  filter: drop-shadow(0 0 16px #38bdf8) drop-shadow(0 0 24px #8b5cf6);
+  filter: drop-shadow(0 0 16px var(--palette-sky-400)) drop-shadow(0 0 24px var(--palette-hex-8b5cf6));
 }
 
 /* State: Speaking (Narration Active) */
 .circleLogoWrapper.speaking {
-  border-color: #ec4899;
-  box-shadow: 0 0 0 4px rgba(236, 72, 153, 0.2), 0 12px 35px rgba(236, 72, 153, 0.35);
+  border-color: var(--palette-pink-500);
+  box-shadow: 0 0 0 4px var(--palette-rgb-236-72-153-a2), 0 12px 35px var(--palette-rgb-236-72-153-a35);
 }
 
 .speaking .nucleusCenterDot {
   animation: nucleusSpeakingPulse 0.9s ease-in-out infinite;
-  filter: drop-shadow(0 0 18px #ec4899) drop-shadow(0 0 28px #8b5cf6);
+  filter: drop-shadow(0 0 18px var(--palette-pink-500)) drop-shadow(0 0 28px var(--palette-hex-8b5cf6));
 }
 
 @keyframes nucleusPulse {
   0% { transform: scale(0.94); opacity: 0.92; }
-  50% { transform: scale(1.08); opacity: 1; filter: drop-shadow(0 0 12px rgba(139, 92, 246, 0.8)); }
+  50% { transform: scale(1.08); opacity: 1; filter: drop-shadow(0 0 12px var(--palette-rgb-139-92-246-a8)); }
   100% { transform: scale(0.94); opacity: 0.92; }
 }
 
@@ -106,3 +106,23 @@
   0% { opacity: 0.9; }
   100% { opacity: 1; }
 }
+
+/* Dynamic rules: values arrive as custom properties set from the component. */
+.dynWidthHeight {
+  width: var(--ic-1);
+  height: var(--ic-1);
+}
+
+/* Gradient stops and highlight: palette tokens (SVG presentation attributes cannot read CSS variables). */
+.stopL0 { stop-color: var(--palette-hex-4f46e5); }
+.stopL2 { stop-color: var(--palette-blue-500); }
+.stopIndigo { stop-color: var(--palette-indigo-500); }
+.stopR0 { stop-color: var(--palette-purple-500); }
+.stopR1 { stop-color: var(--palette-hex-8b5cf6); }
+.stopD0 { stop-color: var(--palette-sky-400); }
+.stopD3 { stop-color: var(--palette-pink-500); }
+.stopS0 { stop-color: var(--palette-white); }
+.stopS1 { stop-color: var(--palette-purple-400); }
+.stopS2 { stop-color: var(--palette-violet-600); }
+.stopS3 { stop-color: var(--palette-hex-4338ca); }
+.nucleusHighlightFill { fill: var(--palette-white); }

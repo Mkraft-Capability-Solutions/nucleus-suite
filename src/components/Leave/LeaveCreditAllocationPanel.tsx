@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Info, RefreshCw } from "lucide-react";
 import { useHRMS } from "@/context/HRMSContext";
@@ -19,6 +20,7 @@ import {
   type LeaveEmployee,
   type LeaveEngine,
 } from "./leave-client";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 const NS = "components.Leave.LeaveCreditAllocationPanel";
 
@@ -98,7 +100,7 @@ export default function LeaveCreditAllocationPanel({ ctx }: { ctx: LeaveContext 
           <LeaveEmployeeSelect label={t(`${NS}.label_employee`, "Employee")} value={employee} onChange={setPicked} />
         </div>
         <div className={styles.row}>
-          <button type="button" className={styles.primary} disabled={busy !== null || preview.state.status !== "ready" || !preview.state.data.eligible || preview.state.data.alreadyCredited} aria-busy={busy === "credit"} onClick={() => run("credit")}>
+          <button data-intent="primary" type="button" className={styles.primary} disabled={busy !== null || preview.state.status !== "ready" || !preview.state.data.eligible || preview.state.data.alreadyCredited} aria-busy={busy === "credit"} onClick={() => run("credit")}>
             <CheckCircle2 size={16} aria-hidden="true" /> {t(`${NS}.button_credit`, "Credit annual allocation")}
           </button>
           <button type="button" className={styles.secondary} disabled={busy !== null} aria-busy={busy === "run"} onClick={() => run("run")}>
@@ -141,7 +143,7 @@ export default function LeaveCreditAllocationPanel({ ctx }: { ctx: LeaveContext 
         <div className={styles.cardHead}><h4><AlertTriangle size={15} aria-hidden="true" /> {t(`${NS}.text_restrictions`, "Leave restrictions and rules")}</h4></div>
         <ResourceView resource={engine.state} onRetry={engine.reload} isEmpty={(data) => data.leaveTypeRules.length === 0} empty={t(`${NS}.text_no_rules`, "No leave types are configured yet.")}>
           {(data) => (
-            <div className={styles.tableWrap}>
+            <PagedRows rows={data.leaveTypeRules}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead>
                   <tr>
@@ -153,18 +155,18 @@ export default function LeaveCreditAllocationPanel({ ctx }: { ctx: LeaveContext 
                   </tr>
                 </thead>
                 <tbody>
-                  {data.leaveTypeRules.map((rule) => (
+                  {pageRows.map((rule) => (
                     <tr key={rule.code}>
                       <td>{rule.name}</td>
-                      <td>{rule.maxPerMonth === null ? "—" : formatDays(rule.maxPerMonth, locale)}</td>
-                      <td>{rule.cannotCombineWith.join(", ") || "—"}</td>
-                      <td>{rule.yearEndAction ?? "—"}</td>
-                      <td>{rule.expiryRule ?? "—"}</td>
+                      <td>{rule.maxPerMonth === null ? t("common.not_available", "Not available") : formatDays(rule.maxPerMonth, locale)}</td>
+                      <td>{rule.cannotCombineWith.join(", ") || t("common.not_available", "Not available")}</td>
+                      <td>{rule.yearEndAction ?? <NotAvailable />}</td>
+                      <td>{rule.expiryRule ?? <NotAvailable />}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div>{pager}</>)}</PagedRows>
           )}
         </ResourceView>
       </div>

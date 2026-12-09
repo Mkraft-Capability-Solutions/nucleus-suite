@@ -4,6 +4,7 @@ import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { balanceVerdict, quotePolicy, type QuotePolicyConfiguration } from "@/server/modules/leave-quote/policy";
 import { splitMovement } from "./ledger-register";
 import { assertMayActFor, can, resolveEmployee, type LeaveEmployee } from "./workspace";
 
@@ -11,7 +12,8 @@ import { assertMayActFor, can, resolveEmployee, type LeaveEmployee } from "./wor
  * Invariants checked before a leave request reaches the legacy submit service
  * (which does not check them): the applicant exists in the tenant and the
  * caller may act for them, no overlap with a live request (INV-LEV-02), and the
- * ledger balance stays >= 0 after pending reservations (INV-LEV-01).
+ * ledger balance stays >= 0 after pending reservations, unless the leave type's policy allows a negative balance
+ * (INV-LEV-01).
  */
 
 /** Leave types whose balance comes from the ledger and must never go negative. */
@@ -63,6 +65,74 @@ export function assertSpanShape(input: LeaveSubmission, halfDaySession: string |
   }
 }
 
+/** Live requests of one employee that overlap a span (INV-LEV-02); shared by the submit check and the leave quote. */
+export function overlappingRequestsStatement(tenantId: string, employeeId: string, startsOn: string, endsOn: string, limit: number) {
+  return sqlClient.query(
+    `select id::text as id, leave_type, starts_on::text as starts_on, ends_on::text as ends_on, coalesce(status, '') as status
+      from leave_requests
+      where tenant_id = $1 and employee_id = $2::uuid
+        and lower(coalesce(status, '')) <> all($3::text[])
+        and actual_return_date is null
+        and starts_on <= $5::date and ends_on >= $4::date
+      order by starts_on asc
+      limit $6`,
+    [tenantId, employeeId, CLOSED_STATUSES, startsOn, endsOn, limit],
+  );
+}
+
+/** Ledger credits and debits of one leave type for one employee; shared by the submit check and the leave quote. */
+export function ledgerMovementsStatement(tenantId: string, employeeId: string, leaveType: string) {
+  return sqlClient.query(
+    `select coalesce(l.attributes->>'transaction_type', l.attributes->>'kind') as "transactionType",
+        case when coalesce(l.attributes->>'days', '') ~ '^-?[0-9]+(\\.[0-9]+)?$'
+             then (l.attributes->>'days')::float else 0 end as days
+      from leave_ledger_entries l
+      left join leave_types lt on lt.tenant_id = l.tenant_id and lt.id = l.leave_type_id
+      where l.tenant_id = $1 and l.employee_id = $2::uuid
+        and coalesce(lt.attributes->>'code', l.attributes->>'leave_type', '') = $3
+      limit 2000`,
+    [tenantId, employeeId, leaveType],
+  );
+}
+
+/**
+ * The leave type's configuration in force on a date: the latest effective accrual-rule version merged over the leave
+ * type (as the policy register shows it), or the leave type alone when it accrues nothing. Shared by the submit check
+ * and the leave quote so both apply the same rules.
+ */
+export function leavePolicyStatement(tenantId: string, leaveType: string, onDate: string) {
+  return sqlClient.query(
+    `select code, configuration from (
+        select coalesce(a.attributes->>'policy_code', left(a.id::text, 8)) as code,
+            (coalesce(lt.attributes->'configuration', '{}'::jsonb) || coalesce(a.attributes->'configuration', '{}'::jsonb)) as configuration,
+            0 as rank,
+            coalesce(a.attributes->>'effective_from', a.attributes->>'credit_date', '') as effective
+          from accrual_rules a
+          join leave_types lt on lt.tenant_id = a.tenant_id and lt.id = a.leave_type_id
+          where a.tenant_id = $1 and lt.attributes->>'code' = $2
+            and lower(coalesce(a.record_status, '')) not in ('draft', 'simulated', 'superseded', 'archived', 'inactive')
+            and coalesce(a.attributes->>'effective_from', a.attributes->>'credit_date', '') <= $3
+        union all
+        select null as code, coalesce(lt.attributes->'configuration', '{}'::jsonb) as configuration, 1 as rank, '' as effective
+          from leave_types lt
+          where lt.tenant_id = $1 and lt.attributes->>'code' = $2
+      ) candidates
+      order by rank asc, effective desc
+      limit 1`,
+    [tenantId, leaveType, onDate],
+  );
+}
+
+/** Days of one leave type already reserved by the employee's pending requests. */
+export function pendingDaysStatement(tenantId: string, employeeId: string, leaveType: string) {
+  return sqlClient.query(
+    `select coalesce(sum(requested_days), 0)::float as days from leave_requests
+      where tenant_id = $1 and employee_id = $2::uuid and leave_type = $3
+        and lower(coalesce(status, '')) like 'pending%'`,
+    [tenantId, employeeId, leaveType],
+  );
+}
+
 export async function assertLeaveRequestAllowed(
   access: Access,
   input: LeaveSubmission,
@@ -73,33 +143,11 @@ export async function assertLeaveRequestAllowed(
   const employee = await resolveEmployee(access, input.employeeId);
   assertMayActFor(access, employee.id);
 
-  const [overlapRows, ledgerRows, pendingRows] = await tenantTx(access, [
-    sqlClient.query(
-      `select id, starts_on::text as starts_on, ends_on::text as ends_on from leave_requests
-        where tenant_id = $1 and employee_id = $2::uuid
-          and lower(coalesce(status, '')) <> all($3::text[])
-          and actual_return_date is null
-          and starts_on <= $5::date and ends_on >= $4::date
-        limit 1`,
-      [access.tenantId, employee.id, CLOSED_STATUSES, input.startsOn, input.endsOn],
-    ),
-    sqlClient.query(
-      `select coalesce(l.attributes->>'transaction_type', l.attributes->>'kind') as "transactionType",
-          case when coalesce(l.attributes->>'days', '') ~ '^-?[0-9]+(\\.[0-9]+)?$'
-               then (l.attributes->>'days')::float else 0 end as days
-        from leave_ledger_entries l
-        left join leave_types lt on lt.tenant_id = l.tenant_id and lt.id = l.leave_type_id
-        where l.tenant_id = $1 and l.employee_id = $2::uuid
-          and coalesce(lt.attributes->>'code', l.attributes->>'leave_type', '') = $3
-        limit 2000`,
-      [access.tenantId, employee.id, input.leaveType],
-    ),
-    sqlClient.query(
-      `select coalesce(sum(requested_days), 0)::float as days from leave_requests
-        where tenant_id = $1 and employee_id = $2::uuid and leave_type = $3
-          and lower(coalesce(status, '')) like 'pending%'`,
-      [access.tenantId, employee.id, input.leaveType],
-    ),
+  const [overlapRows, ledgerRows, pendingRows, policyRows] = await tenantTx(access, [
+    overlappingRequestsStatement(access.tenantId, employee.id, input.startsOn, input.endsOn, 1),
+    ledgerMovementsStatement(access.tenantId, employee.id, input.leaveType),
+    pendingDaysStatement(access.tenantId, employee.id, input.leaveType),
+    leavePolicyStatement(access.tenantId, input.leaveType, input.startsOn),
   ]);
   const overlap = (overlapRows as Array<{ starts_on: string; ends_on: string }>)[0];
   if (overlap) {
@@ -113,7 +161,8 @@ export async function assertLeaveRequestAllowed(
   if (BALANCE_CHECKED_TYPES.has(input.leaveType)) {
     const pending = Number((pendingRows as Array<{ days: number }>)[0]?.days) || 0;
     const available = availableAfterReservations(ledgerRows as Array<{ transactionType: string | null; days: number }>, pending);
-    if (available - input.days < 0) {
+    const configuration = (policyRows as Array<{ configuration: QuotePolicyConfiguration | null }> | undefined)?.[0]?.configuration ?? {};
+    if (balanceVerdict(available, input.days, quotePolicy(configuration)).verdict === "insufficient") {
       throw new HttpError({
         status: 422,
         code: "INSUFFICIENT_BALANCE",

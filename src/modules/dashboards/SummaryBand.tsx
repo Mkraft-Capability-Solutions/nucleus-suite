@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronUp, Eye } from "lucide-react";
 import type { Insight } from "@/server/dashboards/types";
+import { useTranslation } from "@/context/I18nContext";
 import { IconButton, cx, ui } from "@/design/redesign/ui";
 import styles from "./Dashboards.module.css";
 
@@ -13,10 +14,12 @@ import styles from "./Dashboards.module.css";
  * highlight only when something needs acting on, and can be folded away (remembered per browser).
  */
 
+const NS = "modules.dashboards.SummaryBand";
+
 const TONE = {
-  risk: { label: "Act", icon: AlertTriangle, className: styles.signalRisk },
-  attention: { label: "Watch", icon: Eye, className: styles.signalAttention },
-  positive: { label: "Good", icon: CheckCircle2, className: styles.signalPositive },
+  risk: { labelKey: "toneAct", icon: AlertTriangle, className: styles.signalRisk },
+  attention: { labelKey: "toneWatch", icon: Eye, className: styles.signalAttention },
+  positive: { labelKey: "toneGood", icon: CheckCircle2, className: styles.signalPositive },
 } as const;
 
 const MAX_CARDS = 4;
@@ -41,6 +44,8 @@ function showPanel(id: string) {
 }
 
 export default function SummaryBand({ insights, evidence, audience, generatedAt }: Props) {
+  const { t: translate, locale } = useTranslation();
+  const t = (key: string, params?: Record<string, string | number>) => translate(NS, key, params);
   // The band only renders once the board has loaded in the browser, so the stored choice can be read directly.
   const [folded, setFolded] = useState(() => {
     try { return typeof window !== "undefined" && localStorage.getItem(FOLD_KEY) === "1"; } catch { return false; }
@@ -58,9 +63,9 @@ export default function SummaryBand({ insights, evidence, audience, generatedAt 
   const context = [...ranked.slice(MAX_CARDS), ...items.filter((item) => !item.tone || item.tone === "info")];
   const needsAction = ranked.some((item) => item.tone === "risk" || item.tone === "attention");
   const counts = { act: ranked.filter((item) => item.tone === "risk").length, watch: ranked.filter((item) => item.tone === "attention").length };
-  const time = new Date(generatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-  const title = needsAction ? "What needs attention" : "Summary";
-  const tally = [counts.act ? `${counts.act} to act on` : null, counts.watch ? `${counts.watch} to watch` : null].filter(Boolean).join(", ");
+  const time = new Date(generatedAt).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const title = needsAction ? t("titleAttention") : t("titleSummary");
+  const tally = [counts.act ? t("tallyAct", { count: counts.act }) : null, counts.watch ? t("tallyWatch", { count: counts.watch }) : null].filter(Boolean).join(", ");
   const lead = cards[0] ?? context[0];
 
   return (
@@ -69,11 +74,11 @@ export default function SummaryBand({ insights, evidence, audience, generatedAt 
         <div className={styles.summaryHeading}>
           <h2 id="board-summary" className={ui.panelTitle}>{title}</h2>
           <p className={styles.summaryMeta}>
-            {tally ? `${tally} · ` : ""}From {audience.toLowerCase()}, computed at {time}
-            {evidence?.length ? <> · <button type="button" className={styles.evidenceToggle} aria-expanded={showEvidence} onClick={() => setShowEvidence(!showEvidence)}>{showEvidence ? "Hide method" : "How this was computed"}</button></> : null}
+            {tally ? `${tally} · ` : ""}{t("source", { audience: audience.toLocaleLowerCase(locale), time })}
+            {evidence?.length ? <> · <button type="button" className={styles.evidenceToggle} aria-expanded={showEvidence} onClick={() => setShowEvidence(!showEvidence)}>{showEvidence ? t("hideMethod") : t("showMethod")}</button></> : null}
           </p>
         </div>
-        <IconButton size="sm" label={folded ? "Show the findings" : "Fold the findings away"} icon={folded ? ChevronDown : ChevronUp} onClick={() => fold(!folded)} aria-expanded={!folded} />
+        <IconButton size="sm" label={folded ? t("showFindings") : t("foldFindings")} icon={folded ? ChevronDown : ChevronUp} onClick={() => fold(!folded)} aria-expanded={!folded} />
       </div>
 
       {folded ? (
@@ -81,7 +86,7 @@ export default function SummaryBand({ insights, evidence, audience, generatedAt 
           <button type="button" className={styles.foldedLine} onClick={() => fold(false)}>
             <span className={cx(styles.foldedDot, lead.tone && lead.tone !== "info" && TONE[lead.tone].className)} aria-hidden="true" />
             <span>{lead.title ? <strong>{lead.title}{lead.figure ? `: ${lead.figure}` : ""}</strong> : lead.text}</span>
-            {items.length > 1 && <span className={styles.foldedMore}>+{items.length - 1} more</span>}
+            {items.length > 1 && <span className={styles.foldedMore}>{t("foldedMore", { count: items.length - 1 })}</span>}
           </button>
         )
       ) : (
@@ -94,7 +99,7 @@ export default function SummaryBand({ insights, evidence, audience, generatedAt 
                 const body = (
                   <>
                     <span className={styles.signalTop}>
-                      <span className={styles.signalBadge}><Icon size={12} aria-hidden="true" />{tone.label}</span>
+                      <span className={styles.signalBadge}><Icon size={12} aria-hidden="true" />{t(tone.labelKey)}</span>
                       {card.title && <span className={styles.signalTitle}>{card.title}</span>}
                       {card.panel && <ArrowUpRight size={14} className={styles.signalGo} aria-hidden="true" />}
                     </span>
@@ -107,7 +112,7 @@ export default function SummaryBand({ insights, evidence, audience, generatedAt 
                 return (
                   <li key={`${card.title}-${card.text}`}>
                     {card.panel
-                      ? <button type="button" className={cx(styles.signal, tone.className)} onClick={() => showPanel(card.panel!)} title={`${card.text} Select to see the chart.`}>{body}</button>
+                      ? <button type="button" className={cx(styles.signal, tone.className)} onClick={() => showPanel(card.panel!)} title={t("seeChartHint", { text: card.text })}>{body}</button>
                       : <div className={cx(styles.signal, tone.className)}>{body}</div>}
                   </li>
                 );
@@ -118,7 +123,7 @@ export default function SummaryBand({ insights, evidence, audience, generatedAt 
           {context.length > 0 && cards.length > 0 && (
             <button type="button" className={styles.contextToggle} aria-expanded={showContext} onClick={() => setShowContext(!showContext)}>
               {showContext ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
-              {showContext ? "Fewer findings" : `${context.length} more ${context.length === 1 ? "finding" : "findings"}`}
+              {showContext ? t("fewerFindings") : t("moreFindings", { count: context.length })}
             </button>
           )}
           {context.length > 0 && (cards.length === 0 || showContext) && (
@@ -127,7 +132,7 @@ export default function SummaryBand({ insights, evidence, audience, generatedAt 
                 <li key={item.text}>
                   <span className={cx(styles.contextDot, item.tone && item.tone !== "info" && TONE[item.tone].className)} aria-hidden="true" />
                   <span>{item.title ? <strong>{item.title}{item.figure ? ` (${item.figure})` : ""}: </strong> : null}{item.text}</span>
-                  {item.panel && <button type="button" className={styles.contextLink} onClick={() => showPanel(item.panel!)} aria-label={`See the chart: ${item.text}`}><ArrowRight size={12} aria-hidden="true" /></button>}
+                  {item.panel && <button type="button" className={styles.contextLink} onClick={() => showPanel(item.panel!)} aria-label={t("seeChart", { text: item.text })}><ArrowRight size={12} aria-hidden="true" /></button>}
                 </li>
               ))}
             </ul>

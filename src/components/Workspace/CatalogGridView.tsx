@@ -5,6 +5,8 @@ import { getNavigationDomains } from '@/lib/workspace-navigation';
 import { canViewNavigationItem } from '@/lib/navigation-access';
 import { useAuth } from '@/context/AuthContext';
 import styles from './CatalogGridView.module.css';
+import type { CSSProperties } from "react";
+import iconSize from "@/styles/icon-size.module.css";
 
 type CatalogGridViewProps = {
     onSelectFeature?: (tab: string, domain: string, feature: string) => void;
@@ -65,8 +67,8 @@ const CatalogGridView = ({ onSelectFeature, searchQuery = '' }: CatalogGridViewP
                             }}
                         >
                             <div className={styles.cardTopRow}>
-                                <div className={styles.iconCircle} style={{ color: card.iconColor }}>
-                                    <Icon sx={{ fontSize: 18 }} />
+                                <div className={styles.iconCircle} style={{ "--c": card.iconColor } as CSSProperties}>
+                                    <Icon className={iconSize.s18} />
                                 </div>
                                 <span className={styles.tagBadge}>{card.tag}</span>
                             </div>

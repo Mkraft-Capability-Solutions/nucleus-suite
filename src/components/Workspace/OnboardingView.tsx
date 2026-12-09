@@ -1,5 +1,7 @@
 "use client";
 
+import { missingText } from "@/lib/display/missing";
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useCallback, useMemo, useState } from "react";
 import { Award, Clock, FileText, Laptop, Layers, Workflow } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
@@ -13,6 +15,7 @@ import LettersTab from "./onboarding/LettersTab";
 import RecognitionTab, { type RecognitionRegister } from "./onboarding/RecognitionTab";
 import AwardDialog from "./onboarding/AwardDialog";
 import { ChainsTab, MilestonesTab, StudioTab, type InstanceRow, type TemplateRow } from "./onboarding/LifecycleTabs";
+import OverflowTabs from "@/components/Common/OverflowTabs";
 
 /**
  * Onboarding workspace. Every value comes from the tenant-scoped API:
@@ -28,6 +31,7 @@ type Tab = "assets" | "letters" | "recognition" | "studio" | "milestones" | "cha
 const NS = "components.Workspace.OnboardingView";
 
 const SUB_FEATURE_TABS: Record<string, Tab> = {
+  lifecycle_workspace: "milestones",
   asset_register: "assets", assets: "assets", ops_assets: "assets",
   letters_register: "letters", letters: "letters",
   recognition: "recognition", talent_recognition: "recognition",
@@ -63,15 +67,15 @@ export default function OnboardingView({ activeSubFeature }: Props) {
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale || undefined, { dateStyle: "medium", timeZone: "UTC" }), [locale]);
   const dateTimeFormat = useMemo(() => new Intl.DateTimeFormat(locale || undefined, { dateStyle: "medium", timeStyle: "short" }), [locale]);
   const formatDate = useCallback((iso: string | null) => {
-    if (!iso) return "—";
+    if (!iso) return missingText(locale);
     const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00Z` : iso);
     return Number.isNaN(date.getTime()) ? iso : dateFormat.format(date);
-  }, [dateFormat]);
+  }, [dateFormat, locale]);
   const formatDateTime = useCallback((iso: string | null) => {
-    if (!iso) return "—";
+    if (!iso) return missingText(locale);
     const date = new Date(iso);
     return Number.isNaN(date.getTime()) ? iso : dateTimeFormat.format(date);
-  }, [dateTimeFormat]);
+  }, [dateTimeFormat, locale]);
   const formatMoney = useCallback((minor: number, currency: string) => {
     try {
       return new Intl.NumberFormat(locale || undefined, { style: "currency", currency }).format(minor / 100);
@@ -90,21 +94,28 @@ export default function OnboardingView({ activeSubFeature }: Props) {
     { id: "chains", icon: Layers, label: t(`${NS}.tab_chains`, "Lifecycle chains"), badge: null, tone: styles.badgeInfo },
   ];
 
+  // Opened as the Workflow Automation Studio: only the workflow screen, not the onboarding tabs and actions.
+  const studioOnly = activeSubFeature === "platform_workflows";
+
   return (
     <div className={styles.container}>
       <div className={styles.headerRow}>
         <div className={styles.titleBlock}>
-          <h2>{t(`${NS}.title`, "Onboarding and lifecycle")}</h2>
-          <p>{t(`${NS}.subtitle`, "Assets, letters, recognition and the onboarding workflow for every joiner.")}</p>
+          <h2><NavPageTitle fallback={t(`${NS}.title`, "Onboarding and lifecycle")} /></h2>
+          <p>{studioOnly
+            ? t("navigation.workflowStudioSubtitle", "Design and run the workflows used across your organisation.")
+            : t(`${NS}.subtitle`, "Assets, letters, recognition and the onboarding workflow for every joiner.")}</p>
         </div>
         <div className={styles.headerActions}>
+          {!studioOnly && <>
           <button type="button" className={styles.btnSecondary} onClick={() => setAssetOpen(true)}><Laptop size={15} aria-hidden="true" />{t(`${NS}.action_allocate`, "Allocate asset")}</button>
           <button type="button" className={styles.btnSecondary} onClick={() => setAwardOpen(true)}><Award size={15} aria-hidden="true" />{t(`${NS}.action_award`, "Grant award")}</button>
+          </>}
           <button type="button" className={styles.btnPrimary} onClick={() => setWorkflowOpen(true)} title={t(`${NS}.action_designer_hint`, "Open the workflow designer")}><Workflow size={16} aria-hidden="true" />{t(`${NS}.action_designer`, "Workflow designer")}</button>
         </div>
       </div>
 
-      <div className={styles.tabNav} role="tablist" aria-label={t(`${NS}.tabs_label`, "Onboarding sections")}>
+      {!studioOnly && <OverflowTabs className={styles.tabNav} aria-label={t(`${NS}.tabs_label`, "Onboarding sections")}>
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -120,7 +131,7 @@ export default function OnboardingView({ activeSubFeature }: Props) {
             {tab.badge !== null && <span className={`${styles.badge} ${tab.tone}`}>{tab.badge}</span>}
           </button>
         ))}
-      </div>
+      </OverflowTabs>}
 
       <div id="onboarding-tab-panel" role="tabpanel" aria-labelledby={`onboarding-tab-${activeTab}`}>
         {activeTab === "assets" && <AssetsTab state={assets.state} onReload={assets.reload} onAllocate={() => setAssetOpen(true)} formatDate={formatDate} />}

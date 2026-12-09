@@ -12,5 +12,13 @@
   "timeOrder": "終了時刻は開始時刻より後に設定してください。",
   "submission": "処理を完了できませんでした。",
   "requiredGeneric": "この項目を入力してください。",
-  "saving": "保存中…"
+  "saving": "保存中…",
+  "phone": "{label}は有効な携帯電話番号または電話番号である必要があります。",
+  "mobileEmail": "{label}は有効な携帯電話番号またはメールアドレスである必要があります。",
+  "pan": "{label}は有効な10文字のPANである必要があります（例：ABCDE1234F）。",
+  "gstin": "{label}は有効な15文字のGSTINである必要があります（例：29ABCDE1234F1Z5）。",
+  "ifsc": "{label}は有効な11文字のIFSCコードである必要があります（例：HDFC0001234）。",
+  "pin": "{label}は有効な6桁のPINコードである必要があります。",
+  "cin": "{label}は有効なCINまたはLLPINである必要があります。",
+  "pastDate": "{label}は過去の日付である必要があります。"
 }

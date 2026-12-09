@@ -26,7 +26,15 @@ const messages: AuthMessages = {
     emailInvalid: "Inserisci un indirizzo email valido, ad esempio name@company.com.",
     passwordRequired: "Inserisci la password.",
     network: "Impossibile raggiungere il server. Controlla la connessione e riprova.",
-    unexpected: "Accesso non riuscito (HTTP {status}). Riprova.",
+    unexpected: "Si è verificato un problema durante l'accesso. Riprova tra un momento; se il problema persiste, contatta il tuo amministratore.",
+    invalidCredentials: "L’email o la password non sono corrette.",
+    tooManyAttempts: "Troppi tentativi di accesso. Attendi un minuto e riprova.",
+    unknownEmail: "Nessun account usa questa email. Controllala o chiedi all’amministratore.",
+    wrongPassword: "La password non è corretta. Riprova o usa Password dimenticata.",
+    accountInactive: "Il tuo account non è attivo. Chiedi all'amministratore HR di riattivarlo.",
+    noOrganisation: "Il tuo account non è ancora collegato ad alcuna azienda attiva. Chiedi all'amministratore HR di aggiungerti.",
+    signInDisabled: "L'accesso è disattivato per il momento. Riprova più tardi o contatta il tuo amministratore.",
+    serviceUnavailable: "Al momento non possiamo farti accedere perché il servizio è occupato o in manutenzione. Riprova tra qualche minuto.",
   },
 };
 

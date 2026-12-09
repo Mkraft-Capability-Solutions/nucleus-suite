@@ -10,6 +10,9 @@ import { authorize } from "@/server/identity/authorization";
 import { recomputeEmployeeAlerts } from "@/server/alerts/engine";
 import { tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { discardFile, fileStore, putVersionFile, readVersionFile, storageLimits } from "@/server/storage";
+import { assertWithinQuota } from "@/server/storage/quota";
+import { loadUsage } from "@/server/storage/usage";
 
 /**
  * People > Documents (the document vault): documents filed per person, on top of the document
@@ -59,7 +62,7 @@ export const peopleQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
   search: z.string().trim().max(80).optional(),
-  company: z.string().uuid().optional(),
+  company: z.guid().optional(),
   sort: z.enum(["name", "documents", "expiry"]).default("name"),
 });
 export type PeopleQuery = z.infer<typeof peopleQuerySchema>;
@@ -191,6 +194,7 @@ export async function uploadEmployeeDocument(access: Access, employeeId: string,
   if (!mayReach(rights.write, rights.employeeId, employeeId)) forbidden("You can upload documents to your own folder only.");
   const bytes = new Uint8Array(Buffer.from(input.contentBase64, "base64"));
   const { mime } = checkVaultFile(bytes, input.fileName);
+  assertWithinQuota(bytes.length, await loadUsage(access, employeeId), storageLimits());
 
   const employee = await loadEmployee(access, employeeId);
   if (!employee.companyId) throw new HttpError({ status: 422, code: "POLICY_VIOLATION", message: "This employee has no company recorded; assign one before filing documents." });
@@ -222,6 +226,11 @@ export async function uploadEmployeeDocument(access: Access, employeeId: string,
   const today = new Date().toISOString().slice(0, 10);
   if (input.expiryDate && input.expiryDate < today) throw new HttpError({ status: 422, code: "INVALID_DATES", message: "The expiry date has already passed.", details: [{ field: "expiryDate", issue: "past" }] });
 
+  const versionId = randomUUID();
+  const store = fileStore();
+  // Bucket write first; the object is removed again if the metadata transaction fails.
+  const stored = await putVersionFile(store, { tenantId: access.tenantId, documentId, versionId }, bytes, mime);
+  try {
   await tenantTx(access, [
     ...(createType ? [sqlClient`insert into document_types (id, tenant_id, attributes) values (${typeId}, ${access.tenantId}, ${JSON.stringify({ code: input.category, name: CATEGORY_NAMES[input.category] })}::jsonb)`] : []),
     sqlClient`insert into documents (id, tenant_id, document_type_id, employee_id, attributes) values (${documentId}, ${access.tenantId}, ${typeId}, ${employeeId}, ${JSON.stringify({
@@ -229,9 +238,9 @@ export async function uploadEmployeeDocument(access: Access, employeeId: string,
       expires_at: input.expiryDate ?? null, verification: source === "hr" ? "verified" : "pending", source,
       uploaded_by_user: access.context.actorUserId, uploaded_by_employee: rights.employeeId, uploaded_by_name: uploadedByName, current_version: 1, storage_key: key,
     })}::jsonb)`,
-    sqlClient`insert into document_versions (tenant_id, document_id, attributes) values (${access.tenantId}, ${documentId}, ${JSON.stringify({
-      version: 1, title, file_name: input.fileName, mime, size_bytes: bytes.length, sha256, scan: "available", scan_method: "file-signature",
-      storage_key: key, content_base64: Buffer.from(bytes).toString("base64"), expires_at: input.expiryDate ?? null,
+    sqlClient`insert into document_versions (id, tenant_id, document_id, attributes) values (${versionId}, ${access.tenantId}, ${documentId}, ${JSON.stringify({
+      version: 1, title, file_name: input.fileName, mime, scan: "available", scan_method: "file-signature",
+      storage_key: key, ...stored, expires_at: input.expiryDate ?? null,
     })}::jsonb)`,
     sqlClient`insert into employee_documents (id, tenant_id, root_group_id, company_id, employee_id, document_id, document_category, file_name, mime_type, file_size_bytes, storage_key, expiry_date, uploaded_by)
       values (${vaultId}, ${access.tenantId}, ${groupId}, ${employee.companyId}, ${employeeId}, ${documentId}, ${input.category}, ${input.fileName}, ${mime}, ${bytes.length}, ${key}, ${input.expiryDate ?? null}, ${access.context.actorUserId})`,
@@ -239,6 +248,10 @@ export async function uploadEmployeeDocument(access: Access, employeeId: string,
       values (${access.tenantId}, ${access.context.actorUserId}, ${access.context.membershipId}, 'document.vault_upload', 'employee_document', ${vaultId},
         'Uploaded to the employee document vault', ${JSON.stringify({ category: input.category, file_name: input.fileName, size_bytes: bytes.length, sha256, expiry_date: input.expiryDate ?? null })}::jsonb, ${uuidOrNull(requestId)}::uuid)`,
   ]);
+  } catch (error) {
+    await discardFile(store, access.tenantId, stored);
+    throw error;
+  }
   // Expiry alerts (visa / permit) are recalculated after the commit; the upload stands either way.
   let alertsRecomputed = !input.expiryDate;
   if (input.expiryDate) {
@@ -291,12 +304,13 @@ export async function readSignedFile(access: Access, token: string): Promise<{ b
   const payload = verified.payload;
   if (payload.t !== access.tenantId) forbidden("This link is not valid.");
   const [rows] = await tenantTx(access, [
-    sqlClient`select ed.file_name, ed.mime_type, v.attributes->>'content_base64' as content
+    sqlClient`select ed.file_name, ed.mime_type, v.attributes->>'content_base64' as content, v.attributes->>'object_key' as object_key
       from employee_documents ed join documents d on d.tenant_id = ed.tenant_id and d.id = ed.document_id
       left join lateral (select x.attributes from document_versions x where x.tenant_id = d.tenant_id and x.document_id = d.id order by x.created_at desc limit 1) v on true
       where ed.tenant_id = ${access.tenantId} and ed.id = ${payload.d} and ed.employee_id = ${payload.e} and d.record_status <> 'deleted' limit 1`,
   ]);
   const row = (rows as Row[])[0];
-  if (!row?.content) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "No file is stored for this document." });
-  return { bytes: new Uint8Array(Buffer.from(String(row.content), "base64")), mime: String(row.mime_type), fileName: String(row.file_name), mode: payload.m };
+  const bytes = row ? await readVersionFile(fileStore(), access.tenantId, { object_key: row.object_key ? String(row.object_key) : null, content_base64: row.content ? String(row.content) : null }) : null;
+  if (!row || !bytes) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "No file is stored for this document." });
+  return { bytes, mime: String(row.mime_type), fileName: String(row.file_name), mode: payload.m };
 }

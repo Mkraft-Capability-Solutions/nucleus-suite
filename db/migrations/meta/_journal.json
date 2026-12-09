@@ -295,6 +295,223 @@
       "when": 1789572975550,
       "tag": "0041_employee_document_vault",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1789573075550,
+      "tag": "0042_schema_parity",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1789573175550,
+      "tag": "0043_assistant_knowledge",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1789573275550,
+      "tag": "0044_dashboard_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1789573375550,
+      "tag": "0045_platform_control_plane",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1789573475550,
+      "tag": "0046_schema_parity_fresh",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1789659875550,
+      "tag": "0047_rls_remaining_tenant_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1789746275550,
+      "tag": "0048_platform_role_display_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1789832675550,
+      "tag": "0049_dash_dirty_text_tenant",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1789919075550,
+      "tag": "0054_worker_system_membership",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1790005475550,
+      "tag": "0055_platform_role_hierarchy",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1790091875550,
+      "tag": "0056_tenant_role_templates_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1790178275550,
+      "tag": "0057_platform_proof_bound_actor",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1790264675550,
+      "tag": "0065_workflow_engine_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1790351075550,
+      "tag": "0066_workflow_role_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1790437475550,
+      "tag": "0067_employee_career_movements",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1790523875550,
+      "tag": "0068_world_currencies",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1790610275550,
+      "tag": "0069_integration_catalog_palbon",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1790696675550,
+      "tag": "0070_platform_saas_admin_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1790783075550,
+      "tag": "0071_platform_company_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1790869475550,
+      "tag": "0072_platform_audit_ladder",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1790955875550,
+      "tag": "0073_platform_company_name_restore",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1791042275550,
+      "tag": "0074_platform_script_actor_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1791128675550,
+      "tag": "0075_payslip_document_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1791215075550,
+      "tag": "0076_platform_owner_operator",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1791301475550,
+      "tag": "0077_operator_first_login_totp",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1791301535550,
+      "tag": "0078_demo_persona_switch",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1791301595550,
+      "tag": "0079_location_reference_enums",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1791301655550,
+      "tag": "0080_role_manage_implies_role_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1791301715550,
+      "tag": "0081_field_visits_timesheet_week",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1791301775550,
+      "tag": "0082_super_admin_view_as",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1791301835550,
+      "tag": "0083_report_library",
+      "breakpoints": true
     }
   ]
 }

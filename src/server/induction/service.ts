@@ -49,7 +49,7 @@ export async function createDefaultInductionTasks(access: Access, employeeId: st
 }
 
 export const createInductionTaskSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   taskName: z.string().trim().min(1).max(200),
   category: z.enum(["safety", "it_setup", "id_card", "uniform", "policy", "bank_details", "asset_allocation", "buddy_assign", "department_intro", "welcome_kit"]),
   assignedTo: z.string().trim().max(80).optional(),

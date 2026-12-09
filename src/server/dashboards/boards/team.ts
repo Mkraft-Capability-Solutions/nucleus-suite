@@ -1,13 +1,14 @@
 import "server-only";
 
 import { listEmployeeHomeActions } from "@/server/home/actions";
+import { departmentNameSql, locationNameSql } from "@/server/organization/org-labels";
 import { operationalApprovals } from "@/server/workflows/approval-inbox";
 import { barPanel, dayLabel, humanise, listPanel, num, pct, plural, round, tablePanel, withSource } from "../compose";
 import { plain, runAll, type Row, type Scope } from "../query";
-import type { Kpi, Panel } from "../types";
+import type { BoardNoticeCode, Kpi, Panel } from "../types";
 import { attendanceRate } from "./attendance";
 
-type Built = { kpis: Kpi[]; panels: Panel[]; insights: string[]; employeesInScope: number | null; notice?: string; audience: string };
+type Built = { kpis: Kpi[]; panels: Panel[]; insights: string[]; employeesInScope: number | null; notice?: string; noticeCode?: BoardNoticeCode; audience: string };
 
 const rowsOf = (rows: Row[] | null) => rows ?? [];
 const first = (rows: Row[] | null): Row => rows?.[0] ?? {};
@@ -22,7 +23,7 @@ const NOT_LINKED = "Your sign-in is not linked to an employee record in this org
 export async function managerCockpit(scope: Scope): Promise<Built> {
   const managerId = scope.access.context.employeeId ?? null;
   const audience = "Your direct reports";
-  if (!managerId) return { kpis: [], panels: [], insights: [], employeesInScope: null, notice: NOT_LINKED, audience };
+  if (!managerId) return { kpis: [], panels: [], insights: [], employeesInScope: null, notice: NOT_LINKED, noticeCode: "not_linked", audience };
 
   // $1 tenant · $2 timezone · $3 manager employee id
   const team = `team as (
@@ -90,8 +91,8 @@ export async function managerCockpit(scope: Scope): Promise<Built> {
     { id: "present", label: "Present today", value: data.members ? presentToday : null, of: size || null, format: "count", hint: recordedToday ? "From today's attendance" : "No attendance recorded today", tone: "positive" },
     { id: "leave", label: "On leave today", value: data.members ? onLeave : null, format: "count", hint: "Approved leave" },
     { id: "pending", label: "Leave awaiting you", value: data.pending ? pendingLeave : null, format: "count", hint: "Pending requests from your team", tone: pendingLeave ? "attention" : "neutral", target: "leaves" },
-    { id: "approvals", label: "Other approvals", value: approvals, format: "count", hint: approvals === null ? "Approval inbox unavailable" : "Requests in your approval inbox", target: "approval_inbox" },
-    { id: "attendance", label: "Team attendance", value: teamRate, format: "percent", hint: teamRate === null ? "No workdays recorded yet" : "Last 30 days" },
+    { id: "approvals", label: "Other approvals", value: approvals, format: "count", ...(approvals === null ? { hintKey: "hint_approvals_unavailable" as const } : {}), hint: approvals === null ? "Approval inbox unavailable" : "Requests in your approval inbox", target: "approval_inbox" },
+    { id: "attendance", label: "Team attendance", value: teamRate, format: "percent", ...(teamRate === null ? { hintKey: "hint_no_workdays" as const } : {}), hint: teamRate === null ? "No workdays recorded yet" : "Last 30 days" },
   ];
 
   const panels: Panel[] = [
@@ -143,13 +144,14 @@ export async function managerCockpit(scope: Scope): Promise<Built> {
 export async function employeeHome(scope: Scope): Promise<Built> {
   const employeeId = scope.access.context.employeeId ?? null;
   const audience = "Your own records";
-  if (!employeeId) return { kpis: [], panels: [], insights: [], employeesInScope: null, notice: NOT_LINKED, audience };
+  if (!employeeId) return { kpis: [], panels: [], insights: [], employeesInScope: null, notice: NOT_LINKED, noticeCode: "not_linked", audience };
 
   // $1 tenant · $2 timezone · $3 the signed-in employee
   const [data, actions] = await Promise.all([
     runAll(scope.access, {
       me: plain(scope, `
-        select trim(coalesce(e.first_name, '') || ' ' || coalesce(e.last_name, '')) as name, e.designation, e.department, e.location,
+        select trim(coalesce(e.first_name, '') || ' ' || coalesce(e.last_name, '')) as name, e.designation,
+          ${departmentNameSql("e")} as department, ${locationNameSql("e")} as location,
           to_char(e.joining_date, 'YYYY-MM-DD') as joining_date,
           trim(coalesce(m.first_name, '') || ' ' || coalesce(m.last_name, '')) as manager, m.designation as manager_designation,
           (select count(*) from employees r where r.tenant_id = e.tenant_id and r.manager_employee_id = e.id and ${ACTIVE.replaceAll("e.", "r.")})::int as reports,

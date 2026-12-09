@@ -3,6 +3,7 @@ import { z } from "zod";
 import { summarizeAttendanceTeam } from "@/server/attendance/service";
 import { requireAccess } from "@/server/platform/access";
 import { fail, HttpError, requestIdFrom } from "@/server/platform/http";
+import { currentMonthRange } from "@/server/platform/query-defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
   try {
     const access = await requireAccess(request);
     const params = new URL(request.url).searchParams;
-    const parsed = querySchema.safeParse({ from: params.get("from"), to: params.get("to") });
+    const parsed = querySchema.safeParse({ from: params.get("from") ?? currentMonthRange().from, to: params.get("to") ?? currentMonthRange().to });
     if (!parsed.success || parsed.data.from > parsed.data.to) {
       throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "A valid from/to date range is required." });
     }

@@ -43,7 +43,13 @@
     "platform_settings": "settings",
     "platform_security": "settings",
     "platform_notifications": "settings",
-    "platform_audit": "settings"
+    "platform_audit": "settings",
+    "reports_hub": "dashboard",
+    "reports_people": "people_core",
+    "reports_time": "attendance",
+    "reports_leave": "leaves",
+    "reports_payroll": "payroll",
+    "reports_hiring": "recruitment"
   },
   "domainModuleKeys_2": {
     "dashboard": [

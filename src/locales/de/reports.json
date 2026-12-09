@@ -1,0 +1,264 @@
+{
+  "hub": {
+    "title": "Berichtsbibliothek",
+    "subtitle": "Alle Berichte, die Ihre Rolle ausführen darf, an einem Ort. Wählen Sie einen Bericht, legen Sie die Filter fest, führen Sie ihn aus und exportieren Sie das Ergebnis.",
+    "module_title": "Berichte: {area}",
+    "module_subtitle": "Berichte für diesen Bereich. Die vollständige Bibliothek finden Sie im Hauptmenü unter Berichte.",
+    "search": "Berichte suchen",
+    "domain": "Bereich",
+    "all_domains": "Alle Bereiche",
+    "favourites": "Favoriten",
+    "recent": "Zuletzt ausgeführt",
+    "saved_views": "Gespeicherte Ansichten",
+    "all_reports": "Alle Berichte",
+    "no_results": "Keine Berichte entsprechen Ihrer Suche.",
+    "no_reports": "Für Ihre Rolle sind in diesem Bereich keine Berichte verfügbar.",
+    "no_favourites": "Markieren Sie einen Bericht mit einem Stern, um ihn hier anzuheften.",
+    "no_recent": "Berichte, die Sie ausführen, erscheinen hier.",
+    "no_views": "Speichern Sie eine Filterkombination, um sie hier wiederzuverwenden.",
+    "open": "Bericht öffnen",
+    "insights": "Dashboard öffnen",
+    "coming_soon": "Demnächst verfügbar",
+    "pending_note": "Dieser Bericht ist aufgeführt, aber seine Datenquelle ist noch nicht angebunden, daher kann er nicht ausgeführt werden.",
+    "favourite_add": "Zu Favoriten hinzufügen",
+    "favourite_remove": "Aus Favoriten entfernen",
+    "favourite_failed": "Ihre Favoriten konnten nicht aktualisiert werden.",
+    "load_failed": "Die Berichtsbibliothek konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "loading": "Berichte werden geladen",
+    "back": "Zurück zu den Berichten",
+    "scope_self": "Ihre eigenen Datensätze",
+    "scope_team": "Ihr Team",
+    "scope_tenant": "Gesamte Organisation",
+    "kind_run": "Ausführung",
+    "kind_export": "Export",
+    "rows_count": "{count, plural, one {# Zeile} other {# Zeilen}}",
+    "run_at": "Ausgeführt am {date}"
+  },
+  "run": {
+    "filters": "Filter",
+    "run": "Bericht ausführen",
+    "running": "Wird ausgeführt",
+    "results": "Ergebnisse",
+    "history": "Ausführungsverlauf",
+    "no_history": "Dieser Bericht wurde noch nicht ausgeführt.",
+    "no_rows": "Keine Zeilen entsprechen diesen Filtern.",
+    "run_failed": "Der Bericht konnte nicht ausgeführt werden.",
+    "required": "Erforderlich",
+    "total": "{count, plural, one {# Zeile} other {# Zeilen}}",
+    "page_of": "Seite {page} von {pages}",
+    "previous": "Vorherige Seite",
+    "next": "Nächste Seite",
+    "page_size": "Zeilen pro Seite",
+    "not_run": "Legen Sie die Filter fest und führen Sie den Bericht aus, um seine Zeilen anzuzeigen.",
+    "generated": "Erstellt: {time}",
+    "export": "Exportieren",
+    "export_csv": "CSV",
+    "export_xlsx": "Excel",
+    "export_pdf": "PDF",
+    "export_started": "Ihr {format}-Export wird heruntergeladen.",
+    "save_view": "Ansicht speichern",
+    "view_name": "Name der Ansicht",
+    "view_saved": "Ansicht {name} gespeichert.",
+    "view_save_failed": "Die Ansicht konnte nicht gespeichert werden.",
+    "apply_view": "Gespeicherte Ansicht anwenden",
+    "no_view": "Keine gespeicherte Ansicht",
+    "delete_view": "Ansicht löschen",
+    "view_deleted": "Gespeicherte Ansicht gelöscht.",
+    "view_delete_failed": "Die Ansicht konnte nicht gelöscht werden.",
+    "clear": "Filter zurücksetzen",
+    "pending_title": "Noch nicht verfügbar",
+    "pending_body": "Dieser Bericht ist im Katalog enthalten, aber seine Datenquelle ist noch nicht angebunden. Er wird ohne Änderungen Ihrerseits ausführbar.",
+    "yes": "Ja",
+    "no": "Nein",
+    "range_order": "Das Enddatum darf nicht vor dem Startdatum liegen.",
+    "export_failed": "Der Export konnte nicht erstellt werden.",
+    "export_too_large": "Dieser Export ist zu groß. Grenzen Sie die Filter ein und versuchen Sie es erneut.",
+    "use_filters": "Diese Filter verwenden"
+  },
+  "domains": {
+    "people": "Mitarbeitende",
+    "attendance_time": "Anwesenheit und Zeit",
+    "leave": "Urlaub",
+    "payroll": "Gehaltsabrechnung",
+    "statutory": "Gesetzliches",
+    "talent": "Talente",
+    "recruitment": "Recruiting",
+    "assets": "Betriebsmittel",
+    "audit": "Audit"
+  },
+  "filters": {
+    "period": "Zeitraum",
+    "from": "Von",
+    "to": "Bis",
+    "legalEntityId": "Rechtseinheit",
+    "location": "Standort",
+    "department": "Abteilung",
+    "costCentre": "Kostenstelle",
+    "status": "Status",
+    "search": "Suche",
+    "all": "Alle"
+  },
+  "export": {
+    "generated": "Erstellt am {date}, {rows, plural, one {# Zeile} other {# Zeilen}}",
+    "confidential": "Vertraulich. Enthält personenbezogene Daten; nur an berechtigte Personen weitergeben."
+  },
+  "columns": {
+    "employee_code": "Personalnummer",
+    "employee_name": "Mitarbeiter",
+    "designation": "Position",
+    "department": "Abteilung",
+    "location": "Standort",
+    "legal_entity": "Rechtseinheit",
+    "category": "Kategorie",
+    "status": "Status",
+    "joining_date": "Eintrittsdatum",
+    "manager_name": "Führungskraft",
+    "active": "Aktiv",
+    "on_notice": "In Kündigungsfrist",
+    "separated": "Ausgeschieden",
+    "total": "Gesamt",
+    "present_days": "Anwesenheitstage",
+    "absent_days": "Abwesenheitstage",
+    "weekly_off_days": "Wöchentliche freie Tage",
+    "leave_days": "Urlaubstage",
+    "overtime_minutes": "Überstunden",
+    "gate_pass_minutes": "Passierschein-Zeit",
+    "attendance_date": "Datum",
+    "shift_code": "Schicht",
+    "break_start_time": "Pausenbeginn",
+    "break_end_time": "Pausenende",
+    "break_minutes": "Pausendauer",
+    "break_type": "Pausenart",
+    "deducted": "Abgezogen",
+    "leave_type": "Urlaubsart",
+    "days": "Tage",
+    "requests": "Anträge",
+    "month": "Monat",
+    "approved_days": "Genehmigte Tage",
+    "pending_days": "Ausstehende Tage",
+    "rejected_days": "Abgelehnte Tage",
+    "period": "Zeitraum",
+    "run": "Abrechnungslauf",
+    "currency": "Währung",
+    "gross": "Brutto",
+    "deductions": "Abzüge",
+    "net": "Netto",
+    "shift": "Schicht",
+    "attended_days": "Gearbeitete Tage",
+    "payable_ot_minutes": "Zu vergütende Überstunden",
+    "basic": "Grundgehalt",
+    "head": "Gesetzliche Abgabe",
+    "state_code": "Bundesstaat",
+    "employee_share": "Arbeitnehmeranteil",
+    "employer_share": "Arbeitgeberanteil",
+    "employees": "Mitarbeitende",
+    "due_date": "Fälligkeitsdatum",
+    "overdue_days": "Tage überfällig",
+    "occurred_at": "Wann",
+    "action": "Aktion",
+    "entity_type": "Datensatztyp",
+    "actor": "Von",
+    "reason": "Grund"
+  },
+  "catalog": {
+    "employee_master": {
+      "title": "Mitarbeiterstamm",
+      "description": "Alle Mitarbeiter in Ihrem Zuständigkeitsbereich mit Abteilung, Standort, Rechtseinheit, Status und Führungskraft."
+    },
+    "headcount_by_department": {
+      "title": "Mitarbeiterzahl nach Abteilung",
+      "description": "Aktive, in Kündigungsfrist befindliche und ausgeschiedene Mitarbeitende nach Abteilung und Standort."
+    },
+    "attrition_register": {
+      "title": "Fluktuationsregister",
+      "description": "Austritte nach Zeitraum mit Grund, Betriebszugehörigkeit und Abteilung."
+    },
+    "team_attendance_summary": {
+      "title": "Anwesenheitsübersicht des Teams",
+      "description": "Tage mit Anwesenheit, Abwesenheit, Wochenruhe und Urlaub sowie Überstunden je Mitarbeiter für einen Datumsbereich."
+    },
+    "break_register": {
+      "title": "Pausenregister",
+      "description": "Jede Pause innerhalb einer Arbeitssitzung mit Dauer, Art und der Angabe, ob sie abgezogen wurde."
+    },
+    "overtime_register": {
+      "title": "Überstundenregister",
+      "description": "Genehmigte und zu vergütende Überstunden je Mitarbeiter und Tag."
+    },
+    "muster_roll": {
+      "title": "Anwesenheitsliste",
+      "description": "Gesetzliche tägliche Anwesenheitsliste für einen Zeitraum und einen Betrieb."
+    },
+    "leave_by_type": {
+      "title": "Urlaub nach Art",
+      "description": "Genehmigte Urlaubstage und Anträge je Urlaubsart in den letzten sechs Monaten."
+    },
+    "leave_monthly_trend": {
+      "title": "Monatlicher Urlaubstrend",
+      "description": "Genehmigte, ausstehende und abgelehnte Urlaubstage pro Monat."
+    },
+    "leave_balance": {
+      "title": "Urlaubssaldo",
+      "description": "Anfangssaldo, aufgelaufener Anspruch, genommener Urlaub und Endsaldo je Mitarbeiter und Urlaubsart."
+    },
+    "payslip_register": {
+      "title": "Gehaltsabrechnungsregister",
+      "description": "Gehaltsabrechnungen mit Brutto, Abzügen und Netto nach Zeitraum und Status."
+    },
+    "wage_register": {
+      "title": "Lohnregister",
+      "description": "Monatslöhne mit Anwesenheit, Überstunden, Brutto und Netto je Mitarbeiter; Vergütungsfelder sind ohne Vergütungszugriff ausgeblendet."
+    },
+    "salary_variance": {
+      "title": "Gehaltsabweichung",
+      "description": "Monatliche Veränderung von Brutto und Netto mit den Einflussfaktoren."
+    },
+    "loan_register": {
+      "title": "Register für Darlehen und Vorschüsse",
+      "description": "Offene Darlehen und Vorschüsse mit Kapital, Rückzahlungen und ausstehendem Saldo."
+    },
+    "statutory_dues": {
+      "title": "Gesetzliche Abgaben",
+      "description": "PF, ESI, PT, LWF und TDS, die für einen Zeitraum zu zahlen sind, mit Fälligkeitsdaten, Challans und überfälligen Tagen."
+    },
+    "pf_ecr_register": {
+      "title": "PF-ECR-Register",
+      "description": "Beiträge zum Vorsorgefonds im Layout für elektronische Challans mit Meldung."
+    },
+    "gratuity_form_f": {
+      "title": "Register der Gratuity-Nominierungen",
+      "description": "Eingegangene und ausstehende Gratuity-Nominierungen je Betrieb."
+    },
+    "performance_ratings": {
+      "title": "Leistungsbewertungen",
+      "description": "Beurteilungsnoten nach Abteilung und Zyklus mit Verteilung."
+    },
+    "hiring_funnel": {
+      "title": "Recruiting-Trichter",
+      "description": "Von Bewerbungen über Angebote bis zu Neueintritten, nach Stellenanforderung und Zeitraum."
+    },
+    "asset_register": {
+      "title": "Betriebsmittelregister",
+      "description": "Betriebsmittel des Unternehmens mit zugewiesener Person, Standort und Status."
+    },
+    "audit_trail": {
+      "title": "Audit-Protokoll",
+      "description": "Wer wann was getan hat, organisationsweit, neueste zuerst."
+    }
+  },
+  "statuses": {
+    "active": "Aktiv",
+    "on_leave": "Im Urlaub",
+    "on_notice": "In Kündigungsfrist",
+    "resigned": "Gekündigt",
+    "separated": "Ausgeschieden",
+    "generated": "Erstellt",
+    "published": "Veröffentlicht",
+    "viewed": "Angesehen",
+    "archived": "Archiviert",
+    "pending": "Ausstehend",
+    "filed": "Eingereicht",
+    "late": "Verspätet"
+  }
+}

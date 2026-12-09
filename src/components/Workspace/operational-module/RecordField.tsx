@@ -7,6 +7,7 @@ import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { fetchLookup, NS, type LookupState, type Option, type ResolvedField, type Translate } from "./data";
 import styles from "../OperationalModuleView.module.css";
+import { FilledField, FilledFieldFrame } from "@/components/Common/FilledField";
 
 type Props = {
   field: ResolvedField;
@@ -17,6 +18,9 @@ type Props = {
   t: Translate;
   onChange: (value: unknown) => void;
 };
+
+/** Field label with the "(optional)" marker for non-required fields; required ones get the frame's `*`. */
+const fieldLabel = (field: ResolvedField, t: Translate) => (field.required ? field.label : <>{field.label}<em className={styles.optional}>{t(`${NS}.text_optional`, "(optional)")}</em></>);
 
 const text = (value: unknown) => (value === undefined || value === null ? "" : String(value));
 
@@ -31,7 +35,6 @@ function SearchableSelect({ field, id, value, error, lookup, t, onChange }: Prop
   const current = text(value);
   const selected = options.find((option) => option.value === current) ?? base.find((option) => option.value === current) ?? (current ? { value: current, label: current } : null);
   const unavailable = lookup?.status === "error";
-  const errorId = `${id}-error`;
 
   const search = (input: string) => {
     if (!field.lookup) return;
@@ -65,20 +68,19 @@ function SearchableSelect({ field, id, value, error, lookup, t, onChange }: Prop
         loadingText={t(`${NS}.text_loading_options`, "Loading…")}
         slotProps={{ popper: { disablePortal: false } }}
         renderInput={(params) => (
-          <div ref={params.InputProps.ref} className={styles.comboInput}>
-            <input
-              {...params.inputProps}
-              name={field.key}
-              required={field.required}
-              aria-required={field.required}
-              aria-invalid={Boolean(error)}
-              aria-describedby={error || unavailable ? errorId : undefined}
-              placeholder={t(`${NS}.placeholder_select`, "Search {label}", { label: field.label })}
-            />
+          <div ref={params.InputProps.ref}>
+            <FilledFieldFrame id={id} label={fieldLabel(field, t)} required={field.required} error={error} hint={unavailable ? lookup.message : undefined}>
+              {(control) => (
+                <input
+                  {...params.inputProps}
+                  {...control}
+                  name={field.key}
+                />
+              )}
+            </FilledFieldFrame>
           </div>
         )}
       />
-      {unavailable && !error && <span id={errorId} className={styles.fieldHint}>{lookup.message}</span>}
     </>
   );
 }
@@ -86,54 +88,40 @@ function SearchableSelect({ field, id, value, error, lookup, t, onChange }: Prop
 /** One form control chosen by field type (registry field definition). */
 export default function RecordField(props: Props) {
   const { field, id, value, error, t, onChange } = props;
-  const errorId = `${id}-error`;
-  const common = {
-    id,
-    name: field.key,
-    required: field.required,
-    "aria-required": field.required,
-    "aria-invalid": Boolean(error),
-    "aria-describedby": error ? errorId : undefined,
-  };
   const isSelect = field.lookup !== null || field.choices.length > 0;
-  const numeric = Number(value);
-  const min = field.min ?? 0;
-  const step = field.step ?? 1;
-
-  let control;
+  if (isSelect) return <SearchableSelect {...props} />;
+  const filled = { id, name: field.key, label: fieldLabel(field, t), required: field.required, error };
+  if (field.type === "textarea") return <FilledField as="textarea" {...filled} rows={3} value={text(value)} onChange={(event) => onChange(event.target.value)} />;
+  if (field.type !== "file" && field.type !== "checkbox" && field.derive?.kind !== "inclusiveDays") {
+    const type = field.type === "time" || /time/i.test(field.control ?? "") ? "time" : field.type || "text";
+    return <FilledField {...filled} type={type} min={field.min} max={field.max} step={field.step} value={text(value)} onChange={(event) => onChange(event.target.value)} />;
+  }
   if (field.type === "file") {
-    control = (
-      <>
-        <input {...common} type="file" onChange={(event) => onChange(event.target.files?.[0]?.name ?? "")} />
-        <span className={styles.fieldHint}>{t(`${NS}.text_file_name_only`, "Only the file name is recorded here. Store the document itself in the Document Vault.")}</span>
-      </>
-    );
-  } else if (field.type === "checkbox") {
-    control = <input {...common} type="checkbox" className={styles.checkbox} checked={value === true} onChange={(event) => onChange(event.target.checked)} />;
-  } else if (isSelect) {
-    control = <SearchableSelect {...props} />;
-  } else if (field.derive?.kind === "inclusiveDays") {
-    control = (
+    return <FilledField {...filled} type="file" hint={t(`${NS}.text_file_name_only`, "Only the file name is recorded here. Store the document itself in the Document Vault.")} onChange={(event) => onChange(event.target.files?.[0]?.name ?? "")} />;
+  }
+
+  if (field.derive?.kind === "inclusiveDays") {
+    const numeric = Number(value);
+    const min = field.min ?? 0;
+    const step = field.step ?? 1;
+    return (
       <span className={styles.stepControl}>
         <IconButton type="button" aria-label={t(`${NS}.aria-label_decrease_days`, "Decrease days")} disabled={!Number.isFinite(numeric) || numeric <= min} onClick={() => onChange(Math.max(min, numeric - step))}><RemoveIcon /></IconButton>
-        <input {...common} type="number" min={field.min} max={field.max} step={field.step} value={text(value)} onChange={(event) => onChange(event.target.value)} />
+        <FilledField {...filled} type="number" min={field.min} max={field.max} step={field.step} value={text(value)} onChange={(event) => onChange(event.target.value)} />
         <IconButton type="button" aria-label={t(`${NS}.aria-label_increase_days`, "Increase days")} disabled={field.max !== undefined && numeric >= field.max} onClick={() => onChange(Math.min(field.max ?? Number.MAX_SAFE_INTEGER, (Number.isFinite(numeric) ? numeric : 0) + step))}><AddIcon /></IconButton>
       </span>
     );
-  } else if (field.type === "textarea") {
-    control = <textarea {...common} rows={3} value={text(value)} onChange={(event) => onChange(event.target.value)} />;
-  } else {
-    const type = field.type === "time" || /time/i.test(field.control ?? "") ? "time" : field.type || "text";
-    control = <input {...common} type={type} min={field.min} max={field.max} step={field.step} value={text(value)} onChange={(event) => onChange(event.target.value)} />;
   }
 
+  const errorId = `${id}-error`;
   return (
-    <label htmlFor={id}>
+    <label htmlFor={id} className={styles.checkField}>
       <span>
         {field.label}
         {field.required ? <b aria-hidden> *</b> : <em className={styles.optional}>{t(`${NS}.text_optional`, "(optional)")}</em>}
       </span>
-      {control}
+      <input id={id} name={field.key} required={field.required} aria-required={field.required} aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined}
+        type="checkbox" className={styles.checkbox} checked={value === true} onChange={(event) => onChange(event.target.checked)} />
       {error && <span id={errorId} role="alert" className={styles.fieldError}>{error}</span>}
     </label>
   );

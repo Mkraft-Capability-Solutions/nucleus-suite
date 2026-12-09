@@ -2,6 +2,7 @@ import "server-only";
 
 import { HttpError } from "@/server/platform/http";
 import type { Access } from "@/server/platform/access";
+import { assetBoard } from "./boards/assets";
 import { attendanceBoard } from "./boards/attendance";
 import { governanceBoard } from "./boards/governance";
 import { hrOperations, peopleCommandCentre } from "./boards/people";
@@ -13,10 +14,10 @@ import {
   performanceExtras, talentExtras,
 } from "./boards/extras";
 import { rankInsights } from "./compose";
-import { canAny, organisationContext, plain, runAll, type Scope } from "./query";
-import { BOARD_IDS, type Board, type BoardFilters, type BoardId, type FilterOptions, type Insight, type Kpi, type Panel } from "./types";
+import { canAny, DEPARTMENT_LABEL, LOCATION_LABEL, organisationContext, plain, runAll, type Scope } from "./query";
+import { BOARD_IDS, type Board, type BoardFilters, type BoardId, type BoardNoticeCode, type FilterOptions, type Insight, type Kpi, type Panel } from "./types";
 
-type Built = { kpis: Kpi[]; panels: Panel[]; insights: Array<string | Insight>; employeesInScope: number | null; notice?: string; audience?: string; evidence?: string[] };
+type Built = { kpis: Kpi[]; panels: Panel[]; insights: Array<string | Insight>; employeesInScope: number | null; notice?: string; noticeCode?: BoardNoticeCode; audience?: string; evidence?: string[] };
 type Extras = Panel[] | { panels: Panel[]; insights: Insight[] };
 
 
@@ -62,6 +63,7 @@ export const BOARD_DEFINITIONS: Record<BoardId, {
   s8: { title: "Employee home", permissions: "member", filters: false, audience: "Your own records", build: withExtras(employeeHome, personal(employeeExtras), { order: ["payslip", "my-goals", "allocation", "actions", "balances", "timesheet", "hours", "requests", "learning", "reporting"] }) },
   s9: { title: "Capability", permissions: ["employee.write", "hr.lifecycle.read"], filters: true, audience: "The whole organisation", build: withExtras(capabilityBoard, capabilityExtras, { order: ["skill-matrix", "skill-deficit", "gap-to-path", "skills", "proficiency", "capability-movement", "programme-funnel", "completions", "department", "learning-hours", "learning-impact", "overdue"] }) },
   s10: { title: "Workspace governance", permissions: ["tenant.manage", "role.manage", "audit.read"], filters: false, audience: "The whole organisation", build: withExtras(governanceBoard, governanceExtras, { order: ["activity", "roles", "actions", "recent", "modules", "integrations", "agents", "model-register", "ai"] }) },
+  s11: { title: "Asset operations", permissions: ["workforce.assets.team.read"], filters: false, audience: "The whole organisation", build: assetBoard },
 };
 
 export function isBoardId(value: string): value is BoardId {
@@ -105,6 +107,7 @@ export async function buildBoard(access: Access, board: BoardId, filters: BoardF
     insights: built.insights,
     ...(built.evidence?.length ? { evidence: built.evidence } : {}),
     ...(built.notice ? { notice: built.notice } : {}),
+    ...(built.noticeCode ? { noticeCode: built.noticeCode } : {}),
   };
 }
 
@@ -118,10 +121,16 @@ export async function boardFilterOptions(access: Access): Promise<FilterOptions 
   // $3: the member's own employee record, for the "My location" and "My department" presets.
   const data = await runAll(access, {
     options: plain(scope, `
-      select array(select distinct nullif(trim(location), '') from employees where tenant_id = $1::uuid and nullif(trim(location), '') is not null order by 1) as locations,
-        array(select distinct nullif(trim(department), '') from employees where tenant_id = $1::uuid and nullif(trim(department), '') is not null order by 1) as departments,
-        (select nullif(trim(location), '') from employees where tenant_id = $1::uuid and id = $3::uuid) as my_location,
-        (select nullif(trim(department), '') from employees where tenant_id = $1::uuid and id = $3::uuid) as my_department`, [access.context.employeeId ?? null]),
+      with labelled as (
+        select e.id, ${LOCATION_LABEL} as location, ${DEPARTMENT_LABEL} as department
+        from employees e
+        left join departments dep on dep.tenant_id = e.tenant_id and dep.attributes->>'code' = e.department
+        left join locations loc on loc.tenant_id = e.tenant_id and loc.attributes->>'code' = e.location
+        where e.tenant_id = $1::uuid)
+      select array(select distinct location from labelled where location is not null order by 1) as locations,
+        array(select distinct department from labelled where department is not null order by 1) as departments,
+        (select location from labelled where id = $3::uuid) as my_location,
+        (select department from labelled where id = $3::uuid) as my_department`, [access.context.employeeId ?? null]),
   });
   const row = data.options?.[0] ?? {};
   return {

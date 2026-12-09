@@ -1,0 +1,116 @@
+/* KPI infographic: a small ring, an icon run or a split bar filling a KPI card's spare area. Tokens only (workspace
+   theme tokens); every size is bounded so the figure can never grow past its card. */
+
+.figure {
+  --kf-accent: var(--signal);
+  --kf-track: var(--line);
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--s2);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  color: var(--kf-accent);
+}
+
+.figure[data-hue="6"] { --kf-accent: var(--info); }
+
+/* Ring (share of a whole). */
+.ring {
+  display: block;
+  inline-size: var(--s6);
+  block-size: var(--s6);
+  flex: none;
+  transform: rotate(-90deg);
+}
+
+.ringTrack,
+.ringValue,
+.ringOver {
+  fill: none;
+  stroke-width: 4;
+}
+
+.ringTrack { stroke: var(--kf-track); }
+.ringValue { stroke: var(--kf-accent); stroke-linecap: round; }
+.ringOver { stroke: var(--status-ok); stroke-linecap: round; }
+
+.ringOverMark {
+  fill: none;
+  stroke: var(--kf-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform: rotate(90deg);
+  transform-origin: center;
+}
+
+/* Icon run (count out of a total): one row of small glyphs that wraps inside the card. */
+.icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  max-inline-size: 100%;
+}
+
+.icon,
+.more {
+  display: block;
+  inline-size: var(--fs-md);
+  block-size: var(--fs-md);
+  flex: none;
+}
+
+.icon path { fill: var(--kf-track); }
+.icon[data-on="true"] path { fill: var(--kf-accent); }
+
+.more path {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+/* Split bar (categories) with a text legend. */
+.split { inline-size: 100%; }
+
+.bar {
+  display: flex;
+  inline-size: 100%;
+  block-size: var(--s2);
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--kf-track);
+}
+
+.seg { display: block; block-size: 100%; }
+
+.dynInlineSize { inline-size: var(--ic-1); }
+
+.s0 { --kf-seg: var(--signal); }
+.s1 { --kf-seg: var(--info); }
+.s2 { --kf-seg: var(--status-ok); }
+.s3 { --kf-seg: var(--pending); }
+
+.seg.s0, .seg.s1, .seg.s2, .seg.s3 { background: var(--kf-seg); }
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+
+.legend li::before {
+  content: "";
+  display: inline-block;
+  inline-size: var(--s2);
+  block-size: var(--s2);
+  margin-inline-end: var(--s1);
+  border-radius: var(--r-pill);
+  background: var(--kf-seg);
+}
+
+.legend b { color: var(--text); font-weight: 600; }

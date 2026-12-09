@@ -1,0 +1,16 @@
+.card { margin-block: 10px; padding: 14px; border: 1px solid var(--signal); border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow-raise); display: flex; flex-direction: column; gap: 10px; }
+.head { display: flex; align-items: center; gap: 8px; }
+.badge { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 8px; border-radius: var(--r-pill); background: var(--signal-wash, var(--card-2)); color: var(--signal); }
+.title { margin: 0; font-size: 14px; font-weight: 600; color: var(--text); }
+.fields { margin: 0; display: grid; gap: 4px; }
+.row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding-block: 4px; border-bottom: 1px solid var(--line); }
+.row dt { color: var(--text-2); }
+.row dd { margin: 0; color: var(--text); font-weight: 600; text-align: end; overflow-wrap: anywhere; }
+.note { margin: 0; font-size: 12.5px; color: var(--text-3); }
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+.primary, .secondary { font: inherit; font-size: 14px; min-height: 32px; padding: 6px 14px; border-radius: var(--r-control); cursor: pointer; }
+.primary { border: 0; background: var(--signal); color: var(--on-signal); }
+.secondary { border: 1px solid var(--line); background: none; color: var(--text); }
+.primary:disabled, .secondary:disabled { opacity: .6; cursor: wait; }
+.primary:focus-visible, .secondary:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.result { margin: 8px 0; font-size: 14px; color: var(--text-2); }

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 export const learningPathSchema = z.object({
-  id: z.string().uuid().optional(),
-  tenantId: z.string().uuid(),
+  id: z.guid().optional(),
+  tenantId: z.guid(),
   courseId: z.string().min(1),
   title: z.string().min(3),
   mandatory: z.boolean().default(false),

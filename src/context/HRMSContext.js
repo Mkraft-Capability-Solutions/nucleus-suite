@@ -46,6 +46,9 @@ const HRMSContext = createContext();
 
 export const useHRMS = () => useContext(HRMSContext);
 
+// Shared by every provider mount on purpose (module scope), so concurrent mounts reuse one sync.
+const hrmsSync = { promise: null, last: 0 };
+
 export const HRMSProvider = ({ children }) => {
     const { user: authenticatedUser } = useAuth();
     // Appearance belongs to the root provider, so auth and route changes cannot reset it.
@@ -56,16 +59,21 @@ export const HRMSProvider = ({ children }) => {
 
     // --- TOAST NOTIFICATIONS ---
     const [toasts, setToasts] = useState([]);
-    const showToast = (title, message, type = 'info') => {
+    // One shared notifier: options = { action: { label, onClick }, duration } (both optional).
+    const showToast = (title, message, type = 'info', options = {}) => {
         const id = crypto.randomUUID();
-        setToasts(prev => [...prev, { id, title, message, type }].slice(-3));
+        setToasts(prev => [...prev, { id, title, message, type, createdAt: Date.now(), action: options.action, duration: options.duration }].slice(-4));
     };
     const removeToast = useCallback((id) => {
         setToasts(prev => prev.filter(t => t.id !== id));
     }, []);
 
     // --- 1. USER PROFILE ---
-    const { user: authUser } = useAuth();
+    const { user: authUser, tenantAccess } = useAuth();
+    // The member's own permissions (tenant/entitlements); null until they arrive. Lists the member may not read are
+    // never requested, so the shared sync makes no request the server would refuse.
+    const accessPermissions = Array.isArray(tenantAccess?.permissions) ? tenantAccess.permissions : null;
+    const canReadPayroll = accessPermissions ? (accessPermissions.includes('*') || accessPermissions.includes('payroll.read')) : null;
     const [user, setUser] = useState(() => authUser || authenticatedUser || { name: 'System User', role: 'EMPLOYEE', email: '', dept: 'General', location: 'HQ' });
     useEffect(() => {
         if (authUser) {
@@ -653,42 +661,41 @@ export const HRMSProvider = ({ children }) => {
         }
     };
 
-let globalHrmsSyncPromise = null;
-let lastHrmsSyncTimestamp = 0;
 const HRMS_SYNC_TTL_MS = 30000;
 
     // Live Database Sync for Central HRMS Context (People, Leaves, Requisitions, Loans, Announcements, Regularizations, Assets)
     useEffect(() => {
+        if (canReadPayroll === null) return undefined;
         let active = true;
         async function syncWithDb() {
             const now = Date.now();
-            if (globalHrmsSyncPromise) {
-                try { await globalHrmsSyncPromise; } catch {}
+            if (hrmsSync.promise) {
+                try { await hrmsSync.promise; } catch {}
                 return;
             }
-            if (now - lastHrmsSyncTimestamp < HRMS_SYNC_TTL_MS) {
+            if (now - hrmsSync.last < HRMS_SYNC_TTL_MS) {
                 return;
             }
-            lastHrmsSyncTimestamp = now;
-            globalHrmsSyncPromise = (async () => {
+            hrmsSync.last = now;
+            hrmsSync.promise = (async () => {
                 try {
                     return await Promise.allSettled([
                         fetch('/api/v1/people?pageSize=200'),
                         fetch('/api/v1/leave-requests?pageSize=100'),
                         fetch('/api/v1/requisitions'),
-                        fetch('/api/v1/loans?pageSize=100'),
+                        canReadPayroll ? fetch('/api/v1/loans?pageSize=100') : Promise.resolve(null),
                         fetch('/api/v1/announcements'),
                         fetch('/api/v1/regularizations'),
                         fetch('/api/v1/assets?pageSize=100'),
                         fetch('/api/v1/candidates')
                     ]);
                 } finally {
-                    setTimeout(() => { globalHrmsSyncPromise = null; }, 5000);
+                    setTimeout(() => { hrmsSync.promise = null; }, 5000);
                 }
             })();
 
             try {
-                const results = await globalHrmsSyncPromise;
+                const results = await hrmsSync.promise;
                 if (!active || !results) return;
                 const [empRes, leaveRes, reqRes, loanRes, annRes, regRes, assetRes, candRes, wfRes, docRes] = results;
 
@@ -847,7 +854,7 @@ const HRMS_SYNC_TTL_MS = 30000;
                 }
 
                 // 3B. Loans from Database
-                if (loanRes.status === 'fulfilled' && loanRes.value.ok) {
+                if (loanRes.status === 'fulfilled' && loanRes.value?.ok) {
                     const loanJson = await loanRes.value.json().catch(() => null);
                     const rawLoans = Array.isArray(loanJson?.data) ? loanJson.data : (Array.isArray(loanJson?.items) ? loanJson.items : []);
                     if (rawLoans.length > 0) {
@@ -877,7 +884,8 @@ const HRMS_SYNC_TTL_MS = 30000;
                     }
                 }
 
-                // 4. Announcements from Database
+                // 4. Announcements from Database (the count is shown only once this read has answered)
+                setAnnouncementsLoaded(annRes.status === 'fulfilled' && Boolean(annRes.value?.ok));
                 if (annRes.status === 'fulfilled' && annRes.value.ok) {
                     const annJson = await annRes.value.json().catch(() => null);
                     const rawAnn = Array.isArray(annJson?.data) ? annJson.data : (Array.isArray(annJson?.items) ? annJson.items : []);
@@ -1005,9 +1013,20 @@ const HRMS_SYNC_TTL_MS = 30000;
                 console.warn('Central HRMSContext live sync error:', err);
             }
         }
-        syncWithDb();
-        return () => { active = false; };
-    }, []);
+        // The shared lists are not needed to render the first screen: load them once the browser is idle,
+        // so they never queue in front of the screen's own requests.
+        const idle = typeof window !== 'undefined' && 'requestIdleCallback' in window
+            ? window.requestIdleCallback(() => syncWithDb(), { timeout: 3000 })
+            : setTimeout(() => syncWithDb(), 1500);
+        // A screen that saved people through the API asks for a fresh read instead of patching local copies.
+        const onPeopleChanged = () => { hrmsSync.last = 0; void syncWithDb(); };
+        if (typeof window !== 'undefined') window.addEventListener('nucleus:people-changed', onPeopleChanged);
+        return () => {
+            active = false;
+            if (typeof window !== 'undefined') window.removeEventListener('nucleus:people-changed', onPeopleChanged);
+            if (typeof window !== 'undefined' && 'cancelIdleCallback' in window) window.cancelIdleCallback(idle); else clearTimeout(idle);
+        };
+    }, [canReadPayroll]);
 
     // --- 4B. MY TEAM PODS (Module 1 / Pod Directory) ---
     const [teamMembers, setTeamMembers] = useState([]);
@@ -1594,7 +1613,7 @@ const HRMS_SYNC_TTL_MS = 30000;
             title: projectData.title || 'New Project',
             desc: projectData.desc || 'Sprint deliverables and milestone tracking.',
             progress: Number(projectData.progress) || 0,
-            color: projectData.color || '#2DD4A8',
+            color: projectData.color || 'var(--status-ok)',
             due: projectData.due || 'In 30 days',
             members: projectData.members && projectData.members.length > 0 ? projectData.members : [],
             createdBy: user?.name || (user?.name || 'Employee'),
@@ -1632,6 +1651,7 @@ const HRMS_SYNC_TTL_MS = 30000;
 
     // --- 14. CMS: ANNOUNCEMENTS & BROADCASTS ---
     const [announcements, setAnnouncements] = useState([]);
+    const [announcementsLoaded, setAnnouncementsLoaded] = useState(false);
 
     const addAnnouncement = async (newAnn) => {
         const item = {
@@ -1965,7 +1985,7 @@ const HRMS_SYNC_TTL_MS = 30000;
             validateLeaveRestrictions, getLeaveAllocationForEmployee,
             employees, setEmployees, addEmployee, positions, documents, auditLogs,
             teamMembers, setTeamMembers,
-            announcements, addAnnouncement, togglePinAnnouncement, deleteAnnouncement,
+            announcements, announcementsLoaded, addAnnouncement, togglePinAnnouncement, deleteAnnouncement,
             triggerAutoAnnouncements,
             policyDocuments, addPolicyDocument,
             misMasterData, setMisMasterData, ingestMappedData,

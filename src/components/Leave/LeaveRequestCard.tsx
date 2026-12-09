@@ -69,7 +69,7 @@ export default function LeaveRequestCard({ request, ctx, onAction }: { request: 
       {actions.length > 0 && (
         <div className={`${styles.row} ${styles.mt}`}>
           {actions.map((action) => (
-            <button key={action} type="button" className={`${action === "approve" ? styles.primary : action === "reject" ? styles.danger : styles.secondary} ${styles.small}`} onClick={() => onAction(action)}>
+            <button data-intent={action === "approve" ? "success" : "danger"} key={action} type="button" className={`${action === "approve" ? styles.primary : action === "reject" ? styles.danger : styles.secondary} ${styles.small}`} onClick={() => onAction(action)}>
               {t(`${NS}.${LABELS[action][0]}`, LABELS[action][1])}
             </button>
           ))}

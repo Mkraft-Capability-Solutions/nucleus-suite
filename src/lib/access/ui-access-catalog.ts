@@ -84,13 +84,15 @@ function normalise(code: string): string {
 }
 
 /** Matches the server's universal bypass in identity/authorization. */
+/** Roles that see and use every page and card of their own organisation: owner and super_admin (owner directive;
+ * decided by the role code from the database, never by an email address). */
 export function isSuperAdminRoleCode(code: string): boolean {
-  return normalise(code) === "superadmin";
+  return ["superadmin", "owner"].includes(normalise(code));
 }
 
-/** Roles that receive every active permission at sign-in (identity/tenant-context rule). */
+/** Roles shown as privileged in the access studio (admin/superadmin codes are retired and reserved: ADR NEW_0018 D5). */
 export function isPrivilegedRoleCode(code: string): boolean {
-  return ["superadmin", "admin", "owner", "hrmanager", "payrolladmin"].includes(normalise(code));
+  return ["owner", "hradmin", "hrmanager", "payrolladmin"].includes(normalise(code));
 }
 
 function hasAll(permissions: ReadonlySet<string>, required: readonly string[]): boolean {

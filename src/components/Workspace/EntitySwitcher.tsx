@@ -1,11 +1,17 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ChevronDown from "@mui/icons-material/ExpandMore";
 import Business from "@mui/icons-material/ApartmentOutlined";
 import Check from "@mui/icons-material/Check";
+import Refresh from "@mui/icons-material/Refresh";
 import { useTranslation } from "@/context/I18nContext";
+import { useAuth } from "@/context/AuthContext";
 import styles from "./EntitySwitcher.module.css";
+import own from './EntitySwitcher.module.css';
+import { FilledField } from "@/components/Common/FilledField";
+import { userErrorMessage } from "@/lib/errors/user-message";
+import iconSize from "@/styles/icon-size.module.css";
 
 /** Mirrors src/server/organization/active-entity.ts (HierarchyNode, ActiveEntity). */
 export type HierarchyNode = {
@@ -31,13 +37,22 @@ function flatten(nodes: HierarchyNode[], depth = 0, out: Row[] = []): Row[] {
 
 async function readJson<T>(response: Response): Promise<T> {
   const body = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(body?.error?.message ?? `HTTP ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error(userErrorMessage({ status: response.status })), { status: response.status });
   return body.data as T;
 }
 
 /** Header pill that scopes the workspace to one company of the group, or all of them for group administrators. */
+type TenantAccess = { tenant?: { id?: string; name?: string } | null; memberships?: Array<{ id: string; name: string }> } | null;
+type AuthShape = { tenantAccess?: TenantAccess; switchTenant: (tenantId: string) => Promise<boolean> };
+
 export default function EntitySwitcher() {
   const { t } = useTranslation();
+  // Organisations (tenants) the user belongs to: each is a separate company with its own data. Listed first so a
+  // member of several can switch from the header instead of the profile menu.
+  const { tenantAccess, switchTenant } = useAuth() as unknown as AuthShape;
+  const organisations = tenantAccess?.memberships ?? [];
+  const activeTenantId = tenantAccess?.tenant?.id ?? null;
+  const [switching, setSwitching] = useState<string | null>(null);
   const [tree, setTree] = useState<HierarchyNode[] | null>(null);
   const [active, setActive] = useState<ActiveEntity | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +98,7 @@ export default function EntitySwitcher() {
   }, [rows, query]);
 
   const selectedId = active?.selection && active.selection !== ALL ? active.selection.companyId : null;
-  const allLabel = t("components.Workspace.EntitySwitcher.all", "All group companies");
+  const allLabel = tenantAccess?.tenant?.name ?? t("components.Workspace.EntitySwitcher.all", "All group companies");
   const selectableCount = rows.filter((row) => row.node.selectable).length;
   const currentLabel = selectedId
     ? rows.find((row) => row.node.id === selectedId)?.node.legalName ?? allLabel
@@ -108,30 +123,55 @@ export default function EntitySwitcher() {
     }
   }
 
-  if (hidden || (tree && tree.length === 0)) return null;
+  async function chooseOrganisation(tenantId: string) {
+    if (tenantId === activeTenantId) { setOpen(false); return; }
+    setSwitching(tenantId);
+    // switchTenant reloads the workspace on success; on failure the menu stays open with the message.
+    if (!(await switchTenant(tenantId))) {
+      setSwitching(null);
+      setError(t("components.Workspace.EntitySwitcher.switch_error", "The organisation could not be opened."));
+    }
+  }
+
+  if ((hidden || (tree && tree.length === 0)) && organisations.length < 2) return null;
 
   return (
     <div ref={ref} className={styles.wrap}>
       <button type="button" className={styles.pill} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((v) => !v)}
         aria-label={t("components.Workspace.EntitySwitcher.aria", "Active company: {name}", { name: currentLabel })}>
-        <Business sx={{ fontSize: 16 }} aria-hidden="true" />
+        <Business className={iconSize.s16} aria-hidden="true" />
         <span className={styles.label}>{tree ? currentLabel : t("components.Workspace.EntitySwitcher.loading", "Loading companies…")}</span>
-        <ChevronDown sx={{ fontSize: 14 }} aria-hidden="true" />
+        <ChevronDown className={iconSize.s14} aria-hidden="true" />
       </button>
       {open && (
         <div className={styles.menu}>
-          <input className={styles.search} type="search" autoFocus value={query} onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("components.Workspace.EntitySwitcher.search", "Search companies")}
-            aria-label={t("components.Workspace.EntitySwitcher.search", "Search companies")} />
+          <FilledField compact className={styles.search} id="entity-switcher-search" type="search" autoFocus value={query} onChange={(event) => setQuery(event.target.value)}
+            label={t("components.Workspace.EntitySwitcher.search", "Search companies")} />
           {error && <div className={`${styles.state} ${styles.error}`} role="alert">{error} <button type="button" className={styles.item} onClick={() => void load()}>{t("components.Workspace.EntitySwitcher.retry", "Try again")}</button></div>}
           {!tree && !error && <div className={styles.state}>{t("components.Workspace.EntitySwitcher.loading", "Loading companies…")}</div>}
-          {tree && (
+          {organisations.length > 1 && !query && (
+            <>
+              <div className={styles.section}>{t("components.Workspace.EntitySwitcher.organisations", "Organisations")}</div>
+              <ul className={styles.list} role="listbox" aria-busy={switching !== null} aria-label={t("components.Workspace.EntitySwitcher.organisations", "Organisations")}>
+                {organisations.map((org) => (
+                  <li key={org.id} role="option" aria-selected={org.id === activeTenantId}>
+                    <button type="button" disabled={switching !== null} className={`${styles.item} ${org.id === activeTenantId ? styles.itemActive : ""}`} onClick={() => void chooseOrganisation(org.id)}>
+                      {org.name}
+                      {org.id === activeTenantId && <Check className={iconSize.s14} aria-hidden="true" />}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {tree && tree.length > 0 && <div className={styles.section}>{t("components.Workspace.EntitySwitcher.legal_entities", "Legal entities in this organisation")}</div>}
+            </>
+          )}
+          {tree && tree.length > 0 && (
             <ul className={styles.list} role="listbox" aria-busy={saving}>
               {active?.canSelectAll && !query && (
                 <li role="option" aria-selected={active.selection === ALL || !active.selection}>
-                  <button type="button" disabled={saving} className={`${styles.item} ${active.selection === ALL || !active.selection ? styles.itemActive : ""}`} style={{ paddingInlineStart: "0.5rem" }} onClick={() => void choose(ALL)}>
+                  <button type="button" disabled={saving} className={`${styles.item} ${active.selection === ALL || !active.selection ? styles.itemActive : ""} ${own.dynPaddingInlineStart}`} onClick={() => void choose(ALL)}>
                     {allLabel}
-                    {(active.selection === ALL || !active.selection) && <Check sx={{ fontSize: 14 }} aria-hidden="true" />}
+                    {(active.selection === ALL || !active.selection) && <Check className={iconSize.s14} aria-hidden="true" />}
                   </button>
                 </li>
               )}
@@ -139,9 +179,9 @@ export default function EntitySwitcher() {
               {filtered.map(({ node, depth }) => (
                 <li key={node.id} role="option" aria-selected={node.id === selectedId} aria-disabled={!node.selectable}>
                   <button type="button" disabled={!node.selectable || saving} className={`${styles.item} ${node.id === selectedId ? styles.itemActive : ""}`}
-                    style={{ paddingInlineStart: `${0.5 + (query ? 0 : depth) * 1}rem` }} onClick={() => void choose(node.id)}>
+                    style={{ "--depth": query ? 0 : depth } as CSSProperties} onClick={() => void choose(node.id)}>
                     {node.legalName}
-                    {node.id === selectedId && <Check sx={{ fontSize: 14 }} aria-hidden="true" />}
+                    {node.id === selectedId && <Check className={iconSize.s14} aria-hidden="true" />}
                     <span className={styles.meta}>{node.code ?? node.defaultCurrency}</span>
                   </button>
                 </li>
@@ -150,7 +190,12 @@ export default function EntitySwitcher() {
           )}
         </div>
       )}
-      {error && !open && <span className={styles.kicker} role="status">{error}</span>}
+      {/* Header stays one tidy row: a failed load is a small retry icon with the message as its label and tooltip. */}
+      {error && !open && (
+        <button type="button" className={styles.retryIcon} onClick={() => void load()} aria-label={`${error} ${t("components.Workspace.EntitySwitcher.retry", "Try again")}`} title={error}>
+          <Refresh fontSize="small" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

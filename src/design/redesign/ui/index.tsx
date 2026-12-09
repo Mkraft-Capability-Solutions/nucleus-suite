@@ -1,11 +1,14 @@
 "use client";
 
-import { forwardRef, useId, type ButtonHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { Children, createContext, forwardRef, isValidElement, useContext, useId, type ButtonHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Menu } from "@base-ui/react/menu";
 import { AlertCircle, CheckCircle2, Info, Inbox, RotateCw, X, type LucideIcon } from "lucide-react";
 import theme from "../theme.module.css";
 import ui from "./ui.module.css";
+import own from './index.module.css';
+import { FilledFieldFrame, type FilledControlProps } from "@/components/Common/FilledField";
+import { useTranslation } from "@/context/I18nContext";
 
 export { ui, theme };
 
@@ -32,13 +35,20 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: "md" | "sm";
   icon?: LucideIcon;
   loading?: boolean;
+  /** Action intent for the app-wide raised button look (globals.css): success = save/approve/submit, danger = delete/reject, warning = hold/override. */
+  intent?: ButtonIntent;
 };
 
+export type ButtonIntent = "primary" | "success" | "danger" | "warning";
+
+const VARIANT_INTENT: Partial<Record<NonNullable<ButtonProps["variant"]>, ButtonIntent>> = { primary: "primary", danger: "danger" };
+
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "secondary", size = "md", icon: Icon, loading = false, className, children, disabled, type = "button", ...rest }, ref,
+  { variant = "secondary", size = "md", icon: Icon, loading = false, intent, className, children, disabled, type = "button", ...rest }, ref,
 ) {
   return (
-    <button ref={ref} type={type} className={cx(ui.button, ui[variant], size === "sm" && ui.small, className)} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+    <button ref={ref} type={type} className={cx(ui.button, ui[variant], size === "sm" && ui.small, className)} disabled={disabled || loading} aria-busy={loading || undefined}
+      data-intent={intent ?? VARIANT_INTENT[variant]} {...rest}>
       {loading ? <span className={ui.spinner} aria-hidden="true" /> : Icon ? <Icon aria-hidden="true" /> : null}
       {children}
     </button>
@@ -71,7 +81,7 @@ export function initials(name: string): string {
 }
 
 export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
-  return <span className={ui.avatar} style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }} aria-hidden="true">{initials(name)}</span>;
+  return <span className={`${ui.avatar} ${own.avatarSize}`} style={{ '--ic-1': `${size}px`, '--ic-2': `${Math.round(size * 0.38)}px` }} aria-hidden="true">{initials(name)}</span>;
 }
 
 export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: ReactNode; title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
@@ -132,26 +142,51 @@ export function Alert({ tone = "info", children, action }: { tone?: "info" | "da
   return (
     <div className={cx(ui.alert, ui[`tone-${tone}`])} role={tone === "danger" ? "alert" : "status"}>
       <Icon aria-hidden="true" />
-      <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
+      <div className={own.dynFlexMinWidth} >{children}</div>
       {action}
     </div>
   );
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  return <Alert tone="danger" action={onRetry ? <Button size="sm" icon={RotateCw} onClick={onRetry}>Try again</Button> : undefined}>{message}</Alert>;
+  const { t } = useTranslation();
+  return <Alert tone="danger" action={onRetry ? <Button size="sm" icon={RotateCw} onClick={onRetry}>{t("common.retry", "Retry")}</Button> : undefined}>{message}</Alert>;
 }
 
 export function SkeletonRows({ rows = 6, columns = 5 }: { rows?: number; columns?: number }) {
+  const { t } = useTranslation();
   return (
-    <div role="status" aria-label="Loading" style={{ padding: "8px 16px", display: "grid", gap: 14 }}>
+    <div role="status" aria-label={t("common.loading", "Loading...")} className={own.dynPaddingDisplay} >
       {Array.from({ length: rows }, (_, row) => (
-        <div key={row} style={{ display: "grid", gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 16 }}>
-          {Array.from({ length: columns }, (_, column) => <span key={column} className={ui.skeleton} style={{ width: `${60 + ((row + column) % 4) * 10}%` }} />)}
+        <div key={row} className={own.dynDisplayGap} style={{ '--ic-1': `repeat(${columns}, 1fr)` }}>
+          {Array.from({ length: columns }, (_, column) => <span key={column} className={`${ui.skeleton ?? ''} ${own.skeletonDynWidth}`} style={{ '--ic-2': `${60 + ((row + column) % 4) * 10}%` }} />)}
         </div>
       ))}
     </div>
   );
+}
+
+/**
+ * The one state switch every data table goes through: skeleton while the first load runs, a localised problem with
+ * retry when it failed, a localised empty state (what is empty + the next action) when there are no rows, and the
+ * table itself otherwise. A table never renders bare and empty.
+ */
+export function TableState({ loading, error, onRetry, isEmpty, emptyTitle, emptyHint, emptyAction, columns = 5, rows = 5, children }: {
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  isEmpty: boolean;
+  emptyTitle: string;
+  emptyHint?: ReactNode;
+  emptyAction?: ReactNode;
+  columns?: number;
+  rows?: number;
+  children: ReactNode;
+}) {
+  if (error) return <ErrorState message={error} onRetry={onRetry} />;
+  if (loading && isEmpty) return <SkeletonRows rows={rows} columns={columns} />;
+  if (isEmpty) return <EmptyState title={emptyTitle} action={emptyAction}>{emptyHint}</EmptyState>;
+  return <>{children}</>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -178,24 +213,94 @@ export function Details({ items }: { items: Array<{ label: string; value: ReactN
 /* Form fields                                                         */
 /* ------------------------------------------------------------------ */
 
-export function Field({ id, label, required, hint, error, children }: { id: string; label: string; required?: boolean; hint?: ReactNode; error?: string | null; children: ReactNode }) {
+/**
+ * Field and the Input/Select/Textarea controls render the shared filled floating-label design
+ * (`@/components/Common/FilledField`), so redesigned modules and the rest of the app look the same.
+ *
+ * - Inside `<Field>`: the control picks up the frame's id-linked aria props and control class through context.
+ *   The label rests inside an empty text input/textarea and floats otherwise (select, date, file, custom children).
+ * - Standalone with `label`: the control renders its own filled frame (`hint`, `error`, `compact` apply).
+ * - Standalone without `label` (search boxes, toolbar pickers labelled by `aria-label`): the plain control, unchanged.
+ */
+type FieldControl = Omit<FilledControlProps, "required">;
+const FieldContext = createContext<FieldControl | null>(null);
+
+/** Merges the frame's control props under the caller's props (caller wins, classes combine). */
+function useFieldControl<P extends { className?: string; placeholder?: string }>(props: P, plainClass: string | undefined): P {
+  const control = useContext(FieldContext);
+  if (!control) return { ...props, className: cx(plainClass, props.className), placeholder: props.placeholder };
+  const { className: controlClass, ...aria } = control;
+  return { ...aria, ...props, className: cx(controlClass, props.className), placeholder: props.placeholder ?? aria.placeholder };
+}
+
+function isRestingControl(children: ReactNode): boolean {
+  const only = Children.toArray(children);
+  return only.length === 1 && isValidElement(only[0]) && (only[0].type === Input || only[0].type === Textarea);
+}
+
+export function Field({ id, label, required, hint, error, compact, className, children }: {
+  id: string; label: ReactNode; required?: boolean; hint?: ReactNode; error?: string | null; compact?: boolean; className?: string; children: ReactNode;
+}) {
   return (
-    <div className={ui.field}>
-      <label className={ui.label} htmlFor={id}>{label}{required && <span className={ui.required} aria-hidden="true">*</span>}</label>
-      {children}
-      {error ? <span className={ui.error} id={`${id}-error`}><AlertCircle size={12} aria-hidden="true" style={{ marginTop: 2 }} />{error}</span> : hint ? <span className={ui.hint} id={`${id}-hint`}>{hint}</span> : null}
-    </div>
+    <FilledFieldFrame id={id} label={label} required={required} hint={hint} error={error ?? undefined} compact={compact} className={className} floated={!isRestingControl(children)}>
+      {/* `required` stays visual + aria-required: native required would change submit behaviour of existing forms. */}
+      {({ required: _required, ...control }) => <FieldContext.Provider value={control}>{children}</FieldContext.Provider>}
+    </FilledFieldFrame>
   );
 }
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
-  return <input ref={ref} className={cx(ui.input, className)} {...rest} />;
+/** Props that let a standalone control render its own filled frame. */
+type FrameOwn = { label?: ReactNode; hint?: ReactNode; error?: ReactNode; compact?: boolean; frameClassName?: string };
+
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & FrameOwn>(function Input(
+  { label, hint, error, compact, frameClassName, ...props }, ref,
+) {
+  const inField = useContext(FieldContext);
+  const merged = useFieldControl(props, ui.input);
+  if (label !== undefined && !inField) {
+    const { id, required, className, placeholder: _p, ...rest } = props;
+    return (
+      <FilledFieldFrame id={id} label={label} hint={hint} error={error} compact={compact} required={required} className={frameClassName}>
+        {(control) => <input ref={ref} {...rest} {...control} className={cx(control.className, className)} />}
+      </FilledFieldFrame>
+    );
+  }
+  // A blank placeholder lets the floating label rest inside an empty field (CSS :placeholder-shown).
+  return <input ref={ref} {...merged} placeholder={merged.placeholder ?? " "} />;
 });
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, ...rest }, ref) {
-  return <select ref={ref} className={cx(ui.select, className)} {...rest} />;
+
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement> & FrameOwn>(function Select(
+  { label, hint, error, compact, frameClassName, ...props }, ref,
+) {
+  const inField = useContext(FieldContext);
+  const merged = useFieldControl(props, ui.select);
+  if (label !== undefined && !inField) {
+    const { id, required, className, ...rest } = props;
+    return (
+      <FilledFieldFrame id={id} label={label} hint={hint} error={error} compact={compact} required={required} className={frameClassName} floated>
+        {({ placeholder: _p, ...control }) => <select ref={ref} {...rest} {...control} className={cx(control.className, className)} />}
+      </FilledFieldFrame>
+    );
+  }
+  // A select has no placeholder: drop the frame's blank placeholder.
+  const { placeholder: _p, ...attrs } = merged as typeof merged & { placeholder?: string };
+  return <select ref={ref} {...attrs} />;
 });
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...rest }, ref) {
-  return <textarea ref={ref} className={cx(ui.textarea, className)} {...rest} />;
+
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & FrameOwn>(function Textarea(
+  { label, hint, error, compact, frameClassName, ...props }, ref,
+) {
+  const inField = useContext(FieldContext);
+  const merged = useFieldControl(props, ui.textarea);
+  if (label !== undefined && !inField) {
+    const { id, required, className, placeholder: _p, ...rest } = props;
+    return (
+      <FilledFieldFrame id={id} label={label} hint={hint} error={error} compact={compact} required={required} className={frameClassName}>
+        {(control) => <textarea ref={ref} {...rest} {...control} className={cx(control.className, className)} />}
+      </FilledFieldFrame>
+    );
+  }
+  return <textarea ref={ref} {...merged} placeholder={merged.placeholder ?? " "} />;
 });
 
 /* ------------------------------------------------------------------ */
@@ -211,7 +316,7 @@ export function Drawer({ open, onOpenChange, title, description, children, foote
         <Dialog.Backdrop className={cx(theme.scope, ui.backdrop)} />
         <Dialog.Popup className={cx(theme.scope, ui.drawer)}>
           <div className={ui.drawerHeader}>
-            <div style={{ minWidth: 0 }}>
+            <div className={own.dynMinWidth} >
               <Dialog.Title className={ui.drawerTitle}>{title}</Dialog.Title>
               {description && <Dialog.Description className={ui.drawerDescription}>{description}</Dialog.Description>}
             </div>
@@ -225,25 +330,7 @@ export function Drawer({ open, onOpenChange, title, description, children, foote
   );
 }
 
-export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel = "Cancel", tone = "primary", onConfirm, onCancel }: {
-  open: boolean; title: string; children: ReactNode; confirmLabel: string; cancelLabel?: string; tone?: "primary" | "danger"; onConfirm: () => void; onCancel: () => void;
-}) {
-  return (
-    <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className={cx(theme.scope, ui.backdrop, ui.dialogBackdrop)} />
-        <Dialog.Popup className={cx(theme.scope, ui.dialog)} role="alertdialog">
-          <Dialog.Title className={ui.dialogTitle}>{title}</Dialog.Title>
-          <Dialog.Description className={ui.dialogText} render={<div />}>{children}</Dialog.Description>
-          <div className={ui.actions} style={{ justifyContent: "flex-end", marginTop: 8 }}>
-            <Button onClick={onCancel}>{cancelLabel}</Button>
-            <Button variant={tone} onClick={onConfirm}>{confirmLabel}</Button>
-          </div>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
+export { ConfirmDialog } from "./ConfirmDialog";
 
 export type MenuAction = { label: string; icon?: LucideIcon; onSelect: () => void; disabled?: boolean; separatorBefore?: boolean };
 

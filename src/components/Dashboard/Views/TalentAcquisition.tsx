@@ -10,8 +10,10 @@ import { useCockpit } from "@/lib/cockpits/use-cockpit";
 import type { Source } from "@/lib/cockpits/source-types";
 import { FUNNEL_MILESTONES, type BridgeItem, type FunnelStage, type TalentAcquisitionData } from "@/lib/cockpits/talent-acquisition-command-types";
 import { ChartCard, CockpitError, CockpitLoading, KpiTile, PartialNotice, formatNumber, useT } from "../cockpit/CockpitParts";
+import { FilledField } from "@/components/Common/FilledField";
 import shared from "../DashboardShared.module.css";
 import styles from "./TalentAcquisition.module.css";
+import own from './TalentAcquisition.module.css';
 
 /**
  * Talent Acquisition Command (S4). Every figure comes from GET /api/v1/cockpits/talent-acquisition-command; a feed
@@ -149,18 +151,18 @@ export default function TalentAcquisition({ onNavigate }: { onNavigate?: (tab: s
           <h1 className={shared.screenTitle}>{t(`${NS}.text_title`, "Talent Acquisition Command")}</h1>
         </div>
         <div className={styles.headerTools}>
-          <select className={shared.periodSelect} disabled title={noFilter} aria-label={t(`${NS}.text_filter_label`, "Function")} defaultValue="all">
+          <FilledField as="select" compact className={shared.filterField} disabled title={noFilter} label={t(`${NS}.text_filter_label`, "Function")} defaultValue="all">
             <option value="all">{t(`${NS}.text_filter_all`, "All functions")}</option>
-          </select>
-          <button type="button" className={shared.primaryBtn} disabled={!onNavigate} title={onNavigate ? undefined : t(`${NS}.text_new_req_unavailable`, "Recruitment is not reachable from this view.")} onClick={() => onNavigate?.("recruitment")}>
+          </FilledField>
+          <button data-intent="primary" type="button" className={shared.primaryBtn} disabled={!onNavigate} title={onNavigate ? undefined : t(`${NS}.text_new_req_unavailable`, "Recruitment is not reachable from this view.")} onClick={() => onNavigate?.("recruitment")}>
             {t(`${NS}.text_new_requisition`, "+ New requisition")}
           </button>
         </div>
       </header>
 
       <div className={shared.kpiRow}>
-        <KpiTile icon={<Briefcase size={18} />} label={t(`${NS}.text_kpi_open_reqs`, "Open requisitions")} source={kpi(kpis.openRequisitions, kpis.openRequisitionsNote)} />
-        <KpiTile icon={<Users size={18} />} tone="sky" label={t(`${NS}.text_kpi_active_candidates`, "Active candidates")} source={kpi(kpis.activeCandidates, kpis.activeCandidatesNote)} />
+        <KpiTile icon={<Briefcase size={18} />} label={t(`${NS}.text_kpi_open_reqs`, "Open requisitions")} source={kpi(kpis.openRequisitions, kpis.openRequisitionsNote)} glyph="desk" />
+        <KpiTile icon={<Users size={18} />} tone="sky" label={t(`${NS}.text_kpi_active_candidates`, "Active candidates")} source={kpi(kpis.activeCandidates, kpis.activeCandidatesNote)} glyph="person" />
         <KpiTile icon={<FileText size={18} />} label={t(`${NS}.text_kpi_offers_outstanding`, "Offers outstanding")} source={kpi(kpis.offersOutstanding, kpis.offersOutstandingNote)} />
         <KpiTile icon={<UserPlus size={18} />} tone="sky" label={t(`${NS}.text_kpi_postings`, "Active job postings")} source={kpi(kpis.activePostings, t(`${NS}.text_kpi_postings_note`, "Job postings on record"))} />
         <KpiTile icon={<Clock size={18} />} label={t(`${NS}.text_kpi_time_to_hire`, "Time to hire")} source={kpi(kpis.timeToHireDays, kpis.timeToHireNote)} unit={t(`${NS}.text_unit_days`, " d")} />
@@ -175,13 +177,13 @@ export default function TalentAcquisition({ onNavigate }: { onNavigate?: (tab: s
           {funnel.total === 0 ? <p className={styles.empty}>{t(`${NS}.text_no_applications`, "No applications are recorded yet.")}</p> : (
             <>
               <div className={styles.funnelLayout}>
-                {options && <NucleusChart option={options.funnel} style={{ height: 220, width: "100%" }} />}
+                {options && <NucleusChart option={options.funnel} className={own.dynHeightWidth}  />}
                 <ul className={styles.stageList}>
                   {funnel.stages.map((stage, i) => {
                     const rate = funnel.conversions[i]?.percent;
                     return (
                       <li key={stage.label} className={styles.stageRow}>
-                        <span className={styles.stageName}><span className={styles.stageDot} style={{ backgroundColor: colors[i % colors.length] }} aria-hidden="true" />{funnelLabel(stage, i, t)}</span>
+                        <span className={styles.stageName}><span className={`${styles.stageDot ?? ''} ${own.stageDotDynBackgroundColor}`} style={{ '--ic-1': colors[i % colors.length] }} aria-hidden="true" />{funnelLabel(stage, i, t)}</span>
                         <span className={styles.stageFigures}>
                           <strong className={styles.stageValue}>{formatNumber(stage.value, locale)}</strong>
                           {rate !== null && rate !== undefined && <span className={styles.stageRate}>{t(`${NS}.text_stage_rate`, "{rate}% from prior", { rate: formatNumber(rate, locale, 1) })}</span>}
@@ -222,7 +224,7 @@ export default function TalentAcquisition({ onNavigate }: { onNavigate?: (tab: s
         <ChartCard span={7} title={t(`${NS}.text_card_bridge`, "Offer-to-joining bridge")} subtitle={t(`${NS}.text_card_bridge_sub`, "Where applications stand between offer and Day 1")} source={bridgeSource}>
           {bridge.items.length === 0 ? <p className={styles.empty}>{t(`${NS}.text_no_offers`, "No application has reached an offer yet.")}</p> : (
             <>
-              {options && <NucleusChart option={options.bridge} style={{ height: 260, width: "100%" }} />}
+              {options && <NucleusChart option={options.bridge} className={own.dynHeightWidth2}  />}
               <p className={styles.note}>{bridge.note}</p>
             </>
           )}

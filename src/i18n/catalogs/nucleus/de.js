@@ -7,7 +7,7 @@
  * Description : "nucleus" catalog, German (de) translation of en.js.
  * =============================================================================
  */
-export default {
+const catalog = {
   meta: {
     title: 'Nucleus HRMS | KI-natives HR von MultipliersKraft',
     description: 'Nucleus vereint Recruiting, Onboarding, Zeiterfassung, Payroll, Performance, Lernen und Engagement in einem intelligenten Kern – mit Nucleus AI und Volt Voice. Jetzt Live-Demo buchen.',
@@ -532,6 +532,7 @@ export default {
     company: 'Unternehmen',
     companyPlaceholder: 'Name des Unternehmens',
     employees: 'Mitarbeitende',
+    teamSizes: { upTo50: '1–50', upTo200: '51–200', upTo500: '201–500', over500: '500+' },
     focus: 'Worauf sollen wir uns konzentrieren?',
     focusAreas: { full: 'Gesamter HR-Lebenszyklus', attendance: 'Zeiten, Urlaub und Payroll', performance: 'Performance und Engagement', volt: 'Volt Early Access' },
     back: 'Zurück',
@@ -597,3 +598,5 @@ export default {
     skip: 'Zum Inhalt springen', // Machine translation; pending native-speaker review.
   },
 };
+
+export default catalog;

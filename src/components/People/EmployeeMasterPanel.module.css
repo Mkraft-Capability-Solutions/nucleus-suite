@@ -1,0 +1,86 @@
+/* Employee master panel — tokens only (src/app/(suite)/tokens.css); logical properties for RTL. */
+
+.panel { display: flex; flex-direction: column; gap: 1rem; min-inline-size: 0; }
+.form { display: flex; flex-direction: column; gap: 1rem; }
+
+.panelHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.title { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text); }
+.subtitle { margin: 0.2rem 0 0; font-size: 0.8125rem; color: var(--text-2); }
+.subtle { margin: 0; font-size: 0.8125rem; color: var(--text-3); display: block; }
+.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.btnPrimary, .btnSecondary, .revealBtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+  min-block-size: 2.5rem; padding-inline: 0.9rem; border-radius: var(--r-control);
+  font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer;
+}
+.btnPrimary { background: var(--signal); color: var(--on-signal); border: 1px solid var(--signal-ink); }
+.btnSecondary { background: var(--card); color: var(--text); border: 1px solid var(--line); }
+.btnPrimary:disabled, .btnSecondary:disabled { opacity: 0.6; cursor: not-allowed; }
+.btnPrimary:focus-visible, .btnSecondary:focus-visible, .revealBtn:focus-visible, .control:focus-visible {
+  outline: 2px solid var(--signal); outline-offset: 2px;
+}
+
+.section { border: 1px solid var(--line); border-radius: var(--r-card); background: var(--card); padding: 1rem; display: flex; flex-direction: column; gap: 0.85rem; }
+.sectionHead { display: flex; align-items: flex-start; gap: 0.6rem; }
+.sectionIcon {
+  display: inline-flex; align-items: center; justify-content: center; inline-size: 2rem; block-size: 2rem; flex-shrink: 0;
+  border-radius: var(--r-control); background: var(--signal-wash); color: var(--signal-ink);
+}
+.sectionTitle { margin: 0; font-size: 0.9rem; font-weight: 700; color: var(--text); }
+.sectionHint { margin: 0.15rem 0 0; font-size: 0.8125rem; color: var(--text-2); }
+
+.dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem 1.25rem; }
+.dlItem { min-inline-size: 0; }
+.dt { font-size: 0.8125rem; font-weight: 600; color: var(--text-2); margin-block-end: 0.2rem; }
+.dd { margin: 0; font-size: 0.875rem; color: var(--text); overflow-wrap: anywhere; }
+.ddEmpty { color: var(--text-3); }
+.inlineValue { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.85rem 1.25rem; }
+.field { display: flex; flex-direction: column; gap: 0.3rem; min-inline-size: 0; }
+.label { font-size: 0.8125rem; font-weight: 600; color: var(--text); display: inline-flex; gap: 0.3rem; align-items: baseline; }
+.req { color: var(--flag); }
+.optional { font-weight: 400; color: var(--text-3); font-size: 0.8125rem; }
+.control {
+  inline-size: 100%; min-block-size: var(--field-h-compact); padding-inline: 0.75rem; border: 0; border-radius: var(--r-control) var(--r-control) 0 0; background: var(--field-fill); box-shadow: inset 0 -1px 0 var(--field-line);
+  color: var(--text); font: inherit; font-size: 0.875rem;
+}
+.control[aria-invalid="true"] { box-shadow: inset 0 -2px 0 var(--flag); }
+.control:disabled { background: var(--card-2); color: var(--text-3); }
+.error { font-size: 0.8125rem; color: var(--flag); }
+.hint { font-size: 0.8125rem; color: var(--text-3); }
+
+.switchRow { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.875rem; font-weight: 600; color: var(--text); cursor: pointer; min-block-size: 2.5rem; }
+.switchRow input { inline-size: 1.15rem; block-size: 1.15rem; accent-color: var(--signal); }
+
+.revealBtn { min-block-size: 2rem; padding-inline: 0.6rem; background: var(--card); color: var(--signal-ink); border: 1px solid var(--line); }
+
+.notice { margin: 0; border: 1px dashed var(--line); border-radius: var(--r-control); padding: 0.85rem 1rem; font-size: 0.8125rem; color: var(--text-2); }
+.alert {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;
+  border: 1px solid var(--flag); background: var(--flag-wash); color: var(--flag); border-radius: var(--r-control);
+  padding: 0.65rem 0.85rem; font-size: 0.8125rem;
+}
+
+.formFooter { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; position: sticky; inset-block-end: 0; padding-block: 0.75rem; background: var(--card); border-block-start: 1px solid var(--line); }
+
+.pill, .badge {
+  display: inline-flex; align-items: center; gap: 0.3rem; border-radius: var(--r-pill);
+  padding: 0.15rem 0.6rem; font-size: 0.8125rem; font-weight: 600; line-height: 1.4; white-space: nowrap;
+}
+.pill_expired, .pill_danger { background: var(--flag-wash); color: var(--flag); }
+.pill_warning { background: var(--pending-wash); color: var(--pending); }
+.pill_ok { background: var(--status-ok-wash); color: var(--status-ok); }
+.badgeRow { display: inline-flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+.badge { background: var(--info-wash); color: var(--info); }
+.badgeAccent { background: var(--signal-wash); color: var(--signal-ink); }
+
+.skeletonBlock { block-size: 7rem; border-radius: var(--r-card); background: var(--card-2); border: 1px solid var(--line); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .skeletonBlock { animation: none; } }
+
+@media (max-width: 480px) {
+  .section { padding: 0.85rem; }
+  .actions, .formFooter { display: grid; grid-template-columns: 1fr 1fr; }
+}

@@ -3,6 +3,7 @@ import "server-only";
 import { barPanel, dayLabel, forbidden, humanise, listPanel, num, partsPanel, plural, round, tablePanel, withSource } from "../compose";
 import { can, plain, runAll, scoped, type Row, type Scope } from "../query";
 import type { Kpi, Panel } from "../types";
+import { missingText } from "@/lib/display/missing";
 
 type Built = { kpis: Kpi[]; panels: Panel[]; insights: string[]; employeesInScope: number | null };
 
@@ -61,7 +62,7 @@ export async function payrollBoard(scope: Scope): Promise<Built> {
   // One bar per period (oldest first); a period with several runs adds them up.
   const byPeriod = new Map<string, { gross: number; net: number }>();
   for (const row of [...runs].reverse()) {
-    const key = String(row.period ?? row.created_on ?? "—");
+    const key = String(row.period ?? row.created_on ?? missingText());
     const entry = byPeriod.get(key) ?? { gross: 0, net: 0 };
     entry.gross += major(row.gross);
     entry.net += major(row.net);
@@ -101,7 +102,7 @@ export async function payrollBoard(scope: Scope): Promise<Built> {
     withSource(data.runs, tablePanel(
       { id: "runs", title: "Payroll runs", span: seesRates ? 6 : 12, emptyMessage: "No payroll runs yet.", target: "payroll" },
       [{ key: "period", label: "Period" }, { key: "status", label: "Status" }, { key: "employees", label: "Employees", format: "count" }, { key: "gross", label: "Gross", format: "money" }, { key: "net", label: "Net", format: "money" }],
-      runs.slice(0, 8).map((row) => ({ period: String(row.period ?? "—"), status: humanise(String(row.status)), employees: num(row.employees), gross: major(row.gross), net: major(row.net) })),
+      runs.slice(0, 8).map((row) => ({ period: String(row.period ?? missingText()), status: humanise(String(row.status)), employees: num(row.employees), gross: major(row.gross), net: major(row.net) })),
     )),
   ];
 

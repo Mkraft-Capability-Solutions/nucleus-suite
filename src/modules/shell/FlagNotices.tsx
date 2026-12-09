@@ -3,6 +3,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import { TriangleAlert, OctagonAlert, X } from "lucide-react";
+import { useTranslation } from "@/context/I18nContext";
 import { FLAG_RULE_BY_KEY, type EmployeeFlag } from "@/lib/employee-flags";
 import { cx, theme } from "@/design/redesign/ui";
 import styles from "./FlagNotices.module.css";
@@ -31,21 +32,24 @@ type Notice = { id: string; severity: "warning" | "alert"; title: string; lines:
 
 const TEAM_LIMIT = 4;
 
-/** What the person can do about a flag on their own record. */
-const NEXT_STEP: Record<EmployeeFlag["rule"], string> = {
-  passport_expiry: "Please renew it and share the new passport details with HR.",
-  visa_expiry: "Please renew it and share the new work permit or visa with HR.",
-  medical_exam_due: "Please book your medical examination and share the result with HR.",
-  retirement_due: "HR will contact you about the next steps.",
+const NS = "modules.shell.FlagNotices";
+type Translate = (key: string, params?: Record<string, string | number>) => string;
+
+/** What the person can do about a flag on their own record (locale key per rule). */
+const NEXT_STEP_KEY: Record<EmployeeFlag["rule"], string> = {
+  passport_expiry: "nextStepPassport",
+  visa_expiry: "nextStepVisa",
+  medical_exam_due: "nextStepMedical",
+  retirement_due: "nextStepRetirement",
 };
 
 /** One message per flag on the person's own record; one per severity for their direct reports. */
-function buildNotices(own: EmployeeFlag[], team: TeamFlag[]): Notice[] {
+function buildNotices(own: EmployeeFlag[], team: TeamFlag[], t: Translate): Notice[] {
   const notices: Notice[] = own.map((flag) => ({
     id: flag.id,
     severity: flag.severity,
-    title: `${flag.severity === "alert" ? "Alert" : "Warning"} · ${FLAG_RULE_BY_KEY[flag.rule].label}`,
-    lines: [`On your record: ${flag.detail} ${NEXT_STEP[flag.rule]}`],
+    title: t("ownTitle", { severity: t(flag.severity === "alert" ? "severityAlert" : "severityWarning"), label: FLAG_RULE_BY_KEY[flag.rule].label }),
+    lines: [t("ownLine", { detail: flag.detail, step: t(NEXT_STEP_KEY[flag.rule]) })],
     more: 0,
   }));
   for (const severity of ["alert", "warning"] as const) {
@@ -55,8 +59,8 @@ function buildNotices(own: EmployeeFlag[], team: TeamFlag[]): Notice[] {
     notices.push({
       id: `team:${severity}:${flags.map((flag) => flag.id).sort().join(",")}`,
       severity,
-      title: `${severity === "alert" ? "Alert" : "Warning"} · your team: ${flags.length} ${flags.length === 1 ? "item" : "items"} for ${people} ${people === 1 ? "person" : "people"}`,
-      lines: flags.slice(0, TEAM_LIMIT).map((flag) => `${flag.employeeName}: ${FLAG_RULE_BY_KEY[flag.rule].label}. ${flag.detail}`),
+      title: t("teamTitle", { severity: t(severity === "alert" ? "severityAlert" : "severityWarning"), items: flags.length, people }),
+      lines: flags.slice(0, TEAM_LIMIT).map((flag) => t("teamLine", { name: flag.employeeName, label: FLAG_RULE_BY_KEY[flag.rule].label, detail: flag.detail })),
       more: Math.max(0, flags.length - TEAM_LIMIT),
     });
   }
@@ -70,9 +74,11 @@ function buildNotices(own: EmployeeFlag[], team: TeamFlag[]): Notice[] {
  * and a closed warning that becomes an alert shows again.
  */
 export default function FlagNotices() {
+  const { t: translate } = useTranslation();
+  const t: Translate = (key, params) => translate(NS, key, params);
   const { data } = useSWR<Payload | null>("/api/v1/me/flags", load, { revalidateOnFocus: false, dedupingInterval: 300_000 });
   const [dismissed, setDismissed] = useState<string[]>(readDismissed);
-  const notices = data ? buildNotices(data.data.own, data.data.team).filter((notice) => !dismissed.includes(notice.id)) : [];
+  const notices = data ? buildNotices(data.data.own, data.data.team, t).filter((notice) => !dismissed.includes(notice.id)) : [];
   if (notices.length === 0) return null;
 
   const close = (id: string) => {
@@ -82,7 +88,7 @@ export default function FlagNotices() {
   };
 
   return (
-    <div className={cx(theme.scope, styles.stack)} aria-label="Warnings and alerts">
+    <div className={cx(theme.scope, styles.stack)} aria-label={t("region")}>
       {notices.map((notice) => {
         const Icon = notice.severity === "alert" ? OctagonAlert : TriangleAlert;
         return (
@@ -93,11 +99,11 @@ export default function FlagNotices() {
               {notice.lines.length === 1 && notice.more === 0 ? <p className={styles.text}>{notice.lines[0]}</p> : (
                 <ul className={styles.list}>
                   {notice.lines.map((line) => <li key={line}>{line}</li>)}
-                  {notice.more > 0 && <li className={styles.more}>and {notice.more} more</li>}
+                  {notice.more > 0 && <li className={styles.more}>{t("more", { count: notice.more })}</li>}
                 </ul>
               )}
             </div>
-            <button type="button" className={styles.close} aria-label={`Close: ${notice.title}`} title="Close" onClick={() => close(notice.id)}><X aria-hidden="true" /></button>
+            <button type="button" className={styles.close} aria-label={t("closeNamed", { title: notice.title })} title={t("close")} onClick={() => close(notice.id)}><X aria-hidden="true" /></button>
           </div>
         );
       })}

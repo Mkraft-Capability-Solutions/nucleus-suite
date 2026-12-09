@@ -1,139 +1,4 @@
-.overlay{
-    position: fixed;
-    inset: 0;
-    background: var(--overlay);
-    backdrop-filter: blur(6px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    padding: 1rem;
-    animation: fadeIn 0.2s ease-out;
-}
-
-@keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-.modal {
-    background: var(--card);
-    width: 100%;
-    max-width: 820px;
-    max-height: 90vh;
-    border-radius: var(--r-overlay, 11px);
-    box-shadow: var(--shadow-overlay);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    font-family: var(--f-ui, 'Archivo', sans-serif);
-}
-
-.header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 1.1rem 1.5rem;
-    border-bottom: 1px solid var(--line-2);
-    background: var(--card-2);
-}
-
-.headerTitle {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.headerIcon {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--r-control, 5px);
-    background: var(--signal-wash);
-    color: var(--signal-ink);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.header h3 {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--text, var(--ink));
-}
-
-.header p {
-    margin: 0.15rem 0 0 0;
-    font-size: 0.8rem;
-    color: var(--text-2, var(--slate));
-}
-
-.closeBtn {
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    color: var(--text-2, var(--slate));
-    padding: 0.35rem;
-    border-radius: var(--r-control, 5px);
-    transition: all 0.15s;
-}
-
-.closeBtn:hover {
-    background: var(--line-2);
-    color: var(--text, var(--ink));
-}
-
-.tabBar {
-    display: flex;
-    padding: 0 1.5rem;
-    background: var(--card-2);
-    border-bottom: 1px solid var(--line);
-    gap: 1rem;
-}
-
-.tabBtn {
-    background: transparent;
-    border: none;
-    padding: 0.75rem 0.5rem;
-    font-size: 0.84rem;
-    font-weight: 600;
-    color: var(--text-2, var(--slate));
-    cursor: pointer;
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    transition: color 0.15s;
-}
-
-.tabBtn:hover {
-    color: var(--text, var(--ink));
-}
-
-.tabBtn.active {
-    color: var(--signal);
-    font-weight: 700;
-}
-
-.tabBtn.active::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    inset-inline-start: 0;
-    inset-inline-end: 0;
-    height: 2px;
-    background: var(--signal);
-    border-radius: 2px 2px 0 0;
-}
-
-.contentBody {
-    padding: 1.5rem;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-}
+/* Content studio tabs (CMSAnnouncementsTab, CMSPoliciesTab); the dialog shell is the dialog kit. */
 
 .formGrid {
     display: grid;
@@ -147,35 +12,8 @@
     gap: 0.35rem;
 }
 
-.formGroup.fullWidth {
+.fullWidth {
     grid-column: span 2;
-}
-
-.label {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text, var(--ink));
-}
-
-.input, .select, .textarea {
-    padding: 0.55rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: var(--r-control, 5px);
-    font-size: 0.84rem;
-    color: var(--text, var(--ink));
-    background: var(--card);
-    transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.input:focus, .select:focus, .textarea:focus {
-    outline: none;
-    border-color: var(--signal);
-    box-shadow: 0 0 0 2px var(--signal-wash);
-}
-
-.textarea {
-    min-height: 85px;
-    resize: vertical;
 }
 
 .checkboxRow {
@@ -245,7 +83,7 @@
 .previewMeta {
     font-size: 12.5px;
     color: var(--slate-2);
-    font-family: var(--f-num, monospace);
+    font-family: var(--f-num);
 }
 
 .sectionDivider {
@@ -404,20 +242,19 @@
     transition: all 0.15s;
 }
 
-.btnPrimary:hover {
+.btnPrimary:not([data-intent]):hover {
     background: var(--signal-ink);
 }
-
 
 /* --- API-integrated states --- */
 .stack { display: flex; flex-direction: column; gap: 1rem; }
 .actionsEnd { display: flex; justify-content: flex-end; gap: 0.5rem; }
-.fieldError, .formError { color: var(--flag); font-size: 0.78rem; font-weight: 600; margin: 0; }
+.fieldError, .formError { color: var(--flag); font-size: var(--fs-2xs); font-weight: 600; margin: 0; }
 .formError { padding: 0.55rem 0.75rem; background: var(--flag-wash); border-radius: var(--r-control); }
 .note { color: var(--text-3); font-size: 0.84rem; margin: 0; padding: 0.75rem 0; }
 .okNote { color: var(--status-ok-ink); font-size: 0.82rem; font-weight: 600; margin: 0; }
-.select { width: 100%; }
-.docIcon { inline-size: 36px; block-size: 36px; border-radius: var(--r-control); background: var(--info-wash); color: var(--info); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.75rem; flex-shrink: 0; }
+
+.docIcon { inline-size: 36px; block-size: 36px; border-radius: var(--r-control); background: var(--info-wash); color: var(--info); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: var(--fs-2xs); flex-shrink: 0; }
 .versionTag { font-size: 12.5px; color: var(--info); background: var(--info-wash); padding: 0.15rem 0.4rem; border-radius: var(--r-data); margin-inline-start: 0.35rem; }
 .pinOn { color: var(--pending); }
 .pinOff { color: var(--text-3); }
@@ -426,7 +263,5 @@
 .scanBadge { font-size: 12.5px; padding: 0.1rem 0.4rem; border-radius: var(--r-pill); background: var(--pending-wash); color: var(--pending); margin-inline-start: 0.35rem; }
 .uploadDropzone input:focus-visible + * , .input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 
-.emptyText {
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
+/* Owner directive: a popup is as large as its content (up to 90% of the view) and never shows blank space. */
+

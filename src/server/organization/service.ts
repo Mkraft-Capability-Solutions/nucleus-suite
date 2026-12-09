@@ -3,12 +3,15 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql } from "@/server/organization/org-labels";
 import { picklistValues } from "@/lib/picklists";
 import { SALARY_CURRENCY_CODES } from "@/lib/currencies";
 import { applyPersonProfileRules, personProfileMetadata, personProfileShape } from "@/server/organization/person-profile";
 import { authorize } from "@/server/identity/authorization";
+import { activityVisibility, assertEmployeeActivityVisible } from "@/server/identity/visibility";
 import { enforce, recordAudit, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { discardFile, fileStore, putVersionFile, readVersionFile } from "@/server/storage";
 
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 
@@ -27,6 +30,13 @@ export type EmployeeRow = {
   joining_date: string;
   basic_salary_minor: number | null;
   currency: string;
+  /** Display names resolved from the tenant's masters (departments, job profiles, locations); codes stay in the fields above. */
+  department_name?: string | null;
+  designation_name?: string | null;
+  location_name?: string | null;
+  manager_name?: string | null;
+  /** True while an open offboarding case has a last working day today or later. */
+  serving_notice?: boolean;
   version: number;
 };
 
@@ -51,6 +61,11 @@ export function canSeeCompensation(access: Access): boolean {
   }).allowed;
 }
 
+/*
+ * Display names (resolved in listEmployees/getEmployee): names for the codes an employee record holds (OU-111 → Machining, DES-06 → Manager, LOC-BLR →
+ * Bengaluru Corporate Office) and the reporting manager's name, all inside the same tenant. A value
+ * that is not a code (already a name) resolves to null and the screen shows the stored value.
+ */
 export async function listEmployees(
   access: Access,
   args: { search: string; page: number; pageSize: number },
@@ -66,12 +81,20 @@ export async function listEmployees(
         and (${args.search} = '' or (first_name || ' ' || last_name || ' ' || employee_code || ' ' || coalesce(work_email, '')) ilike ${like})
     `,
     sqlClient`
-      select id, employee_code, first_name, last_name, work_email, designation, department, location,
-             category, status, joining_date::text, basic_salary_minor, currency, version, metadata
-      from employees
-      where tenant_id = ${access.tenantId}
-        and (${args.search} = '' or (first_name || ' ' || last_name || ' ' || employee_code || ' ' || coalesce(work_email, '')) ilike ${like})
-      order by employee_code asc
+      select e.id, e.employee_code, e.first_name, e.last_name, e.work_email, e.designation, e.department, e.location,
+             e.category, e.status, e.joining_date::text, e.basic_salary_minor, e.currency, e.version, e.metadata,
+            (select d.attributes->>'name' from departments d where d.tenant_id = e.tenant_id and d.attributes->>'code' = e.department limit 1) as department_name,
+              (select j.attributes->>'name' from job_profiles j where j.tenant_id = e.tenant_id and j.attributes->>'code' = e.designation limit 1) as designation_name,
+              (select l.attributes->>'name' from locations l where l.tenant_id = e.tenant_id and l.attributes->>'code' = e.location limit 1) as location_name,
+              (select nullif(trim(coalesce(m.first_name, '') || ' ' || coalesce(m.last_name, '')), '') from employees m where m.tenant_id = e.tenant_id and m.id = e.manager_employee_id) as manager_name,
+              exists (select 1 from offboarding_cases o join employments em on em.tenant_id = o.tenant_id and em.id = o.employment_id
+                where o.tenant_id = e.tenant_id and em.employee_id = e.id
+                  and coalesce(o.attributes->>'status', '') not in ('settled', 'closed', 'completed', 'cancelled', 'withdrawn')
+                  and o.attributes->>'last_working_day' ~ '^\\d{4}-\\d{2}-\\d{2}$' and (o.attributes->>'last_working_day')::date >= current_date) as serving_notice
+      from employees e
+      where e.tenant_id = ${access.tenantId}
+        and (${args.search} = '' or (e.first_name || ' ' || e.last_name || ' ' || e.employee_code || ' ' || coalesce(e.work_email, '')) ilike ${like})
+      order by e.employee_code asc
       limit ${args.pageSize} offset ${offset}
     `,
   ]);
@@ -84,9 +107,13 @@ export async function getEmployee(access: Access, id: string): Promise<EmployeeV
   const compensated = canSeeCompensation(access);
   const [rows] = await tenantTx(access, [
     sqlClient`
-      select id, employee_code, first_name, last_name, work_email, designation, department, location,
-             category, status, joining_date::text, basic_salary_minor, currency, version, metadata
-      from employees where tenant_id = ${access.tenantId} and id = ${id} limit 1
+      select e.id, e.employee_code, e.first_name, e.last_name, e.work_email, e.designation, e.department, e.location,
+             e.category, e.status, e.joining_date::text, e.basic_salary_minor, e.currency, e.version, e.metadata,
+            (select d.attributes->>'name' from departments d where d.tenant_id = e.tenant_id and d.attributes->>'code' = e.department limit 1) as department_name,
+              (select j.attributes->>'name' from job_profiles j where j.tenant_id = e.tenant_id and j.attributes->>'code' = e.designation limit 1) as designation_name,
+              (select l.attributes->>'name' from locations l where l.tenant_id = e.tenant_id and l.attributes->>'code' = e.location limit 1) as location_name,
+              (select nullif(trim(coalesce(m.first_name, '') || ' ' || coalesce(m.last_name, '')), '') from employees m where m.tenant_id = e.tenant_id and m.id = e.manager_employee_id) as manager_name
+      from employees e where e.tenant_id = ${access.tenantId} and e.id = ${id} limit 1
     `,
   ]);
   const row = (rows as EmployeeRow[])[0];
@@ -110,7 +137,8 @@ export async function getOrganizationTree(access: Access) {
     sqlClient`select id, code, legal_name, currency_code, status from legal_entities where tenant_id = ${access.tenantId} order by code asc`,
     sqlClient`select id, business_unit_id, parent_department_id, hod_position_id, record_status, attributes from departments where tenant_id = ${access.tenantId} order by created_at asc`,
     sqlClient`select id, department_id, grade_id, job_profile_id, location_id, cost_center_id, reports_to_position_id, record_status, attributes from positions where tenant_id = ${access.tenantId} order by created_at asc`,
-    sqlClient`select department as name, count(*)::int as headcount from employees where tenant_id = ${access.tenantId} group by department order by 1`,
+    // Headcount by the department's name (the stored code when no master matches).
+    sqlClient`select ${sqlClient.unsafe(departmentNameSql("employees"))} as name, count(*)::int as headcount from employees where tenant_id = ${access.tenantId} group by 1 order by 1`,
     sqlClient`select id, record_status, attributes from locations where tenant_id = ${access.tenantId} order by created_at asc`,
     sqlClient`select id, legal_entity_id, record_status, attributes from cost_centers where tenant_id = ${access.tenantId} order by created_at asc`,
   ]);
@@ -154,9 +182,9 @@ export async function getWorkforceOverview(access: Access) {
  * so a separate record code would be the same field under two names.
  */
 export const createDocumentSchema = z.object({
-  documentTypeId: z.string().uuid(),
-  employeeId: z.string().uuid().optional(),
-  candidateId: z.string().uuid().optional(),
+  documentTypeId: z.guid(),
+  employeeId: z.guid().optional(),
+  candidateId: z.guid().optional(),
   documentClass: z.enum(picklistValues("PL_DOCUMENT_CLASS")).default("other"),
   title: z.string().trim().min(1).max(200),
   documentNumber: z.string().trim().min(1).max(40).optional(),
@@ -164,7 +192,7 @@ export const createDocumentSchema = z.object({
   mimeType: z.string().trim().min(1).max(100),
   contentBase64: z.string().min(1),
   expiresAt: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  replacesDocumentId: z.string().uuid().optional(),
+  replacesDocumentId: z.guid().optional(),
 });
 
 export async function createDocument(access: Access, rawInput: z.input<typeof createDocumentSchema>, requestId: string) {
@@ -205,6 +233,11 @@ export async function createDocument(access: Access, rawInput: z.input<typeof cr
     replaces_document_id: input.replacesDocumentId ?? null,
     current_version: 1,
   };
+  const versionId = randomUUID();
+  const store = fileStore();
+  // Bytes go to the bucket first (inline only when no bucket is configured); an orphan object is removed if the transaction fails.
+  const stored = await putVersionFile(store, { tenantId: access.tenantId, documentId, versionId }, new Uint8Array(bytes), input.mimeType);
+  try {
   await tenantTx(access, [
     sqlClient`
       insert into documents (id, tenant_id, document_type_id, employee_id, candidate_id, attributes)
@@ -212,9 +245,9 @@ export async function createDocument(access: Access, rawInput: z.input<typeof cr
         ${JSON.stringify(documentAttributes)}::jsonb)
     `,
     sqlClient`
-      insert into document_versions (tenant_id, document_id, attributes)
-      values (${access.tenantId}, ${documentId},
-        ${JSON.stringify({ version: 1, title: input.title, mime: input.mimeType, size_bytes: bytes.length, sha256, scan: "pending_scan", content_base64: input.contentBase64, expires_at: input.expiresAt ?? null })}::jsonb)
+      insert into document_versions (id, tenant_id, document_id, attributes)
+      values (${versionId}, ${access.tenantId}, ${documentId},
+        ${JSON.stringify({ version: 1, title: input.title, mime: input.mimeType, scan: "pending_scan", ...stored, expires_at: input.expiresAt ?? null })}::jsonb)
     `,
     sqlClient`
       insert into audit_events (tenant_id, actor_user_id, membership_id, action, entity_type, entity_id, reason, after, request_id)
@@ -222,6 +255,10 @@ export async function createDocument(access: Access, rawInput: z.input<typeof cr
         'document.upload', 'document', ${documentId}, 'Secure document upload', ${JSON.stringify({ title: input.title, sha256, size_bytes: bytes.length })}::jsonb, ${uuidOrNull(requestId)}::uuid)
     `,
   ]);
+  } catch (error) {
+    await discardFile(store, access.tenantId, stored);
+    throw error;
+  }
   return { id: documentId, version: 1, sha256, sizeBytes: bytes.length, scan: "pending_scan" as const };
 }
 
@@ -252,7 +289,7 @@ export async function downloadDocument(access: Access, id: string) {
   const [rows] = await tenantTx(access, [
     sqlClient`select attributes from document_versions where tenant_id = ${access.tenantId} and document_id = ${id} order by created_at desc limit 1`,
   ]);
-  const latest = (rows as Array<{ attributes: { title: string; mime: string; content_base64: string; sha256: string; scan: string; expires_at: string | null } }>)[0];
+  const latest = (rows as Array<{ attributes: { title: string; mime: string; content_base64?: string; object_key?: string; sha256: string; scan: string; expires_at: string | null } }>)[0];
   if (!latest) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
   if (latest.attributes.scan !== "available") {
     throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: "The document is not yet available for download." });
@@ -261,7 +298,10 @@ export async function downloadDocument(access: Access, id: string) {
     throw new HttpError({ status: 410, code: "GONE", message: "The document version has expired." });
   }
   await recordAudit(access, { action: "document.download", entityType: "document", entityId: id, reason: "Secure download" });
-  return latest.attributes;
+  // Bucket first, legacy inline copy as the fallback; the access checks above are unchanged.
+  const bytes = await readVersionFile(fileStore(), access.tenantId, { object_key: latest.attributes.object_key ?? null, content_base64: latest.attributes.content_base64 ?? null });
+  if (!bytes) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The file for this document is not available." });
+  return { title: latest.attributes.title, mime: latest.attributes.mime, sha256: latest.attributes.sha256, content_base64: Buffer.from(bytes).toString("base64") };
 }
 
 export const importPreviewSchema = z.object({
@@ -319,7 +359,7 @@ export const createPersonSchema = z.object({
   /** The salary's currency (ISO 4217). Defaults to the organisation's currency. */
   currency: z.enum(SALARY_CURRENCY_CODES).optional(),
   /** Reporting manager (an employee of the same organisation). Optional; additive. */
-  managerEmployeeId: z.string().uuid().optional(),
+  managerEmployeeId: z.guid().optional(),
   ...personProfileShape,
 }).passthrough().superRefine(applyPersonProfileRules);
 
@@ -467,7 +507,7 @@ export const updatePersonSchema = z.object({
   /** The salary's currency (ISO 4217). Changing it needs the salary restated in the new currency. */
   currency: z.enum(SALARY_CURRENCY_CODES).optional(),
   /** Reporting manager; null clears it, absent leaves it unchanged. Additive. */
-  managerEmployeeId: z.string().uuid().nullable().optional(),
+  managerEmployeeId: z.guid().nullable().optional(),
 }).passthrough();
 
 /** Update existing employee in database. Enforced by employee.write, audited. */
@@ -617,8 +657,8 @@ export async function updatePerson(access: Access, employeeIdOrCode: string, inp
 export const createDepartmentSchema = z.object({
   name: z.string().trim().min(1).max(120),
   code: z.string().trim().min(1).max(40).optional(),
-  businessUnitId: z.string().uuid().optional(),
-  parentDepartmentId: z.string().uuid().nullable().optional(),
+  businessUnitId: z.guid().optional(),
+  parentDepartmentId: z.guid().nullable().optional(),
 });
 
 /** Department creation; reuses the tenant's first business unit when unspecified. */
@@ -643,13 +683,13 @@ export async function createDepartment(access: Access, input: z.infer<typeof cre
 export const createPositionSchema = z.object({
   name: z.string().trim().min(3).max(120),
   code: z.string().trim().min(1).max(40).optional(),
-  departmentId: z.string().uuid(),
-  gradeId: z.string().uuid().optional(),
-  jobProfileId: z.string().uuid().optional(),
-  locationId: z.string().uuid().optional(),
-  costCenterId: z.string().uuid().optional(),
+  departmentId: z.guid(),
+  gradeId: z.guid().optional(),
+  jobProfileId: z.guid().optional(),
+  locationId: z.guid().optional(),
+  costCenterId: z.guid().optional(),
   workerClass: z.enum(picklistValues("PL_WORKER_CLASS")).default("staff_monthly"),
-  reportsToPositionId: z.string().uuid().nullable().optional(),
+  reportsToPositionId: z.guid().nullable().optional(),
   /** Part-time posts prorate the sanctioned count, which is why the workbook caps FTE at 0.25-1.00. */
   fte: z.number().min(0.25).max(1).default(1),
   availableFrom: z.iso.date().optional(),
@@ -839,9 +879,12 @@ export async function getPositionRecord(access: Access, id: string) {
   ]);
   let auditTrail: Array<Record<string, unknown>> = [];
   try {
+    const auditVisible = await activityVisibility(access);
     const [auditRows] = await tenantTx(access, [
       sqlClient`select id, action, reason, created_at::text as created_at from audit_events
         where tenant_id = ${access.tenantId} and entity_type = 'position' and entity_id = ${id}
+          and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null
+            or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
         order by created_at desc limit 20`,
     ]);
     auditTrail = auditRows as Array<Record<string, unknown>>;
@@ -919,6 +962,9 @@ export function resolveLifecycleState(status: string | null | undefined, onLeave
 /** Record detail for the employee-record queue: header, lifecycle timeline and audit trail. */
 export async function getEmployeeTimeline(access: Access, id: string) {
   const employee = await getEmployee(access, id);
+  // Activity ladder: the record's activity is visible only inside the caller's visibility (404 otherwise), and the
+  // audit trail shows only actors the caller may see (never anyone ranked above it).
+  const visible = await assertEmployeeActivityVisible(access, employee.id);
   // Auxiliary signals degrade independently: a leave or audit failure must never
   // fail the record itself (partial-data contract). Each falls back to unknown.
   let onLeave: boolean | null = null;
@@ -944,6 +990,8 @@ export async function getEmployeeTimeline(access: Access, id: string) {
     const [auditRows] = await tenantTx(access, [
       sqlClient`select id, action, reason, created_at::text as created_at from audit_events
         where tenant_id = ${access.tenantId} and entity_type = 'employee' and entity_id = ${id}
+          and (actor_user_id = any(${visible.userIds}::text[]) or (${visible.seesPlatformActions}::boolean and (actor_user_id is null
+            or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
         order by created_at desc limit 20`,
     ]);
     auditTrail = auditRows as Array<Record<string, unknown>>;
@@ -967,4 +1015,22 @@ export async function getEmployeeTimeline(access: Access, id: string) {
     onLeave,
     auditTrail,
   };
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Accepts either an employee's id or its employee code (screens address people by code) and returns the id,
+ * resolved inside the caller's tenant. Unknown references are a 404, never a database error.
+ */
+export async function resolveEmployeeRef(access: Access, ref: string): Promise<string> {
+  const value = decodeURIComponent(ref).trim();
+  if (UUID_PATTERN.test(value)) return value;
+  enforce(access.context, "employee.read", { tenantId: access.tenantId });
+  const [rows] = await tenantTx(access, [
+    sqlClient`select id::text as id from employees where tenant_id = ${access.tenantId} and employee_code = ${value} limit 1`,
+  ]);
+  const id = (rows as Array<{ id: string }>)[0]?.id;
+  if (!id) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "This employee was not found." });
+  return id;
 }

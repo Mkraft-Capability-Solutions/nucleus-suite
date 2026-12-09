@@ -9,12 +9,11 @@ import type { ReactNode } from 'react';
 import themingCatalog from '@/i18n/catalogs/theming';
 import { useTranslations } from '@/i18n/use-translations';
 import type { TenantBranding } from './tenant-branding';
-import { NucleusLogo } from './nucleus-logo';
+import { NucleusLockup, PRODUCT_NAME } from './nucleus-lockup';
 import { useTheme } from './use-theme';
 import styles from './brand-logo.module.css';
+import Image from 'next/image';
 
-/** Product name; a brand name, never translated. */
-const PRODUCT_NAME = 'Nucleus';
 
 export interface BrandLogoProps {
   readonly branding?: Pick<TenantBranding, 'displayName' | 'logoLight' | 'logoDark'>;
@@ -27,7 +26,7 @@ export function BrandLogo({ branding }: BrandLogoProps): ReactNode {
 
   if (branding && logo) {
     return (
-      <img
+      <Image unoptimized
         className={styles.logo}
         src={logo.url}
         width={logo.widthPx}
@@ -39,11 +38,8 @@ export function BrandLogo({ branding }: BrandLogoProps): ReactNode {
   }
 
   return (
-    <span className={styles.fallback}>
-      <NucleusLogo label={t('logo.alt', { name: PRODUCT_NAME })} />
-      <span className={styles.wordmark} aria-hidden="true">
-        {PRODUCT_NAME}
-      </span>
+    <span role="img" aria-label={t('logo.alt', { name: PRODUCT_NAME })}>
+      <NucleusLockup />
     </span>
   );
 }

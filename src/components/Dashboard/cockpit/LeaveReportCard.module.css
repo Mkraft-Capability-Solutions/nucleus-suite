@@ -1,0 +1,32 @@
+.tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.toolBtn {
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding-inline: 12px;
+  border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card); color: var(--text);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.toolBtn:hover:not(:disabled) { background: var(--signal-wash); }
+.toolBtn:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.toolBtn:disabled { opacity: 0.55; cursor: not-allowed; }
+.primary { background: var(--signal); border-color: var(--signal); color: var(--on-signal, var(--card)); }
+.primary:hover:not(:disabled) { background: var(--signal); filter: brightness(1.08); }
+.body { display: flex; flex-direction: column; gap: 12px; inline-size: 100%; min-inline-size: 0; }
+.totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.total { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-data); background: var(--card); min-inline-size: 0; }
+.total dt { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.total dd { margin: 4px 0 0; color: var(--text); font-size: 16px; font-weight: 700; }
+.swatch { inline-size: 10px; block-size: 10px; border-radius: 2px; flex: none; }
+.swatch[data-bucket="approved"] { background: var(--status-ok); }
+.swatch[data-bucket="pending"] { background: var(--pending); }
+.swatch[data-bucket="rejected"] { background: var(--flag); }
+.chart { inline-size: 100%; block-size: 280px; }
+.skeleton { inline-size: 100%; block-size: 300px; border-radius: var(--r-data); background: var(--line); opacity: 0.5; }
+@media (prefers-reduced-motion: no-preference) { .skeleton { animation: pulse 1.4s ease-in-out infinite; } }
+@keyframes pulse { 50% { opacity: 0.25; } }
+.state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-block-size: 200px; color: var(--text-2); text-align: center; }
+.srOnly { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 800px) {
+  .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chart { block-size: 240px; }
+  .tools { justify-content: stretch; inline-size: 100%; }
+  .toolBtn { flex: 1 1 0; justify-content: center; }
+}

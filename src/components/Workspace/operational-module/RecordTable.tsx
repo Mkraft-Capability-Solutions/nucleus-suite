@@ -6,6 +6,8 @@ import TablePagination from "../../Common/TablePagination";
 import { NS, recordValue, type LookupKind, type LookupState, type ModuleRecord, type OperationalModule, type Translate } from "./data";
 import type { RecordsState } from "./hooks";
 import styles from "../OperationalModuleView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
+import { EmptyState, SkeletonRows } from "@/design/redesign/ui";
 
 type Props = {
   module: OperationalModule;
@@ -49,15 +51,12 @@ export default function RecordTable({ module, state, lookups, selectedId, canWri
         <div>
           <h2>{module.title}</h2>
           <p aria-live="polite">
-            {state.status === "ready" ? t(`${NS}.text_records_total`, "{count} records", { count: total }) : state.status === "loading" ? t(`${NS}.text_loading_records`, "Loading records…") : t(`${NS}.text_records_unavailable`, "Records unavailable")}
+            {state.status === "ready" ? t(`${NS}.text_records_total`, "{count} records", { count: total }) : state.status === "loading" ? null : t(`${NS}.text_records_unavailable`, "Records unavailable")}
           </p>
         </div>
         <div className={styles.searchRow}>
-          <label className={styles.searchBox}>
-            <Search size={14} aria-hidden />
-            <span className={styles.srOnly}>{t(`${NS}.aria-label_search`, "Search records")}</span>
-            <input type="search" value={search} placeholder={t(`${NS}.placeholder_search`, "Search…")} onChange={(event) => onSearch(event.target.value)} />
-          </label>
+          <FilledField compact type="search" id="operational-record-search" className={styles.searchBox} label={t(`${NS}.aria-label_search`, "Search records")} value={search} onChange={(event) => onSearch(event.target.value)}
+            endAdornment={<Search size={14} aria-hidden />} />
           <FileText size={19} aria-hidden />
         </div>
       </div>
@@ -80,7 +79,7 @@ export default function RecordTable({ module, state, lookups, selectedId, canWri
             </tr>
           </thead>
           <tbody>
-            {state.status === "loading" && <tr><td colSpan={colSpan} className={styles.stateRow}>{t(`${NS}.text_loading_records`, "Loading records…")}</td></tr>}
+            {state.status === "loading" && <tr><td colSpan={colSpan}><SkeletonRows columns={colSpan} /></td></tr>}
             {state.status === "error" && (
               <tr><td colSpan={colSpan} className={styles.stateRow}>
                 <span role="alert">{state.message}</span>{" "}
@@ -88,8 +87,8 @@ export default function RecordTable({ module, state, lookups, selectedId, canWri
               </td></tr>
             )}
             {state.status === "ready" && rows.length === 0 && (
-              <tr><td colSpan={colSpan} className={styles.stateRow}>
-                {search.trim() ? t(`${NS}.text_no_matches`, "No records match your search.") : t(`${NS}.text_empty`, "No records have been created in this register yet.")}
+              <tr><td colSpan={colSpan}>
+                <EmptyState title={search.trim() ? t(`${NS}.text_no_matches`, "No records match your search.") : t(`${NS}.text_empty`, "No records have been created in this register yet.")} />
               </td></tr>
             )}
             {rows.map((record) => (
@@ -112,7 +111,7 @@ export default function RecordTable({ module, state, lookups, selectedId, canWri
             ))}
           </tbody>
         </table>
-        <TablePagination currentPage={page} totalItems={total} pageSize={pageSize} onPageChange={onPage} onPageSizeChange={onPageSize} />
+        <TablePagination loading={state.status !== "ready"} currentPage={page} totalItems={total} pageSize={pageSize} onPageChange={onPage} onPageSizeChange={onPageSize} />
       </div>
     </section>
   );

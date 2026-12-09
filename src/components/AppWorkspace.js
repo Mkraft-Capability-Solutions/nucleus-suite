@@ -4,18 +4,24 @@ import { useTranslation } from '@/context/I18nContext';
 import { readData } from '@/services/workspace-data.mjs';
 
 import { getNavigationDomains } from '@/lib/workspace-navigation';
+import { resolveNavigationTarget, resolveWorkspaceTab } from '@/lib/workspace-view-resolver';
+import { NavPageTitleContext } from '@/lib/nav-page-title';
 import { useKeyboardShortcut } from '@/hooks/useKeyboardShortcut';
 import React, { useState, useEffect, useRef } from 'react';
-import LeftDock from '@/components/Workspace/LeftDock';
+import { useOnlineStatus } from '@/lib/http/use-online-status';
+import { DemoViewAs } from '@/components/Workspace/DemoViewAs';
+import { SideRail } from '@/components/Workspace/menu/SideRail';
+import { SubMenuBar } from '@/components/Workspace/menu/SubMenuBar';
+import menuStyles from '@/components/Workspace/menu/Menu.module.css';
+import { useMenuModel, locateScreen } from '@/components/Workspace/menu/useMenuModel';
+import dynamic from 'next/dynamic';
+const DocumentsModal = dynamic(() => import('@/modules/documents/DocumentsModal'));
 import TopNav from '@/components/Workspace/TopNav';
 import TopBar from '@/modules/shell/TopBar';
-import { SideRail, SidePanel } from '@/modules/shell/SideNav';
 import FlagNotices from '@/modules/shell/FlagNotices';
 import { navTarget } from '@/modules/shell/navigation';
-import { useUiMode } from '@/context/UiModeContext';
-import { redesignedModuleForTab } from '@/lib/ui-mode';
-import RightSubNav from '@/components/Workspace/RightSubNav';
-import Breadcrumb from '@/components/Workspace/Breadcrumb';
+import NavDrawer from '@/components/Workspace/NavDrawer';
+import { requestNavDrawer } from '@/lib/nav-layout';
 import AlertBanner from '@/components/Workspace/AlertBanner';
 import AttendanceFAB from '@/components/Workspace/AttendanceFAB';
 import MainWorkspace from '@/components/Workspace/MainWorkspace';
@@ -31,6 +37,7 @@ import CtcExceptionModal from '@/components/Dashboard/Modals/CtcExceptionModal';
 import DataImportModal from '@/components/Workspace/DataImportModal';
 import { HRMSProvider, useHRMS } from '@/context/HRMSContext';
 import { useAuth } from '@/context/AuthContext';
+import { bypassesTenantPlan, isTenantlessPlatformOperator, PLATFORM_LANDING_TAB, PLATFORM_TABS } from '@/lib/platform-operator';
 import { getOperationalModule } from '@/lib/operational-module-registry';
 import styles from '@/app/page.module.css';
 import { useScrollableTables } from '@/hooks/useScrollableTables';
@@ -42,24 +49,28 @@ import { usePathname, useRouter } from 'next/navigation';
 const NAV_STATE_KEY = 'nucleus_nav_state';
 
 /** Redesigned modules whose screens fit the viewport (tables scroll inside their panels). */
-const FIT_MODULES = new Set(['core_hr', 'documents']);
+const FIT_MODULES = new Set(['core_hr', 'documents', 'attendance', 'leave', 'lifecycle']);
+/** Navigation items that always open a redesigned workspace, whatever the interface mode. */
+const WORKSPACE_NAV_MODULES = { attendance_workspace: 'attendance', leave_workspace: 'leave', lifecycle_workspace: 'lifecycle' };
 
-// Route-to-Tab dictionary for direct URLs like /people, /leave, /attendance, /payroll
+// Route-to-Tab dictionary for direct URLs like /people, /leave, /attendance, /payroll.
+// Domains are navigation-catalog ids, so the side menu and breadcrumb resolve the page.
 const ROUTE_MODULE_MAP = {
-  people: { tab: 'people_core', domain: 'people', sub: 'core_people' },
-  directory: { tab: 'people_core', domain: 'people', sub: 'directory' },
-  employees: { tab: 'people_core', domain: 'people', sub: 'core_people' },
-  leave: { tab: 'leaves', domain: 'workforce_ops', sub: 'core_leaves' },
-  leaves: { tab: 'leaves', domain: 'workforce_ops', sub: 'core_leaves' },
-  attendance: { tab: 'attendance', domain: 'workforce_ops', sub: 'core_attendance' },
+  people: { tab: 'people_core', domain: 'core_hr', sub: 'core_people' },
+  people_core: { tab: 'people_core', domain: 'core_hr', sub: 'core_people' },
+  directory: { tab: 'people_core', domain: 'core_hr', sub: 'directory' },
+  employees: { tab: 'people_core', domain: 'core_hr', sub: 'core_people' },
+  leave: { tab: 'leaves', domain: 'core_hr', sub: 'core_leaves' },
+  leaves: { tab: 'leaves', domain: 'core_hr', sub: 'core_leaves' },
+  attendance: { tab: 'attendance', domain: 'core_hr', sub: 'core_attendance' },
   roster: { tab: 'attendance', domain: 'workforce_ops', sub: 'ops_rosters' },
   payroll: { tab: 'payroll', domain: 'payroll_finance', sub: 'payroll_global' },
   payslips: { tab: 'payroll', domain: 'payroll_finance', sub: 'payslips' },
   loans: { tab: 'payroll', domain: 'payroll_finance', sub: 'loans' },
-  onboarding: { tab: 'onboarding', domain: 'people', sub: 'core_onboarding' },
-  lifecycle: { tab: 'onboarding', domain: 'people', sub: 'lifecycle' },
-  organization: { tab: 'team', domain: 'people', sub: 'core_org' },
-  team: { tab: 'team', domain: 'people', sub: 'teams' },
+  onboarding: { tab: 'onboarding', domain: 'core_hr', sub: 'core_onboarding' },
+  lifecycle: { tab: 'onboarding', domain: 'core_hr', sub: 'lifecycle' },
+  organization: { tab: 'team', domain: 'core_hr', sub: 'core_org' },
+  team: { tab: 'team', domain: 'core_hr', sub: 'teams' },
   recruitment: { tab: 'recruitment', domain: 'talent', sub: 'talent_ats' },
   talent: { tab: 'recruitment', domain: 'talent', sub: 'talent_ats' },
   performance: { tab: 'performance', domain: 'talent', sub: 'talent_performance' },
@@ -67,41 +78,78 @@ const ROUTE_MODULE_MAP = {
   experience: { tab: 'experience', domain: 'talent', sub: 'talent_experience' },
   settings: { tab: 'settings', domain: 'platform', sub: 'platform_integrations' },
   integrations: { tab: 'integrations', domain: 'platform', sub: 'platform_integrations' },
-  compliance: { tab: 'compliance', domain: 'platform', sub: 'core_compliance' },
+  compliance: { tab: 'compliance', domain: 'core_hr', sub: 'core_compliance' },
   access_control: { tab: 'access_control', domain: 'platform', sub: 'platform_access_control' },
   analytics: { tab: 'analytics', domain: 'analytics_ai', sub: 'analytics_exec' },
   insights: { tab: 'analytics', domain: 'analytics_ai', sub: 'analytics_exec' },
-  helpdesk: { tab: 'helpdesk', domain: 'platform', sub: 'core_operations' },
+  helpdesk: { tab: 'helpdesk', domain: 'core_hr', sub: 'core_operations' },
   contract_workforce: { tab: 'contract_workforce', domain: 'core_hr', sub: 'core_workforce' },
-  documents: { tab: 'documents', domain: 'documents', sub: 'documents' },
-  document_vault: { tab: 'documents', domain: 'documents', sub: 'documents' },
+  attendance_workspace: { tab: 'attendance', domain: 'core_hr', sub: 'attendance_workspace' },
+  'attendance-workspace': { tab: 'attendance', domain: 'core_hr', sub: 'attendance_workspace' },
+  leave_workspace: { tab: 'leaves', domain: 'core_hr', sub: 'leave_workspace' },
+  leave_report: { tab: 'leaves', domain: 'core_hr', sub: 'leave_report' },
+  'leave-workspace': { tab: 'leaves', domain: 'core_hr', sub: 'leave_workspace' },
+  lifecycle_workspace: { tab: 'onboarding', domain: 'core_hr', sub: 'lifecycle_workspace' },
+  'lifecycle-workspace': { tab: 'onboarding', domain: 'core_hr', sub: 'lifecycle_workspace' },
+  documents: { tab: 'documents', domain: 'documents', sub: 'document_vault' },
+  document_vault: { tab: 'documents', domain: 'documents', sub: 'document_vault' },
 };
+
+/** Platform console routes open as in-shell views (the same items the Platform console menu group selects). */
+const PLATFORM_ROUTES = {
+  '/platform': { tab: 'platform_companies', domain: 'platform', sub: 'platform_companies' },
+  '/platform/demo-data': { tab: 'demo_data', domain: 'platform', sub: 'demo_data' },
+  '/platform/master-data': { tab: 'platform_master_data', domain: 'platform', sub: 'platform_master_data' },
+};
+const PLATFORM_USERS_ROUTE = { tab: 'platform_company_users', domain: 'platform', sub: 'platform_company_users' };
+
+/** The workspace view a URL path opens, or undefined. `search` selects the users view of /platform. */
+function routeMapping(pathname, search = '') {
+  const clean = (pathname || '').replace(/\/+$/, '') || '/';
+  if (clean === '/platform' && new URLSearchParams(search).get('view') === 'users') return PLATFORM_USERS_ROUTE;
+  if (PLATFORM_ROUTES[clean]) return PLATFORM_ROUTES[clean];
+  const [first = '', screen] = clean.replace(/^\//, '').split('/');
+  const base = ROUTE_MODULE_MAP[first.toLowerCase()];
+  // /<module>/<screen>: the screen is a navigation item id (e.g. /payroll/payslips), so a link opens that screen.
+  if (base && screen && /^[a-z0-9_]+$/i.test(screen)) return { ...base, sub: screen.toLowerCase() };
+  return base;
+}
 
 const AppContent = () => {
   const { t } = useTranslation();
   const { user, isLoading, isModuleAllowed, isEntitled, tenantAccess } = useAuth();
-  // Redesigned shell (top bar, navigation, floating buttons): Redesigned mode only.
-  const { isRedesigned } = useUiMode();
   // Pulse is the only shell; the redesigned shell from v2 stays switched off.
   const shellRedesigned = false;
   const pathname = usePathname();
   const router = useRouter();
   const workspaceRef = useRef(null);
+  // Once the workspace has shown, a background session re-check never swaps the header, menus and body for a loader.
+  const [shellReady, setShellReady] = useState(false);
+  if (!isLoading && user && !shellReady) setShellReady(true);
+  const online = useOnlineStatus();
   useScrollableTables(workspaceRef, Boolean(user));
   const { toasts, removeToast, showToast } = useHRMS();
 
   // ── Restore last-active page from URL first, then sessionStorage ──
-  const initialSegment = typeof window !== 'undefined'
-    ? window.location.pathname.replace(/^\//, '').split('/')[0].toLowerCase()
-    : '';
-  const initialMapped = ROUTE_MODULE_MAP[initialSegment];
+  const initialMapped = typeof window !== 'undefined'
+    ? routeMapping(window.location.pathname, window.location.search)
+    : undefined;
 
+  // The saved page belongs to the user who left it: after a sign-out, the next person in the same tab starts on
+  // their own default screen, never on the previous user's page or console.
+  const navOwner = user?.id ?? user?.email ?? null;
   const savedNav = (() => {
-    if (typeof window === 'undefined') return null;
-    try { return JSON.parse(sessionStorage.getItem(NAV_STATE_KEY) || 'null'); } catch { return null; }
+    if (typeof window === 'undefined' || !navOwner) return null;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(NAV_STATE_KEY) || 'null');
+      return saved && saved.owner === navOwner ? saved : null;
+    } catch { return null; }
   })();
 
   // Active navigation states — seeded from current route URL first, then sessionStorage
+  // New navigation model (see openMenuItem below); hooks stay above every early return.
+  const menus = useMenuModel();
+  const [chosenMenuId, setChosenMenuId] = useState(null);
   const [activeDomain, setActiveDomain] = useState(
     initialMapped?.domain ?? savedNav?.activeDomain ?? readData("components.AppWorkspace", "initialState_1")
   );
@@ -114,6 +162,8 @@ const AppContent = () => {
   const [showCatalog, setShowCatalog] = useState(false);
   const [isRightNavOpen, setIsRightNavOpen] = useState(() => window.matchMedia('(min-width: 961px)').matches);
   const [searchQuery, setSearchQuery] = useState('');
+  // A menu item requested by an event (assistant, alerts); applied below exactly like a menu click.
+  const [pendingSubFeature, setPendingSubFeature] = useState(null);
   // Active company chosen in the header switcher (server-validated); passed to the assistant as context.
   const [activeCompanyId, setActiveCompanyId] = useState(null);
   useEffect(() => {
@@ -125,43 +175,51 @@ const AppContent = () => {
     return () => window.removeEventListener('nucleus:active-entity-changed', onEntity);
   }, []);
 
+  // A platform operator with no company lands on Platform console > All companies, never on a tenant screen.
+  const tenantlessOperator = isTenantlessPlatformOperator(user, tenantAccess);
+  if (tenantlessOperator && !PLATFORM_TABS.includes(activeTab)) {
+    setActiveDomain('platform');
+    setActiveSubFeature(PLATFORM_LANDING_TAB);
+    setActiveTab(PLATFORM_LANDING_TAB);
+  }
+
   // MultipliersKraft Active Console ('S1' through 'S10')
   const [activeConsole, setActiveConsole] = useState(
     savedNav?.activeConsole ?? (user?.defaultConsole || readData("components.AppWorkspace", "initialState_4"))
   );
 
-  // The path this workspace last wrote to the address bar itself (see below); not a navigation to follow.
-  const ownPathRef = useRef(null);
-
-  // Sync state when URL pathname changes (e.g. browser back/forward or router.push)
-  useEffect(() => {
-    if (!pathname || pathname === '/workspace' || pathname === '/login') return;
-    // Reflecting the open screen in the URL must not reset the area and screen the person chose.
-    if (pathname === ownPathRef.current) { ownPathRef.current = null; return; }
-    const segment = pathname.replace(/^\//, '').split('/')[0].toLowerCase();
-    const mapped = ROUTE_MODULE_MAP[segment];
-    if (mapped) {
-      setActiveTab(mapped.tab);
-      setActiveDomain(mapped.domain);
-      setActiveSubFeature(mapped.sub);
-      setShowCatalog(false);
+  // Sync state when the URL pathname changes (browser back/forward or router.push), adjusted during render.
+  // A path this workspace wrote itself maps back to the open tab, so it never resets the chosen area or screen.
+  const [seenPathname, setSeenPathname] = useState(null);
+  if (pathname !== seenPathname) {
+    setSeenPathname(pathname);
+    if (pathname && pathname !== '/workspace' && pathname !== '/login') {
+      const mapped = routeMapping(pathname, typeof window !== 'undefined' ? window.location.search : '');
+      if (mapped && (mapped.tab !== activeTab || (mapped.sub && mapped.sub !== activeSubFeature))) {
+        setActiveTab(mapped.tab);
+        setActiveDomain(mapped.domain);
+        setActiveSubFeature(mapped.sub);
+        setShowCatalog(false);
+      }
     }
-  }, [pathname]);
+  }
 
   // Persist nav state to sessionStorage on every navigation change
   useEffect(() => {
     if (!user) return;
     try {
       sessionStorage.setItem(NAV_STATE_KEY, JSON.stringify({
+        owner: navOwner,
         activeDomain,
         activeSubFeature,
         activeTab,
         activeConsole,
       }));
     } catch { /* Storage unavailable */ }
-  }, [activeDomain, activeSubFeature, activeTab, activeConsole, user]);
+  }, [activeDomain, activeSubFeature, activeTab, activeConsole, user, navOwner]);
 
   // Cleanly reflect active module in browser URL
+  const urlSyncedRef = useRef(false);
   useEffect(() => {
     if (typeof window === 'undefined' || !activeTab) return;
     const tabToPath = {
@@ -183,14 +241,26 @@ const AppContent = () => {
       helpdesk: '/helpdesk',
       contract_workforce: '/contract_workforce',
       documents: '/documents',
+      platform_companies: '/platform',
+      platform_company_users: '/platform?view=users',
+      demo_data: '/platform/demo-data',
+      platform_master_data: '/platform/master-data',
       dashboard: '/workspace',
     };
-    const targetUrl = tabToPath[activeTab];
-    if (targetUrl && window.location.pathname !== targetUrl && window.location.pathname !== '/login') {
-      ownPathRef.current = targetUrl;
-      window.history.replaceState(null, '', targetUrl);
+    // Leaving a platform console view must not leave a stale /platform URL behind.
+    const modulePath = tabToPath[activeTab];
+    // Include the open screen so the address names the page actually shown (/payroll/payslips, not /payroll).
+    const screen = modulePath && modulePath !== '/workspace' && !modulePath.includes('?') && activeSubFeature && /^[a-z0-9_]+$/i.test(activeSubFeature)
+      ? `${modulePath}/${activeSubFeature}` : modulePath;
+    const targetUrl = screen ?? (window.location.pathname.startsWith('/platform') ? '/workspace' : undefined);
+    if (targetUrl && `${window.location.pathname}${window.location.search}` !== targetUrl && window.location.pathname !== '/login') {
+      // The first address of a visit replaces the entry; later screen changes push, so the browser Back button returns
+      // to the previous screen (the pathname sync above maps it back to the screen).
+      if (urlSyncedRef.current) window.history.pushState(null, '', targetUrl);
+      else window.history.replaceState(null, '', targetUrl);
     }
-  }, [activeTab]);
+    urlSyncedRef.current = true;
+  }, [activeTab, activeSubFeature]);
 
   useEffect(() => {
     const compact = window.matchMedia('(max-width: 960px)');
@@ -202,6 +272,25 @@ const AppContent = () => {
   // Mutually exclusive drawer manager ('chat' | null)
   const [activeFloatingDrawer, setActiveFloatingDrawer] = useState(null);
   const isChatPanelOpen = activeFloatingDrawer === 'chat';
+
+  // A saved or role-default console the server does not serve this member (tenant/entitlements `cockpits`) moves to
+  // the member's own landing console, so neither the dashboard nor its breadcrumb names a cockpit they cannot open.
+  // Consoles served as a cockpit or as a dashboard board (tenant/entitlements `cockpits` + `boards`).
+  const serverCockpits = Array.isArray(tenantAccess?.cockpits)
+    ? [...tenantAccess.cockpits, ...(Array.isArray(tenantAccess?.boards) ? tenantAccess.boards : [])]
+    : null;
+  const landingConsole = tenantAccess?.defaultConsole ?? null;
+  // Adjusted during render (not in an effect); it settles after one update because the landing console is allowed.
+  const refusedCode = String(activeConsole || '').toUpperCase();
+  if (serverCockpits && landingConsole && serverCockpits.includes(String(landingConsole).toUpperCase())
+    && /^S\d+$/.test(refusedCode) && !serverCockpits.includes(refusedCode)) {
+    setActiveConsole(landingConsole);
+    if (activeTab === 'dashboard') setActiveSubFeature(String(landingConsole).toLowerCase());
+  }
+
+  // The navigate_tab listener is registered once; it reads the current console through this ref.
+  const activeConsoleRef = useRef(activeConsole);
+  useEffect(() => { activeConsoleRef.current = activeConsole; }, [activeConsole]);
 
   // Handle switching consoles (connected across TopNav, MainWorkspace, DualPaneNav, and RightSubNav)
   const handleSelectConsole = (consoleId) => {
@@ -228,13 +317,19 @@ const AppContent = () => {
       if (e.detail) {
         const target = String(e.detail);
         const mapped = ROUTE_MODULE_MAP[target.toLowerCase()];
+        // A menu item id (e.g. leave_requests from the assistant) opens exactly as a menu click would.
+        const owner = getNavigationDomains().find((domain) => domain.groups.some((group) => group.items.some((item) => item.id === target)));
         if (mapped) {
           setActiveTab(mapped.tab);
           setActiveDomain(mapped.domain);
           setActiveSubFeature(mapped.sub);
+        } else if (owner) {
+          setActiveDomain(owner.id);
+          setPendingSubFeature(target);
         } else {
           setActiveTab(target);
-          if (target === 'dashboard') setActiveDomain('dashboard');
+          // The dashboard's page is the active console, so the breadcrumb never keeps the previous screen.
+          if (target === 'dashboard') { setActiveDomain('dashboard'); setActiveSubFeature(String(activeConsoleRef.current || '').toLowerCase()); }
           if (target === 'access_control' || target === 'settings') {
             setActiveDomain('platform');
           }
@@ -270,7 +365,7 @@ const AppContent = () => {
     setActiveFloatingDrawer((prev) => (prev === drawerType ? null : drawerType));
   };
 
-  if (isLoading) return <div className={styles.loading}>{readData("components.AppWorkspace", "copy_5")}</div>;
+  if (isLoading && !shellReady) return <div className={styles.loading}>{readData("components.AppWorkspace", "copy_5")}</div>;
 
   if (!user) {
     return <LoginView />;
@@ -279,7 +374,7 @@ const AppContent = () => {
   const canUseAIAssistant = isModuleAllowed('analytics', user.role, user.id || user.email);
   const canUseTeamMessages = isModuleAllowed('team', user.role, user.id || user.email);
 
-  // Handle selecting a domain from LeftDock
+  // Handle selecting a domain (header modules launcher, catalog, deep links)
   const handleSelectDomain = (domainId) => {
     setActiveDomain(domainId);
     if (domainId === 'dashboard') {
@@ -291,7 +386,7 @@ const AppContent = () => {
     if (domainId === 'documents') {
       setShowCatalog(false);
       setActiveTab('documents');
-      setActiveSubFeature('documents');
+      setActiveSubFeature('document_vault');
       return;
     }
 
@@ -321,7 +416,7 @@ const AppContent = () => {
     setShowCatalog((prev) => !prev);
   };
 
-  // Handle selecting an item from the contextual RightSubNav
+  // Handle selecting a catalog screen (new menu, search, deep links)
   const handleSelectSubFeature = (subFeatureId) => {
     setActiveSubFeature(subFeatureId);
     setShowCatalog(false);
@@ -339,141 +434,38 @@ const AppContent = () => {
       return;
     }
 
-    // MultipliersKraft Consoles (s1 through s10)
-    if (/^s(10|[1-9])$/i.test(subFeatureId)) {
+    // MultipliersKraft Consoles (s1 through s11)
+    if (/^s(1[01]|[1-9])$/i.test(subFeatureId)) {
       handleSelectConsole(subFeatureId.toUpperCase());
       return;
     }
 
-    // 1. Smart Attendance & Shifts
-    const attendanceItems = [
-      'attendance', 'core_attendance', 'check_in_out', 'my_attendance', 'attendance_detail',
-      'gate_passes', 'gate_pass', 'overtime_register', 'attendance_exceptions', 'recompute_monitor',
-      'team_history', 'ops_rosters', 'ops_field', 'monthly_ledger', 'time_office_ledger', 'worker_categories'
-    ];
-    if (attendanceItems.includes(subFeatureId) || subFeatureId.startsWith('attendance')) {
-      setActiveTab('attendance');
-      return;
-    }
-
-    // 2. Leave Management
-    const leaveItems = [
-      'leaves', 'core_leaves', 'leave_requests', 'leave_ledger', 'leave_policy_admin',
-      'early_return_recredit', 'policy_matrix', 'comp_off_clock'
-    ];
-    if (leaveItems.includes(subFeatureId) || subFeatureId.startsWith('leave')) {
-      setActiveTab('leaves');
-      return;
-    }
-
-    // 3. Payroll & Finance
-    const payrollItems = [
-      'payroll', 'payroll_global', 'payroll_claims', 'payroll_ewa', 'payroll_accounting',
-      'payroll_fnf', 'payroll_runs', 'pre_payroll_audit', 'salary_simulator', 'payslips',
-      'gl_mapping', 'loans_advances', 'loans', 'full_and_final', 'fnf', 'fnf_settlement',
-      'reimbursements', 'offcycle', 'scoping'
-    ];
-    if (payrollItems.includes(subFeatureId) || subFeatureId.startsWith('payroll')) {
-      setActiveTab('payroll');
-      return;
-    }
-
-    // 4. People Core & Employee Master
-    const peopleItems = [
-      'people_core', 'core_people', 'person_record', 'assignment_admin', 'legal_entity',
-      'entities', 'location_master', 'locations', 'directory', 'star_employees', 'people_classification'
-    ];
-    if (peopleItems.includes(subFeatureId) || subFeatureId.startsWith('people')) {
-      setActiveTab('people_core');
-      return;
-    }
-
-    // 5. Onboarding & Lifecycle
-    const onboardingItems = [
-      'onboarding', 'core_onboarding', 'joining_chain', 'clearance_board', 'asset_register',
-      'letters_register', 'policy_acknowledgements', 'lifecycle'
-    ];
-    if (onboardingItems.includes(subFeatureId) || subFeatureId.startsWith('onboarding')) {
-      setActiveTab('onboarding');
-      return;
-    }
-
-    // 6. Organization & Workforce
-    const orgItems = [
-      'team', 'teams', 'core_org', 'position_register', 'sanctioned_strength', 'positions', 'org_chart', 'orgchart'
-    ];
-    if (orgItems.includes(subFeatureId)) {
-      setActiveTab('team');
-      return;
-    }
-
-    // 7. Talent & Recruitment
-    if (subFeatureId === 'talent_ats' || subFeatureId === 'talent_mobility' || subFeatureId.startsWith('recruitment')) {
-      setActiveTab('recruitment');
-      return;
-    }
-
-    // 8. Performance
-    if (subFeatureId === 'talent_performance' || subFeatureId === 'talent_succession' || subFeatureId.startsWith('performance')) {
-      setActiveTab('performance');
-      return;
-    }
-
-    // 9. Learning
-    if (subFeatureId === 'talent_learning' || subFeatureId.startsWith('learning')) {
-      setActiveTab('learning');
-      return;
-    }
-
-    // 10. Experience
-    if (subFeatureId === 'talent_skills' || subFeatureId === 'talent_recognition' || subFeatureId.startsWith('experience')) {
-      setActiveTab('experience');
-      return;
-    }
-
-    // 11. Compliance & Statutory
-    if (subFeatureId === 'core_compliance' || subFeatureId === 'payroll_tax' || subFeatureId.startsWith('compliance')) {
-      setActiveTab('compliance');
-      return;
-    }
-
-    // 12. Helpdesk
-    if (subFeatureId === 'core_operations' || subFeatureId.startsWith('helpdesk')) {
-      setActiveTab('helpdesk');
-      return;
-    }
-
-    // 13. Contract Workforce
-    if (subFeatureId === 'core_workforce' || subFeatureId === 'ops_contract' || subFeatureId.startsWith('contract')) {
-      setActiveTab('contract_workforce');
-      return;
-    }
-
-    // 14. Platform Governance & Access Control
-    if (subFeatureId === 'platform_access_control' || subFeatureId === 'access_control' || subFeatureId === 'access_scope') {
-      setActiveTab('access_control');
-      return;
-    }
-    if (subFeatureId === 'platform_integrations' || subFeatureId.startsWith('integration')) {
-      setActiveTab('integrations');
-      return;
-    }
-    if (subFeatureId.startsWith('platform') || subFeatureId.startsWith('setting')) {
-      setActiveTab('settings');
-      return;
-    }
-
-    // Dedicated operational module fallback if not caught by rich views
-    if (getOperationalModule(subFeatureId)) {
-      setActiveTab(subFeatureId);
-      return;
-    }
-
-    const item = getNavigationDomains().flatMap(domain => domain.groups.flatMap(group => group.items)).find(item => item.id === subFeatureId);
-    if (item?.targetTab) { setActiveTab(item.targetTab); return; }
-
-    setActiveTab(subFeatureId);
+    // Catalog route first, then family rules, then operational modules (src/lib/workspace-view-resolver.ts).
+    const item = getNavigationDomains().flatMap(domain => domain.groups.flatMap(group => group.items)).find(entry => entry.id === subFeatureId);
+    const target = resolveNavigationTarget(subFeatureId, { item, isOperationalModule: (id) => Boolean(getOperationalModule(id)) });
+    if (target.kind === 'route') { router.push(target.href); return; }
+    setActiveTab(target.tab);
   };
+
+  // New navigation (design/nucleus-navigation-redesign.html): side bar menus → category bar → mega-menu screens. Each
+  // screen opens existing catalog screens through the same handlers as before, so every link lands where it did.
+  const located = locateScreen(menus, activeDomain, activeTab === 'dashboard' ? activeConsole.toLowerCase() : activeSubFeature);
+  const activeMenu = menus.find((menu) => menu.id === (located?.menu.id ?? chosenMenuId)) ?? null;
+  const openMenuItem = (item) => {
+    setActiveDomain(item.domain);
+    handleSelectSubFeature(item.id);
+    requestNavDrawer(false);
+  };
+  const selectMenu = (menu) => {
+    setChosenMenuId(menu.id);
+    const first = menu.categories[0]?.screens[0]?.items[0];
+    if (first) openMenuItem(first);
+  };
+
+  if (pendingSubFeature) {
+    setPendingSubFeature(null);
+    handleSelectSubFeature(pendingSubFeature);
+  }
 
   // Handle selecting a feature card from CatalogGridView
   const handleSelectCatalogFeature = (targetTab, domain, itemId) => {
@@ -489,19 +481,18 @@ const AppContent = () => {
   };
 
   // Handle search input changes in TopNav
+  // Typing only updates the query: results appear in the header's dropdown (from SEARCH_MIN_CHARS characters), the
+  // page underneath is not swapped for the catalog, so the input keeps focus and the caret stays after the last character.
   const handleSearchChange = (query) => {
     setSearchQuery(query);
-    if (query && !showCatalog) {
-      setShowCatalog(true);
-    }
   };
 
   const isDashboard = activeTab === 'dashboard';
   // Screens that stand alone: no list of screens beside them.
   const isSingleScreen = isDashboard || activeTab === 'documents';
   // Redesigned modules laid out to fit the viewport: their tables scroll, the page does not.
-  const fitModule = redesignedModuleForTab(activeTab);
-  const fitsViewport = Boolean(fitModule && FIT_MODULES.has(fitModule) && isRedesigned(fitModule) && !showCatalog);
+  const workspaceNavModule = WORKSPACE_NAV_MODULES[activeSubFeature];
+  const fitsViewport = Boolean(workspaceNavModule && FIT_MODULES.has(workspaceNavModule) && !showCatalog);
 
   // Opens a navigation item (navigation.catalog.json id) the same way the menus do.
   const openNavItem = (navId) => {
@@ -513,12 +504,16 @@ const AppContent = () => {
 
   // The view's module (from the tab) and, when the selected navigation item opens this view, the
   // sub-module or feature behind that item. Either being outside the organisation's plan blocks it.
+  // Page heading = the menu item that opened this screen (only while that item's view is the one shown).
+  const navItem = getNavigationDomains().flatMap((domain) => domain.groups.flatMap((group) => group.items)).find((item) => item.id === activeSubFeature);
+  const navPageTitle = navItem && resolveWorkspaceTab(navItem.id, { item: navItem, isOperationalModule: (id) => Boolean(getOperationalModule(id)) }) === activeTab
+    ? t(navItem.label) : null;
   const navTargetTab = getNavigationDomains().flatMap((domain) => domain.groups.flatMap((group) => group.items))
     .find((item) => item.id === activeSubFeature)?.targetTab;
-  const blockedKey = [entitlementForTab(activeTab), navTargetTab === activeTab ? entitlementForNavItem(activeSubFeature) : null]
+  // Platform tabs are gated by the platform role alone (the server enforces it); never by a company's plan.
+  const blockedKey = bypassesTenantPlan(activeTab, user, tenantAccess) ? null : [entitlementForTab(activeTab), navTargetTab === activeTab ? entitlementForNavItem(activeSubFeature) : null]
     .find((key) => key && !isEntitled(key)) ?? null;
 
-  
   return (
     <div ref={workspaceRef} className={styles.mainContainer} data-workspace-module={activeTab} data-workspace-console={activeConsole}>
       {/* Pulse frame: sticky header / (left rail | page | right rail) / sticky footer */}
@@ -562,29 +557,29 @@ const AppContent = () => {
           onSelectConsole={handleSelectConsole}
           onToggleMessages={canUseTeamMessages ? () => toggleDrawer('chat') : undefined}
           isMessagesOpen={isChatPanelOpen}
+          onOpenNav={openNavItem}
         />
         )}
+
 
         {/* 3. Center Workspace + Contextual Right Sub-Navigation */}
         <div className={styles.bodyLayout}>
         {/* 1. Sleek Left Vertical Icon Dock (Side Nav - Always Present) */}
-        <LeftDock
-          activeDomain={activeDomain}
-          activeTab={activeTab}
-          onSelectDomain={handleSelectDomain}
-          onToggleCatalog={handleToggleCatalog}
-          showCatalog={showCatalog}
-        />
-          {/* Center Workspace (Feature Catalog Grid OR Interactive Module View) */}
-          {/* Contextual sub-navigation (placed beside the left rail) (Contextual submodules & consoles) */}
-          <RightSubNav
-            key={activeDomain}
-            activeDomain={activeDomain}
-            activeSubFeature={activeSubFeature}
-            onSelectSubFeature={(id) => handleSelectSubFeature(id)}
-            isOpen
-          />
+        {/* Below 768px the rail and the screen list open together as an off-canvas drawer */}
+        <NavDrawer>
+        <SideRail menus={menus} activeMenuId={activeMenu?.id ?? null} onSelectMenu={selectMenu} catalog={{ open: showCatalog, onToggle: () => { handleToggleCatalog(); requestNavDrawer(false); } }} />
+        <DemoViewAs placement="drawer" />
+        </NavDrawer>
 
+          <div className={menuStyles.content}>
+          {/* Sub-menu bar: top of the content column, right of the side menu (design .content); only the page below it changes */}
+          <SubMenuBar
+            menu={activeMenu}
+            activeCategoryId={located?.category.id ?? null}
+            activeScreenId={located?.screen.id ?? null}
+            activeItemId={activeTab === 'dashboard' ? activeConsole.toLowerCase() : activeSubFeature}
+            onOpenItem={openMenuItem}
+          />
           <main
             className={styles.workspaceZone}
             id="main-content"
@@ -593,12 +588,6 @@ const AppContent = () => {
             data-fit={fitsViewport && !blockedKey ? 'true' : undefined}
           >
             <AlertBanner />
-            <Breadcrumb
-              activeDomain={activeDomain}
-              activeSubFeature={activeSubFeature}
-              onHome={() => handleSelectDomain('dashboard')}
-              onDomain={(domainId) => handleSelectDomain(domainId)}
-            />
             {/* Warnings and alerts on the person's own record and their team's, after signing in */}
             <FlagNotices />
             {blockedKey ? (
@@ -608,11 +597,12 @@ const AppContent = () => {
                 onBack={() => { setActiveTab('dashboard'); setActiveDomain('dashboard'); }}
               />
             ) : (
+            <NavPageTitleContext.Provider value={navPageTitle}>
             <MainWorkspace
               activeTab={activeTab}
               activeSubFeature={activeSubFeature}
               onTabChange={(tab, domain, sub) => {
-                if (tab === 'dashboard' && sub && /^s(10|[1-9])$/i.test(sub)) {
+                if (tab === 'dashboard' && sub && /^s(1[01]|[1-9])$/i.test(sub)) {
                   handleSelectConsole(sub.toUpperCase());
                   return;
                 }
@@ -631,15 +621,21 @@ const AppContent = () => {
               onSelectConsole={handleSelectConsole}
               onOpenNav={openNavItem}
             />
+            </NavPageTitleContext.Provider>
             )}
           </main>
+          </div>
 
         </div>
 
         <footer className={styles.pulseFooter} role="contentinfo">
-          <span className={styles.pulseFooterStatus}><i aria-hidden="true" />{t("components.AppWorkspace.text_footer_connected", "Connected · live transactions")}</span>
-          <span>{t("components.AppWorkspace.text_footer_engine", "Enterprise production · Neon PostgreSQL DB engine")}</span>
+          <span className={styles.pulseFooterStatus} data-online={online ? "true" : "false"} role="status"><i aria-hidden="true" />{online ? t("components.AppWorkspace.text_footer_connected", "Online") : t("components.AppWorkspace.text_footer_offline", "Offline")}</span>
+          <DemoViewAs />
+          <span>{t("components.AppWorkspace.text_footer_engine", "Nucleus Suite")}</span>
         </footer>
+
+      {/* Document library modal, opened by openDocuments() from anywhere */}
+      <DocumentsModal />
 
       {/* Dual-Pane Navigation Modal (Modules on Left, Sub-modules on Right) */}
       <DualPaneNav
@@ -657,7 +653,8 @@ const AppContent = () => {
       />
 
       {/* Single punch control (real attendance API) */}
-      <AttendanceFAB />
+      {/* Punching needs an employee record; accounts without one (e.g. platform admins) get no punch control. */}
+      {user?.employeeId && <AttendanceFAB />}
 
       {/* Floating Overlay Layer for Chat */}
       {isChatPanelOpen && (
@@ -707,7 +704,7 @@ const AppContent = () => {
       />
 
       {/* Global Toast Notifications */}
-      <div className={toastStyles.toastContainer} aria-live="polite">
+      <div className={toastStyles.toastContainer} role="region" aria-live="polite" aria-label={t('components.Workspace.Toast.regionLabel', 'Notifications')}>
         {toasts.map(t => (
           <Toast key={t.id} {...t} onClose={removeToast} />
         ))}

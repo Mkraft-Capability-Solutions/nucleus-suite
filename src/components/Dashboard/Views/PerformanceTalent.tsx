@@ -10,8 +10,10 @@ import type { CockpitState } from "@/lib/cockpits/use-cockpit";
 import type { Source } from "@/lib/cockpits/source-types";
 import type { CompetencyView, DistributionView, NineBoxCellView, PerformanceCalibrationView, PersonRef } from "@/lib/cockpits/performance-calibration-types";
 import { ChartCard, CockpitError, CockpitLoading, KpiTile, PartialNotice, formatNumber, useT } from "../cockpit/CockpitParts";
+import { FilledField } from "@/components/Common/FilledField";
 import shared from "../DashboardShared.module.css";
 import styles from "./PerformanceTalent.module.css";
+import own from './PerformanceTalent.module.css';
 
 /**
  * S6 Performance & Calibration. Every figure comes from GET /api/v1/cockpits/performance-calibration for the selected
@@ -197,20 +199,14 @@ export default function PerformanceTalent({ onNavigate }: { onNavigate?: (tab: s
   return (
     <div className={shared.dashboardCanvas}>
       <div className={styles.toolbar}>
-        <label>
-          {t(`${NS}.text_cycle`, "Review cycle")}
-          <select className={shared.periodSelect} value={d.selectedCycleId ?? ""} disabled={d.cycles.length === 0} onChange={(e) => { setCycleId(e.target.value); setSessionId(""); setCellId(""); }}>
+        <FilledField as="select" compact className={shared.filterField} label={t(`${NS}.text_cycle`, "Review cycle")} value={d.selectedCycleId ?? ""} disabled={d.cycles.length === 0} onChange={(e) => { setCycleId(e.target.value); setSessionId(""); setCellId(""); }}>
             {d.cycles.length === 0 && <option value="">{t(`${NS}.text_no_cycle`, "No review cycle")}</option>}
             {d.cycles.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.status}</option>)}
-          </select>
-        </label>
-        <label>
-          {t(`${NS}.text_session`, "Calibration session")}
-          <select className={shared.periodSelect} value={d.selectedSessionId ?? ""} disabled={d.sessions.length === 0} onChange={(e) => { setSessionId(e.target.value); setCellId(""); }}>
+        </FilledField>
+        <FilledField as="select" compact className={shared.filterField} label={t(`${NS}.text_session`, "Calibration session")} value={d.selectedSessionId ?? ""} disabled={d.sessions.length === 0} onChange={(e) => { setSessionId(e.target.value); setCellId(""); }}>
             {d.sessions.length === 0 && <option value="">{t(`${NS}.text_no_session`, "No calibration session")}</option>}
             {d.sessions.map((s) => <option key={s.id} value={s.id}>{s.department ?? t(`${NS}.text_all_functions`, "All functions")} · {s.status}</option>)}
-          </select>
-        </label>
+        </FilledField>
         <span className={styles.toolbarSpacer} />
         <button type="button" className={styles.secondaryBtn} onClick={openSession} disabled={!d.cycle || opening} title={d.cycle ? undefined : t(`${NS}.text_open_needs_cycle`, "Create a review cycle before opening a calibration session.")}>
           {opening ? t(`${NS}.text_opening`, "Opening…") : t(`${NS}.text_open_session`, "Open calibration session")}
@@ -218,7 +214,7 @@ export default function PerformanceTalent({ onNavigate }: { onNavigate?: (tab: s
         <button type="button" className={styles.secondaryBtn} onClick={() => onNavigate?.("performance")} disabled={!onNavigate}>
           {t(`${NS}.text_go_reviews`, "Go to performance reviews")}
         </button>
-        <button type="button" className={`${shared.primaryBtn} ${styles.primaryDisabled}`} disabled title={t(`${NS}.text_publish_unavailable`, "Releasing calibrated ratings has no endpoint yet, so ratings cannot be published from this console.")}>
+        <button data-intent="success" type="button" className={`${shared.primaryBtn} ${styles.primaryDisabled}`} disabled title={t(`${NS}.text_publish_unavailable`, "Releasing calibrated ratings has no endpoint yet, so ratings cannot be published from this console.")}>
           {t(`${NS}.text_publish`, "Publish ratings")}
         </button>
       </div>
@@ -240,7 +236,7 @@ export default function PerformanceTalent({ onNavigate }: { onNavigate?: (tab: s
           {dist && options?.distribution && (
             <>
               <div role="img" aria-label={t(`${NS}.text_distribution_aria`, "Rating distribution: {values}", { values: dist.buckets.map((b) => `${b.bucket}: ${formatNumber(b.actual, locale)}`).join(", ") })}>
-                <NucleusChart option={options.distribution} style={{ height: 260, width: "100%" }} />
+                <NucleusChart option={options.distribution} className={own.dynHeightWidth}  />
               </div>
               <p className={styles.note}>{dist.guidedNote}</p>
               {(dist.ignoredRatings > 0 || dist.truncated) && <p className={styles.note}>{t(`${NS}.text_distribution_partial`, "{ignored} off-scale values were not counted; partial read: {truncated}.", { ignored: dist.ignoredRatings, truncated: dist.truncated ? t(`${NS}.text_yes`, "yes") : t(`${NS}.text_no`, "no") })}</p>}
@@ -249,12 +245,12 @@ export default function PerformanceTalent({ onNavigate }: { onNavigate?: (tab: s
         </ChartCard>
         <ChartCard span={6} title={t(`${NS}.text_card_competency`, "Competency profile")} subtitle={t(`${NS}.text_card_competency_sub`, "Function average against the role benchmark")} source={d.competency} minHeight={300}
           tools={competency && competency.functions.length > 0 ? (
-            <select className={shared.periodSelect} aria-label={t(`${NS}.text_function`, "Function")} value={selectedFn} onChange={(e) => setFn(e.target.value)}>
+            <FilledField as="select" compact className={shared.filterField} label={t(`${NS}.text_function`, "Function")} value={selectedFn} onChange={(e) => setFn(e.target.value)}>
               {competency.functions.map((name) => <option key={name} value={name}>{name}</option>)}
-            </select>
+            </FilledField>
           ) : undefined}>
           {options?.radar
-            ? <NucleusChart option={options.radar} style={{ height: 280, width: "100%" }} />
+            ? <NucleusChart option={options.radar} className={own.dynHeightWidth2}  />
             : <p className={styles.empty}>{t(`${NS}.text_no_benchmarked`, "Nobody in this function has been assessed on a benchmarked competency.")}</p>}
         </ChartCard>
         <ChartCard span={6} title={focused ? boxName(t, boxCode(BAND_AT[focused.performance], BAND_AT[focused.potential])) : t(`${NS}.text_card_box`, "Box detail")} subtitle={focused ? t(`${NS}.text_card_box_sub`, "{count} placed in this box", { count: focused.count }) : t(`${NS}.text_card_box_hint`, "Select a box to list the people placed in it")} source={d.nineBox} minHeight={300}>
@@ -346,21 +342,15 @@ function BoxPeople({ cell, sessionId, sessionOpen, onSaved }: { cell: NineBoxCel
           </div>
           {moving?.id === person.id && (
             <form className={styles.moveForm} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-              <label>
-                {t(`${NS}.text_move_to`, "Move to box")} *
-                <select required aria-required="true" value={target} onChange={(e) => setTarget(e.target.value)}>
+              <FilledField as="select" required label={t(`${NS}.text_move_to`, "Move to box")} value={target} onChange={(e) => setTarget(e.target.value)}>
                   <option value="">{t(`${NS}.text_choose_box`, "Choose a box")}</option>
                   {BANDS.flatMap((perf) => BANDS.map((pot) => boxCode(perf, pot))).filter((code) => code !== current).map((code) => <option key={code} value={code}>{boxName(t, code)}</option>)}
-                </select>
-              </label>
-              <label>
-                {t(`${NS}.text_move_reason`, "Reason for the change")} *
-                <textarea required aria-required="true" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
-              </label>
+              </FilledField>
+              <FilledField as="textarea" required label={t(`${NS}.text_move_reason`, "Reason for the change")} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
               {error !== null && <p className={styles.actionError} role="alert">{error}</p>}
               <div className={styles.formActions}>
                 <button type="button" className={styles.secondaryBtn} onClick={() => setMoving(null)}>{t(`${NS}.text_cancel`, "Cancel")}</button>
-                <button type="submit" className={shared.primaryBtn} disabled={!target || reason.trim().length === 0 || saving}>{saving ? t(`${NS}.text_saving`, "Saving…") : t(`${NS}.text_record_move`, "Record placement")}</button>
+                <button data-intent="success" type="submit" className={shared.primaryBtn} disabled={!target || reason.trim().length === 0 || saving}>{saving ? t(`${NS}.text_saving`, "Saving…") : t(`${NS}.text_record_move`, "Record placement")}</button>
               </div>
             </form>
           )}

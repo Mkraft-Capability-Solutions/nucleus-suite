@@ -18,7 +18,7 @@ export const referralIntakeSchema = z.object({
   candidateName: z.string().trim().min(2, "Enter the candidate's full name.").max(120),
   candidateEmail: z.string().trim().email("Enter a valid email address.").optional().or(z.literal("").transform(() => undefined)),
   candidatePhone: z.string().trim().max(30).optional().transform((value) => (value ? value : undefined)),
-  requisitionId: z.string().uuid("Choose the requisition the candidate is referred for.").optional(),
+  requisitionId: z.guid("Choose the requisition the candidate is referred for.").optional(),
   note: z.string().trim().max(500).optional().transform((value) => (value ? value : undefined)),
 });
 

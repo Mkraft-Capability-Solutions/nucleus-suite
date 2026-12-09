@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getData } from "./api";
+import { userErrorMessage } from "@/lib/errors/user-message";
+import { useApiRefresh } from "@/lib/http/use-api-refresh";
 
 export type ResourceState<T> =
   | { status: "loading" }
@@ -21,11 +23,12 @@ export function useResource<T>(url: string | null, fallback: string): { state: R
     const controller = new AbortController();
     getData<T>(url, fallback, controller.signal).then(
       (data) => { if (!controller.signal.aborted) setState({ status: "ready", data }); },
-      (error: unknown) => { if (!controller.signal.aborted) setState({ status: "error", message: error instanceof Error ? error.message : fallback }); },
+      (error: unknown) => { if (!controller.signal.aborted) setState({ status: "error", message: userErrorMessage(error)}); },
     );
     return () => controller.abort();
   }, [url, fallback, generation]);
 
   const reload = useCallback(() => setGeneration((value) => value + 1), []);
+  useApiRefresh(url, reload);
   return { state, reload };
 }

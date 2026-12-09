@@ -1,0 +1,25 @@
+.shell { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-family: var(--f-ui); }
+.header { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; z-index: var(--z-header, 10); }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; white-space: nowrap; }
+.brandName { overflow: hidden; text-overflow: ellipsis; }
+.spacer { flex: 1; }
+.tools { display: flex; align-items: center; gap: 8px; }
+.tools > * { flex: none; }
+.signOut { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card-2); color: var(--text); font: inherit; white-space: nowrap; cursor: pointer; }
+.signOut:hover { background: var(--card-hover); }
+.signOut:focus-visible, .link:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.body { display: grid; grid-template-columns: 240px minmax(0, 1fr); flex: 1; min-height: 0; }
+.nav { display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-inline-end: 1px solid var(--line); background: var(--card); }
+.link { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: var(--r-control); color: var(--text-2); text-decoration: none; white-space: nowrap; }
+.link:hover { background: var(--card-hover); color: var(--text); }
+.link[aria-current="page"] { background: var(--signal-wash); color: var(--signal-ink); font-weight: 600; }
+.content { min-width: 0; display: flex; flex-direction: column; }
+.crumbs { display: flex; align-items: center; gap: 8px; padding: 12px 16px 0; font-size: 0.8125rem; color: var(--text-2); white-space: nowrap; overflow: hidden; }
+.crumbs [aria-current="page"] { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.sep { color: var(--text-3); }
+@media (max-width: 860px) {
+  .body { grid-template-columns: minmax(0, 1fr); }
+  .nav { flex-direction: row; overflow-x: auto; padding: 8px 12px; border-inline-end: 0; border-block-end: 1px solid var(--line); }
+  .brandName { display: none; }
+}
+.logo { flex: none; }

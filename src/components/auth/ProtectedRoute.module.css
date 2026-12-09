@@ -1,0 +1,5 @@
+.dynPaddingTextAlign {
+  padding: 4rem;
+  text-align: center;
+  color: var(--text-2, var(--palette-slate-400));
+}

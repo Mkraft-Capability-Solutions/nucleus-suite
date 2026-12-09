@@ -6,6 +6,7 @@ import styles from "../RecruitmentView.module.css";
 import type { Translate } from "../workspaceHttp";
 import type { Loadable } from "./types";
 import { NS } from "./useRecruitmentData";
+import { notAvailableText } from "@/lib/not-available";
 
 /** Renders a source's loading and error states; the children render only real data. */
 export function SourceState<T>({ t, source, onRetry, children }: { t: Translate; source: Loadable<T>; onRetry: () => void; children: (data: T) => ReactNode }) {
@@ -29,7 +30,7 @@ export function formatMinor(minor: number, currency: string | null, locale: stri
 }
 
 export function formatDate(iso: string | null, locale: string | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return notAvailableText(locale);
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat(locale || undefined, { dateStyle: "medium" }).format(date);
+  return Number.isNaN(date.getTime()) ? notAvailableText(locale) : new Intl.DateTimeFormat(locale || undefined, { dateStyle: "medium" }).format(date);
 }

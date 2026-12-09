@@ -4,7 +4,7 @@ import { isLookupList, listLookup } from "@/server/workspace/lookups";
 
 export const dynamic = "force-dynamic";
 
-/** GET /api/v1/workspace/lookups/{roles|document-types}?search= — tenant reference lists for action forms. */
+/** GET /api/v1/workspace/lookups/{roles|document-types|location-types|states}?search= — reference lists for action forms. */
 export async function GET(request: Request, context: { params: Promise<{ list: string }> }) {
   const requestId = requestIdFrom(request.headers);
   try {

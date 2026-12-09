@@ -4,6 +4,7 @@ import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { activeEntries, buildCareer, MOVEMENT_TYPES, RECORDABLE_MOVES, type CareerEntry, type CareerView, type Company } from "@/lib/career";
 import { authorize } from "@/server/identity/authorization";
+import { assertEmployeeActivityVisible } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { listCompanies } from "./group";
@@ -91,6 +92,7 @@ export type CareerPayload = {
 export async function getCareer(access: Access, idOrCode: string): Promise<CareerPayload> {
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
   const employee = await loadEmployee(access, idOrCode);
+  await assertEmployeeActivityVisible(access, employee.id);
   const [entries, companies] = await Promise.all([loadEntries(access, employee.id), listCompanies(access)]);
   return {
     employee: { id: employee.id, employeeCode: employee.employee_code, name: employee.name, designation: employee.designation, status: employee.status, exitedOn: employee.exit_date },
@@ -104,12 +106,12 @@ export async function getCareer(access: Access, idOrCode: string): Promise<Caree
 
 const positionFields = {
   effectiveFrom: z.string().regex(DATE, "Use a date like 2024-04-01."),
-  companyId: z.string().uuid().nullable().optional(),
+  companyId: z.guid().nullable().optional(),
   designation: z.string().trim().min(1).max(120).nullable().optional(),
   department: z.string().trim().min(1).max(80).nullable().optional(),
   location: z.string().trim().min(1).max(80).nullable().optional(),
   grade: z.string().trim().min(1).max(40).nullable().optional(),
-  managerId: z.string().uuid().nullable().optional(),
+  managerId: z.guid().nullable().optional(),
   reason: z.string().trim().min(5, "Give a reason of at least 5 characters.").max(1000),
 };
 

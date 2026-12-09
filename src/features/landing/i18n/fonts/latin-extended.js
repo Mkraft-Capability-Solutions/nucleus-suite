@@ -5,4 +5,5 @@
 import '@fontsource-variable/fraunces/wght.css';
 
 /** Locales these fonts serve. */
-export default ['tr', 'vi'];
+const locales = ['tr', 'vi'];
+export default locales;

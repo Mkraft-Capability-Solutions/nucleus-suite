@@ -1,317 +1,132 @@
 "use client";
-import React, { useState, useMemo } from 'react';
-import { z } from "zod";
-import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  TextField,
-  MenuItem,
-  FormControlLabel,
-  Switch,
-  Typography,
-  Box,
-  IconButton,
-  Alert
-} from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import { FormSchemaSpec, FormFieldSpec } from './types';
-import { getPicklistOptions } from '@/lib/picklist-catalog';
+
+import { useId, useState, type FormEvent } from "react";
+import { ClipboardList } from "lucide-react";
+import { DialogBody, DialogButton, DialogFrame, DialogGrid, DialogSection, GridFull, InlineError, KitDialog, type FootStatusValue } from "@/components/ui/dialog-kit";
+import { useT } from "@/hooks/useT";
+import { getPicklistOptions } from "@/lib/picklist-catalog";
+import type { FormFieldOption, FormSchemaSpec } from "./types";
+import { DynamicField } from "./DynamicField";
+import { FormProgressAside } from "./FormProgressAside";
+import { sectionDone, summarizeProgress } from "./form-progress";
+import { dynamicProgress, initialDynamicValues, optionsOf, submitValues, validateDynamic, type DynamicIssue, type DynamicValue, type DynamicValues } from "./dynamic-form-values";
+
+export const DYNAMIC_FORM_NS = "core.formEngine.DynamicFormEngine";
 
 interface DynamicFormEngineProps {
   open: boolean;
   schema: FormSchemaSpec;
-  initialValues?: Record<string, any>;
+  initialValues?: Record<string, unknown>;
   onClose: () => void;
-  onSubmit: (values: Record<string, any>) => void | Promise<void>;
+  onSubmit: (values: Record<string, unknown>) => void | Promise<void>;
   isSubmitting?: boolean;
 }
 
-export function DynamicFormEngine({
-  open,
-  schema,
-  initialValues = {},
-  onClose,
-  onSubmit,
-  isSubmitting = false,
-}: DynamicFormEngineProps) {
-  // Initialize form state
-  const defaultState = useMemo(() => {
-    const state: Record<string, any> = { ...initialValues };
-    schema.sections.forEach((sec) => {
-      sec.fields.forEach((f) => {
-        if (state[f.key] === undefined) {
-          state[f.key] = f.defaultValue !== undefined ? f.defaultValue : f.type === 'switch' ? false : '';
-        }
-      });
-    });
-    return state;
-  }, [schema, initialValues]);
+const picklist = (code: string): FormFieldOption[] => getPicklistOptions(code) as FormFieldOption[];
 
-  const [formData, setFormData] = useState<Record<string, any>>(defaultState);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+/**
+ * Schema-driven record form on the dialog-kit "form" archetype: every schema section becomes a numbered step that
+ * ticks when its required fields are filled, beside a live summary of completion and the values to be saved.
+ * Client checks mirror the schema; the caller's `onSubmit` (the server) stays authoritative.
+ */
+export function DynamicFormEngine({ open, schema, initialValues, onClose, onSubmit, isSubmitting = false }: DynamicFormEngineProps) {
+  return (
+    <KitDialog archetype="form" open={open} onClose={onClose} labelledBy={`dyn-form-${schema.formId}`} busy={isSubmitting}>
+      {open ? <DynamicFormBody schema={schema} initialValues={initialValues ?? {}} onClose={onClose} onSubmit={onSubmit} isSubmitting={isSubmitting} /> : null}
+    </KitDialog>
+  );
+}
+
+function DynamicFormBody({ schema, initialValues, onClose, onSubmit, isSubmitting }: Omit<DynamicFormEngineProps, "open" | "initialValues"> & { initialValues: Record<string, unknown>; isSubmitting: boolean }) {
+  const { t } = useT();
+  const formId = useId();
+  const titleId = `dyn-form-${schema.formId}`;
+  const [values, setValues] = useState<DynamicValues>(() => initialDynamicValues(schema, initialValues));
+  const [issues, setIssues] = useState<Record<string, DynamicIssue>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
-
-  const handleChange = (key: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [key]: value }));
-    if (errors[key]) {
-      setErrors((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
+  const [pending, setPending] = useState(false);
+  const busy = isSubmitting || pending;
+  const issueText = (issue: DynamicIssue, label: string): string => {
+    switch (issue) {
+      case "required": return t(`${DYNAMIC_FORM_NS}.err_required`, "{field} is required.", { field: label });
+      case "email": return t(`${DYNAMIC_FORM_NS}.err_email`, "Enter a valid email address.");
+      case "date": return t(`${DYNAMIC_FORM_NS}.err_date`, "Enter a valid date.");
+      case "number": return t(`${DYNAMIC_FORM_NS}.err_number`, "Enter a number.");
+      case "min": return t(`${DYNAMIC_FORM_NS}.err_min`, "The value is below the allowed minimum.");
+      case "max": return t(`${DYNAMIC_FORM_NS}.err_max`, "The value is above the allowed maximum.");
+      case "pattern": return t(`${DYNAMIC_FORM_NS}.err_pattern`, "The value is not in the expected format.");
+      default: { const never: never = issue; return never; }
     }
   };
+  const fields = schema.sections.flatMap((section) => section.fields);
+  const errors = Object.fromEntries(Object.entries(issues).map(([key, issue]) => [key, issueText(issue, fields.find((field) => field.key === key)?.label ?? key)]));
+  const items = dynamicProgress(schema, values, errors, picklist, t(`${DYNAMIC_FORM_NS}.value_yes`, "Yes"));
+  const summary = summarizeProgress(items);
 
-  const validate = (): boolean => {
-    const newErrors: Record<string, string> = {};
-    const shape: Record<string, z.ZodTypeAny> = {};
-    
-    schema.sections.forEach((sec) => {
-      sec.fields.forEach((field) => {
-        let fieldSchema: z.ZodTypeAny;
-        switch (field.type) {
-          case 'number':
-          case 'currency':
-            fieldSchema = z.number();
-            break;
-          case 'switch':
-          case 'checkbox':
-            fieldSchema = z.boolean();
-            break;
-          case 'date':
-            fieldSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Must be a valid date YYYY-MM-DD");
-            break;
-          case 'email':
-            fieldSchema = z.string().email();
-            break;
-          case 'file':
-            fieldSchema = z.any(); // Basic validation, actual file is handled in state
-            break;
-          default:
-            fieldSchema = z.string();
-        }
-
-        if (!field.required) {
-          fieldSchema = fieldSchema.optional().nullable().or(z.literal(''));
-        } else {
-          if (fieldSchema instanceof z.ZodString) {
-            fieldSchema = fieldSchema.min(1, `${field.label || field.key} is required`);
-          }
-        }
-        shape[field.key] = fieldSchema;
-      });
-    });
-
-    const zodSchema = z.object(shape).passthrough();
-    const result = zodSchema.safeParse(formData);
-
-    if (!result.success) {
-      (result.error as z.ZodError).issues.forEach(err => {
-        const key = err.path[0] as string;
-        if (key) newErrors[key] = err.message;
-      });
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const change = (key: string, value: DynamicValue) => {
+    setValues((current) => ({ ...current, [key]: value }));
+    setIssues((current) => { if (!current[key]) return current; const next = { ...current }; delete next[key]; return next; });
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validate()) return;
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    const found = validateDynamic(schema, values);
+    setIssues(found);
+    const first = fields.find((field) => found[field.key]);
+    if (first) { document.getElementById(`dyn-field-${first.key}`)?.focus(); return; }
     setSubmitError(null);
+    setPending(true);
     try {
-      await onSubmit(formData);
+      await onSubmit(submitValues(schema, values));
       onClose();
-    } catch (err: any) {
-      setSubmitError(err?.message || 'Failed to submit form.');
+    } catch (error) {
+      setSubmitError(error instanceof Error && error.message ? error.message : t(`${DYNAMIC_FORM_NS}.err_submit`, "The form could not be submitted."));
+    } finally {
+      setPending(false);
     }
   };
 
-  const renderField = (field: FormFieldSpec) => {
-    const value = formData[field.key] ?? '';
-    const errorText = errors[field.key];
-    const isError = Boolean(errorText);
-
-    // If picklist is configured, resolve options dynamically
-    let fieldOptions: { value: string | number; label: string }[] = [];
-    if (field.picklistCode) {
-      fieldOptions = getPicklistOptions(field.picklistCode);
-    } else if (field.options) {
-      fieldOptions = field.options.map((opt) =>
-        typeof opt === 'string' ? { value: opt, label: opt } : opt
-      );
-    }
-
-    // Deduplicate options by unique value to fix dropdown duplication bugs
-    fieldOptions = Array.from(new Map(fieldOptions.map(opt => [opt.value, opt])).values());
-
-    if (field.type === 'switch') {
-      return (
-        <FormControlLabel
-          key={field.key}
-          control={
-            <Switch
-              checked={Boolean(value)}
-              onChange={(e) => handleChange(field.key, e.target.checked)}
-              disabled={field.disabled || isSubmitting}
-            />
-          }
-          label={field.label}
-          sx={{ gridColumn: `span ${field.colSpan || 1}` }}
-        />
-      );
-    }
-
-    if (field.type === 'file') {
-      return (
-        <Box key={field.key} sx={{ gridColumn: `span ${field.colSpan || 1}` }}>
-          <Button
-            variant="outlined"
-            component="label"
-            fullWidth
-            disabled={field.disabled || isSubmitting}
-            sx={{
-              height: '40px',
-              justifyContent: 'flex-start',
-              textTransform: 'none',
-              color: isError ? 'error.main' : 'text.primary',
-              borderColor: isError ? 'error.main' : 'divider',
-              overflow: 'hidden'
-            }}
-          >
-            <Typography variant="body2" noWrap sx={{ width: '100%', textAlign: 'left' }}>
-              {value ? (value as File).name || 'File selected' : field.label || 'Upload File'}
-            </Typography>
-            <input
-              type="file"
-              hidden
-              accept={field.accept || '.pdf'}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleChange(field.key, file);
-              }}
-              required={field.required && !value}
-            />
-          </Button>
-          {(errorText || field.helperText) && (
-            <Typography variant="caption" color={isError ? 'error' : 'text.secondary'} sx={{ ml: 1, mt: 0.5, display: 'block' }}>
-              {errorText || field.helperText}
-            </Typography>
-          )}
-        </Box>
-      );
-    }
-
-    if (field.type === 'select' || field.type === 'searchable-select') {
-      return (
-        <TextField
-          key={field.key}
-          select
-          fullWidth
-          size="small"
-          label={field.label}
-          value={value}
-          onChange={(e) => handleChange(field.key, e.target.value)}
-          required={field.required}
-          error={isError}
-          helperText={errorText || field.helperText}
-          disabled={field.disabled || isSubmitting}
-          sx={{ gridColumn: `span ${field.colSpan || 1}` }}
-        >
-          {fieldOptions.map((opt) => (
-            <MenuItem key={opt.value} value={opt.value}>
-              {opt.label}
-            </MenuItem>
-          ))}
-        </TextField>
-      );
-    }
-
-    return (
-      <TextField
-        key={field.key}
-        fullWidth
-        size="small"
-        label={field.label}
-        type={field.type === 'number' || field.type === 'currency' ? 'number' : field.type === 'date' ? 'date' : 'text'}
-        value={value}
-        onChange={(e) => handleChange(field.key, e.target.value)}
-        required={field.required}
-        error={isError}
-        helperText={errorText || field.helperText}
-        placeholder={field.placeholder}
-        multiline={field.type === 'textarea'}
-        rows={field.type === 'textarea' ? 3 : 1}
-        disabled={field.disabled || isSubmitting}
-        InputLabelProps={field.type === 'date' ? { shrink: true } : undefined}
-        sx={{ gridColumn: `span ${field.colSpan || 1}` }}
-      />
-    );
-  };
+  const status: FootStatusValue = submitError ? { tone: "failed", text: submitError }
+    : busy ? { tone: "loading", text: t(`${DYNAMIC_FORM_NS}.saving`, "Saving…") }
+    : summary.missing.length > 0 ? { tone: "idle", text: t(`${DYNAMIC_FORM_NS}.foot_missing`, "{count, plural, one {# required field is} other {# required fields are}} still empty.", { count: summary.missing.length }) }
+    : { tone: "ready", text: t(`${DYNAMIC_FORM_NS}.foot_ready`, "Everything required is filled in; saving sends it for the server's checks.") };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ m: 0, p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Box>
-          <Typography variant="h6" component="div" fontWeight={700}>
-            {schema.title}
-          </Typography>
-          {schema.description && (
-            <Typography variant="body2" color="text.secondary">
-              {schema.description}
-            </Typography>
-          )}
-        </Box>
-        <IconButton aria-label="close" onClick={onClose} sx={{ color: 'text.secondary' }}>
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
-
-      <form onSubmit={handleSubmit}>
-        <DialogContent dividers sx={{ p: 3 }}>
-          {submitError && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {submitError}
-            </Alert>
-          )}
-
-          {schema.sections.map((section) => (
-            <Box key={section.id} sx={{ mb: 3 }}>
-              <Typography variant="subtitle1" fontWeight={700} color="primary" sx={{ mb: 1.5 }}>
-                {section.title}
-              </Typography>
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-                  gap: 2,
-                }}
-              >
-                {section.fields.map(renderField)}
-              </Box>
-            </Box>
-          ))}
-        </DialogContent>
-
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={onClose} disabled={isSubmitting} variant="outlined" color="inherit">
-            {schema.cancelLabel || 'Cancel'}
-          </Button>
-          <Button
-            type="submit"
-            variant="contained"
-            disabled={isSubmitting}
-            startIcon={<CheckCircleOutlineIcon />}
-          >
-            {isSubmitting ? 'Saving...' : schema.submitLabel || 'Save'}
-          </Button>
-        </DialogActions>
-      </form>
-    </Dialog>
+    <DialogFrame
+      titleId={titleId}
+      title={schema.title}
+      subtitle={schema.description}
+      icon={ClipboardList}
+      onSubmit={submit}
+      onClose={onClose}
+      closeLabel={t(`${DYNAMIC_FORM_NS}.close`, "Close")}
+      closeDisabled={busy}
+      status={status}
+      actions={(
+        <>
+          <DialogButton onClick={onClose} disabled={busy}>{schema.cancelLabel || t(`${DYNAMIC_FORM_NS}.cancel`, "Cancel")}</DialogButton>
+          <DialogButton type="submit" variant="primary" intent="success" busy={busy}>{busy ? t(`${DYNAMIC_FORM_NS}.saving`, "Saving…") : schema.submitLabel || t(`${DYNAMIC_FORM_NS}.save`, "Save")}</DialogButton>
+        </>
+      )}
+    >
+      <DialogBody asideLabel={t(`${DYNAMIC_FORM_NS}.summary_label`, "Form summary")} aside={<FormProgressAside items={items} />}>
+        {submitError ? <InlineError message={submitError} /> : null}
+        {schema.sections.map((section, index) => {
+          const keys = new Set(section.fields.map((field) => field.key));
+          return (
+            <DialogSection key={section.id} id={`${formId}-${section.id}`} step={index + 1} done={sectionDone(items.filter((item) => keys.has(item.key)))} title={section.title} description={section.description}>
+              <DialogGrid columns={2}>
+                {section.fields.map((field) => {
+                  const control = <DynamicField key={field.key} field={field} value={values[field.key] ?? ""} options={optionsOf(field, picklist)} error={errors[field.key]} disabled={Boolean(field.disabled) || busy}
+                    selectLabel={t(`${DYNAMIC_FORM_NS}.select`, "Select")} onChange={(value) => change(field.key, value)} />;
+                  return (field.colSpan ?? 1) >= 2 || field.type === "textarea" || field.type === "multi-select" ? <GridFull key={field.key}>{control}</GridFull> : control;
+                })}
+              </DialogGrid>
+            </DialogSection>
+          );
+        })}
+      </DialogBody>
+    </DialogFrame>
   );
 }

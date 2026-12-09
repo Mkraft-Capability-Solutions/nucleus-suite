@@ -6,10 +6,15 @@ import {
   type ColumnDef, type FilterFn, type SortingState, type VisibilityState, type RowSelectionState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown, Columns3, Download, Eye, MoreHorizontal, Pencil, Search, UserPlus, Users, X } from "lucide-react";
+import { useTranslation } from "@/context/I18nContext";
 import { downloadCSV } from "@/utils/exportUtils";
-import { ActionMenu, Avatar, Badge, Button, EmptyState, ErrorState, IconButton, Input, Select, SkeletonRows, cx, ui } from "@/design/redesign/ui";
-import { formatDate, STATUS_LABELS, type DirectoryRow } from "../data";
+import { ActionMenu, Avatar, Badge, Button, EmptyState, ErrorState, IconButton, SkeletonRows, cx, ui } from "@/design/redesign/ui";
+import { directoryCsv, formatDate, STATUS_LABELS, statusLabel, useDepartments, usePeople, type DirectoryRow } from "../data";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/lib/pagination";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "./Directory.module.css";
+import own from './Directory.module.css';
+import NotAvailable from "@/components/Common/NotAvailable";
 
 export type PersonRow = DirectoryRow & { name: string; sample?: boolean };
 
@@ -32,12 +37,13 @@ const globalSearch: FilterFn<PersonRow> = (row, _columnId, value) => {
     .some((field) => String(field ?? "").toLowerCase().includes(query));
 };
 
-const COLUMN_LABELS: Record<string, string> = {
-  employee: "Employee", designation: "Designation", department: "Department", location: "Location",
-  manager: "Manager", joined: "Joined", status: "Status",
-};
+const NS = "modules.CoreHr.Directory";
+const COLUMN_IDS = ["employee", "designation", "department", "location", "manager", "joined", "status"];
+const SKELETON_ROWS = 8;
+const SKELETON_COLUMNS = 6;
 
 export default function Directory({ rows, loading, error, onRetry, canEdit, onOpen, onEdit, onAdd }: Props) {
+  const { t, locale } = useTranslation();
   const [search, setSearch] = useState("");
   const [department, setDepartment] = useState("");
   const [location, setLocation] = useState("");
@@ -45,10 +51,22 @@ export default function Directory({ rows, loading, error, onRetry, canEdit, onOp
   const [sorting, setSorting] = useState<SortingState>([{ id: "employee", desc: false }]);
   const [visibility, setVisibility] = useState<VisibilityState>({});
   const [selection, setSelection] = useState<RowSelectionState>({});
-  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 });
+  const [pagination, setPagination] = useState<{ pageIndex: number; pageSize: number }>({ pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE });
 
-  const departments = useMemo(() => [...new Set(rows.map((row) => row.department).filter((value) => value && value !== "—"))].sort(), [rows]);
-  const locations = useMemo(() => [...new Set(rows.map((row) => row.location).filter((value) => value && value !== "—"))].sort(), [rows]);
+  // Filter choices come from the organisation masters (departments API, locations in the people payload);
+  // rows only show a name the master no longer holds (or the master list when the caller cannot read it).
+  const departmentMaster = useDepartments();
+  const people = usePeople();
+  const departments = useMemo(() => {
+    const master = (departmentMaster.data ?? []).map((record) => record.attributes?.name ?? record.attributes?.code).filter((value): value is string => Boolean(value));
+    const used = rows.map((row) => row.department).filter((value): value is string => Boolean(value));
+    return [...new Set([...master, ...used])].sort((a, b) => a.localeCompare(b, locale));
+  }, [departmentMaster.data, rows, locale]);
+  const locations = useMemo(() => {
+    const master = (people.data?.locations ?? []).map((entry) => entry.name || entry.code).filter(Boolean);
+    const used = rows.map((row) => row.location).filter((value): value is string => Boolean(value));
+    return [...new Set([...master, ...used])].sort((a, b) => a.localeCompare(b, locale));
+  }, [people.data, rows, locale]);
 
   const filtered = useMemo(() => rows.filter((row) =>
     (!department || row.department === department) && (!location || row.location === location) && (!status || row.status === status),
@@ -60,45 +78,45 @@ export default function Directory({ rows, loading, error, onRetry, canEdit, onOp
       enableSorting: false,
       enableHiding: false,
       header: ({ table }) => (
-        <input type="checkbox" aria-label="Select all employees on this page" checked={table.getIsAllPageRowsSelected()}
+        <input type="checkbox" aria-label={t(NS, "select_all")} checked={table.getIsAllPageRowsSelected()}
           ref={(node) => { if (node) node.indeterminate = table.getIsSomePageRowsSelected(); }}
           onChange={table.getToggleAllPageRowsSelectedHandler()} onClick={(event) => event.stopPropagation()} />
       ),
       cell: ({ row }) => (
-        <input type="checkbox" aria-label={`Select ${row.original.name}`} checked={row.getIsSelected()} onChange={row.getToggleSelectedHandler()} onClick={(event) => event.stopPropagation()} />
+        <input type="checkbox" aria-label={t(NS, "select_one", { name: row.original.name })} checked={row.getIsSelected()} onChange={row.getToggleSelectedHandler()} onClick={(event) => event.stopPropagation()} />
       ),
     },
     {
-      id: "employee", accessorFn: (row) => row.name, header: "Employee", enableHiding: false,
+      id: "employee", accessorFn: (row) => row.name, header: t(NS, "col_employee"), enableHiding: false,
       cell: ({ row }) => (
         <div className={styles.person}>
           <Avatar name={row.original.name} />
           <div className={styles.personText}>
             <span className={styles.personName}>{row.original.name}</span>
-            <span className={styles.personMeta}>{row.original.employee_code}{row.original.work_email ? ` · ${row.original.work_email}` : ""}{row.original.sample ? " · Sample data" : ""}</span>
+            <span className={styles.personMeta}>{row.original.employee_code}{row.original.work_email ? ` · ${row.original.work_email}` : ""}{row.original.sample ? ` · ${t(NS, "sample_data")}` : ""}</span>
           </div>
         </div>
       ),
     },
-    { id: "designation", accessorKey: "designation", header: "Designation" },
-    { id: "department", accessorKey: "department", header: "Department" },
-    { id: "location", accessorKey: "location", header: "Location" },
-    { id: "manager", accessorFn: (row) => row.manager_name ?? "", header: "Manager", cell: ({ getValue }) => getValue<string>() || <span className={ui.muted}>None</span> },
-    { id: "joined", accessorFn: (row) => row.joining_date ?? "", header: "Joined", cell: ({ getValue }) => <span className={ui.nowrap}>{formatDate(getValue<string>()) || "—"}</span> },
+    { id: "designation", accessorFn: (row) => row.designation ?? "", header: t(NS, "col_designation"), cell: ({ getValue }) => getValue<string>() || <NotAvailable /> },
+    { id: "department", accessorFn: (row) => row.department ?? "", header: t(NS, "col_department"), cell: ({ getValue }) => getValue<string>() || <NotAvailable /> },
+    { id: "location", accessorFn: (row) => row.location ?? "", header: t(NS, "col_location"), cell: ({ getValue }) => getValue<string>() || <NotAvailable /> },
+    { id: "manager", accessorFn: (row) => row.manager_name ?? "", header: t(NS, "col_manager"), cell: ({ getValue }) => getValue<string>() || <span className={ui.muted}>{t(NS, "no_manager")}</span> },
+    { id: "joined", accessorFn: (row) => row.joining_date ?? "", header: t(NS, "col_joined"), cell: ({ getValue }) => <span className={ui.nowrap}>{formatDate(getValue<string>(), locale) || <NotAvailable />}</span> },
     {
-      id: "status", accessorKey: "status", header: "Status",
-      cell: ({ row }) => { const meta = STATUS_LABELS[row.original.status]; return <Badge tone={meta.tone} dot>{meta.label}</Badge>; },
+      id: "status", accessorKey: "status", header: t(NS, "col_status"),
+      cell: ({ row }) => { const meta = STATUS_LABELS[row.original.status]; return <Badge tone={meta.tone} dot>{statusLabel(t, row.original.status)}</Badge>; },
     },
     {
-      id: "actions", enableSorting: false, enableHiding: false, header: () => <span className={styles.srOnly}>Actions</span>,
+      id: "actions", enableSorting: false, enableHiding: false, header: () => <span className={styles.srOnly}>{t(NS, "col_actions")}</span>,
       cell: ({ row }) => (
-        <ActionMenu label={`Actions for ${row.original.name}`} trigger={<MoreHorizontal aria-hidden="true" />} actions={[
-          { label: "View profile", icon: Eye, onSelect: () => onOpen(row.original) },
-          { label: "Edit", icon: Pencil, onSelect: () => onEdit(row.original), disabled: !canEdit || row.original.sample },
+        <ActionMenu label={t(NS, "actions_for", { name: row.original.name })} trigger={<MoreHorizontal aria-hidden="true" />} actions={[
+          { label: t(NS, "view_profile"), icon: Eye, onSelect: () => onOpen(row.original) },
+          { label: t(NS, "edit"), icon: Pencil, onSelect: () => onEdit(row.original), disabled: !canEdit || row.original.sample },
         ]} />
       ),
     },
-  ], [canEdit, onEdit, onOpen]);
+  ], [canEdit, onEdit, onOpen, t, locale]);
 
   // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table returns non-memoisable functions by design.
   const table = useReactTable({
@@ -128,11 +146,8 @@ export default function Directory({ rows, loading, error, onRetry, canEdit, onOp
   const filtersActive = Boolean(search || department || location || status !== "active");
 
   function exportRows(list: PersonRow[]) {
-    downloadCSV(
-      `employees-${new Date().toISOString().slice(0, 10)}.csv`,
-      ["Employee code", "Name", "Designation", "Department", "Location", "Manager", "Joined", "Status", "Work email"],
-      list.map((row) => [row.employee_code, row.name, row.designation, row.department, row.location, row.manager_name ?? "", row.joining_date ?? "", STATUS_LABELS[row.status].label, row.work_email ?? ""]),
-    );
+    const csv = directoryCsv(t, list);
+    downloadCSV(csv.fileName, csv.headers, csv.rows);
   }
 
   function clearFilters() {
@@ -143,30 +158,27 @@ export default function Directory({ rows, loading, error, onRetry, canEdit, onOp
   return (
     <section className={cx(ui.panel, ui.fill)} aria-labelledby="directory-title">
       <div className={styles.toolbar}>
-        <h2 id="directory-title" className={styles.srOnly}>Employee directory</h2>
-        <div className={cx(ui.searchBox, styles.search)}>
-          <Search aria-hidden="true" />
-          <Input type="search" placeholder="Search name, code, designation, email…" aria-label="Search employees" value={search}
-            onChange={(event) => { setSearch(event.target.value); table.setPageIndex(0); }} />
-        </div>
+        <h2 id="directory-title" className={styles.srOnly}>{t(NS, "title")}</h2>
+        <FilledField compact type="search" id="directory-search" className={styles.search} label={t(NS, "search_placeholder")} aria-label={t(NS, "search_aria")} value={search}
+          endAdornment={<Search aria-hidden="true" />} onChange={(event) => { setSearch(event.target.value); table.setPageIndex(0); }} />
         <div className={styles.filters}>
-          <Select aria-label="Department" value={department} onChange={(event) => { setDepartment(event.target.value); table.setPageIndex(0); }}>
-            <option value="">All departments</option>
+          <FilledField as="select" compact id="directory-department" label={t(NS, "col_department")} value={department} onChange={(event) => { setDepartment(event.target.value); table.setPageIndex(0); }}>
+            <option value="">{t(NS, "all_departments")}</option>
             {departments.map((value) => <option key={value} value={value}>{value}</option>)}
-          </Select>
-          <Select aria-label="Location" value={location} onChange={(event) => { setLocation(event.target.value); table.setPageIndex(0); }}>
-            <option value="">All locations</option>
+          </FilledField>
+          <FilledField as="select" compact id="directory-location" label={t(NS, "col_location")} value={location} onChange={(event) => { setLocation(event.target.value); table.setPageIndex(0); }}>
+            <option value="">{t(NS, "all_locations")}</option>
             {locations.map((value) => <option key={value} value={value}>{value}</option>)}
-          </Select>
-          <Select aria-label="Status" value={status} onChange={(event) => { setStatus(event.target.value); table.setPageIndex(0); }}>
-            <option value="">All statuses</option>
-            {Object.entries(STATUS_LABELS).map(([value, meta]) => <option key={value} value={value}>{meta.label}</option>)}
-          </Select>
-          {filtersActive && <Button variant="ghost" icon={X} onClick={clearFilters}>Clear</Button>}
+          </FilledField>
+          <FilledField as="select" compact id="directory-status" label={t(NS, "col_status")} value={status} onChange={(event) => { setStatus(event.target.value); table.setPageIndex(0); }}>
+            <option value="">{t(NS, "all_statuses")}</option>
+            {(Object.keys(STATUS_LABELS) as Array<keyof typeof STATUS_LABELS>).map((value) => <option key={value} value={value}>{statusLabel(t, value)}</option>)}
+          </FilledField>
+          {filtersActive && <Button variant="ghost" icon={X} onClick={clearFilters}>{t(NS, "clear")}</Button>}
         </div>
         <div className={styles.toolbarEnd}>
-          <ActionMenu label="Choose columns" trigger={<Columns3 aria-hidden="true" />} actions={table.getAllLeafColumns().filter((column) => column.getCanHide()).map((column) => ({
-            label: `${column.getIsVisible() ? "Hide" : "Show"} ${COLUMN_LABELS[column.id] ?? column.id}`,
+          <ActionMenu label={t(NS, "choose_columns")} trigger={<Columns3 aria-hidden="true" />} actions={table.getAllLeafColumns().filter((column) => column.getCanHide()).map((column) => ({
+            label: t(NS, column.getIsVisible() ? "hide_column" : "show_column", { column: COLUMN_IDS.includes(column.id) ? t(NS, `col_${column.id}`) : column.id }),
             onSelect: () => column.toggleVisibility(),
           }))} />
         </div>
@@ -174,21 +186,21 @@ export default function Directory({ rows, loading, error, onRetry, canEdit, onOp
 
       {selected.length > 0 && (
         <div className={styles.selectionBar} role="status">
-          <span>{selected.length} selected</span>
-          <Button size="sm" icon={Download} onClick={() => exportRows(selected)}>Export selected</Button>
-          <Button size="sm" variant="ghost" onClick={() => setSelection({})}>Clear selection</Button>
+          <span>{t(NS, "selected_count", { count: selected.length })}</span>
+          <Button size="sm" icon={Download} onClick={() => exportRows(selected)}>{t(NS, "export_selected")}</Button>
+          <Button size="sm" variant="ghost" onClick={() => setSelection({})}>{t(NS, "clear_selection")}</Button>
         </div>
       )}
 
-      {error ? <div style={{ padding: 16 }}><ErrorState message={error} onRetry={onRetry} /></div>
-        : loading ? <SkeletonRows rows={8} columns={6} />
+      {error ? <div className={own.dynPadding} ><ErrorState message={error} onRetry={onRetry} /></div>
+        : loading ? <SkeletonRows rows={SKELETON_ROWS} columns={SKELETON_COLUMNS} />
         : rows.length === 0 ? (
-          <EmptyState icon={Users} title="No employees yet" action={canEdit ? <Button variant="primary" icon={UserPlus} onClick={onAdd}>Add employee</Button> : undefined}>
-            Add employees one at a time or import a spreadsheet. They appear here as soon as they are saved.
+          <EmptyState icon={Users} title={t(NS, "empty_title")} action={canEdit ? <Button variant="primary" icon={UserPlus} onClick={onAdd}>{t(NS, "add_employee")}</Button> : undefined}>
+            {t(NS, "empty_body")}
           </EmptyState>
         ) : total === 0 ? (
-          <EmptyState icon={Search} title="No employees match" action={<Button onClick={clearFilters}>Clear filters</Button>}>
-            Nothing matches the search and filters. Status defaults to Active; choose All statuses to include people who have left.
+          <EmptyState icon={Search} title={t(NS, "no_match_title")} action={<Button onClick={clearFilters}>{t(NS, "clear_filters")}</Button>}>
+            {t(NS, "no_match_body")}
           </EmptyState>
         ) : (
           <>
@@ -230,7 +242,7 @@ export default function Directory({ rows, loading, error, onRetry, canEdit, onOp
               </table>
             </div>
 
-            <ul className={styles.mobileList} aria-label="Employees">
+            <ul className={styles.mobileList} aria-label={t(NS, "employees_aria")}>
               {visibleRows.map((row) => {
                 const person = row.original;
                 const meta = STATUS_LABELS[person.status];
@@ -240,30 +252,27 @@ export default function Directory({ rows, loading, error, onRetry, canEdit, onOp
                       <Avatar name={person.name} size={36} />
                       <span className={styles.personText}>
                         <span className={styles.personName}>{person.name}</span>
-                        <span className={styles.personMeta}>{[person.designation, person.department].filter((value) => value && value !== "—").join(" · ") || person.employee_code}</span>
-                        <span className={styles.personMeta}>{person.employee_code}{person.location && person.location !== "—" ? ` · ${person.location}` : ""}{person.sample ? " · Sample data" : ""}</span>
+                        <span className={styles.personMeta}>{[person.designation, person.department].filter(Boolean).join(" · ") || person.employee_code}</span>
+                        <span className={styles.personMeta}>{person.employee_code}{person.location ? ` · ${person.location}` : ""}{person.sample ? ` · ${t(NS, "sample_data")}` : ""}</span>
                       </span>
-                      <Badge tone={meta.tone} dot>{meta.label}</Badge>
+                      <Badge tone={meta.tone} dot>{statusLabel(t, person.status)}</Badge>
                     </button>
-                    {canEdit && !person.sample && <IconButton label={`Edit ${person.name}`} icon={Pencil} onClick={() => onEdit(person)} />}
+                    {canEdit && !person.sample && <IconButton label={t(NS, "edit_person", { name: person.name })} icon={Pencil} onClick={() => onEdit(person)} />}
                   </li>
                 );
               })}
             </ul>
 
             <div className={styles.pagination}>
-              <span className={styles.paginationText} aria-live="polite">{from}–{to} of {total}</span>
-              <label className={styles.pageSize}>
-                <span>Rows</span>
-                <Select value={pageSize} onChange={(event) => table.setPageSize(Number(event.target.value))} aria-label="Rows per page">
-                  {[10, 25, 50, 100].map((size) => <option key={size} value={size}>{size}</option>)}
-                </Select>
-              </label>
+              <span className={styles.paginationText} aria-live="polite">{t(NS, "range", { from, to, total })}</span>
+              <FilledField as="select" compact id="directory-page-size" className={styles.pageSize} label={t(NS, "rows_per_page")} value={pageSize} onChange={(event) => table.setPageSize(Number(event.target.value))}>
+                {PAGE_SIZE_OPTIONS.map((size) => <option key={size} value={size}>{size}</option>)}
+              </FilledField>
               <div className={ui.actions}>
-                <IconButton label="Previous page" icon={ChevronLeft} variant="secondary" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} />
-                <IconButton label="Next page" icon={ChevronRight} variant="secondary" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} />
+                <IconButton label={t(NS, "previous_page")} icon={ChevronLeft} variant="secondary" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} />
+                <IconButton label={t(NS, "next_page")} icon={ChevronRight} variant="secondary" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} />
               </div>
-              <Button variant="ghost" size="sm" icon={Download} onClick={() => exportRows(table.getFilteredRowModel().rows.map((row) => row.original))}>Export {total}</Button>
+              <Button variant="ghost" size="sm" icon={Download} onClick={() => exportRows(table.getFilteredRowModel().rows.map((row) => row.original))}>{t(NS, "export_total", { count: total })}</Button>
             </div>
           </>
         )}

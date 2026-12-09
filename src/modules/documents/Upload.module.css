@@ -1,0 +1,165 @@
+/* Document upload popups: drop zone and picked-file row (UploadParts.tsx). Tokens only; logical properties. */
+.zoneWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.zone {
+  display: flex;
+  min-block-size: var(--space-32);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.zone.zoneActive {
+  border-color: var(--signal);
+  background: var(--signal-wash);
+}
+
+.zone.zoneFilled {
+  min-block-size: 0;
+  border-style: solid;
+  background: var(--card);
+}
+
+.zone.zoneInvalid {
+  border-color: var(--flag);
+}
+
+.zoneEmpty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.zoneArt {
+  display: grid;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: var(--r-pill);
+  background: var(--signal-wash);
+  color: var(--signal);
+}
+
+.zoneText {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+
+.chooseButton,
+.fileButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--card);
+  color: var(--text);
+  font: 600 var(--fs-sm) var(--f-ui);
+  cursor: pointer;
+}
+
+.chooseButton {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+.chooseButton:hover:not(:disabled),
+.fileButton:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.chooseButton:focus-visible,
+.fileButton:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.chooseButton:disabled,
+.fileButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.fileRow {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  min-inline-size: 0;
+}
+
+.fileIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: var(--r-control);
+  background: var(--signal-wash);
+  color: var(--signal);
+}
+
+.fileText {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.fileName {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileMeta {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+.fileActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.hint,
+.error {
+  margin: 0;
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+
+.hint {
+  color: var(--text-2);
+}
+
+.error {
+  color: var(--flag);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zone {
+    transition: none;
+  }
+}

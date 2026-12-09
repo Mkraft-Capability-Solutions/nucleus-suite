@@ -4,8 +4,13 @@
 # Nucleus Suite - One-command local startup
 #
 # Database modes:
-#   default   Uses DATABASE_URL from .env.local (Next.js loads it). The script
-#             does not read the URL, print it, create databases or run migrations.
+#   default   Uses .env.local. Before starting it checks the database (read-only):
+#               empty    -> first-time setup: npm run db:fresh (schema, app login written
+#                           into .env.local, reference data, superadmin, platform admin copy)
+#               pending  -> npm run db:migrate
+#               drift    -> stops and tells you to run npm run db:doctor
+#               ready    -> just starts the server
+#             Nothing is printed from .env.local and no values are echoed.
 #   --local   Pins DATABASE_URL to a local PostgreSQL (NUCLEUS_LOCAL_DATABASE_URL,
 #             default postgresql://localhost:5432/nucleus_hrms), creates the
 #             database if missing and applies migrations to an empty one.
@@ -16,6 +21,7 @@
 #   ./start.sh --port 3100      Another port (also: PORT=3100 ./start.sh)
 #   ./start.sh --seed           Also load demo tenants (npm run seed:demo-tenants)
 #   ./start.sh --check          Preflight only, then exit
+#   ./start.sh --no-setup       Skip the first-time/pending-migration check
 #   ./start.sh --prod           Build and run the production server
 #   ./start.sh --build          Production build only
 # ==============================================================================
@@ -39,6 +45,7 @@ MODE="dev"
 DB_MODE="env"
 SEED=0
 CHECK_ONLY=0
+AUTO_SETUP=1
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
     --port|-p)           [[ -n "${2:-}" ]] || fail "--port needs a number"; PORT="$2"; shift ;;
@@ -46,6 +53,7 @@ while [[ "$#" -gt 0 ]]; do
     --prod|--production) MODE="prod" ;;
     --build)             MODE="build" ;;
     --seed)              SEED=1 ;;
+    --no-setup)          AUTO_SETUP=0 ;;
     --check)             CHECK_ONLY=1 ;;
     --help|-h)
       sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
@@ -68,8 +76,31 @@ info "Environment: Node $(node -v) | npm $(npm -v)"
 # ---- 2. Database --------------------------------------------------------------
 if [[ "$DB_MODE" == "env" ]]; then
   # The URL stays in .env.local. Next.js and check-env load it in-process; nothing here prints it.
-  ok "Database: DATABASE_URL from .env.local (not printed). No database setup or migrations run."
-  warn "Shared database: writes from this session land in the database named in .env.local."
+  ok "Database: configured in .env.local (never printed)."
+  if [[ "$AUTO_SETUP" -eq 1 && -f .env.local ]]; then
+    info "Checking the database (read-only)"
+    DB_STATE="$(npx --yes tsx scripts/setup/detect-state.ts 2>/dev/null | tail -n 1 || true)"
+    case "$DB_STATE" in
+      empty)
+        info "First-time setup detected (database has no tables). Running npm run db:fresh."
+        [[ "$CHECK_ONLY" -eq 1 ]] && { ok "Would run first-time setup (--check)."; exit 0; }
+        npm run db:fresh -- --yes --update-env-local || fail "First-time setup failed. Fix the message above and run ./start.sh again."
+        ok "First-time setup finished" ;;
+      pending)
+        info "Pending database migrations found."
+        [[ "$CHECK_ONLY" -eq 1 ]] && { ok "Would run migrations (--check)."; exit 0; }
+        npm run db:migrate --silent || fail "Migrations failed. Run: MIGRATION_DEBUG=1 npm run db:migrate   (or npm run db:doctor)"
+        ok "Migrations applied" ;;
+      drift)
+        fail "Applied migration history differs from the journal. Run: npm run db:doctor  then  npm run db:reconcile -- --apply" ;;
+      ready)
+        ok "Database is set up. Nothing to do." ;;
+      *)
+        warn "Could not reach the database (state: ${DB_STATE:-unknown}). Starting anyway; check .env.local and your network." ;;
+    esac
+  else
+    ok "Automatic setup check skipped."
+  fi
 else
   LOCAL_DB_URL="${NUCLEUS_LOCAL_DATABASE_URL:-postgresql://localhost:5432/nucleus_hrms}"
   DB_RE='^postgres(ql)?://([^@/]+@)?(localhost|127\.0\.0\.1)(:([0-9]+))?/([^/?]+)'

@@ -1,126 +1,129 @@
 "use client";
 
-import { useRef, useState } from "react";
-import Dialog from "@mui/material/Dialog";
-import { X } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { Undo2 } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
 import { useHRMS } from "@/context/HRMSContext";
-import styles from "../OnboardingView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
+import { ChoiceCards, DialogBody, DialogButton, DialogFrame, DialogGrid, DialogSection, InlineError, KitDialog, type FootStatusValue } from "@/components/ui/dialog-kit";
 import { localToday, newIdempotencyKey, sendJson, type Translate } from "./api";
-import { picklistOptions } from "./picklistOptions";
 import type { AssetRow } from "./AssetsTab";
+import { AssetReturnSummary, returnConditionChoices } from "./AssetReturnParts";
+import { RECOVERABLE_CONDITIONS, RETURN_LIMITS, returnReasonMinimum, toMinor, validateReturn, type ReturnErrors } from "./dialog-rules";
+import styles from "./OnboardingDialogs.module.css";
 
 /**
  * Records an asset return through POST /api/v1/assets/register/{id}/return. Mirrors
  * `returnAssetSchema`: a damaged or lost asset needs a recovery amount (0 allowed) and
  * remarks of at least 10 characters; otherwise a reason of at least 3.
+ * Archetype "form": it records a custody event with four inputs and a live outcome, opened from one register row.
  */
 
 const NS = "components.Workspace.OnboardingView";
-const RECOVERABLE = new Set(["damaged", "lost"]);
-
-type Errors = Partial<Record<"returnedOn" | "recovery" | "reason", string>>;
+const FIELD_ID: Record<keyof ReturnErrors, string> = { returnedOn: "asset-return-date", recovery: "asset-return-recovery", reason: "asset-return-reason" };
 
 export default function AssetReturnDialog({ asset, onClose, onReturned }: { asset: AssetRow | null; onClose: () => void; onReturned: () => void }) {
-  const { t: rawT } = useTranslation();
+  const { t: rawT, locale } = useTranslation();
   const t = rawT as Translate;
   const { showToast } = useHRMS() as { showToast?: (title: string, message: string, tone: string) => void };
   const [condition, setCondition] = useState("good");
   const [returnedOn, setReturnedOn] = useState(localToday);
   const [recovery, setRecovery] = useState("");
   const [reason, setReason] = useState("");
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<ReturnErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const keyRef = useRef<string | null>(null);
 
-  const recoverable = RECOVERABLE.has(condition);
-
-  const validate = (): Errors => {
-    const next: Errors = {};
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(returnedOn)) next.returnedOn = t(`${NS}.err_date`, "Enter a valid date.");
-    else if (asset?.issued_on && returnedOn < asset.issued_on) next.returnedOn = t(`${NS}.err_return_before_issue`, "The return date cannot precede the issue date.");
-    if (recoverable && (recovery.trim() === "" || Number.isNaN(Number(recovery)) || Number(recovery) < 0)) next.recovery = t(`${NS}.err_recovery`, "Enter the recovery amount; 0 if nothing is recovered.");
-    const min = recoverable ? 10 : 3;
-    if (reason.trim().length < min) next.reason = t(`${NS}.err_reason_min`, "Enter at least {min} characters.", { min });
-    return next;
-  };
+  const recoverable = RECOVERABLE_CONDITIONS.has(condition);
+  const minimum = returnReasonMinimum(condition);
+  const edited = (key?: keyof ReturnErrors) => { setServerError(null); if (key) setErrors((current) => ({ ...current, [key]: undefined })); };
 
   const close = () => {
     if (busy) return;
     keyRef.current = null;
-    setErrors({}); setServerError(null); setReason(""); setRecovery(""); setCondition("good");
+    setErrors({}); setServerError(null); setReason(""); setRecovery(""); setCondition("good"); setReturnedOn(localToday());
     onClose();
   };
 
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!asset || busy) return;
-    const found = validate();
+    const found = validateReturn({ condition, returnedOn, recovery, reason, issuedOn: asset.issued_on }, t);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    const first = (Object.keys(FIELD_ID) as Array<keyof ReturnErrors>).find((key) => found[key]);
+    if (first) { document.getElementById(FIELD_ID[first])?.focus(); return; }
     keyRef.current ??= newIdempotencyKey();
     setBusy(true);
     setServerError(null);
     const body: Record<string, unknown> = { condition, returnedOn, reason: reason.trim() };
-    if (recoverable) body.recoveryAmountMinor = Math.round(Number(recovery) * 100);
+    if (recoverable) body.recoveryAmountMinor = toMinor(recovery);
     const result = await sendJson(`/api/v1/assets/register/${encodeURIComponent(asset.id)}/return`, {
       method: "POST", body, idempotencyKey: keyRef.current, fallback: t(`${NS}.err_return_failed`, "The return could not be recorded."),
     });
     setBusy(false);
     if (!result.ok) {
-      setServerError(result.error.message);
+      setServerError(result.error?.message ?? t(`${NS}.err_return_failed`, "The return could not be recorded."));
       return;
     }
     keyRef.current = null;
     showToast?.(t(`${NS}.toast_returned_title`, "Asset returned"), t(`${NS}.toast_returned_body`, "{asset} is back in store.", { asset: asset.asset_code }), "success");
-    setReason(""); setRecovery(""); setCondition("good");
+    setReason(""); setRecovery(""); setCondition("good"); setErrors({});
     onReturned();
   };
 
+  const errorCount = Object.values(errors).filter(Boolean).length;
+  const status: FootStatusValue = serverError
+    ? { tone: "failed", text: serverError }
+    : errorCount > 0
+      ? { tone: "block", text: t(`${NS}.text_foot_fix`, "{count, plural, one {Fix the highlighted field to continue.} other {Fix the # highlighted fields to continue.}}", { count: errorCount }) }
+      : reason.trim().length < minimum
+        ? { tone: "idle", text: t(`${NS}.text_foot_return_idle`, "Choose the condition and give a reason to record the return.") }
+        : recoverable
+          ? { tone: "warn", text: t(`${NS}.text_foot_return_recovery`, "Ends the custody of {asset} and raises a recovery on full and final settlement.", { asset: asset?.asset_code ?? "" }) }
+          : { tone: "ready", text: t(`${NS}.text_foot_return`, "Ends the custody of {asset} on the date entered.", { asset: asset?.asset_code ?? "" }) };
+
   return (
-    <Dialog open={asset !== null} onClose={close} fullWidth maxWidth="sm" aria-labelledby="asset-return-title">
-      <form className={styles.dialog} onSubmit={(event) => void submit(event)} noValidate>
-        <header className={styles.dialogHeader}>
-          <div>
-            <h3 id="asset-return-title">{t(`${NS}.return_title`, "Record asset return")}</h3>
-            {asset && <p>{asset.asset_code} · {asset.description} · {asset.holder_name ?? ""}</p>}
-          </div>
-          <button type="button" className={styles.closeBtn} onClick={close} aria-label={t(`${NS}.close`, "Close")}><X size={16} aria-hidden="true" /></button>
-        </header>
-        <div className={styles.dialogBody}>
-          <div className={styles.formGrid2}>
-            <div className={styles.formGroup}>
-              <label htmlFor="asset-return-condition">{t(`${NS}.field_return_condition`, "Condition at return")}<span className={styles.req} aria-hidden="true">*</span></label>
-              <select id="asset-return-condition" className={styles.formInput} value={condition} onChange={(event) => setCondition(event.target.value)} aria-required="true">
-                {picklistOptions("PL_ASSET_RETURN_CONDITION", t).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-              </select>
-            </div>
-            <div className={styles.formGroup}>
-              <label htmlFor="asset-return-date">{t(`${NS}.field_returned_on`, "Returned on")}<span className={styles.req} aria-hidden="true">*</span></label>
-              <input id="asset-return-date" type="date" className={styles.formInput} value={returnedOn} onChange={(event) => setReturnedOn(event.target.value)} aria-required="true" aria-invalid={errors.returnedOn ? true : undefined} aria-describedby={errors.returnedOn ? "asset-return-date-err" : undefined} />
-              {errors.returnedOn && <span id="asset-return-date-err" className={styles.fieldError}>{errors.returnedOn}</span>}
-            </div>
-          </div>
-          {recoverable && (
-            <div className={styles.formGroup}>
-              <label htmlFor="asset-return-recovery">{t(`${NS}.field_recovery`, "Recovery amount")}<span className={styles.req} aria-hidden="true">*</span></label>
-              <input id="asset-return-recovery" type="number" min="0" step="0.01" inputMode="decimal" className={styles.formInput} value={recovery} onChange={(event) => setRecovery(event.target.value)} aria-required="true" aria-invalid={errors.recovery ? true : undefined} aria-describedby="asset-return-recovery-hint" />
-              <span id="asset-return-recovery-hint" className={errors.recovery ? styles.fieldError : styles.hint}>{errors.recovery ?? t(`${NS}.hint_recovery`, "Raised as a recovery line on full and final settlement.")}</span>
-            </div>
-          )}
-          <div className={styles.formGroup}>
-            <label htmlFor="asset-return-reason">{recoverable ? t(`${NS}.field_remarks`, "Remarks") : t(`${NS}.field_reason`, "Reason")}<span className={styles.req} aria-hidden="true">*</span></label>
-            <textarea id="asset-return-reason" rows={3} maxLength={500} className={styles.formInput} value={reason} onChange={(event) => setReason(event.target.value)} aria-required="true" aria-invalid={errors.reason ? true : undefined} aria-describedby={errors.reason ? "asset-return-reason-err" : undefined} />
-            {errors.reason && <span id="asset-return-reason-err" className={styles.fieldError}>{errors.reason}</span>}
-          </div>
-          {serverError && <p className={styles.formError} role="alert">{serverError}</p>}
-        </div>
-        <footer className={styles.dialogFooter}>
-          <button type="button" className={styles.btnSecondary} onClick={close} disabled={busy}>{t(`${NS}.cancel`, "Cancel")}</button>
-          <button type="submit" className={styles.btnPrimary} disabled={busy}>{busy ? t(`${NS}.saving`, "Saving…") : t(`${NS}.return_submit`, "Record return")}</button>
-        </footer>
-      </form>
-    </Dialog>
+    <KitDialog archetype="form" open={asset !== null} onClose={close} labelledBy="asset-return-title" busy={busy}>
+      {asset ? (
+        <DialogFrame titleId="asset-return-title" icon={Undo2} hue={3} onSubmit={(event) => void submit(event)}
+          title={t(`${NS}.return_title`, "Record asset return")}
+          subtitle={[asset.asset_code, asset.description, asset.holder_name].filter(Boolean).join(" · ")}
+          onClose={close} closeLabel={t(`${NS}.close`, "Close")} closeDisabled={busy} status={status}
+          actions={(
+            <>
+              <DialogButton onClick={close} disabled={busy}>{t(`${NS}.cancel`, "Cancel")}</DialogButton>
+              <DialogButton type="submit" variant="primary" intent={recoverable ? "warning" : "success"} busy={busy} icon={Undo2}>
+                {busy ? t(`${NS}.saving`, "Saving…") : t(`${NS}.return_submit`, "Record return")}
+              </DialogButton>
+            </>
+          )}>
+          <DialogBody aside={<AssetReturnSummary asset={asset} condition={condition} returnedOn={returnedOn} recovery={recovery} errors={errors} t={t} locale={locale} />}
+            asideLabel={t(`${NS}.text_return_summary`, "Return summary")}>
+            {serverError ? <InlineError message={serverError} /> : null}
+            <DialogSection id="asset-return-condition-head" step={1} done title={t(`${NS}.field_return_condition`, "Condition at return")}>
+              <ChoiceCards name="asset-return-condition" size="sm" options={returnConditionChoices(t)} value={condition} firstId="asset-return-condition"
+                onChange={(value) => { setCondition(value); edited("recovery"); setErrors((current) => ({ ...current, reason: undefined })); }} labelledBy="asset-return-condition-head" />
+            </DialogSection>
+            <DialogSection id="asset-return-when-head" step={2} done={!errors.returnedOn && !errors.recovery} title={recoverable ? t(`${NS}.text_when_recovery`, "Date and recovery") : t(`${NS}.field_returned_on`, "Returned on")}>
+              <DialogGrid columns={2}>
+                <FilledField id="asset-return-date" type="date" required label={t(`${NS}.field_returned_on`, "Returned on")} value={returnedOn} min={asset.issued_on ?? undefined}
+                  onChange={(event) => { setReturnedOn(event.target.value); edited("returnedOn"); }} error={errors.returnedOn} />
+                {recoverable ? (
+                  <FilledField id="asset-return-recovery" type="number" min="0" step="0.01" inputMode="decimal" required label={t(`${NS}.field_recovery`, "Recovery amount")} value={recovery}
+                    onChange={(event) => { setRecovery(event.target.value); edited("recovery"); }} error={errors.recovery} hint={t(`${NS}.hint_recovery`, "Raised as a recovery line on full and final settlement.")} />
+                ) : null}
+              </DialogGrid>
+            </DialogSection>
+            <DialogSection id="asset-return-reason-head" step={3} grow done={reason.trim().length >= minimum} title={recoverable ? t(`${NS}.field_remarks`, "Remarks") : t(`${NS}.field_reason`, "Reason")}>
+              <FilledField as="textarea" id="asset-return-reason" className={styles.reasonField} rows={4} maxLength={RETURN_LIMITS.max} required
+                label={recoverable ? t(`${NS}.field_remarks`, "Remarks") : t(`${NS}.field_reason`, "Reason")} value={reason}
+                onChange={(event) => { setReason(event.target.value); edited("reason"); }} error={errors.reason}
+                hint={t(`${NS}.hint_citation`, "{count} of at least {min} characters.", { count: reason.trim().length, min: minimum })} />
+            </DialogSection>
+          </DialogBody>
+        </DialogFrame>
+      ) : null}
+    </KitDialog>
   );
 }

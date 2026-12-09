@@ -840,3 +840,71 @@
     display: none;
   }
 }
+
+/* ── Resting scene (log in page): the same scene without the 220vh scroll run ── */
+.lp-hero[data-static] {
+  --lp-stage-h: min(560px, 68svh);
+  inline-size: 100%;
+  block-size: auto;
+}
+.lp-hero[data-static] .lp-hero-pin {
+  position: relative;
+  inset-block-start: auto;
+  block-size: auto;
+}
+.lp-hero[data-static] .lp-hero-grid {
+  display: block;
+  min-block-size: 0;
+  padding: 0;
+  max-inline-size: none;
+}
+.lp-hero[data-static] .lp-stage {
+  inline-size: 100%;
+}
+/* Narrow screens: a compact scene above the form, so the form stays on the first screen. */
+@media (max-width: 899px) {
+  .lp-hero[data-static] { --lp-stage-h: min(300px, 38svh); }
+}
+
+/* ── Busy (signing in, next page loading): nodes glow and breathe while they orbit faster (hero-motion BUSY_SPEED) ── */
+.lp-hero[data-busy] .lp-node i {
+  box-shadow:
+    inset 0 0 0 1.5px var(--lp-node),
+    0 0 20px color-mix(in oklch, var(--lp-node) 60%, transparent);
+}
+.lp-hero[data-busy] .lp-node-glow {
+  opacity: 0.85;
+  transform: scale(1);
+  animation: lp-node-breathe 1.6s var(--ease-out-quart) infinite alternate;
+}
+@keyframes lp-node-breathe {
+  from { opacity: 0.45; transform: scale(0.85); }
+  to { opacity: 0.95; transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero[data-busy] .lp-node-glow { animation: none; }
+}
+
+/* Log in: no boxed grid-paper panel behind the scene; the page's own soft glow (auth shell) sits behind scene and form. */
+.lp-hero[data-static] .lp-hero-bg { display: none; }
+.lp-hero[data-static] .lp-hero-grid { background-color: transparent; }
+.lp-hero[data-static] .lp-hero-pin { overflow: visible; }
+@media (max-width: 899px) {
+  /* Phones: orbit only (status cards would cover it), inset so the outer nodes and labels stay on screen. */
+  .lp-hero[data-static] .lp-card { display: none; }
+  .lp-hero[data-static] .lp-stage { inline-size: 70%; margin-inline: auto; }
+}
+
+/* Log in on phones: node labels sit to the right of their dot, so the stage keeps a right inset as wide as a label
+   (the auth shell clips horizontal overflow) and the label text is a little tighter. */
+@media (max-width: 599px) {
+  .lp-hero[data-static] .lp-stage {
+    inline-size: calc(100% - var(--space-24) - var(--space-8) - var(--space-2));
+    margin-inline: var(--space-6) 0;
+  }
+  .lp-hero[data-static] .lp-node { gap: var(--space-1-5); }
+  .lp-hero[data-static] .lp-node-label {
+    font-size: var(--font-size-xs);
+    padding-inline-end: 0;
+  }
+}

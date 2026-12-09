@@ -7,4 +7,6 @@ export type Source<T> = {
   message?: string;
   /** Where the figure came from, so a consequential number can state its origin. */
   origin?: string;
+  /** True when the feed threw (database error, timeout, permission refusal) rather than having no data. */
+  failed?: boolean;
 };

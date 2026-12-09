@@ -5,6 +5,9 @@ import InfoOutlined from "@mui/icons-material/InfoOutlined";
 import { useTranslation } from "@/context/I18nContext";
 import type { Section, UnavailableReason } from "@/lib/analytics/workforce-insights-types";
 import styles from "../AnalyticsView.module.css";
+import type { CSSProperties } from "react";
+import own from './AnalyticsParts.module.css';
+import iconSize from "@/styles/icon-size.module.css";
 
 export const NS = "components.Workspace.AnalyticsView";
 
@@ -66,8 +69,8 @@ export function StatCard({ icon, tone, label, value, reason }: { icon: ReactNode
 export function Notice({ children, error = false, action }: { children: ReactNode; error?: boolean; action?: ReactNode }) {
   return (
     <div className={`${styles.notice} ${error ? styles.noticeError : ""}`} role={error ? "alert" : "status"}>
-      <InfoOutlined sx={{ fontSize: 18 }} aria-hidden="true" />
-      <div style={{ flex: 1 }}>{children}</div>
+      <InfoOutlined className={iconSize.s18} aria-hidden="true" />
+      <div className={own.dynFlex}>{children}</div>
       {action}
     </div>
   );
@@ -82,7 +85,7 @@ export function Bar({ label, valueText, percent, fill }: { label: string; valueT
         <strong>{valueText}</strong>
       </div>
       <div className={styles.barTrack} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={width}>
-        <div className={`${styles.barFill} ${styles[`fill-${fill}`]}`} style={{ inlineSize: `${width}%` }} />
+        <div className={`${styles.barFill} ${styles[`fill-${fill}`]}`} style={{ "--w": width } as CSSProperties} />
       </div>
     </div>
   );

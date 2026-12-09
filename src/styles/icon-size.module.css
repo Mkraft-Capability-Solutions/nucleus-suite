@@ -1,0 +1,13 @@
+/* Icon size utilities (MUI SvgIcon font-size), replacing inline sx. Values are tokens from src/app/(suite)/tokens.css. */
+.s13.s13 { font-size: var(--icon-13); }
+.s14.s14 { font-size: var(--icon-14); }
+.s15.s15 { font-size: var(--icon-15); }
+.s16.s16 { font-size: var(--icon-16); }
+.s18.s18 { font-size: var(--icon-18); }
+.s19.s19 { font-size: var(--icon-19); }
+.s20.s20 { font-size: var(--icon-20); }
+.s22.s22 { font-size: var(--icon-22); }
+.s24.s24 { font-size: var(--icon-24); }
+.s32.s32 { font-size: var(--icon-32); }
+.s36.s36 { font-size: var(--icon-36); }
+.s38.s38 { font-size: var(--icon-38); }

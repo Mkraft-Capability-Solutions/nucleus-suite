@@ -1,7 +1,7 @@
 "use client";
 
-import { Edit2, Eye, LoaderCircle } from "lucide-react";
-import { currentState, NS, recordValue, type LookupKind, type LookupState, type ModuleRecord, type OperationalModule, type Translate } from "./data";
+import { Edit2, Eye, FileText, LoaderCircle } from "lucide-react";
+import { currentState, NS, recordHeading, recordPdfUrl, recordValue, type LookupKind, type LookupState, type ModuleRecord, type OperationalModule, type Translate } from "./data";
 import { useAuditTrail } from "./hooks";
 import styles from "../OperationalModuleView.module.css";
 
@@ -23,13 +23,14 @@ type Props = {
 export default function RecordDetailPanel({ module, record, lookups, canWrite, transitioning, auditToken, formatDate, t, onEdit, onView, onTransition }: Props) {
   const audit = useAuditTrail(record?.id ?? null, auditToken, t);
   const state = currentState(record, module);
+  const pdf = record ? recordPdfUrl(record) : null;
 
   return (
     <aside className={styles.detailCard} aria-label={t(`${NS}.aria-label_selected_record`, "Selected record detail")}>
       <div className={styles.cardTitle}>
         <div>
           <h2>{t(`${NS}.text_record_detail`, "Record detail")}</h2>
-          <p className={styles.mono}>{record ? String(record.attributes.reference ?? record.id) : t(`${NS}.text_no_selection`, "Select a record to see its details.")}</p>
+          <p>{record ? recordHeading(record, module, lookups) : t(`${NS}.text_no_selection`, "Select a record to see its details.")}</p>
         </div>
         {state && <span className={styles.status}>{state}</span>}
       </div>
@@ -49,9 +50,16 @@ export default function RecordDetailPanel({ module, record, lookups, canWrite, t
       )}
 
       <div className={styles.detailActions}>
-        <button type="button" className={styles.primaryButton} onClick={onEdit} disabled={!record || !canWrite}>
-          <Edit2 size={14} aria-hidden /> {t(`${NS}.text_edit_record`, "Edit record")}
-        </button>
+        {canWrite && (
+          <button type="button" className={styles.primaryButton} onClick={onEdit} disabled={!record}>
+            <Edit2 size={14} aria-hidden /> {t(`${NS}.text_edit_record`, "Edit record")}
+          </button>
+        )}
+        {pdf && (
+          <a className={styles.primaryButton} href={pdf} target="_blank" rel="noopener noreferrer">
+            <FileText size={14} aria-hidden /> {t(`${NS}.text_open_pdf`, "Open PDF")}
+          </a>
+        )}
         <button type="button" className={styles.secondaryButton} onClick={onView} disabled={!record}>
           <Eye size={14} aria-hidden /> {t(`${NS}.text_full_details`, "Full details")}
         </button>

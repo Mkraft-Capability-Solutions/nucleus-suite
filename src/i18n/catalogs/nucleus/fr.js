@@ -7,7 +7,7 @@
  * Description : "nucleus" catalog, French (fr) translation of en.js.
  * =============================================================================
  */
-export default {
+const catalog = {
   meta: {
     title: 'Nucleus HRMS | Le SIRH nativement IA par MultipliersKraft',
     description: 'Nucleus réunit recrutement, intégration, temps de présence, paie, performance, formation et engagement dans un seul socle intelligent, avec Nucleus AI et la voix Volt. Réservez une démo en direct.',
@@ -532,6 +532,7 @@ export default {
     company: 'Entreprise',
     companyPlaceholder: 'Nom de l’entreprise',
     employees: 'Collaborateurs',
+    teamSizes: { upTo50: '1–50', upTo200: '51–200', upTo500: '201–500', over500: '500+' },
     focus: 'Sur quoi souhaitez-vous que nous nous concentrions ?',
     focusAreas: { full: 'Tout le cycle de vie RH', attendance: 'Présences, congés et paie', performance: 'Performance et engagement', volt: 'Accès anticipé à Volt' },
     back: 'Retour',
@@ -597,3 +598,5 @@ export default {
     skip: 'Aller au contenu', // Machine translation; pending native-speaker review.
   },
 };
+
+export default catalog;

@@ -5,9 +5,11 @@ import { ArrowRight, Workflow } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
 import { useHRMS } from "@/context/HRMSContext";
 import styles from "../OnboardingView.module.css";
+import type { CSSProperties } from "react";
 import { newIdempotencyKey, sendJson, type Translate } from "./api";
 import StateNote from "./StateNote";
 import type { ResourceState } from "./useResource";
+import own from './LifecycleTabs.module.css';
 
 /**
  * Onboarding lifecycle tabs:
@@ -42,11 +44,12 @@ export function StudioTab({ state, onReload, onOpenDesigner }: { state: Resource
       </section>
       {state.status === "loading" && <StateNote tone="loading">{t(`${NS}.loading`, "Loading…")}</StateNote>}
       {state.status === "error" && <StateNote tone="error" onRetry={onReload} retryLabel={t(`${NS}.retry`, "Try again")}>{state.message}</StateNote>}
-      {state.status === "ready" && state.data.length === 0 && <StateNote tone="empty">{t(`${NS}.studio_empty`, "No onboarding workflow is configured yet.")}</StateNote>}
+      {state.status === "ready" && state.data.length === 0 && <StateNote tone="empty">{t(`${NS}.studio_empty`, "No workflow is configured yet.")}</StateNote>}
       {state.status === "ready" && state.data.length > 0 && (
         <div className={styles.studioGrid}>
           {state.data.map((template) => {
-            const tasks = template.attributes.tasks ?? [];
+            // Templates without a `tasks` list have no stored steps: say so instead of showing "0 steps".
+            const tasks = template.attributes.tasks;
             const active = (template.attributes.status ?? "active") === "active";
             return (
               <article key={template.id} className={`${styles.card} ${styles.cardAccent}`}>
@@ -57,8 +60,10 @@ export function StudioTab({ state, onReload, onOpenDesigner }: { state: Resource
                   </div>
                   <span className={`${styles.badge} ${active ? styles.badgeSuccess : styles.badgeWarning}`}>{active ? t(`${NS}.status_active`, "Active") : t(`${NS}.status_archived`, "Archived")}</span>
                 </div>
-                <p className={styles.cardSub}>{t(`${NS}.studio_steps`, "{count} steps · {required} required · trigger: new joiner", { count: tasks.length, required: tasks.filter((task) => task.required).length })}</p>
-                <div className={styles.row} style={{ marginBlockStart: 12 }}>
+                <p className={styles.cardSub}>{tasks
+                  ? t(`${NS}.studio_steps`, "{count} steps · {required} required · trigger: new joiner", { count: tasks.length, required: tasks.filter((task) => task.required).length })
+                  : t("navigation.workflowStepsNotAvailable", "Steps not available · trigger: new joiner")}</p>
+                <div className={`${styles.row} ${own.rowDynMarginBlockStart}`}>
                   <button type="button" className={`${styles.btnSecondary} ${styles.btnSmall}`} onClick={onOpenDesigner}>{t(`${NS}.studio_open`, "Open in designer")}</button>
                 </div>
               </article>
@@ -112,9 +117,9 @@ export function MilestonesTab({ state, onReload, formatDate }: { state: Resource
             </div>
           </div>
           <div className={styles.progress} role="progressbar" aria-valuemin={0} aria-valuemax={instance.total} aria-valuenow={instance.done} aria-label={t(`${NS}.progress`, "Onboarding progress")}>
-            <div className={styles.progressFill} style={{ transform: `scaleX(${instance.total > 0 ? instance.done / instance.total : 0})` }} />
+            <div className={styles.progressFill} style={{ "--scale": instance.total > 0 ? instance.done / instance.total : 0 } as CSSProperties} />
           </div>
-          <div className={styles.stack} style={{ marginBlockStart: 12 }}>
+          <div className={`${styles.stack} ${own.rowDynMarginBlockStart}`}>
             {instance.tasks.length === 0 && <span className={styles.muted}>{t(`${NS}.tasks_none`, "This case has no tasks.")}</span>}
             {instance.tasks.map((task) => {
               const done = task.status === "done";
@@ -157,7 +162,7 @@ export function ChainsTab({ state, onReload }: { state: ResourceState<TemplateRo
           <section key={template.id} className={styles.chainCard} aria-label={template.attributes.name ?? template.id}>
             <strong>{t(`${NS}.chain_event`, "On joining · {name}", { name: template.attributes.name ?? template.attributes.code ?? "" })}</strong>
             {tasks.length === 0 ? <span className={styles.muted}>{t(`${NS}.chain_no_steps`, "No steps configured.")}</span> : (
-              <ol className={styles.chainSteps} style={{ listStyle: "none", margin: 0, padding: 0 }}>
+              <ol className={`${styles.chainSteps} ${own.chainStepsDynListStyleMargin}`}>
                 {tasks.map((task, index) => (
                   <li key={task.key} className={styles.row}>
                     <span className={`${styles.chainStep} ${task.required ? styles.chainStepRequired : ""}`} title={task.owner}>{task.title}</span>

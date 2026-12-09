@@ -1,4 +1,8 @@
 import "server-only";
+import { runLedgerTool } from "@/server/ai/nucleus/ledger-tools";
+import { runMobilityTool } from "@/server/ai/nucleus/mobility-tools";
+import { searchKnowledgeTool } from "@/server/ai/nucleus/knowledge";
+import { navigateToPage } from "@/server/ai/nucleus/navigate";
 
 import { z } from "zod";
 import { isServerTool, type ServerTool } from "@/lib/ai/nucleus-tools";
@@ -21,7 +25,7 @@ import { runPeopleTool, type PeopleScope } from "@/server/ai/nucleus/people-tool
  * Everything here is a projection of feeds the cockpits already assemble, over
  * a window the caller names ("the last six months") instead of the fixed window
  * a cockpit page uses. The maths is not restated: `shiftMonths`, `ratio`,
- * `countBy` and `dedupeExits` are the same functions the People Command Centre
+ * `countBy` and `dedupeExits` are the same functions the Command Centre
  * is measured by, so a figure spoken by the assistant and the same figure read
  * off the console cannot disagree.
  *
@@ -520,5 +524,17 @@ export async function runNucleusTool(access: Access, tool: string, args: unknown
     case "movement_history":
     case "document_status":
       return runPeopleTool(access, named, args, scope);
+    case "leave_history":
+    case "loan_ledger":
+    case "payslip_list":
+      return runLedgerTool(access, named, args);
+    case "expatriate_summary":
+    case "visa_list":
+    case "passport_holders":
+      return runMobilityTool(access, named, args, scope);
+    case "search_knowledge":
+      return searchKnowledgeTool(access, args);
+    case "navigate_to_page":
+      return navigateToPage(access, args);
   }
 }

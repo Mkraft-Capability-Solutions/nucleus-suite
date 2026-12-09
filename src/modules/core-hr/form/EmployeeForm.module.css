@@ -27,7 +27,7 @@
 .indexItem[aria-current="true"] .indexMarker { border-color: var(--hr-accent-strong); box-shadow: inset 0 0 0 3px var(--hr-surface); background: var(--hr-accent-strong); }
 .indexLabel { flex: 1; min-width: 0; }
 .indexErrors { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--hr-danger-soft); color: var(--hr-danger); font-size: var(--hr-text-xs); display: inline-flex; align-items: center; justify-content: center; }
-.indexSelectLabel, .indexSelect { display: none; }
+.indexSelect { display: none; }
 
 .body { position: relative; overflow-y: auto; padding: var(--hr-space-5); display: flex; flex-direction: column; gap: var(--hr-space-6); min-height: 0; scroll-padding-top: var(--hr-space-4); }
 .section { border: 0; padding: 0; margin: 0; min-width: 0; scroll-margin-top: var(--hr-space-4); }
@@ -49,7 +49,6 @@
   .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .index { border-right: 0; border-bottom: 1px solid var(--hr-border); padding: var(--hr-space-3) var(--hr-space-4); }
   .indexList { display: none; }
-  .indexSelectLabel { display: block; font-size: var(--hr-text-xs); color: var(--hr-text-3); margin-bottom: 4px; }
   .indexSelect { display: block; }
   .body { padding: var(--hr-space-4); }
   .grid { grid-template-columns: minmax(0, 1fr); }
@@ -57,13 +56,15 @@
 }
 
 /* Salary: the currency and the amount are one control, so the amount is always read in its currency. */
-.money { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 0; }
-.moneyCurrency { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; border-right-width: 0 !important; }
-.moneyAmount { position: relative; display: flex; align-items: center; min-width: 0; }
-.moneyAmount input { border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; padding-left: 34px !important; font-variant-numeric: tabular-nums; }
-.moneySymbol { position: absolute; left: 12px; color: var(--hr-text-3); font-size: var(--hr-text-md); pointer-events: none; }
+.money { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: var(--hr-space-2); align-items: start; }
+.moneyCurrency, .moneyAmount { min-width: 0; }
+.moneyAmount input { font-variant-numeric: tabular-nums; }
+.moneySymbol { padding-inline: var(--hr-space-2); color: var(--hr-text-3); font-size: var(--hr-text-md); pointer-events: none; }
 @media (max-width: 520px) {
   .money { grid-template-columns: 1fr; gap: var(--hr-space-2); }
-  .moneyCurrency { border-radius: var(--hr-radius-md) !important; border-right-width: 1px !important; }
-  .moneyAmount input { border-radius: var(--hr-radius-md) !important; }
+}
+
+/* Classes added after the last commit. */
+.dynPadding {
+  padding: 20px;
 }

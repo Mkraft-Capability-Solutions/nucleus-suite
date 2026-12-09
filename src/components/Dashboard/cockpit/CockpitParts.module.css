@@ -17,3 +17,52 @@
 .retry { height: 36px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--p-edge-2, var(--line)); background: var(--p-chip, transparent); color: var(--text); display: inline-flex; align-items: center; gap: 8px; font: 600 14px var(--f-ui); cursor: pointer; }
 .retry:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 .partial { margin: 0; font-size: 12.5px; color: var(--text-3); }
+
+/* Classes added after the last commit. */
+.body {
+  min-height: var(--ic-1);
+}
+
+/* KPI tile with the figure on the inline end; tiles in a row share one height. */
+.glassTile {
+  display: grid;
+  /* Narrow tile (default): one column, figure on its own row, so nothing overlaps the value or label. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "label" "figure" "origin";
+  align-content: start;
+  align-items: center;
+  column-gap: var(--s3);
+  row-gap: var(--s1);
+  block-size: 100%;
+  min-block-size: 150px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-raise);
+}
+
+.glassHead { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-inline-size: 0; }
+.glassLabel { grid-area: label; font-size: var(--fs-sm); color: var(--text-2); min-inline-size: 0; }
+.glassFigure { grid-area: figure; justify-self: start; display: inline-flex; align-items: center; max-inline-size: 100%; min-inline-size: 0; overflow: hidden; }
+.glassOrigin { grid-area: origin; margin-block-start: var(--s2); }
+
+/* Wide tiles: the KPI row (container, DashboardShared .kpiRow) holds 4 tiles of at least 360px; only then does the
+   figure sit beside the value and label. */
+@container (min-width: 1500px) {
+  .glassTile {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "head figure" "label figure" "origin origin";
+  }
+
+  .glassFigure { justify-self: end; }
+}
+
+/* Footnotes wrap to at most two lines instead of an ellipsis on one line. */
+.origin {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: 0;
+}

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { picklists, picklistValues } from "@/lib/picklists";
 import { authorize } from "@/server/identity/authorization";
+import { departmentNameSql } from "@/server/organization/org-labels";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -78,7 +79,7 @@ export const updateTicketSchema = z
     status: z.enum(TICKET_STATUSES).optional(),
     priority: z.enum(TICKET_PRIORITIES).optional(),
     category: z.enum(CATEGORY_VALUES).optional(),
-    assigneeEmployeeId: z.string().uuid().nullable().optional(),
+    assigneeEmployeeId: z.guid().nullable().optional(),
   })
   .refine((value) => Object.values(value).some((entry) => entry !== undefined), "Nothing to update.");
 
@@ -205,6 +206,7 @@ type TicketRow = {
   last_name: string | null;
   employee_code: string | null;
   department: string | null;
+  department_name?: string | null;
 };
 
 export type TicketView = {
@@ -216,7 +218,7 @@ export type TicketView = {
   category: string;
   priority: TicketPriority;
   status: TicketStatus;
-  raisedBy: { employeeId: string | null; name: string | null; code: string | null; department: string | null };
+  raisedBy: { employeeId: string | null; name: string | null; code: string | null; department: string | null; departmentName: string | null };
   assignee: { employeeId: string | null; name: string | null };
   createdAt: string;
   updatedAt: string;
@@ -245,7 +247,7 @@ export function projectTicket(row: TicketRow, selfEmployeeId: string | null): Ti
     category: str(a.category) ?? "other",
     priority,
     status: normalizeStatus(row.status),
-    raisedBy: { employeeId: row.employee_id, name: name || null, code: row.employee_code, department: row.department },
+    raisedBy: { employeeId: row.employee_id, name: name || null, code: row.employee_code, department: row.department, departmentName: row.department_name ?? row.department },
     assignee: { employeeId: str(a.assignee_employee_id), name: str(a.assignee_name) },
     createdAt,
     updatedAt: iso(row.updated_at),
@@ -262,7 +264,8 @@ async function loadTicket(access: Access, id: string, scope: Scope): Promise<Tic
   const [rows] = await tenantTx(access, [
     sqlClient`
       select t.id, t.status, t.attributes, t.created_at, t.updated_at, t.employee_id,
-             e.first_name, e.last_name, e.employee_code, e.department
+             e.first_name, e.last_name, e.employee_code, e.department,
+             ${sqlClient.unsafe(departmentNameSql("e"))} as department_name
       from helpdesk_tickets t
         left join employees e on e.tenant_id::text = t.tenant_id::text and e.id = t.employee_id
       where t.tenant_id = ${access.tenantId} and t.id = ${id}::uuid
@@ -289,7 +292,8 @@ export async function listTickets(access: Access, query: ListTicketsQuery) {
   const [rows] = await tenantTx(access, [
     sqlClient`
       select t.id, t.status, t.attributes, t.created_at, t.updated_at, t.employee_id,
-             e.first_name, e.last_name, e.employee_code, e.department
+             e.first_name, e.last_name, e.employee_code, e.department,
+             ${sqlClient.unsafe(departmentNameSql("e"))} as department_name
       from helpdesk_tickets t
         left join employees e on e.tenant_id::text = t.tenant_id::text and e.id = t.employee_id
       where t.tenant_id = ${access.tenantId}

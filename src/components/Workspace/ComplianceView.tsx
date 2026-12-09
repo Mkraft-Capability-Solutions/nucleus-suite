@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useState } from "react";
 import { Calculator, Calendar, Download, FileCheck, HardHat, Layers, MapPin, Server, ShieldCheck } from "lucide-react";
 import { useHRMS } from "@/context/HRMSContext";
@@ -13,6 +14,8 @@ import ObligationsTab from "./compliance/ObligationsTab";
 import { RulePacksTab, StateMatrixTab } from "./compliance/RuleTabs";
 import WageFloorTab from "./compliance/WageFloorTab";
 import type { RulePacks, StatutoryRegister } from "./compliance/types";
+import OverflowTabs from "@/components/Common/OverflowTabs";
+import StatutoryDuesScreen from "./compliance/dues/StatutoryDuesScreen";
 
 /**
  * Statutory compliance workspace. Every tab reads a tenant-scoped API:
@@ -27,13 +30,21 @@ import type { RulePacks, StatutoryRegister } from "./compliance/types";
 type Tab = "simulator" | "calendar" | "factory_registers" | "form_f_gratuity" | "erp_integration" | "matrix" | "packs";
 type Props = { onNavigate?: (tab: string) => void; onSelectConsole?: (id: string) => void; activeSubFeature?: string | null };
 
-export default function ComplianceView(_props: Props) {
-  const { t, locale } = useT();
+type Notify = (title: string, message: string, tone: "success" | "error") => void;
+
+/** Routes the sub-feature: `payroll_tax` is the statutory dues screen; every other entry is the compliance workspace. */
+export default function ComplianceView(props: Props) {
   const { showToast } = useHRMS() as { showToast?: (title: string, message: string, type: string) => void };
+  const notify: Notify = (title, message, tone) => showToast?.(title, message, tone);
+  if (props.activeSubFeature === "payroll_tax") return <StatutoryDuesScreen notify={notify} />;
+  return <ComplianceWorkspace notify={notify} />;
+}
+
+function ComplianceWorkspace({ notify }: { notify: Notify }) {
+  const { t, locale } = useT();
   const [tab, setTab] = useState<Tab>("simulator");
   const register = useResource<StatutoryRegister>("/api/v1/statutory-register", t(`${NS}.ob_failed`, "The filing register could not be loaded."));
   const packs = useResource<RulePacks>("/api/v1/compliance/rule-packs", t(`${NS}.rp_failed`, "Rule packs could not be loaded."));
-  const notify = (title: string, message: string, tone: "success" | "error") => showToast?.(title, message, tone);
 
   const active = packs.state.status === "ready" ? packs.state.data.active : null;
   const registerState = register.state.status === "idle" ? { status: "loading" as const } : register.state;
@@ -73,7 +84,7 @@ export default function ComplianceView(_props: Props) {
               {active?.effectiveFrom ? ` · ${formatDate(active.effectiveFrom, locale) ?? ""}` : ""}
             </span>
           </div>
-          <h2>{t(`${NS}.title`, "Statutory compliance engine & Labour Codes simulator")}</h2>
+          <h2><NavPageTitle fallback={t(`${NS}.title`, "Statutory compliance engine & Labour Codes simulator")} /></h2>
           <p>{t(`${NS}.subtitle`, "The four Indian Labour Codes with versioned, state-scoped rule packs, the 50% wage-floor simulation and the statutory obligation calendar.")}</p>
         </div>
         <div className={styles.headerActions}>
@@ -86,13 +97,13 @@ export default function ComplianceView(_props: Props) {
         </div>
       </div>
 
-      <div className={styles.tabsRow} role="tablist" aria-label={t(`${NS}.tabs_label`, "Compliance sections")}>
+      <OverflowTabs className={styles.tabsRow} aria-label={t(`${NS}.tabs_label`, "Compliance sections")}>
         {tabs.map(({ id, icon: Icon, label }) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={`${styles.tabBtn} ${tab === id ? styles.activeTab : ""}`} onClick={() => setTab(id)}>
             <Icon size={16} aria-hidden="true" />{label}
           </button>
         ))}
-      </div>
+      </OverflowTabs>
 
       {tab === "simulator" && <WageFloorTab />}
       {tab === "calendar" && <ObligationsTab register={registerState} reload={register.reload} notify={notify} />}

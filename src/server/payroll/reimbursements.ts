@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { operationalResources } from "@/lib/operational-catalog";
+import { activityVisibility } from "@/server/identity/visibility";
 import { tenantTx, type Access } from "@/server/platform/access";
 import { HttpError, moneyView } from "@/server/platform/http";
 import { operationalScope } from "@/server/workflows/operational-access";
@@ -634,7 +635,7 @@ const READ_LIMIT = 500;
 const EVENT_LIMIT = 2000;
 
 export const reimbursementClaimsQuerySchema = z.object({
-  employeeId: z.string().uuid().optional(),
+  employeeId: z.guid().optional(),
   status: z.string().trim().min(1).max(40).optional(),
   category: z.string().trim().min(1).max(60).optional(),
   financialYear: z.string().trim().min(4).max(12).optional(),
@@ -792,6 +793,7 @@ export async function listReimbursementClaims(
 ): Promise<{ items: ReimbursementClaimView[]; total: number; entitlementConfigured: boolean; missing: string[] }> {
   const scope = operationalScope(access, RESOURCE.permission, "read");
   const employeeId = access.context.employeeId ?? null;
+  const auditVisible = await activityVisibility(access);
   const [recordRows, settingsRows, runRows, eventRows, auditRows] = (await tenantTx(access, [
     sqlClient`
       select r.id, r.status, r.version, r.employee_id, r.data, r.created_at, r.updated_at,
@@ -820,7 +822,7 @@ export async function listReimbursementClaims(
       select a.entity_id, a.action, a.reason, a.created_at, a.after->>'status' as status
       from audit_events a
       join hrms_operation_records r on r.tenant_id = a.tenant_id and r.id::text = a.entity_id and r.resource = ${REIMBURSEMENT_RESOURCE}
-      where a.tenant_id = ${access.tenantId} and a.entity_type = 'hrms_operation'
+      where a.tenant_id = ${access.tenantId} and a.entity_type = 'hrms_operation' and (a.actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (a.actor_user_id is null or a.action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = a.tenant_id and pm.user_id = a.actor_user_id))))
         and (${scope} = 'all' or r.employee_id = ${employeeId}::uuid
              or (${scope} = 'team' and r.employee_id in (select id from employees where tenant_id = ${access.tenantId} and manager_employee_id = ${employeeId}::uuid)))
       order by a.created_at desc, a.id desc

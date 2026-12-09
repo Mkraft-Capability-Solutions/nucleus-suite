@@ -8,6 +8,8 @@ import { useTranslation } from "@/context/I18nContext";
 import type { WorkforceInsightsPayload } from "@/lib/analytics/workforce-insights-types";
 import { Badge, Bar, CardHeader, NS, Notice, StatCard, reasonText, sectionReason, useFormat } from "./AnalyticsParts";
 import styles from "../AnalyticsView.module.css";
+import type { CSSProperties } from "react";
+import iconSize from "@/styles/icon-size.module.css";
 
 export default function PeopleTab({ data }: { data: WorkforceInsightsPayload }) {
   const { t } = useTranslation();
@@ -42,7 +44,7 @@ export default function PeopleTab({ data }: { data: WorkforceInsightsPayload }) 
 
       <div className={styles.grid2}>
         <section className={styles.card}>
-          <CardHeader icon={<PeopleAltOutlined sx={{ fontSize: 18 }} />} title={t(`${NS}.text_gender_demographic_diversity`, "Gender & Demographic Diversity")}
+          <CardHeader icon={<PeopleAltOutlined className={iconSize.s18} />} title={t(`${NS}.text_gender_demographic_diversity`, "Gender & Demographic Diversity")}
             badge={gender ? <Badge tone="info">{t(`${NS}.text_gender_coverage`, "Recorded for {recorded} of {total}", { recorded: f.number(recorded), total: f.number(recorded + gender.unrecorded) })}</Badge> : null} />
           {!gender || recorded === 0 ? (
             <Notice>{peopleReason ?? reasonText(t, "no_gender_recorded")}</Notice>
@@ -60,7 +62,7 @@ export default function PeopleTab({ data }: { data: WorkforceInsightsPayload }) 
         </section>
 
         <section className={styles.card}>
-          <CardHeader icon={<SpeedOutlined sx={{ fontSize: 18 }} />} title={t(`${NS}.text_flight_risk_attrition_breakdown`, "Flight Risk & Attrition Breakdown")}
+          <CardHeader icon={<SpeedOutlined className={iconSize.s18} />} title={t(`${NS}.text_flight_risk_attrition_breakdown`, "Flight Risk & Attrition Breakdown")}
             badge={risk.available ? <Badge tone="signal">{t(`${NS}.text_scored_employees`, "{count} employees scored", { count: f.number(risk.value.scored) })}</Badge> : null} />
           {!risk.available ? (
             <Notice>{reasonText(t, risk.reason)}</Notice>
@@ -76,7 +78,7 @@ export default function PeopleTab({ data }: { data: WorkforceInsightsPayload }) 
                     <div className={styles.rowTitle}>{title}</div>
                     <div className={styles.rowSub}>{sub}</div>
                   </div>
-                  <div className={styles.rowValue} style={{ color }}>{f.pct((count / risk.value.scored) * 100)}</div>
+                  <div className={styles.rowValue} style={{ "--c": color } as CSSProperties}>{f.pct((count / risk.value.scored) * 100)}</div>
                 </div>
               ))}
             </div>

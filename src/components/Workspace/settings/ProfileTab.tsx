@@ -7,6 +7,7 @@ import { useTranslation } from "@/context/I18nContext";
 import { launchAction } from "@/lib/action-launcher";
 import { send, useResource, useSubmitKey, type Translate } from "../admin/adminApi";
 import { Notice, StateBox, useToast } from "../admin/AdminParts";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "../admin/Admin.module.css";
 
 const NS = "components.Workspace.SettingsView";
@@ -64,12 +65,8 @@ export default function ProfileTab({ t, onDirty }: { t: Translate; onDirty: (dir
   };
 
   const field = (key: keyof Form, label: string, required = false, type = "text") => (
-    <div className={styles.field}>
-      <label className={styles.label} htmlFor={`${id}-${key}`}>{label}{required ? <span className={styles.required} aria-hidden="true">*</span> : <span className={styles.optional}>{t(`${NS}.text_optional`, "(optional)")}</span>}</label>
-      <input id={`${id}-${key}`} type={type} className={`${styles.input} ${errors[key] ? styles.inputInvalid : ""}`} value={current[key]} aria-required={required} aria-invalid={Boolean(errors[key])}
-        onChange={(event) => set(key, event.target.value)} onBlur={() => setErrors(validate(t, current))} />
-      {errors[key] && <span className={styles.fieldError}>{errors[key]}</span>}
-    </div>
+    <FilledField id={`${id}-${key}`} type={type} required={required} label={label} hint={required ? undefined : t(`${NS}.text_optional`, "(optional)")} value={current[key]}
+      onChange={(event) => set(key, event.target.value)} onBlur={() => setErrors(validate(t, current))} error={errors[key]} />
   );
 
   const initials = (current.name || profile.email || "").split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
@@ -90,31 +87,23 @@ export default function ProfileTab({ t, onDirty }: { t: Translate; onDirty: (dir
       </div>
       <form className={styles.formGrid} noValidate onSubmit={(event) => { event.preventDefault(); void save(); }}>
         {field("name", t(`${NS}.text_full_name`, "Full name"), true)}
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${id}-email`}>{t(`${NS}.text_email`, "Work email address")}</label>
-          <input id={`${id}-email`} className={styles.input} value={profile.email ?? ""} disabled aria-describedby={`${id}-email-help`} />
-          <span id={`${id}-email-help`} className={styles.help}>{t(`${NS}.help_email`, "Your sign-in email is changed by an administrator.")}</span>
-        </div>
+        <FilledField id={`${id}-email`} label={t(`${NS}.text_email`, "Work email address")} value={profile.email ?? ""} disabled hint={t(`${NS}.help_email`, "Your sign-in email is changed by an administrator.")} />
         {field("phone", t(`${NS}.text_phone`, "Phone number"), false, "tel")}
         {field("jobTitle", t(`${NS}.text_job_title`, "Job title / designation"))}
         {field("dept", t(`${NS}.text_department`, "Department"))}
         {field("location", t(`${NS}.text_location`, "Primary office location"))}
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${id}-lang`}>{t(`${NS}.text_language`, "Preferred language")}</label>
-          <select id={`${id}-lang`} className={styles.select} value={locale} onChange={(event) => setLocale(event.target.value)}>
-            {supportedLanguages.map((language) => <option key={language.code} value={language.code}>{language.nativeName}</option>)}
-          </select>
-          <span className={styles.help}>{t(`${NS}.help_language`, "Applies immediately on this device.")}</span>
-        </div>
+        <FilledField as="select" id={`${id}-lang`} label={t(`${NS}.text_language`, "Preferred language")} value={locale} onChange={(event) => setLocale(event.target.value)} hint={t(`${NS}.help_language`, "Applies immediately on this device.")}>
+          {supportedLanguages.map((language) => <option key={language.code} value={language.code}>{language.nativeName}</option>)}
+        </FilledField>
         <div className={styles.field}>
           <span className={styles.label}>{t(`${NS}.text_timezone`, "Time zone")}</span>
           <span className={styles.help}>{t(`${NS}.help_timezone`, "Dates use your organisation's time zone (Organisation tab).")}</span>
         </div>
-        <div className={styles.footer} style={{ gridColumn: "1 / -1" }}>
+        <div className={`${styles.footer} ${styles.footerFullRow}`}>
           <span>{error && <Notice tone="error">{error}</Notice>}</span>
           <div className={styles.row}>
             <button type="button" className={styles.btnSecondary} disabled={!dirty || busy} onClick={() => { setForm(null); setErrors({}); }}>{t(`${NS}.text_discard`, "Discard")}</button>
-            <button type="submit" className={styles.btnPrimary} disabled={!dirty || busy}><Save size={15} aria-hidden="true" />{busy ? t(`${NS}.text_saving`, "Saving…") : t(`${NS}.text_save`, "Save changes")}</button>
+            <button data-intent="success" type="submit" className={styles.btnPrimary} disabled={!dirty || busy}><Save size={15} aria-hidden="true" />{busy ? t(`${NS}.text_saving`, "Saving…") : t(`${NS}.text_save`, "Save changes")}</button>
           </div>
         </div>
       </form>

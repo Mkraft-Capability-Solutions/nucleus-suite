@@ -17,9 +17,10 @@
 import { config } from "dotenv";
 import { Pool, type PoolClient } from "pg";
 import { dossierResources } from "../../src/lib/dossier-catalog";
+import { departmentNameSql, locationNameSql } from "../../src/server/organization/org-labels";
 import type { Field } from "../../src/lib/workflow-catalog";
 
-config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local", ".env"], quiet: true });
+config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local"], quiet: true });
 
 const APPLY = process.argv.includes("--apply");
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -268,15 +269,35 @@ async function seedTable(client: PoolClient, table: Table, ctx: Context, tables:
   const driver = employeeFk ?? [...fkByColumn.entries()].find(([c]) => !table.columns.find((col) => col.name === c)?.nullable);
   const count = driver ? Math.min(driver[1].rows.length, employeeFk ? 12 : 8) : (NAMES[table.name]?.length ?? 5);
 
+  // Columns that reference the same table (child/parent, from/to) get different rows: the n-th such column is offset by n,
+  // so a link never points from a record to itself.
+  const siblingRank = new Map<string, number>();
+  const seenRef = new Map<string, number>();
+  for (const [column, { fk }] of fkByColumn) {
+    const rank = seenRef.get(fk.refTable) ?? 0;
+    siblingRank.set(column, rank);
+    seenRef.set(fk.refTable, rank + 1);
+  }
   const built: Record<string, unknown>[] = [];
   for (let index = 0; index < count; index++) {
     const row: Record<string, unknown> = { tenant_id: ctx.tenantId };
-    const fkRowIndex = (column: string) => (driver && driver[0] === column ? index : index % (fkByColumn.get(column)?.rows.length ?? 1));
+    const fkRowIndex = (column: string) => {
+      const length = fkByColumn.get(column)?.rows.length ?? 1;
+      return (index + (siblingRank.get(column) ?? 0)) % length;
+    };
+    const picked = new Map<string, Set<number>>();
+    let selfLink = false;
     for (const [column, { fk, rows }] of fkByColumn) {
-      const parent = rows[fkRowIndex(column)]!;
+      const at = fkRowIndex(column);
+      const used = picked.get(fk.refTable) ?? new Set<number>();
+      if (used.has(at)) selfLink = true;
+      used.add(at);
+      picked.set(fk.refTable, used);
+      const parent = rows[at]!;
       const position = fk.columns.indexOf(column);
       row[column] = parent[fk.refColumns[position]!];
     }
+    if (selfLink) continue;
     const employeeId = row.employee_id as string | undefined;
     const employee = ctx.employees.find((e) => e.id === employeeId);
     for (const column of table.columns) {
@@ -321,62 +342,74 @@ async function seedTable(client: PoolClient, table: Table, ctx: Context, tables:
   }
 }
 
-async function main() {
-  const url = process.env.MIGRATION_DATABASE_URL;
-  if (!url) throw new Error("MIGRATION_DATABASE_URL is required.");
-  const pool = new Pool({ connectionString: url, max: 1 });
+async function seedTenant(pool: Pool, tables: Map<string, Table>, tenantTables: Table[], tenant: { id: string; slug: string }) {
   const client = await pool.connect();
-  const summary: Record<string, { inserted: number; skipped: string[] }> = {};
+  const started = Date.now();
   try {
-    const tables = await loadSchema(client);
     await client.query("begin");
-    const tenantTables = [...tables.values()].filter((t) => !SKIP.has(t.name) && t.columns.some((c) => c.name === "tenant_id"));
-    const tenants = await client.query<{ id: string; slug: string }>(`select t.id, t.slug from tenants t where exists (select 1 from employees e where e.tenant_id = t.id) order by t.slug`);
-    for (const tenant of tenants.rows) {
-      const employees = (await client.query<Employee>(
-        `select id, employee_code code, first_name || ' ' || last_name as name, work_email email, department, designation, location
-           from employees where tenant_id = $1 order by employee_code`, [tenant.id])).rows;
-      const membership = (await client.query<{ id: string; user_id: string }>(`select id, user_id from memberships where tenant_id = $1 order by created_at limit 1`, [tenant.id])).rows[0];
-      const ctx: Context = { tenantId: tenant.id, employees, membershipId: membership?.id ?? null, userId: membership?.user_id ?? null };
-      const filled = await client.query<{ t: string }>(tenantTables.map((t) => `select '${t.name}' t where exists (select 1 from "${t.name}" where tenant_id::text = $1::text)`).join(" union all "), [tenant.id]);
-      const hasData = new Set(filled.rows.map((r) => r.t));
-      const pending = new Set(tenantTables.map((t) => t.name).filter((n) => !hasData.has(n)));
-      const reasons = new Map<string, string>();
-      let inserted = 0;
-      for (let pass = 0; pass < 6 && pending.size > 0; pass++) {
-        let progressed = false;
-        for (const name of [...pending]) {
-          await client.query("savepoint table_seed");
-          try {
-            const result = await seedTable(client, tables.get(name)!, ctx, tables);
-            await client.query("release savepoint table_seed");
-            if (result.inserted > 0) { pending.delete(name); progressed ||= result.inserted > 0; inserted += result.inserted; reasons.delete(name); }
-            else reasons.set(name, result.reason ?? "no rows");
-          } catch (error) {
-            await client.query("rollback to savepoint table_seed");
-            reasons.set(name, (error as Error).message.slice(0, 140));
-          }
+    await client.query("set local lock_timeout = '10s'");
+    const employees = (await client.query<Employee>(
+      `select e.id, e.employee_code code, e.first_name || ' ' || e.last_name as name, e.work_email email,
+              ${departmentNameSql("e")} as department, e.designation, ${locationNameSql("e")} as location
+         from employees e where e.tenant_id = $1 order by e.employee_code`, [tenant.id])).rows;
+    const membership = (await client.query<{ id: string; user_id: string }>(`select id, user_id from memberships where tenant_id = $1 order by created_at limit 1`, [tenant.id])).rows[0];
+    const ctx: Context = { tenantId: tenant.id, employees, membershipId: membership?.id ?? null, userId: membership?.user_id ?? null };
+    const filled = await client.query<{ t: string }>(tenantTables.map((t) => `select '${t.name}' t where exists (select 1 from "${t.name}" where tenant_id::text = $1::text)`).join(" union all "), [tenant.id]);
+    const hasData = new Set(filled.rows.map((r) => r.t));
+    const pending = new Set(tenantTables.map((t) => t.name).filter((n) => !hasData.has(n)));
+    const reasons = new Map<string, string>();
+    let inserted = 0;
+    let filledLastPass: Set<string> | null = null;
+    for (let pass = 0; pass < 8 && pending.size > 0; pass++) {
+      const filledThisPass = new Set<string>();
+      for (const name of [...pending]) {
+        // After the first pass, only retry a table whose missing parent was filled in the previous pass.
+        const missing = /^no (\w+)$/.exec(reasons.get(name) ?? "")?.[1];
+        if (filledLastPass && missing && !filledLastPass.has(missing)) continue;
+        if (filledLastPass && reasons.has(name) && !missing) continue;
+        await client.query("savepoint table_seed");
+        try {
+          const result = await seedTable(client, tables.get(name)!, ctx, tables);
+          await client.query("release savepoint table_seed");
+          if (result.inserted > 0) { pending.delete(name); filledThisPass.add(name); inserted += result.inserted; reasons.delete(name); }
+          else reasons.set(name, result.reason ?? "no rows");
+        } catch (error) {
+          await client.query("rollback to savepoint table_seed");
+          reasons.set(name, (error as Error).message.slice(0, 160));
         }
-        if (!progressed) break;
       }
-      summary[tenant.slug] = { inserted, skipped: [...reasons].map(([t, r]) => `${t}: ${r}`) };
-      // One transaction per tenant keeps locks short on a live database.
-      await client.query(APPLY ? "commit" : "rollback");
-      await client.query("begin");
+      if (filledThisPass.size === 0) break;
+      filledLastPass = filledThisPass;
     }
-    await client.query("rollback");
+    await client.query(APPLY ? "commit" : "rollback");
+    return { slug: tenant.slug, inserted, filledTables: tenantTables.length - hasData.size - pending.size, seconds: Math.round((Date.now() - started) / 1000), skipped: [...reasons].map(([t, r]) => `${t}: ${r}`) };
   } catch (error) {
     await client.query("rollback").catch(() => undefined);
     throw error;
   } finally {
     client.release();
+  }
+}
+
+async function main() {
+  const url = process.env.MIGRATION_DATABASE_URL;
+  if (!url) throw new Error("MIGRATION_DATABASE_URL is required.");
+  const pool = new Pool({ connectionString: url, max: 6, keepAlive: true, keepAliveInitialDelayMillis: 10_000 });
+    pool.on("error", (error) => console.warn(`  database connection dropped and will be reopened (${(error as { code?: string }).code ?? error.message})`));
+  try {
+    const schemaClient = await pool.connect();
+    const tables = await loadSchema(schemaClient).finally(() => schemaClient.release());
+    const tenantTables = [...tables.values()].filter((t) => !SKIP.has(t.name) && t.columns.some((c) => c.name === "tenant_id"));
+    const tenants = (await pool.query<{ id: string; slug: string }>(`select t.id, t.slug from tenants t where exists (select 1 from employees e where e.tenant_id = t.id) order by t.slug`)).rows;
+    const results = await Promise.all(tenants.map((tenant) => seedTenant(pool, tables, tenantTables, tenant)));
+    for (const r of results) {
+      console.info(`${r.slug}: ${r.inserted} rows in ${r.filledTables} tables (${r.seconds}s); ${r.skipped.length} tables not filled`);
+      for (const line of r.skipped) console.info(`   - ${line}`);
+    }
+    console.info(APPLY ? "Committed." : "Dry run — rolled back. Pass --apply to commit.");
+  } finally {
     await pool.end();
   }
-  for (const [slug, s] of Object.entries(summary)) {
-    console.info(`${slug}: ${s.inserted} rows inserted; ${s.skipped.length} tables not filled`);
-    for (const line of s.skipped) console.info(`   - ${line}`);
-  }
-  console.info(APPLY ? "Committed." : "Dry run — rolled back. Pass --apply to commit.");
 }
 
 main().catch((error: unknown) => {

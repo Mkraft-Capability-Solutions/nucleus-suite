@@ -1,0 +1,47 @@
+/* Layout-neutral from 768px: the rails inside dock exactly as before. */
+.drawer { display: contents; }
+
+.scrim { display: none; }
+
+/* Below 768px: an off-canvas drawer holding the icon rail and the full sub-menu side by side. */
+@media (max-width: 767px) {
+  .drawer {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 1300;
+    display: flex;
+    inline-size: min(380px, calc(100vw - 48px));
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    padding-inline-start: env(safe-area-inset-left);
+    background: var(--p-rail, var(--rail));
+    border-inline-end: 1px solid var(--p-edge, var(--line));
+    box-shadow: var(--shadow-overlay);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.24s;
+  }
+
+  :global([dir="rtl"]) .drawer { transform: translateX(100%); }
+
+  .drawer[data-open="true"] {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+  }
+
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1290;
+    padding: 0;
+    border: 0;
+    background: var(--overlay); backdrop-filter: blur(var(--overlay-blur)); -webkit-backdrop-filter: blur(var(--overlay-blur));
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .drawer[data-open="true"] { transition: none; }
+}

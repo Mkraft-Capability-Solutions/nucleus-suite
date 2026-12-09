@@ -74,7 +74,8 @@ export async function getIntegrationsOverview(access: Access): Promise<Integrati
     `,
     sqlClient`select status, count(*)::int as count from transactional_outbox where tenant_id = ${access.tenantId} group by status`,
     sqlClient`select id, attributes, created_at::text as created_at from webhook_endpoints where tenant_id = ${access.tenantId} order by created_at desc limit 50`,
-    sqlClient`select id, attributes from tenant_domains where tenant_id = ${access.tenantId} order by created_at asc limit 20`,
+    // tenant_domains is a typed table (domain, verification_status, verified_at), not an attributes table.
+    sqlClient`select id::text as id, domain, verification_status, verified_at from tenant_domains where tenant_id = ${access.tenantId} order by created_at asc limit 20`,
   ]);
   const jobs = outboxRows as Array<OutboxRow & { aggregate_id: string }>;
   const latest = (connectionId: string, eventType: string, failed: boolean) =>
@@ -115,11 +116,11 @@ export async function getIntegrationsOverview(access: Access): Promise<Integrati
       status: text(row.attributes.status),
       createdAt: row.created_at,
     })),
-    domains: (domainRows as Array<{ id: string; attributes: Record<string, unknown> }>).map((row) => ({
+    domains: (domainRows as Array<{ id: string; domain: string | null; verification_status: string | null; verified_at: string | Date | null }>).map((row) => ({
       id: row.id,
-      domain: text(row.attributes.domain) ?? text(row.attributes.hostname),
-      status: text(row.attributes.status),
-      verified: row.attributes.verified === true || row.attributes.status === "verified",
+      domain: row.domain ?? null,
+      status: row.verification_status ?? null,
+      verified: row.verified_at !== null || row.verification_status === "verified",
     })),
   };
 }
@@ -135,7 +136,7 @@ export async function requestConnectionJob(
   requestId: string,
 ): Promise<JobView> {
   enforce(access.context, kind === "sync" ? "integration.sync" : "tenant.manage", { tenantId: access.tenantId });
-  if (!z.string().uuid().safeParse(connectionId).success) {
+  if (!z.guid().safeParse(connectionId).success) {
     throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The connection was not found." });
   }
   const [rows] = await tenantTx(access, [
@@ -176,7 +177,7 @@ export async function requestConnectionJob(
 
 export async function getConnectionActivity(access: Access, connectionId: string) {
   enforce(access.context, "tenant.read", { tenantId: access.tenantId });
-  if (!z.string().uuid().safeParse(connectionId).success) {
+  if (!z.guid().safeParse(connectionId).success) {
     throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The connection was not found." });
   }
   const [exists, jobs, audit] = await tenantTx(access, [

@@ -19,5 +19,24 @@
   "next": "Suivant",
   "submit": "Soumettre",
   "status": "Statut",
-  "actions": "Actions"
+  "actions": "Actions",
+  "more": "Plus",
+  "more_sections": "Autres sections",
+  "other": "Autres",
+  "not_available": "Non disponible",
+  "not_set": "Non défini",
+  "no_rows_title": "Aucun enregistrement pour cette vue",
+  "no_rows_hint": "Rien ne correspond à la période et aux filtres actuels. Élargissez la période ou effacez les filtres.",
+  "errors": {
+    "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "invalid": "Certaines informations ne sont pas valides. Vérifiez les champs signalés et réessayez.",
+    "signedOut": "Votre session est terminée. Reconnectez-vous pour continuer.",
+    "forbidden": "Vous n'avez pas accès à cet élément. Demandez à votre administrateur si nécessaire.",
+    "notFound": "Cet élément n'existe plus ou a été déplacé.",
+    "conflict": "Quelqu'un vient de modifier cet élément. Actualisez et réessayez.",
+    "tooLarge": "Le fichier ou la requête est trop volumineux. Utilisez-en un plus petit.",
+    "rateLimited": "Trop de requêtes. Patientez un instant et réessayez.",
+    "unavailable": "Le service est occupé ou en maintenance. Réessayez dans quelques minutes.",
+    "generic": "Une erreur s'est produite. Réessayez ; si le problème persiste, contactez votre administrateur."
+  }
 }

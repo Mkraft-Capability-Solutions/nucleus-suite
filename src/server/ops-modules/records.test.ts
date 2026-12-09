@@ -46,9 +46,46 @@ describe("module store resolution", () => {
   it("maps permissions and rejects modules without storage instead of fabricating records", () => {
     expect(resolveModuleStore("shift_master")).toMatchObject({ kind: "table", table: "shift_master", read: "attendance.read", write: "attendance.write" });
     expect(resolveModuleStore("ats_pipeline")).toMatchObject({ kind: "service", read: "employee.read", write: "employee.write" });
-    expect(resolveModuleStore("bank_disbursement")).toMatchObject({ kind: "table", read: "payroll.read", write: "payroll.run" });
-    expect(() => resolveModuleStore("payroll_runs")).toThrow(/No record store/);
+    expect(resolveModuleStore("bank_disbursement")).toMatchObject({ kind: "domain", table: "disbursement_batches", read: "payroll.read", write: "payroll.run" });
+    expect(resolveModuleStore("payslips")).toMatchObject({ kind: "domain", table: "payslips", read: "payroll.read" });
+    expect(() => resolveModuleStore("no_such_module")).toThrow(/No record store/);
     expect(() => resolveModuleStore("__proto__")).toThrow(/No record store/);
+  });
+
+  it("lists domain registers from the owning table inside the tenant and refuses writes", async () => {
+    mocks.tenantTx.mockResolvedValue([[{ total: 1 }], [row]]);
+    const result = await listRecords(access, "payslips", { page: 1, pageSize: 10 });
+    expect(mocks.enforce).toHaveBeenCalledWith(access.context, "payroll.read", { tenantId: "t-1" });
+    const [countStatement, listStatement] = mocks.tenantTx.mock.calls[0][1];
+    // Count and list read the same tenant-scoped projection, so the total matches what the screen can show.
+    expect(countStatement.text).toContain('from "payslips" b');
+    expect(countStatement.text).toContain("where b.tenant_id = $1");
+    // Rows are paged before the field map is projected (payslips took over a minute when the map ran over the whole table).
+    expect(listStatement.text).toMatch(/limit \$\d+ offset \$\d+\) t/);
+    expect(countStatement.values[0]).toBe("t-1");
+    expect(listStatement.values[0]).toBe("t-1");
+    expect(result.total).toBe(1);
+    await expect(createRecord(access, "payslips", { a: 1 }, "req-1")).rejects.toMatchObject({ status: 405, code: "READ_ONLY_REGISTER" });
+  });
+
+  it("adds the register's field map so registry columns resolve to real values (no all-dash grid)", async () => {
+    mocks.tenantTx.mockResolvedValue([[{ total: 0 }], []]);
+    await listRecords(access, "payslips", { page: 1, pageSize: 10 });
+    const [, listStatement] = mocks.tenantTx.mock.calls.at(-1)[1];
+    expect(listStatement.text).toContain("'Net pay'");
+    expect(listStatement.text).toContain("'Employee'");
+    // Every name lookup stays inside the row's tenant.
+    expect(listStatement.text).not.toMatch(/from employees e2 where (?!e2\.tenant_id = t\.tenant_id::uuid)/);
+  });
+
+  it("serves Team history from the computed attendance/leave/overtime source, not job history", async () => {
+    mocks.tenantTx.mockResolvedValue([[{ total: 0 }], []]);
+    await listRecords(access, "team_history", { page: 1, pageSize: 10 });
+    const [countStatement, listStatement] = mocks.tenantTx.mock.calls.at(-1)[1];
+    expect(listStatement.text).toContain("from attendance_days a");
+    expect(listStatement.text).toContain("'Team member'");
+    expect(listStatement.text).not.toContain('"employee_job_history"');
+    expect(countStatement.values[0]).toBe("t-1");
   });
 
   it("numbers placeholders in order so tenantTx can re-bind them", () => {

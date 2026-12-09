@@ -20,26 +20,79 @@ export type Access = {
 };
 
 /**
- * Resolve the caller's tenant and authorization context, then check that the requested API is part
- * of that tenant's plan (module → sub-module → feature).
- *
- * The tenant is the one asked for (argument, active-tenant cookie or `x-tenant-id` header) when the
- * signed-in user is an active member of it; otherwise the user's first active membership. There is
- * no fallback to another user's or tenant's context: no session means 401, no membership means 403.
+ * Outcome of resolving the caller's tenant access without throwing, for the shell and bootstrap routes:
+ * - `tenant`: an active member of the selected (or only) organisation;
+ * - `no_membership`: signed in, but a member of no active organisation. `platformOperator` is not decided here; the
+ *   caller checks it with `isPlatformAdmin` (src/server/platform-admin/access.ts) and opens the platform console per
+ *   src/lib/platform-operator.js;
+ * - `selection_required`: a member of several organisations with no valid selection (the shell shows the switcher);
+ * - `unauthenticated` / `unavailable`: no session, or identity storage is down.
+ */
+export type AccessResolution =
+  | { kind: "tenant"; access: Access }
+  | { kind: "no_membership" }
+  | { kind: "selection_required" }
+  | { kind: "unauthenticated" }
+  | { kind: "unavailable" };
+
+/** Stable API error codes for each refusal (clients branch on `code`, never on `message`). */
+export const ACCESS_ERROR_CODE = {
+  unauthenticated: "UNAUTHORIZED",
+  no_membership: "NO_TENANT",
+  not_a_member: "FORBIDDEN",
+  tenant_selection_required: "TENANT_SELECTION_REQUIRED",
+  unavailable: "SERVICE_UNAVAILABLE",
+} as const;
+
+/** The tenant the user selected: explicit argument, else the server-set httpOnly active-tenant cookie. */
+async function selectedTenant(tenantId?: string): Promise<string | null> {
+  if (tenantId) return tenantId;
+  return (await cookies()).get(ACTIVE_TENANT_COOKIE)?.value ?? null;
+}
+
+/**
+ * Resolve the caller's tenant access as a typed result; never throws for identity outcomes (only for unexpected
+ * failures). Tenant comes only from the session's memberships: the selection (argument or active-tenant cookie) is
+ * honoured when the user is a member of it; request headers are never trusted for tenant choice.
+ */
+export async function resolveAccess(request: Request, tenantId?: string): Promise<AccessResolution> {
+  if (!databaseConfigured) return { kind: "unavailable" };
+  try {
+    const context = await resolveAuthorizationContext(request.headers, await selectedTenant(tenantId));
+    return { kind: "tenant", access: { context, tenantId: context.tenantId } };
+  } catch (error) {
+    if (!(error instanceof IdentityError)) throw error;
+    switch (error.reason) {
+      case "unauthenticated": return { kind: "unauthenticated" };
+      case "unavailable": return { kind: "unavailable" };
+      case "tenant_selection_required": return { kind: "selection_required" };
+      case "no_membership":
+      case "not_a_member": return { kind: "no_membership" };
+      default: {
+        const unreachable: never = error.reason;
+        throw new Error(`Unhandled identity reason ${String(unreachable)}`);
+      }
+    }
+  }
+}
+
+/**
+ * Resolve the caller's tenant and authorization context, then check that the requested API is part of that tenant's
+ * plan (module → sub-module → feature). Refusals are typed HttpErrors (401 UNAUTHORIZED, 403 NO_TENANT, 403 FORBIDDEN,
+ * 409 TENANT_SELECTION_REQUIRED, 503 SERVICE_UNAVAILABLE), never a 500. See `resolveAccess` for tenant selection.
  */
 export async function requireAccess(request: Request, tenantId?: string): Promise<Access> {
   if (!databaseConfigured) {
-    throw new HttpError({ status: 503, code: "SERVICE_UNAVAILABLE", message: "Identity storage is not configured." });
+    throw new HttpError({ status: 503, code: ACCESS_ERROR_CODE.unavailable, message: "Identity storage is not configured." });
   }
-  const requestedTenantId = tenantId ?? (await cookies()).get(ACTIVE_TENANT_COOKIE)?.value ?? request.headers.get("x-tenant-id") ?? null;
   try {
-    const context = await resolveAuthorizationContext(request.headers, requestedTenantId);
+    const context = await resolveAuthorizationContext(request.headers, await selectedTenant(tenantId));
     const access: Access = { context, tenantId: context.tenantId };
     await enforceApiEntitlement(access, request);
     return access;
   } catch (error) {
     if (error instanceof IdentityError) {
-      throw new HttpError({ status: error.status === 503 ? 503 : error.status, code: error.status === 401 ? "UNAUTHORIZED" : error.status === 403 ? "FORBIDDEN" : "SERVICE_UNAVAILABLE", message: error.message });
+      throw new HttpError({ status: error.status, code: ACCESS_ERROR_CODE[error.reason], message: error.message, retryable: error.status === 503 });
     }
     throw error;
   }
@@ -79,7 +132,8 @@ export function enforce(
 /** GUC prelude every tenant-scoped transaction must run first (pooled-safe). */
 export function tenantPrelude(access: Access) {
   return [
-    sqlClient`select set_config('app.user_id', ${access.context.actorUserId}, true)`,
+    // One statement (the prelude length is fixed): app.viewed_by feeds audit_events.viewed_by_user_id (migration 0078).
+    sqlClient`select set_config('app.user_id', ${access.context.actorUserId}, true), set_config('app.viewed_by', ${access.context.viewedBy ?? ""}, true)`,
     sqlClient`select set_config('app.tenant_id', ${access.tenantId}, true)`,
     sqlClient`select set_config('app.membership_id', ${access.context.membershipId}, true)`,
   ];

@@ -10,5 +10,8 @@
   "page_not_found": "Página no encontrada",
   "page_not_found_desc": "No se pudo localizar la ruta solicitada en esta compilación.",
   "forbidden": "Acceso restringido",
-  "forbidden_desc": "No tiene los permisos requeridos para acceder a esta vista."
+  "forbidden_desc": "No tiene los permisos requeridos para acceder a esta vista.",
+  "documents_file_too_large": "Este archivo ocupa {used}, pero el máximo permitido es {limit}.",
+  "documents_employee_quota": "El almacenamiento de documentos de este empleado está lleno: {used} de {limit} usados.",
+  "documents_tenant_quota": "El almacenamiento de documentos de su organización está lleno: {used} de {limit} usados."
 }

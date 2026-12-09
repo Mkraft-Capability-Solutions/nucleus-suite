@@ -26,6 +26,8 @@ export const registerCatalogAssetSchema = z.object({
   replacementValueMinor: z.number().int().min(0).max(100_000_000_000).optional(),
   currency: z.string().regex(/^[A-Z]{3}$/, "Enter a three-letter currency code.").optional(),
   clearanceItem: z.boolean().default(true),
+  /** Owning legal entity (asset_catalog.legal_entity_id is NOT NULL); defaults to the company's first active entity. */
+  legalEntityId: z.guid().optional(),
 }).superRefine((value, ctx) => {
   if (value.replacementValueMinor !== undefined && !value.currency) {
     ctx.addIssue({ code: "custom", path: ["currency"], message: "A replacement value needs its currency." });
@@ -36,9 +38,11 @@ export type RegisterCatalogAssetInput = z.infer<typeof registerCatalogAssetSchem
 
 export async function registerCatalogAsset(access: Access, input: RegisterCatalogAssetInput, requestId: string) {
   enforce(access.context, "employee.write", { tenantId: access.tenantId });
-  const [codeRows, serialRows] = await tenantTx(access, [
+  const entity = input.legalEntityId ?? null;
+  const [codeRows, serialRows, entityRows] = await tenantTx(access, [
     sqlClient`select id from asset_catalog where tenant_id = ${access.tenantId} and lower(attributes->>'asset_code') = ${input.assetCode.toLowerCase()} limit 1`,
     sqlClient`select attributes->>'asset_code' as asset_code from asset_catalog where tenant_id = ${access.tenantId} and lower(attributes->>'serial') = ${input.serialNumber.toLowerCase()} limit 1`,
+    sqlClient`select id from legal_entities where tenant_id = ${access.tenantId} and (id = ${entity}::uuid or (${entity}::uuid is null and coalesce(status, 'active') = 'active')) order by created_at, id limit 1`,
   ]);
   if ((codeRows as unknown[]).length > 0) {
     throw new HttpError({ status: 409, code: "CONFLICT", message: `Asset tag ${input.assetCode} is already registered.`, details: [{ field: "assetCode", issue: "duplicate" }] });
@@ -48,6 +52,10 @@ export async function registerCatalogAsset(access: Access, input: RegisterCatalo
     throw new HttpError({ status: 409, code: "CONFLICT", message: `Serial number ${input.serialNumber} is already registered as ${serialHolder.asset_code ?? "another asset"}.`, details: [{ field: "serialNumber", issue: "duplicate" }] });
   }
   const id = randomUUID();
+  const legalEntityId = (entityRows as Array<{ id: string }>)[0]?.id;
+  if (!legalEntityId) {
+    throw new HttpError({ status: 422, code: "POLICY_VIOLATION", message: "Register a legal entity before cataloguing assets.", details: [{ field: "legalEntityId", issue: "not_found" }] });
+  }
   const attributes = {
     asset_code: input.assetCode,
     type: input.assetType,
@@ -62,7 +70,7 @@ export async function registerCatalogAsset(access: Access, input: RegisterCatalo
     currency: input.currency ?? null,
   };
   await tenantTx(access, [
-    sqlClient`insert into asset_catalog (id, tenant_id, attributes) values (${id}, ${access.tenantId}, ${JSON.stringify(attributes)}::jsonb)`,
+    sqlClient`insert into asset_catalog (id, tenant_id, legal_entity_id, attributes) values (${id}, ${access.tenantId}, ${legalEntityId}, ${JSON.stringify(attributes)}::jsonb)`,
     sqlClient`
       insert into audit_events (tenant_id, actor_user_id, membership_id, action, entity_type, entity_id, reason, after, request_id)
       values (${access.tenantId}, ${access.context.actorUserId}, ${access.context.membershipId},

@@ -141,6 +141,8 @@
 
 .cardHeader {
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 1.25rem;
@@ -257,7 +259,7 @@
     transition: background 0.15s ease;
 }
 
-.btnPrimary:hover {
+.btnPrimary:not([data-intent]):hover {
     background: var(--signal-ink);
 }
 
@@ -302,7 +304,7 @@
 .orgNode:hover {
     transform: translateY(-2px);
     border-color: var(--signal);
-    box-shadow: 0 8px 24px -6px rgba(16, 34, 47, 0.12);
+    box-shadow: 0 8px 24px -6px var(--palette-rgb-16-34-47-a12);
 }
 
 .orgChildren {
@@ -319,4 +321,517 @@
 @container (max-width: 760px){
 .cardHeader, .headerRow{flex-wrap:wrap;gap:12px;min-width:0}
 .cardHeader > *, .headerRow > *{min-width:0;max-width:100%}
+}
+
+/* ---- People Core layout fixes: one-line buttons, real search field, readable table, scrollable tabs ---- */
+.headerRow { align-items: flex-start; gap: 16px; }
+.headerActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.btnPrimary, .btnSecondary { white-space: nowrap; min-height: 40px; display: inline-flex; align-items: center; gap: 8px; }
+.directoryTools { display: flex; align-items: center; gap: 8px; flex: 0 1 360px; min-width: 0; }
+.searchField { flex: 1 1 auto; min-width: 0; }
+.statsGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .statsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 479px) {
+  .statsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .statCard { padding: 12px; gap: 10px; flex-direction: column; align-items: flex-start; }
+  .statIcon { width: 36px; height: 36px; }
+  .statValue { font-size: 22px; }
+  .statLabel { font-size: 12.5px; }
+}
+.statValue { font-family: var(--f-ui); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.table th { white-space: nowrap; }
+.table td { vertical-align: middle; }
+.badge { text-transform: capitalize; }
+.tabNav { overflow-x: auto; scrollbar-width: thin; scroll-snap-type: x proximity; -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--card) 12px, var(--card) calc(100% - 24px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, var(--card) 12px, var(--card) calc(100% - 24px), transparent 100%); }
+.tabBtn { white-space: nowrap; flex: 0 0 auto; scroll-snap-align: start; }
+@media (max-width: 767px) {
+  .headerActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .headerActions > * { width: 100%; justify-content: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .directoryTools { flex: 1 1 100%; }
+}
+
+/* Header: title on top, actions on their own clean row below it where space is limited. */
+@media (max-width: 1599px) {
+  .headerRow { flex-direction: column; align-items: stretch; }
+  .headerActions { justify-content: flex-start; }
+}
+/* Row actions: compact icon buttons (accessible names on each) so the Actions column never clips. */
+.rowActions { display: inline-flex; gap: 6px; }
+.rowActionBtn { width: 36px; height: 36px; display: inline-grid; place-items: center; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card); color: var(--text-2); cursor: pointer; }
+.rowActionBtn:hover { color: var(--signal); border-color: var(--signal); }
+.rowActionBtn:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+.headerActions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 767px) { .headerActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  /* One line per button: the console link takes the full first row, the other three share an even grid. */
+  .headerActions > * { white-space: nowrap; text-align: center; line-height: 1.25; min-height: 44px; height: auto; padding-block: 8px; overflow: hidden; }
+  .headerActions > :first-child:nth-last-child(4), .headerActions > :last-child:nth-child(4) { grid-column: 1 / -1; }
+}
+
+/* KPI infographic beside / under the figure (data from the directory already loaded on this screen). */
+.statBody { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.statFigure { display: flex; margin-block-start: 4px; }
+.statFigure > * { justify-content: flex-start; }
+
+/* Directory cells: one line per value, full text in the tooltip; the table scrolls inside its wrapper when narrow. */
+.table td { white-space: nowrap; }
+.cellStack { display: flex; flex-direction: column; min-width: 0; }
+.cellText { display: block; max-inline-size: 15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+strong.cellText { color: var(--text); }
+.cellSub { font-size: 12.5px; color: var(--text-2); }
+.managerCell { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.employeeCell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.employeeCell > img { flex-shrink: 0; }
+.cellText { max-inline-size: 13rem; }
+/* Directory columns sized to fit at 1440: compact cell padding, capped text columns, Actions pinned at the end. */
+.table th, .table td { padding-inline: 0.6rem; }
+.cellText { max-inline-size: 9.5rem; }
+.employeeCell .cellText { max-inline-size: 11rem; }
+.table th:last-child, .table td:last-child { position: sticky; inset-inline-end: 0; z-index: 1; background: var(--card); box-shadow: -1px 0 0 var(--line-soft); }
+.table thead th:last-child { background: var(--card-2); }
+/* Employee directory: fixed column shares so every column fits the card at 1440; below its minimum width the
+   table scrolls inside its wrapper (Actions stays pinned). Applies to the first table (directory) via .dirTable. */
+.dirTable { table-layout: fixed; min-inline-size: 820px; }
+.dirTable th:nth-child(1) { inline-size: 20%; }
+.dirTable th:nth-child(2) { inline-size: 11%; }
+.dirTable th:nth-child(3) { inline-size: 13%; }
+.dirTable th:nth-child(4) { inline-size: 20%; }
+.dirTable th:nth-child(5) { inline-size: 13%; }
+.dirTable th:nth-child(6) { inline-size: 12%; }
+.dirTable th:nth-child(7) { inline-size: 11%; }
+.dirTable th, .dirTable td { overflow: hidden; text-overflow: ellipsis; }
+.dirTable th:last-child, .dirTable td:last-child { overflow: visible; }
+.dirTable .cellText { max-inline-size: 100%; }
+.dirTable .employeeCell .cellStack { min-width: 0; flex: 1 1 auto; }
+.dirTable .managerCell .cellText { flex: 1 1 auto; min-width: 0; }
+.dirTable .managerCell > button { flex-shrink: 0; }
+.dirTable th { letter-spacing: 0.02em; }
+
+/* Glass KPI pilot: the metric shares its row with one glass icon; the label runs the full card width below. */
+.statCardGlass { align-items: stretch; padding-inline: 1rem; }
+.statHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-width: 0; }
+.statCardGlass .statValue { font-size: 30px; font-weight: 700; line-height: 1.1; }
+.statCardGlass .statLabel { font-size: 14px; font-weight: 500; }
+/* The figure shrinks and wraps beside the icon instead of pushing it out of the card; the icon keeps its size. The
+   "not available" text uses body size, not the 30px figure size. */
+.statHead > .statValue { flex: 1 1 auto; min-inline-size: 0; overflow-wrap: anywhere; }
+.statHead > svg { flex: none; }
+.statCardGlass .statValue[data-unavailable="true"] { font-size: 14px; font-weight: 600; color: var(--text-2); line-height: 1.4; }
+@media (max-width: 479px) {
+  .statCardGlass { flex-direction: row; align-items: stretch; }
+  .statCardGlass .statValue { font-size: 26px; }
+  .statCardGlass .statLabel { font-size: 13px; }
+}
+
+/* Dynamic rules: values arrive as custom properties set from the component. */
+.btnSecondaryDynDisplayAlignItems {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--info);
+  background: var(--info-wash);
+  color: var(--info);
+  font-weight: 700;
+}
+
+.dynDisplayFlexDirection {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.dynBackgroundBorder {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 1.5rem;
+  box-shadow: var(--shadow-raise);
+}
+
+.dynMarginFontSize {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.15rem;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dynColor {
+  color: var(--signal);
+}
+
+.dynMarginFontSize2 {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.dynDisplayGridTemplateColumns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem;
+}
+
+.dynBackgroundBorder2 {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 1.25rem;
+  cursor: pointer;
+}
+
+.dynDisplayAlignItems {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.dynDisplayAlignItems2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.dynWidthHeight {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-control);
+  background: var(--signal-wash);
+  color: var(--signal-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dynMarginFontSize3 {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.dynColor2 {
+  color: var(--text-2);
+}
+
+.dynMarginFontSize4 {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+.dynWidthHeight2 {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-control);
+  background: var(--info-wash);
+  color: var(--info);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dynWidthHeight3 {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-control);
+  background: var(--pending-wash);
+  color: var(--pending);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dynWidthHeight4 {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-control);
+  background: var(--signal-wash);
+  color: var(--signal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dynWidthHeight5 {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-control);
+  background: var(--surface-2);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dynWidthHeight6 {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-control);
+  background: var(--flag-wash);
+  color: var(--flag);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dynFontSizeColor {
+  font-size: 0.8rem;
+  color: var(--text-2);
+  margin: 0.2rem 0 0 0;
+}
+
+.dynCursorUserSelect {
+  cursor: pointer;
+  user-select: none;
+}
+
+.dynFontSizeColor2 {
+  font-size: var(--fs-2xs);
+  color: var(--text-2);
+}
+
+.dynWhiteSpace {
+  white-space: nowrap;
+}
+
+.dynColor3 {
+  color: var(--info);
+}
+
+.dynDisplayGap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.dynColorFontWeight {
+  color: var(--signal);
+  font-weight: 600;
+}
+
+.dynFontSizeColor3 {
+  font-size: 0.85rem;
+  color: var(--signal);
+  font-weight: 600;
+}
+
+.dynColor4 {
+  color: var(--flag);
+}
+
+
+
+
+
+
+.dynDisplayFlexDirection3 {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dynBackgroundBorder5 {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.25rem;
+  border-top: 3px solid var(--pending);
+}
+
+.dynMarginColor {
+  margin: 0 0 1rem;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+}
+
+.dynDisplayGridTemplateColumns2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.dynGridColumnDisplay {
+  grid-column: span 2;
+}
+
+.dynMarginTopPadding {
+  margin-top: 0.75rem;
+  padding: 8px 20px;
+  background: var(--pending);
+  color: var(--bg);
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.dynBackgroundBorder6 {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+.dynMarginColor2 {
+  margin: 0 0 1rem;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.dynColorTextAlign {
+  color: var(--text-3);
+  text-align: center;
+  padding: 2rem;
+}
+
+.dynDisplayFlexDirection5 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dynDisplayAlignItems3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-radius: 8px;
+  border: 1px solid var(--line-soft);
+}
+
+.dynFontSize {
+  font-size: 1.4rem;
+}
+
+.dynColorFontWeight2 {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.87rem;
+}
+
+.dynColorFontSize2 {
+  color: var(--text-2);
+  font-size: var(--fs-2xs);
+}
+
+.dynColorFontSize3 {
+  color: var(--text-3);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
+.dynBackgroundBorder7 {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: 1.25rem;
+}
+
+.dynMarginColor3 {
+  margin: 0;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.dynColorFontSize4 {
+  color: var(--text-2);
+  font-size: 0.8rem;
+  margin: 0.3rem 0 0;
+}
+
+.dynOverflowXMarginTop {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.dynWidthBorderCollapse {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.83rem;
+}
+
+.dynBackgroundBorderBottom {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.dynPaddingTextAlign {
+  padding: 10px 14px;
+  text-align: left;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.dynBorderBottom {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.dynPaddingFontWeight {
+  padding: 10px 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dynPaddingColor {
+  padding: 10px 14px;
+  color: var(--text);
+}
+
+.dynPaddingColor2 {
+  padding: 10px 14px;
+  color: var(--signal);
+  font-weight: 600;
+}
+
+.dynPadding {
+  padding: 10px 14px;
+}
+
+.varianceCell {
+  padding: 10px 14px;
+  color: var(--status-ok);
+  font-weight: 700;
+}
+
+.varianceOver {
+  color: var(--palette-red-500);
+}
+
+.varianceUnder {
+  color: var(--palette-amber-500);
+}
+
+.varianceBadge {
+  background: var(--palette-rgb-16-185-129-a12);
+  color: var(--status-ok);
+  border-radius: var(--r-pill);
+  padding: 3px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-block;
+}
+
+.varianceBadgeOver {
+  background: var(--palette-rgb-239-68-68-a12);
+  color: var(--palette-red-500);
+}
+
+.varianceBadgeUnder {
+  background: var(--palette-rgb-245-158-11-a12);
+  color: var(--palette-amber-500);
 }

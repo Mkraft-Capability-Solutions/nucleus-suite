@@ -61,7 +61,7 @@
 
 .note {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--fs-2xs);
   line-height: 18px;
   color: var(--text-3);
 }
@@ -106,4 +106,15 @@
 .linkAction:focus-visible {
   outline: 2px solid var(--signal);
   outline-offset: 2px;
+}
+
+/* Classes added after the last commit. */
+.dynHeightWidth {
+  height: 280px;
+  width: 100%;
+}
+
+.dynHeightWidth2 {
+  height: 260px;
+  width: 100%;
 }

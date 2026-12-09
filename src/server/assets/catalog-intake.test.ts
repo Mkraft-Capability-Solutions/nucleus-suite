@@ -26,7 +26,7 @@ describe("asset catalogue intake", () => {
   });
 
   it("enforces employee.write, inserts an Available asset and audits it in one tenant transaction", async () => {
-    mocks.tenantTx.mockResolvedValueOnce([[], []]).mockResolvedValueOnce([]);
+    mocks.tenantTx.mockResolvedValueOnce([[], [], [{ id: "le-1" }]]).mockResolvedValueOnce([]);
     const result = await registerCatalogAsset(access, input, "req-1");
     expect(mocks.enforce).toHaveBeenCalledWith(access.context, "employee.write", { tenantId: "t-1" });
     expect(result).toMatchObject({ assetCode: "LT-0042", status: "available" });
@@ -34,15 +34,22 @@ describe("asset catalogue intake", () => {
     expect(writes).toHaveLength(2);
     expect(writes[0].strings.join("")).toContain("insert into asset_catalog");
     expect(writes[0].values).toContain("t-1");
-    expect(String(writes[0].values[2])).toContain('"status":"Available"');
+    expect(writes[0].values).toContain("le-1");
+    expect(String(writes[0].values[3])).toContain('"status":"Available"');
     expect(writes[1].strings.join("")).toContain("insert into audit_events");
     expect(writes[1].values).toContain("asset.register");
   });
 
+  it("refuses with 422 when the company has no legal entity to own the asset (legal_entity_id is NOT NULL)", async () => {
+    mocks.tenantTx.mockResolvedValueOnce([[], [], []]);
+    await expect(registerCatalogAsset(access, input, "req-1")).rejects.toMatchObject({ status: 422 });
+    expect(mocks.tenantTx).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects a duplicate asset tag or serial number with 409", async () => {
-    mocks.tenantTx.mockResolvedValueOnce([[{ id: "a-1" }], []]);
+    mocks.tenantTx.mockResolvedValueOnce([[{ id: "a-1" }], [], [{ id: "le-1" }]]);
     await expect(registerCatalogAsset(access, input, "req-1")).rejects.toMatchObject({ status: 409 });
-    mocks.tenantTx.mockResolvedValueOnce([[], [{ asset_code: "LT-0001" }]]);
+    mocks.tenantTx.mockResolvedValueOnce([[], [{ asset_code: "LT-0001" }], [{ id: "le-1" }]]);
     await expect(registerCatalogAsset(access, input, "req-1")).rejects.toMatchObject({ status: 409, message: expect.stringContaining("LT-0001") });
     expect(mocks.tenantTx).toHaveBeenCalledTimes(2);
   });

@@ -2,14 +2,33 @@
 
 import { useTranslation } from '@/context/I18nContext';
 import React, { useState, useRef } from 'react';
-import { X, MapPin, CheckCircle2, Lock, AlertCircle } from 'lucide-react';
-import styles from './LocationMasterModal.module.css';
+import { MapPin, CheckCircle2 } from 'lucide-react';
+import { FilledField } from '@/components/Common/FilledField';
+import { DialogBody, DialogButton, DialogFrame, DialogGrid, DialogSection, FactList, GridFull, KitDialog, OptionalMark, Pill } from '@/components/ui/dialog-kit';
+import { FormProgressAside, sectionDone } from '@/core/form-engine';
 import { useHRMS } from '@/context/HRMSContext';
 import { useFormValidation } from '@/hooks/useFormValidation';
 import { useDuplicateCheck, generateLocationCode } from '@/hooks/useDuplicateCheck';
 import { useApiResource } from '@/hooks/useApiResource';
+import { picklistOptions } from './onboarding/picklistOptions';
+
+const NS = 'components.Workspace.LocationMasterModal';
+const TITLE_ID = 'location-master-title';
+
+/** IANA time zones the runtime supports (platform data, not tenant data). */
+const TIME_ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
 
 const selectEntities = (payload) => (Array.isArray(payload?.data?.items) ? payload.data.items : []);
+/** Reference list rows from GET /api/v1/workspace/lookups/{location-types|states} (system_enums, migration 0079). */
+const selectLookup = (payload) => (Array.isArray(payload?.data) ? payload.data : []);
+
+/** Loading / error / empty rows of a reference-backed select, then its options (label localised by code). */
+function ReferenceOptions({ state, label, loadingText, failedText, emptyText }) {
+    if (state.status === 'idle' || state.status === 'loading') return <option value="" disabled>{loadingText}</option>;
+    if (state.status === 'error') return <option value="" disabled>{state.message || failedText}</option>;
+    if (state.data.length === 0) return <option value="" disabled>{emptyText}</option>;
+    return state.data.map(item => <option key={item.code} value={item.code}>{label(item)}</option>);
+}
 
 const LOCATION_RULES = [
     { key: 'locationName', label: 'Location Name', required: true, minLength: 3 },
@@ -21,31 +40,42 @@ const LOCATION_RULES = [
     { key: 'timeZone',     label: 'Time Zone',     required: true },
     { key: 'weekStartDay', label: 'Week Start Day', required: true },
 ];
+const REQUIRED = new Set(LOCATION_RULES.map(rule => rule.key));
+const SECTIONS = [
+    { id: 'identity', fields: ['locationName', 'entityCode', 'locationType'] },
+    { id: 'address', fields: ['address', 'stateCode', 'district', 'geofencePoint', 'geofenceRadiusM'] },
+    { id: 'time', fields: ['timeZone', 'weekStartDay', 'factoryLicenceNo'] },
+];
 
+/** Location / work-site master (kit "form"): three numbered sections beside a live summary of what will be saved. */
 export default function LocationMasterModal({ isOpen, onClose, onSave, existingLocations = [] }) {
-    const { t } = useTranslation();
+    const { t, locale } = useTranslation();
+    const L = (key, fallback, params) => t(`${NS}.${key}`, fallback, params ?? {});
     const idempotencyKey = useRef(crypto.randomUUID());
     const { showToast } = useHRMS();
     const { state: entities } = useApiResource(isOpen ? '/api/v1/organization/legal-entities' : null, selectEntities);
+    const { state: locationTypes } = useApiResource(isOpen ? '/api/v1/workspace/lookups/location-types' : null, selectLookup);
+    const { state: states } = useApiResource(isOpen ? '/api/v1/workspace/lookups/states' : null, selectLookup);
     const { isDuplicate } = useDuplicateCheck(existingLocations);
-    const { getFieldError, setFieldTouched, handleSubmitGuard, resetValidation } = useFormValidation(LOCATION_RULES);
+    const { getFieldError, getAllErrors, setFieldTouched, handleSubmitGuard, resetValidation } = useFormValidation(LOCATION_RULES);
+    const [busy, setBusy] = useState(false);
 
     const [rawForm, setFormData] = useState({
         locationCode: '',
         locationName: '',
         entityCode: '',
-        locationType: 'Plant',
+        locationType: '',
         parentLocation: '',
         address: '',
-        stateCode: 'KA',
+        stateCode: '',
         district: '',
         calendarId: '',
         shiftGroup: '',
-        weekStartDay: 'Monday',
+        weekStartDay: 'monday',
         geofencePoint: '',
         geofenceRadiusM: 200,
-        timeZone: 'Asia/Kolkata',
-        ptState: 'KA',
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ptState: '',
         lwfApplicable: true,
         esiCovered: true,
         factoryLicenceNo: '',
@@ -53,229 +83,155 @@ export default function LocationMasterModal({ isOpen, onClose, onSave, existingL
         effectiveFrom: new Date().toISOString().split('T')[0]
     });
     // Code is derived from the form values (no state sync effect).
-    const formData = { ...rawForm, locationCode: generateLocationCode(rawForm.stateCode, existingLocations.map(l => l.locationCode)) };
+    // The professional-tax state follows the work-site state.
+    const formData = { ...rawForm, ptState: rawForm.ptState || rawForm.stateCode, locationCode: rawForm.stateCode ? generateLocationCode(rawForm.stateCode, existingLocations.map(l => l.locationCode)) : '' };
 
     if (!isOpen) return null;
 
-    const handleChange = (f, v) => setFormData(p => ({ ...p, [f]: v }));
-    const handleBlur = (key) => setFieldTouched(key);
+    const typeLabel = (item) => t(`${NS}.location_type_${item.code}`, item.name);
+    const stateLabel = (item) => t(`${NS}.state_${item.code}`, item.name);
+    const weekdays = picklistOptions('PL_WEEKDAY', t);
+    const lookup = (state, code, label) => (state.status === 'ready' ? state.data.find(item => item.code === code) : null) ? label(state.data.find(item => item.code === code)) : code;
+    const entityName = (code) => (entities.status === 'ready' ? entities.data.find(entity => entity.code === code)?.legal_name : null) || code;
+    const labels = {
+        locationName: L('text_location_name', 'Location Name'),
+        entityCode: L('text_legal_entity', 'Legal Entity'),
+        locationType: L('text_location_type', 'Location Type'),
+        address: L('text_address', 'Address'),
+        stateCode: L('text_state', 'State'),
+        district: L('text_district', 'District'),
+        geofencePoint: L('text_geofence_centre_lat_long', 'Geofence Centre (Lat, Long)'),
+        geofenceRadiusM: L('text_geofence_radius_metres', 'Geofence Radius (metres)'),
+        timeZone: L('text_time_zone', 'Time Zone'),
+        weekStartDay: L('text_week_start_day', 'Week Start Day'),
+        factoryLicenceNo: L('text_factory_licence_no', 'Factory Licence No'),
+    };
+    const duplicateName = isDuplicate('locationName', formData.locationName) ? L('text_duplicate_name', 'A location with this name already exists.') : '';
+    const codeTaken = isDuplicate('locationCode', formData.locationCode);
+    const errorOf = (key) => (key === 'locationName' && duplicateName) || getFieldError(key) || undefined;
+    const display = (key) => {
+        const value = String(formData[key] ?? '').trim();
+        if (key === 'entityCode') return entityName(value);
+        if (key === 'locationType') return lookup(locationTypes, value, typeLabel);
+        if (key === 'stateCode') return lookup(states, value, stateLabel);
+        if (key === 'weekStartDay') return weekdays.find(option => option.value === value)?.label ?? value;
+        if (key === 'geofenceRadiusM') return Number.isFinite(Number(value)) && value !== '' ? new Intl.NumberFormat(locale || undefined, { style: 'unit', unit: 'meter' }).format(Number(value)) : '';
+        return value;
+    };
+    const items = SECTIONS.flatMap(section => section.fields).map(key => ({
+        key, label: labels[key], required: REQUIRED.has(key), filled: String(formData[key] ?? '').trim() !== '' && String(formData[key]) !== 'NaN', display: display(key), error: errorOf(key),
+    }));
+    const missing = items.filter(item => item.required && !item.filled).length;
+    const done = (sectionId) => sectionDone(items.filter(item => SECTIONS.find(section => section.id === sectionId).fields.includes(item.key)));
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
+    const handleChange = (field, value) => setFormData(previous => ({ ...previous, [field]: value }));
+    const handleBlur = (key) => setFieldTouched(key);
+    const close = () => { if (!busy) onClose(); };
+
+    const handleSubmit = (event) => {
+        event.preventDefault();
+        const invalid = LOCATION_RULES.map(rule => rule.key).find(key => (key === 'locationName' && duplicateName) || getAllErrors(formData)[key]);
+        if (invalid) window.requestAnimationFrame(() => document.getElementById(`location-master-${invalid}`)?.focus());
         handleSubmitGuard(formData, async () => {
-            if (isDuplicate('locationCode', formData.locationCode)) {
-                showToast('Duplicate Entry', `Location code "${formData.locationCode}" already exists.`, 'error');
-                return;
-            }
-            if (isDuplicate('locationName', formData.locationName)) {
-                showToast('Duplicate Entry', `A location named "${formData.locationName}" already exists.`, 'error');
-                return;
-            }
+            if (codeTaken) return showToast(L('text_duplicate_title', 'Duplicate entry'), L('text_duplicate_code', 'The generated location code is already in use. Try again after refreshing the list.'), 'error');
+            if (duplicateName) return showToast(L('text_duplicate_title', 'Duplicate entry'), duplicateName, 'error');
+            setBusy(true);
             const response = await fetch('/api/v1/organization/locations', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey.current },
                 body: JSON.stringify(formData)
             }).catch(() => null);
             const payload = response ? await response.json().catch(() => null) : null;
+            setBusy(false);
             if (!response || !response.ok) {
-                showToast(t("components.Workspace.LocationMasterModal.text_save_failed_title", "Not saved"), payload?.error?.message || t("components.Workspace.LocationMasterModal.text_save_failed", "The record could not be saved. Try again."), 'error');
+                showToast(L('text_save_failed_title', 'Not saved'), payload?.error?.message || L('text_save_failed', 'The record could not be saved. Try again.'), 'error');
                 return;
             }
             idempotencyKey.current = crypto.randomUUID();
             if (onSave) onSave({ ...formData, id: payload?.data?.id });
-            showToast(t("components.Workspace.LocationMasterModal.text_saved_title", "Saved"), t("components.Workspace.LocationMasterModal.text_saved", "The record was saved."), 'success');
+            showToast(L('text_saved_title', 'Saved'), L('text_saved', 'The record was saved.'), 'success');
             resetValidation();
             onClose();
         });
     };
 
-    const renderFieldError = (fieldKey) => {
-        const err = getFieldError(fieldKey);
-        if (!err) return null;
-        return (
-            <span className={styles.fieldError} role="alert">
-                <AlertCircle size={12} /> {err}
-            </span>
-        );
-    };
-
-    const ic = (key) => `${styles.input} ${getFieldError(key) ? styles.inputError : ''}`;
-    const sc = (key) => `${styles.select} ${getFieldError(key) ? styles.inputError : ''}`;
+    const status = busy ? { tone: 'loading', text: L('text_foot_saving', 'Saving the location…') }
+        : missing > 0 ? { tone: 'idle', text: L('text_foot_missing', '{count, plural, one {# required field is} other {# required fields are}} still empty.', { count: missing }) }
+        : items.some(item => item.error) || codeTaken ? { tone: 'block', text: L('text_foot_invalid', 'Fix the highlighted fields to save.') }
+        : { tone: 'ready', text: L('text_foot_ready', '{name} will be added as a work site of {entity}, with an audit record.', { name: formData.locationName.trim(), entity: entityName(formData.entityCode) }) };
+    const optional = <OptionalMark>{L('text_optional', '(optional)')}</OptionalMark>;
+    const fieldProps = (key) => ({
+        id: `location-master-${key}`, required: REQUIRED.has(key), label: REQUIRED.has(key) ? labels[key] : <>{labels[key]} {optional}</>,
+        value: formData[key], onChange: event => handleChange(key, event.target.value), onBlur: () => handleBlur(key), error: errorOf(key),
+    });
+    const yes = L('text_applies', 'Applies');
 
     return (
-        <div className={styles.overlay} onClick={onClose}>
-            <div className={styles.modal} role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
-                <div className={styles.header}>
-                    <div className={styles.titleGroup}>
-                        <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <MapPin size={20} color="var(--signal)" />  {t("components.Workspace.LocationMasterModal.text_location_work_site_master_frm-plt-02", "Location / Work Site Master (FRM-PLT-02)")}
-                        </h3>
-                        <p>{t("components.Workspace.LocationMasterModal.text_configure_worksite_shift_group_holiday_c", "Configure worksite, shift group, holiday calendar &amp; geofencing")}</p>
-                    </div>
-                    <button className={styles.closeBtn} onClick={onClose} type="button"><X size={20} /></button>
-                </div>
-
-                <form onSubmit={handleSubmit} className={styles.body} noValidate>
-                    <div className={styles.sectionTitle}>{t("components.Workspace.LocationMasterModal.text_identity_amp_legal_entity", "Identity &amp; Legal Entity")}</div>
-                    <div className={styles.formGrid}>
-                        {/* Location Code — Read Only, Auto-Generated */}
-                        <label className={styles.field}>
-                            <span className={styles.fieldLabel}>
-                                
-                                {t("components.Workspace.LocationMasterModal.text_location_code", "Location Code")}
-                                <span className={styles.autoTag}><Lock size={11} />  {t("components.Workspace.LocationMasterModal.text_auto-generated", "Auto-generated")}</span>
-                            </span>
-                            <div className={styles.readOnlyId}>
-                                <Lock size={13} />
-                                <span>{formData.locationCode || '—'}</span>
-                            </div>
-                        </label>
-
-                        <label className={styles.field}>
-                            <span className={styles.fieldLabel}>{t("components.Workspace.LocationMasterModal.text_location_name", "Location Name")} <span className={styles.required}>*</span></span>
-                            <input
-                                className={ic('locationName')}
-                                value={formData.locationName}
-                                onChange={e => handleChange('locationName', e.target.value)}
-                                onBlur={() => handleBlur('locationName')}
-                                placeholder={t("components.Workspace.LocationMasterModal.placeholder_eg_bangalore_electronic_city_plant_1", "e.g. Bangalore Electronic City Plant 1")}
-                                required
-                            />
-                            {renderFieldError("locationName")}
-                        </label>
-
-                        <label className={styles.field}>
-                            <span className={styles.fieldLabel}>{t("components.Workspace.LocationMasterModal.text_legal_entity", "Legal Entity")} <span className={styles.required}>*</span></span>
-                            <select
-                                className={sc('entityCode')}
-                                value={formData.entityCode}
-                                onChange={e => handleChange('entityCode', e.target.value)}
-                                onBlur={() => handleBlur('entityCode')}
-                            >
-                                <option value="">{t("components.Workspace.LocationMasterModal.text_select_entity", "— Select Entity —")}</option>
-                                {entities.status === 'loading' && <option value="" disabled>{t("components.Workspace.LocationMasterModal.text_entities_loading", "Loading legal entities…")}</option>}
-                                {entities.status === 'error' && <option value="" disabled>{entities.message || t("components.Workspace.LocationMasterModal.text_entities_failed", "Legal entities could not be loaded.")}</option>}
-                                {entities.status === 'ready' && entities.data.length === 0 && <option value="" disabled>{t("components.Workspace.LocationMasterModal.text_entities_empty", "No legal entity exists yet. Create one first.")}</option>}
-                                {entities.status === 'ready' && entities.data.map(entity => <option key={entity.id} value={entity.code}>{entity.code} ({entity.legal_name})</option>)}
-                            </select>
-                            {renderFieldError("entityCode")}
-                        </label>
-
-                        <label className={styles.field}>
-                            <span className={styles.fieldLabel}>{t("components.Workspace.LocationMasterModal.text_location_type", "Location Type")} <span className={styles.required}>*</span></span>
-                            <select
-                                className={sc('locationType')}
-                                value={formData.locationType}
-                                onChange={e => handleChange('locationType', e.target.value)}
-                                onBlur={() => handleBlur('locationType')}
-                            >
-                                <option value="">{t("components.Workspace.LocationMasterModal.text_select", "— Select —")}</option>
-                                <option>{t("components.Workspace.LocationMasterModal.text_plant", "Plant")}</option><option>{t("components.Workspace.LocationMasterModal.text_corporate_office", "Corporate Office")}</option>
-                                <option>{t("components.Workspace.LocationMasterModal.text_branch_office", "Branch Office")}</option><option>{t("components.Workspace.LocationMasterModal.text_warehouse", "Warehouse")}</option><option>{t("components.Workspace.LocationMasterModal.text_rampd_centre", "R&amp;D Centre")}</option>
-                            </select>
-                            {renderFieldError("locationType")}
-                        </label>
-                    </div>
-
-                    <div className={styles.sectionTitle}>{t("components.Workspace.LocationMasterModal.text_address_amp_geofence_config", "Address &amp; Geofence Config")}</div>
-                    <div className={styles.formGrid}>
-                        <label className={styles.field} style={{ gridColumn: 'span 2' }}>
-                            <span className={styles.fieldLabel}>{t("components.Workspace.LocationMasterModal.text_address", "Address")} <span className={styles.required}>*</span></span>
-                            <input
-                                className={ic('address')}
-                                value={formData.address}
-                                onChange={e => handleChange('address', e.target.value)}
-                                onBlur={() => handleBlur('address')}
-                                placeholder={t("components.Workspace.LocationMasterModal.placeholder_full_address_of_the_work_site", "Full address of the work site")}
-                                required
-                            />
-                            {renderFieldError("address")}
-                        </label>
-
-                        <label className={styles.field}>
-                            <span className={styles.fieldLabel}>{t("components.Workspace.LocationMasterModal.text_state", "State")} <span className={styles.required}>*</span></span>
-                            <select
-                                className={sc('stateCode')}
-                                value={formData.stateCode}
-                                onChange={e => handleChange('stateCode', e.target.value)}
-                                onBlur={() => handleBlur('stateCode')}
-                            >
-                                <option value="">{t("components.Workspace.LocationMasterModal.text_select_state", "— Select State —")}</option>
-                                <option value="KA">{t("components.Workspace.LocationMasterModal.text_karnataka", "Karnataka")}</option><option value="MH">{t("components.Workspace.LocationMasterModal.text_maharashtra", "Maharashtra")}</option>
-                                <option value="DL">{t("components.Workspace.LocationMasterModal.text_delhi", "Delhi")}</option><option value="TN">{t("components.Workspace.LocationMasterModal.text_tamil_nadu", "Tamil Nadu")}</option>
-                                <option value="GJ">{t("components.Workspace.LocationMasterModal.text_gujarat", "Gujarat")}</option><option value="UP">{t("components.Workspace.LocationMasterModal.text_uttar_pradesh", "Uttar Pradesh")}</option>
-                                <option value="RJ">{t("components.Workspace.LocationMasterModal.text_rajasthan", "Rajasthan")}</option><option value="AP">{t("components.Workspace.LocationMasterModal.text_andhra_pradesh", "Andhra Pradesh")}</option>
-                                <option value="TS">{t("components.Workspace.LocationMasterModal.text_telangana", "Telangana")}</option><option value="WB">{t("components.Workspace.LocationMasterModal.text_west_bengal", "West Bengal")}</option>
-                            </select>
-                            {renderFieldError("stateCode")}
-                        </label>
-
-                        <label className={styles.field}>
-                            <span className={styles.fieldLabel}>{t("components.Workspace.LocationMasterModal.text_district", "District")} <span className={styles.required}>*</span></span>
-                            <input
-                                className={ic('district')}
-                                value={formData.district}
-                                onChange={e => handleChange('district', e.target.value)}
-                                onBlur={() => handleBlur('district')}
-                                placeholder={t("components.Workspace.LocationMasterModal.placeholder_eg_bangalore_urban", "e.g. Bangalore Urban")}
-                                required
-                            />
-                            {renderFieldError("district")}
-                        </label>
-
-                        <label className={styles.field}>
-                            <span className={styles.fieldLabel}>{t("components.Workspace.LocationMasterModal.text_geofence_centre_lat_long", "Geofence Centre (Lat, Long)")} <span className={styles.optional}>{t("components.Workspace.LocationMasterModal.text_optional", "(optional)")}</span></span>
-                            <input
-                                className={styles.input}
-                                placeholder={t("components.Workspace.LocationMasterModal.placeholder_128452_776602", "12.8452, 77.6602")}
-                                value={formData.geofencePoint}
-                                onChange={e => handleChange('geofencePoint', e.target.value)}
-                            />
-                        </label>
-
-                        <label className={styles.field}>
-                            <span className={styles.fieldLabel}>{t("components.Workspace.LocationMasterModal.text_geofence_radius_metres", "Geofence Radius (metres)")}</span>
-                            <input
-                                type="number"
-                                className={styles.input}
-                                value={formData.geofenceRadiusM}
-                                min={50}
-                                max={5000}
-                                onChange={e => handleChange('geofenceRadiusM', parseInt(e.target.value))}
-                            />
-                        </label>
-                    </div>
-
-                    <div className={styles.sectionTitle}>{t("components.Workspace.LocationMasterModal.text_time_amp_statutory_pack_config", "Time &amp; Statutory Pack Config")}</div>
-                    <div className={styles.formGrid}>
-                        <label className={styles.field}>
-                            <span className={styles.fieldLabel}>{t("components.Workspace.LocationMasterModal.text_time_zone", "Time Zone")} <span className={styles.required}>*</span></span>
-                            <select className={styles.select} value={formData.timeZone} onChange={e => handleChange('timeZone', e.target.value)}>
-                                <option>{t("components.Workspace.LocationMasterModal.text_asiakolkata", "Asia/Kolkata")}</option><option>{t("components.Workspace.LocationMasterModal.text_utc", "UTC")}</option>
-                            </select>
-                        </label>
-
-                        <label className={styles.field}>
-                            <span className={styles.fieldLabel}>{t("components.Workspace.LocationMasterModal.text_week_start_day", "Week Start Day")} <span className={styles.required}>*</span></span>
-                            <select className={styles.select} value={formData.weekStartDay} onChange={e => handleChange('weekStartDay', e.target.value)}>
-                                <option>{t("components.Workspace.LocationMasterModal.text_monday", "Monday")}</option><option>{t("components.Workspace.LocationMasterModal.text_sunday", "Sunday")}</option>
-                            </select>
-                        </label>
-
-                        <label className={styles.field}>
-                            <span className={styles.fieldLabel}>{t("components.Workspace.LocationMasterModal.text_factory_licence_no", "Factory Licence No")} <span className={styles.optional}>{t("components.Workspace.LocationMasterModal.text_optional", "(optional)")}</span></span>
-                            <input className={styles.input} value={formData.factoryLicenceNo} onChange={e => handleChange('factoryLicenceNo', e.target.value)} />
-                        </label>
-                    </div>
-
-                    <div className={styles.footer}>
-                        <button type="button" className={styles.btnSecondary} onClick={onClose}>{t("components.Workspace.LocationMasterModal.text_cancel", "Cancel")}</button>
-                        <button type="submit" className={styles.btnPrimary}>
-                            <CheckCircle2 size={16} style={{ display: 'inline', marginRight: '4px' }} />  {t("components.Workspace.LocationMasterModal.text_save_location_master", "Save Location Master")}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+        <KitDialog archetype="form" open onClose={close} labelledBy={TITLE_ID} busy={busy}>
+            <DialogFrame
+                titleId={TITLE_ID} icon={MapPin} hue={3}
+                title={L('text_title', 'Add a work site')}
+                subtitle={L('text_subtitle', 'Configure the work site, its address and geofence, time zone and statutory pack.')}
+                headerExtra={<Pill tone="ok">{L('text_status_active', 'Active')}</Pill>}
+                onClose={close} closeLabel={L('text_close', 'Close')} closeDisabled={busy}
+                onSubmit={handleSubmit}
+                status={status}
+                actions={<>
+                    <DialogButton onClick={close} disabled={busy}>{L('text_cancel', 'Cancel')}</DialogButton>
+                    <DialogButton type="submit" variant="primary" intent="success" icon={CheckCircle2} busy={busy}>{L('text_save_location_master', 'Save Location Master')}</DialogButton>
+                </>}
+            >
+                <DialogBody asideLabel={L('text_summary', 'Work site summary')} aside={
+                    <FormProgressAside items={items}>
+                        <FactList label={L('text_record', 'Record')} items={[
+                            { id: 'code', label: L('text_location_code', 'Location Code'), value: formData.locationCode || L('text_code_pending', 'Generated from the state'), tone: formData.locationCode ? (codeTaken ? 'danger' : undefined) : 'muted' },
+                            { id: 'pt', label: L('text_pt_state', 'Professional tax state'), value: formData.ptState ? display('stateCode') : L('text_follows_state', 'Follows the work-site state'), tone: formData.ptState ? undefined : 'muted' },
+                            { id: 'lwf', label: L('text_lwf', 'Labour welfare fund'), value: formData.lwfApplicable ? yes : L('text_not_applicable', 'Does not apply') },
+                            { id: 'esi', label: L('text_esi', 'ESI coverage'), value: formData.esiCovered ? yes : L('text_not_applicable', 'Does not apply') },
+                        ]} />
+                    </FormProgressAside>
+                }>
+                    <DialogSection id="location-master-sec-identity" step={1} done={done('identity')} title={L('text_sec_identity', 'Site and legal entity')}>
+                        <DialogGrid columns={2}>
+                            <GridFull><FilledField {...fieldProps('locationName')} hint={L('placeholder_eg_bangalore_electronic_city_plant_1', 'e.g. Bangalore Electronic City Plant 1')} /></GridFull>
+                            <FilledField as="select" {...fieldProps('entityCode')}>
+                                <option value="">{L('text_select_entity', '— Select Entity —')}</option>
+                                {entities.status === 'loading' && <option value="" disabled>{L('text_entities_loading', 'Loading legal entities…')}</option>}
+                                {entities.status === 'error' && <option value="" disabled>{entities.message || L('text_entities_failed', 'Legal entities could not be loaded.')}</option>}
+                                {entities.status === 'ready' && entities.data.length === 0 && <option value="" disabled>{L('text_entities_empty', 'No legal entity exists yet. Create one first.')}</option>}
+                                {entities.status === 'ready' && entities.data.map(entity => <option key={entity.id} value={entity.code}>{entity.legal_name || entity.code}</option>)}
+                            </FilledField>
+                            <FilledField as="select" {...fieldProps('locationType')}>
+                                <option value="">{L('text_select', '— Select —')}</option>
+                                <ReferenceOptions state={locationTypes} label={typeLabel} loadingText={L('text_location_types_loading', 'Loading location types…')} failedText={L('text_location_types_failed', 'Location types could not be loaded.')} emptyText={L('text_location_types_empty', 'No location types are configured.')} />
+                            </FilledField>
+                        </DialogGrid>
+                    </DialogSection>
+                    <DialogSection id="location-master-sec-address" step={2} done={done('address')} title={L('text_sec_address', 'Address and geofence')}>
+                        <DialogGrid columns={2}>
+                            <GridFull><FilledField as="textarea" rows={2} {...fieldProps('address')} hint={L('placeholder_full_address_of_the_work_site', 'Full address of the work site')} /></GridFull>
+                            <FilledField as="select" {...fieldProps('stateCode')}>
+                                <option value="">{L('text_select_state', '— Select State —')}</option>
+                                <ReferenceOptions state={states} label={stateLabel} loadingText={L('text_states_loading', 'Loading states…')} failedText={L('text_states_failed', 'States could not be loaded.')} emptyText={L('text_states_empty', 'No states are configured.')} />
+                            </FilledField>
+                            <FilledField {...fieldProps('district')} hint={L('placeholder_eg_bangalore_urban', 'e.g. Bangalore Urban')} />
+                            <FilledField {...fieldProps('geofencePoint')} hint={L('placeholder_128452_776602', '12.8452, 77.6602')} />
+                            <FilledField {...fieldProps('geofenceRadiusM')} type="number" min={50} max={5000} onChange={event => handleChange('geofenceRadiusM', parseInt(event.target.value))} />
+                        </DialogGrid>
+                    </DialogSection>
+                    <DialogSection id="location-master-sec-time" step={3} done={done('time')} title={L('text_sec_time', 'Time and statutory pack')}>
+                        <DialogGrid columns={2}>
+                            <FilledField as="select" {...fieldProps('timeZone')}>
+                                {(TIME_ZONES.includes(formData.timeZone) ? TIME_ZONES : [formData.timeZone, ...TIME_ZONES]).map(zone => <option key={zone} value={zone}>{zone}</option>)}
+                            </FilledField>
+                            <FilledField as="select" {...fieldProps('weekStartDay')}>
+                                {weekdays.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                            </FilledField>
+                            <GridFull><FilledField {...fieldProps('factoryLicenceNo')} /></GridFull>
+                        </DialogGrid>
+                    </DialogSection>
+                </DialogBody>
+            </DialogFrame>
+        </KitDialog>
     );
 }

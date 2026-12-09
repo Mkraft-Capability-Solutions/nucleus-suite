@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql } from "@/server/organization/org-labels";
 import { getBalances } from "@/server/leave/service";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
@@ -74,7 +75,7 @@ async function ensureTemplate(access: Access, code = "DAY1-STD"): Promise<string
 }
 
 export const startOnboardingSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   templateCode: z.string().trim().min(1).max(40).default("DAY1-STD"),
 });
 
@@ -88,13 +89,18 @@ export async function startOnboarding(access: Access, input: z.infer<typeof star
   if ((dupRows as unknown[]).length > 0) {
     throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: "Onboarding already started for this employee and template." });
   }
+  // The joiner's checklist is the template's own steps; the built-in Day-1 list only when it has none.
+  const [templateRows] = await tenantTx(access, [
+    sqlClient`select attributes->'tasks' as tasks from onboarding_templates where tenant_id = ${access.tenantId} and id = ${templateId} limit 1`,
+  ]);
+  const steps = templateSteps((templateRows as Array<{ tasks: unknown }>)[0]?.tasks);
   const id = crypto.randomUUID();
   await tenantTx(access, [
     sqlClient`
       insert into onboarding_instances (id, tenant_id, employee_id, employment_id, onboarding_template_id, attributes)
       values (${id}, ${access.tenantId}, ${input.employeeId}, ${employmentId}, ${templateId}, '{"status":"active"}'::jsonb)
     `,
-    ...DAY1_TASKS.map((task) => sqlClient`
+    ...steps.map((task) => sqlClient`
       insert into onboarding_tasks (tenant_id, onboarding_instance_id, attributes)
       values (${access.tenantId}, ${id}, ${JSON.stringify({ key: task.key, title: task.title, required: task.required, owner: task.owner, status: "pending" })}::jsonb)
     `),
@@ -104,7 +110,27 @@ export async function startOnboarding(access: Access, input: z.infer<typeof star
         'lifecycle.onboard_start', 'onboarding_instance', ${id}, 'Onboarding started', ${uuidOrNull(requestId)}::uuid)
     `,
   ]);
-  return { id, tasks: DAY1_TASKS.length, status: "active" };
+  return { id, tasks: steps.length, status: "active" };
+}
+
+type Step = { key: string; title: string; required: boolean; owner: string };
+
+/** A template's steps as stored (`key` or the older `code`), or the built-in Day-1 list when it has none (unit-tested). */
+export function templateSteps(value: unknown): Step[] {
+  const list = Array.isArray(value) ? value : [];
+  const steps = list
+    .map((entry, index) => {
+      const task = (entry ?? {}) as Record<string, unknown>;
+      const title = typeof task.title === "string" ? task.title.trim() : "";
+      return {
+        key: typeof task.key === "string" && task.key ? task.key : typeof task.code === "string" && task.code ? task.code : `step-${index + 1}`,
+        title,
+        required: task.required !== false,
+        owner: typeof task.owner === "string" && task.owner ? task.owner : "hr",
+      };
+    })
+    .filter((task) => task.title !== "");
+  return steps.length ? steps : DAY1_TASKS.map((task) => ({ ...task }));
 }
 
 export type OnboardingInstanceView = {
@@ -133,7 +159,7 @@ export async function listOnboardingInstances(access: Access): Promise<Onboardin
              coalesce(instance.attributes->>'status', 'active') as status,
              instance.created_at::text as created_at,
              employee.employee_code, employee.first_name, employee.last_name,
-             employee.department, employee.designation, employee.joining_date::text as joining_date,
+             ${sqlClient.unsafe(departmentNameSql("employee"))} as department, employee.designation, employee.joining_date::text as joining_date,
              coalesce(template.attributes->>'name', template.attributes->>'code', 'Onboarding') as template_name,
              coalesce(task_rollup.tasks, '[]'::jsonb) as tasks,
              coalesce(task_rollup.total, 0)::int as total,
@@ -186,7 +212,12 @@ export async function completeOnboardingTask(access: Access, taskId: string, not
         'lifecycle.task_done', 'onboarding_task', ${taskId}, 'Onboarding task completed', ${uuidOrNull(requestId)}::uuid)
     `,
   ]);
-  return { id: taskId, status: "done", instanceId: task.onboarding_instance_id };
+  // Completion gate (workflow engine P3): activates the joiner once the engine instance and all required tasks are done.
+  const [ownerRows] = await tenantTx(access, [sqlClient`select employee_id from onboarding_instances where tenant_id = ${access.tenantId} and id = ${task.onboarding_instance_id} limit 1`]);
+  const employeeId = (ownerRows as Array<{ employee_id: string }>)[0]?.employee_id;
+  const { evaluateJoinerGate } = await import("@/server/modules/workflow/adapters/joiner");
+  const gate = employeeId ? await evaluateJoinerGate(access, employeeId, requestId) : null;
+  return { id: taskId, status: "done", instanceId: task.onboarding_instance_id, employeeActivated: gate?.activated ?? false };
 }
 
 export async function onboardingReadiness(access: Access, instanceId: string) {
@@ -207,7 +238,7 @@ export async function onboardingReadiness(access: Access, instanceId: string) {
 }
 
 export const startOffboardingSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   reason: z.string().trim().min(1).max(300),
   lastWorkingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });

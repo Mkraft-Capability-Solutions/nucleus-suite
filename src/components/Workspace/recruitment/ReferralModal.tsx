@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { X } from "lucide-react";
-import styles from "../RecruitmentView.module.css";
+import { Award, Briefcase, Send, UserPlus } from "lucide-react";
+import { useTranslation } from "@/context/I18nContext";
+import { Callout, CheckList, DialogBody, DialogButton, DialogFrame, DialogGrid, DialogSection, Eyebrow, FactList, GridFull, InlineError, KitDialog, PersonChip } from "@/components/ui/dialog-kit";
+import { FilledField } from "@/components/Common/FilledField";
 import { ApiError, errorMessage, sendJson, useSubmitKey, type Translate } from "../workspaceHttp";
 import type { RegisterRow } from "./types";
 import { NS } from "./useRecruitmentData";
@@ -34,6 +36,7 @@ function validate(form: Form, t: Translate): Record<string, string> {
  */
 export default function ReferralModal({ t, requisitions, schemeNote, onClose, onCreated }: Props) {
   const [form, setForm] = useState<Form>({ candidateName: "", candidateEmail: "", candidatePhone: "", requisitionId: requisitions[0]?.id ?? "", note: "" });
+  const { locale } = useTranslation();
   const [touched, setTouched] = useState(false);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -77,58 +80,62 @@ export default function ReferralModal({ t, requisitions, schemeNote, onClose, on
     }
   };
 
-  const field = (name: string) => ({ "aria-invalid": shown[name] ? true : undefined, "aria-describedby": shown[name] ? `ref-${name}-error` : undefined });
-  const fieldError = (name: string) => shown[name] ? <span id={`ref-${name}-error`} className={styles.fieldError}>{shown[name]}</span> : null;
-  const req = <span className={styles.required} aria-hidden="true">*</span>;
-  const optional = <span className={styles.hint}> {t(`${NS}.text_optional`, "(optional)")}</span>;
+  const optional = t(`${NS}.text_optional`, "(optional)");
+  const role = requisitions.find((row) => row.id === form.requisitionId);
+  const roleName = role ? [role.title ?? role.position, role.department].filter(Boolean).join(" · ") : null;
+  const pending = t(`${NS}.text_card_pending`, "Not entered yet");
+  const local = validate(form, t);
+  const blocked = requisitions.length === 0;
+  const aside = (
+    <>
+      <Eyebrow>{t(`${NS}.text_referral_preview`, "Referral preview")}</Eyebrow>
+      <PersonChip label={t(`${NS}.text_candidate`, "Candidate")} name={form.candidateName.trim() || null} missingText={pending} locale={locale} hue={6}
+        meta={[form.candidateEmail.trim() || null, form.candidatePhone.trim() || null]} />
+      <FactList items={[{ id: "role", label: t(`${NS}.text_proposed_role`, "Proposed role (requisition)"), value: roleName ?? pending }]} />
+      <CheckList label={t(`${NS}.text_referral_checks`, "Before you submit")} items={[
+        { id: "name", severity: local.candidateName ? "info" : "ok", text: t(`${NS}.err_candidate_name`, "Enter the candidate's full name.") },
+        { id: "req", severity: local.requisitionId ? "info" : "ok", text: t(`${NS}.err_requisition`, "Choose the requisition the candidate is referred for.") },
+        { id: "contact", severity: form.candidateEmail.trim() || form.candidatePhone.trim() ? "ok" : "info", text: t(`${NS}.text_referral_contact_tip`, "An email or phone number helps the recruiter reach the candidate.") },
+      ]} />
+      <Callout tone="info" icon={Award} title={t(`${NS}.text_referral_award`, "Referral award")}>{schemeNote}</Callout>
+    </>
+  );
 
   return (
-    <div className={styles.modalOverlay} onClick={() => !busy && onClose()}>
-      <div className={`${styles.modalContent} ${styles.modalNarrow}`} role="dialog" aria-modal="true" aria-labelledby="ref-title" onClick={(event) => event.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <div>
-            <h3 id="ref-title">{t(`${NS}.text_refer_candidate`, "Refer candidate")}</h3>
-            <p>{schemeNote}</p>
-          </div>
-          <button type="button" className={styles.closeBtn} onClick={onClose} disabled={busy} aria-label={t(`${NS}.text_close`, "Close")}><X size={18} /></button>
-        </div>
-        <form className={styles.modalBody} onSubmit={submit} noValidate>
-          {requisitions.length === 0 && <p className={styles.formError}>{t(`${NS}.text_no_open_requisitions`, "There is no open requisition to refer a candidate for. Raise a requisition first.")}</p>}
-          <div className={styles.formGroup}>
-            <label htmlFor="ref-name">{t(`${NS}.text_candidate_name`, "Candidate full name")}{req}</label>
-            <input id="ref-name" className={styles.formInput} value={form.candidateName} onChange={(e) => update("candidateName", e.target.value)} maxLength={120} aria-required="true" {...field("candidateName")} />
-            {fieldError("candidateName")}
-          </div>
-          <div className={styles.formRow}>
-            <div className={styles.formGroup}>
-              <label htmlFor="ref-email">{t(`${NS}.text_candidate_email`, "Email")}{optional}</label>
-              <input id="ref-email" type="email" className={styles.formInput} value={form.candidateEmail} onChange={(e) => update("candidateEmail", e.target.value)} {...field("candidateEmail")} />
-              {fieldError("candidateEmail")}
-            </div>
-            <div className={styles.formGroup}>
-              <label htmlFor="ref-phone">{t(`${NS}.text_candidate_phone`, "Phone")}{optional}</label>
-              <input id="ref-phone" type="tel" className={styles.formInput} value={form.candidatePhone} onChange={(e) => update("candidatePhone", e.target.value)} maxLength={30} />
-            </div>
-          </div>
-          <div className={styles.formGroup}>
-            <label htmlFor="ref-req">{t(`${NS}.text_proposed_role`, "Proposed role (requisition)")}{req}</label>
-            <select id="ref-req" className={styles.formInput} value={form.requisitionId} onChange={(e) => update("requisitionId", e.target.value)} aria-required="true" {...field("requisitionId")}>
+    <KitDialog archetype="form" open onClose={onClose} labelledBy="ref-title" busy={busy}>
+      <DialogFrame onSubmit={submit} titleId="ref-title" icon={UserPlus} hue={6} title={t(`${NS}.text_refer_candidate`, "Refer candidate")} subtitle={t(`${NS}.text_referral_subtitle`, "The candidate, the application and the referral are created together, with you as the referrer.")}
+        onClose={onClose} closeLabel={t(`${NS}.text_close`, "Close")} closeDisabled={busy}
+        status={formError ? { tone: "failed", text: formError } : blocked ? { tone: "block", text: t(`${NS}.text_no_open_requisitions`, "There is no open requisition to refer a candidate for. Raise a requisition first.") }
+          : Object.keys(local).length > 0 ? { tone: "idle", text: t(`${NS}.text_referral_foot_fill`, "Enter the candidate and the role to submit the referral.") }
+            : { tone: "ready", text: t(`${NS}.text_referral_foot_ready`, "{name} will enter the pipeline for {role} as your referral.", { name: form.candidateName.trim(), role: roleName ?? "" }) }}
+        actions={(
+          <>
+            <DialogButton onClick={onClose} disabled={busy}>{t(`${NS}.text_cancel`, "Cancel")}</DialogButton>
+            <DialogButton type="submit" variant="primary" intent="success" icon={Send} busy={busy} disabled={blocked}>{busy ? t(`${NS}.text_submitting`, "Submitting…") : t(`${NS}.text_submit_referral`, "Submit referral")}</DialogButton>
+          </>
+        )}>
+        <DialogBody aside={aside} asideLabel={t(`${NS}.text_referral_preview`, "Referral preview")}>
+          {formError && <InlineError message={formError} />}
+          <DialogSection id="ref-sec-candidate" step={1} done={!local.candidateName && !local.candidateEmail} title={t(`${NS}.text_candidate`, "Candidate")}>
+            <DialogGrid columns={2}>
+              <GridFull>
+                <FilledField id="ref-name" required label={t(`${NS}.text_candidate_name`, "Candidate full name")} value={form.candidateName} onChange={(e) => update("candidateName", e.target.value)} maxLength={120} error={shown.candidateName} />
+              </GridFull>
+              <FilledField id="ref-email" type="email" label={t(`${NS}.text_candidate_email`, "Email")} hint={optional} value={form.candidateEmail} onChange={(e) => update("candidateEmail", e.target.value)} error={shown.candidateEmail} />
+              <FilledField id="ref-phone" type="tel" label={t(`${NS}.text_candidate_phone`, "Phone")} hint={optional} value={form.candidatePhone} onChange={(e) => update("candidatePhone", e.target.value)} maxLength={30} />
+            </DialogGrid>
+          </DialogSection>
+          <DialogSection id="ref-sec-role" step={2} done={!local.requisitionId} title={t(`${NS}.text_proposed_role`, "Proposed role (requisition)")}>
+            <FilledField as="select" id="ref-req" required label={t(`${NS}.text_proposed_role`, "Proposed role (requisition)")} value={form.requisitionId} onChange={(e) => update("requisitionId", e.target.value)} error={shown.requisitionId}>
               {requisitions.length === 0 && <option value="">{t(`${NS}.text_none_available`, "None available")}</option>}
-              {requisitions.map((row) => <option key={row.id} value={row.id}>{row.code} · {row.title ?? row.position}{row.department ? ` · ${row.department}` : ""}</option>)}
-            </select>
-            {fieldError("requisitionId")}
-          </div>
-          <div className={styles.formGroup}>
-            <label htmlFor="ref-note">{t(`${NS}.text_note`, "Note to the recruiter")}{optional}</label>
-            <textarea id="ref-note" rows={2} className={styles.formInput} value={form.note} onChange={(e) => update("note", e.target.value)} maxLength={500} />
-          </div>
-          {formError && <p className={styles.formError} role="alert">{formError}</p>}
-          <div className={styles.modalActions}>
-            <button type="button" className={styles.btnSecondary} onClick={onClose} disabled={busy}>{t(`${NS}.text_cancel`, "Cancel")}</button>
-            <button type="submit" className={styles.btnPrimary} disabled={busy || requisitions.length === 0}>{busy ? t(`${NS}.text_submitting`, "Submitting…") : t(`${NS}.text_submit_referral`, "Submit referral")}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+              {requisitions.map((row) => <option key={row.id} value={row.id}>{[row.title ?? row.position, row.department, row.code].filter(Boolean).join(" · ")}</option>)}
+            </FilledField>
+          </DialogSection>
+          <DialogSection id="ref-sec-note" icon={Briefcase} hue={6} grow title={t(`${NS}.text_note`, "Note to the recruiter")}>
+            <FilledField as="textarea" id="ref-note" rows={5} label={t(`${NS}.text_note`, "Note to the recruiter")} hint={optional} value={form.note} onChange={(e) => update("note", e.target.value)} maxLength={500} />
+          </DialogSection>
+        </DialogBody>
+      </DialogFrame>
+    </KitDialog>
   );
 }

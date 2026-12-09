@@ -64,8 +64,8 @@ export async function listObligations(access: Access, status: string | null) {
 }
 
 export const attachEvidenceSchema = z.object({
-  calendarItemId: z.string().uuid(),
-  documentId: z.string().uuid(),
+  calendarItemId: z.guid(),
+  documentId: z.guid(),
   note: z.string().trim().max(500).optional(),
 });
 

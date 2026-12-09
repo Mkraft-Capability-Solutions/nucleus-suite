@@ -21,8 +21,8 @@
 .projectGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.9rem; }
 .projectCard {
   --accent: var(--signal);
-  display: flex; flex-direction: column; gap: 0.55rem; min-block-size: 10rem; padding: 1rem; text-align: start;
-  background: var(--p-glass, var(--card)); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-card);
+  display: flex; flex-direction: column; gap: 0.55rem; min-block-size: 10rem; min-width: 0; max-width: 100%; padding: 1rem; text-align: start;
+  background: var(--card-wash, var(--card)); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-card);
   color: var(--text); font: inherit; cursor: pointer;
 }
 .projectCardActive { border: 2px solid var(--accent); box-shadow: var(--shadow-raise, none); }
@@ -40,7 +40,7 @@
 .activePill { background: var(--status-ok-wash); color: var(--status-ok); }
 .visPill { background: var(--card-2); color: var(--text-2); margin-inline-start: auto; }
 .mineBadge { background: var(--info-wash); color: var(--info); }
-.projDesc { font-size: 0.82rem; color: var(--text-2); }
+.projDesc { font-size: 0.82rem; color: var(--text-2); min-width: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
 .progressWrapper { display: block; block-size: 0.4rem; border-radius: var(--r-pill); background: var(--card-2); overflow: hidden; }
 .progressBar { display: block; block-size: 100%; background: var(--accent); }
 .projMeta { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); }
@@ -67,28 +67,23 @@
 .taskFooter { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; font-size: 12.5px; color: var(--text-2); }
 .assignee { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; }
 .taskDue { display: inline-flex; align-items: center; gap: 0.25rem; }
-.taskActions { display: flex; justify-content: space-between; gap: 0.4rem; }
+.taskActions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem; min-width: 0; }
 .stepBtn { min-block-size: 1.75rem; padding-inline: 0.55rem; font-size: 12.5px; background: var(--card-2); border: 1px solid var(--line); color: var(--text-2); }
 .stepBtnNext { margin-inline-start: auto; background: var(--signal-wash); border-color: var(--signal); color: var(--signal); }
 
-.hint { font-size: 0.76rem; color: var(--text-3); }
+.hint { font-size: var(--fs-2xs); color: var(--text-3); }
 .infoNote { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0; padding: 0.7rem 0.85rem; border-radius: var(--r-control); background: var(--info-wash); border: 1px solid var(--line); font-size: 0.8rem; color: var(--text); }
 .errorNote { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.8rem 1rem; border-radius: var(--r-control); background: var(--flag-wash); border: 1px solid var(--flag); color: var(--flag); font-size: 0.84rem; }
 
-.modalOverlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1rem; background: var(--overlay); }
+.modalOverlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1rem; background: var(--overlay); backdrop-filter: blur(var(--overlay-blur)); -webkit-backdrop-filter: blur(var(--overlay-blur)); }
 .modalContent { inline-size: min(34rem, 100%); max-block-size: calc(100vh - 2rem); overflow-y: auto; background: var(--card); border: 1px solid var(--p-edge, var(--line)); border-radius: var(--r-card); box-shadow: var(--shadow-overlay); }
 .modalHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; padding: 1.1rem 1.25rem; border-block-end: 1px solid var(--line); }
 .modalHeader h3 { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; }
-.modalHeader p { margin: 0.25rem 0 0; font-size: 0.78rem; color: var(--text-2); }
+.modalHeader p { margin: 0.25rem 0 0; font-size: var(--fs-2xs); color: var(--text-2); }
 .closeBtn { display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; border: none; border-radius: var(--r-control); background: transparent; color: var(--text-2); cursor: pointer; }
 .modalBody { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.1rem 1.25rem 1.25rem; }
 .formRow { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.85rem; }
-.formGroup { display: flex; flex-direction: column; gap: 0.35rem; }
-.formGroup label, .legend { font-size: 0.78rem; font-weight: 700; color: var(--text-2); }
-.required { color: var(--flag); margin-inline-start: 0.15rem; }
-.formInput { min-block-size: 2.4rem; padding-block: 0.5rem; padding-inline: 0.75rem; border-radius: var(--r-control); border: 1px solid var(--line); background: var(--card-2); color: var(--text); font: inherit; font-size: 0.86rem; }
-.formInput:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
-.formInput[aria-invalid="true"] { border-color: var(--flag); }
+.legend { font-size: var(--fs-2xs); font-weight: 700; color: var(--text-2); }
 .fieldError { font-size: 12.5px; color: var(--flag); }
 .formError { margin: 0; padding: 0.65rem 0.8rem; border-radius: var(--r-control); background: var(--flag-wash); color: var(--flag); font-size: 0.8rem; }
 .accentRow { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; border: none; margin: 0; padding: 0; }
@@ -98,3 +93,19 @@
 .memberChip { display: inline-flex; align-items: center; gap: 0.3rem; min-block-size: 1.75rem; padding-inline: 0.55rem; border-radius: var(--r-control); border: 1px solid var(--line); background: var(--card); color: var(--text-2); font-size: 12.5px; cursor: pointer; }
 .memberChipOn { border-color: var(--status-ok); background: var(--status-ok-wash); color: var(--text); }
 .modalActions { display: flex; justify-content: flex-end; gap: 0.65rem; }
+
+.progressBar {
+  inline-size: calc(var(--w) * 1%);
+}
+
+/* Owner directive: a popup is as large as its content (up to 90% of the view) and never shows blank space. */
+.modalContent {
+  inline-size: min(var(--overlay-w-lg), calc(100vw - var(--overlay-gutter)));
+  max-inline-size: calc(100vw - var(--overlay-gutter));
+  block-size: auto;
+  max-block-size: var(--overlay-h-max);
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  .modalContent { inline-size: 100vw; max-inline-size: 100vw; block-size: auto; max-block-size: calc(100dvh - var(--overlay-gutter)); border-radius: var(--r-overlay, var(--r-card)); }
+}

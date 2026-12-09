@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useState } from "react";
 import { AlertTriangle, DollarSign, Lock, ShieldAlert } from "lucide-react";
 import { formatMoney, sendJson, useSubmitKey, type ResourceHandle } from "./payroll-client";
@@ -8,6 +9,7 @@ import { guarantorStatusLabel, loanPurposeLabel, loanStatusLabel } from "./payro
 import LoanApplicationModal from "./LoanApplicationModal";
 import type { LoanRegister, LoanRegisterRow } from "./payroll-types";
 import styles from "../PayrollView.module.css";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 function loanCode(id: string): string {
   return `LN-${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
@@ -90,7 +92,7 @@ export default function PayrollLoansTab({ register, notify }: {
         </div>
         <DataState resource={register.state} onRetry={register.reload} isEmpty={(data) => data.items.length === 0} emptyText={t(`${NS}.text_no_loans`, "No company loan has been applied for yet.")}>
           {(data) => (
-            <div className={styles.tableWrap}>
+            <PagedRows rows={data.items}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
               <table className={styles.dataTable}>
                 <thead>
                   <tr>
@@ -106,22 +108,22 @@ export default function PayrollLoansTab({ register, notify }: {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.items.map((loan) => {
+                  {pageRows.map((loan) => {
                     const canDeduct = loan.status === "disbursed" && loan.outstandingMinor > 0 && loan.instalmentMinor !== null;
                     return (
                       <tr key={loan.id}>
                         <td className={styles.numeric}>{loanCode(loan.id)}</td>
                         <td>
-                          <div className={styles.strongText}>{loan.borrowerName}</div>
-                          <div className={styles.micro}>{[loan.department, loan.designation, loan.purpose ? loanPurposeLabel(t, loan.purpose) : null].filter(Boolean).join(" · ")}</div>
+                          <div className={styles.strongText}>{loan.borrowerName ?? <NotAvailable />}</div>
+                          <div className={styles.micro}>{[loan.departmentName, loan.designation, loan.purpose ? loanPurposeLabel(t, loan.purpose) : null].filter(Boolean).join(" · ")}</div>
                         </td>
                         <td className={styles.numeric}>{formatMoney(loan.principalMinor, loan.currency, locale)}</td>
                         <td className={`${styles.numeric} ${loan.outstandingMinor > 0 ? styles.deduction : styles.positive}`}>{formatMoney(loan.outstandingMinor, loan.currency, locale)}</td>
                         <td className={styles.numeric}>{loan.instalmentMinor !== null ? formatMoney(loan.instalmentMinor, loan.currency, locale) : <span className={styles.micro}>{t(`${NS}.text_emi_pending`, "Set at approval")}</span>}</td>
-                        <td>{loan.tenureMonths !== null ? t(`${NS}.text_tenure_progress`, "{paid} / {total} months", { paid: loan.recoveredInstalments, total: loan.tenureMonths }) : "—"}</td>
+                        <td>{loan.tenureMonths !== null ? t(`${NS}.text_tenure_progress`, "{paid} / {total} months", { paid: loan.recoveredInstalments, total: loan.tenureMonths }) : t("common.not_available", "Not available")}</td>
                         <td>
                           <div className={styles.stackTight}>
-                            {loan.guarantors.length === 0 ? <span className={styles.micro}>—</span> : loan.guarantors.map((guarantor) => (
+                            {loan.guarantors.length === 0 ? <NotAvailable className={styles.micro} /> : loan.guarantors.map((guarantor) => (
                               <span key={guarantor.employeeId} className={`${styles.badge} ${guarantor.status === "approved" && loan.outstandingMinor > 0 ? styles.badgeDanger : styles.badgeInfo}`}>
                                 {t(`${NS}.text_guarantor_badge`, "{name} · {status}", { name: guarantor.name, status: guarantorStatusLabel(t, guarantor.status) })}
                               </span>
@@ -142,7 +144,7 @@ export default function PayrollLoansTab({ register, notify }: {
                   })}
                 </tbody>
               </table>
-            </div>
+            </div>{pager}</>)}</PagedRows>
           )}
         </DataState>
       </section>

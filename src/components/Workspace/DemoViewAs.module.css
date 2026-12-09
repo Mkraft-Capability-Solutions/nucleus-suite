@@ -1,0 +1,38 @@
+.viewAs {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text-2);
+}
+
+.field {
+  inline-size: min(320px, 100%);
+}
+
+.drawerPanel {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .drawerPanel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    padding: 12px;
+    padding-block-end: calc(12px + env(safe-area-inset-bottom));
+    background: var(--p-rail, var(--rail));
+    border-block-start: 1px solid var(--p-edge, var(--line));
+  }
+
+  .drawerPanel .field {
+    inline-size: 100%;
+  }
+}
+
+.error {
+  color: var(--flag);
+}

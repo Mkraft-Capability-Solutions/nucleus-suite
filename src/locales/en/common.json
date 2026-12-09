@@ -19,5 +19,24 @@
   "next": "Next",
   "submit": "Submit",
   "status": "Status",
-  "actions": "Actions"
+  "actions": "Actions",
+  "more": "More",
+  "more_sections": "More sections",
+  "other": "Other",
+  "not_available": "Not available",
+  "not_set": "Not set",
+  "no_rows_title": "No records for this view",
+  "no_rows_hint": "Nothing matches the current period and filters. Widen the period or clear filters to see records.",
+  "errors": {
+    "network": "We can't reach the server. Check your connection and try again.",
+    "invalid": "Some details aren't valid. Check the highlighted fields and try again.",
+    "signedOut": "Your session has ended. Sign in again to continue.",
+    "forbidden": "You don't have access to this. Ask your administrator if you need it.",
+    "notFound": "This item no longer exists or was moved.",
+    "conflict": "Someone else changed this just now. Refresh and try again.",
+    "tooLarge": "The file or request is too large. Use a smaller one.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
+    "unavailable": "The service is busy or under maintenance. Try again in a few minutes.",
+    "generic": "Something went wrong. Try again; if it keeps happening, contact your administrator."
+  }
 }

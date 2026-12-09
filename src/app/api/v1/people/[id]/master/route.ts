@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { patchEmployeeMasterSchema } from "@/lib/employee-master/contract";
 import { getEmployeeMaster, patchEmployeeMaster } from "@/server/organization/employee-master";
+import { resolveEmployeeRef } from "@/server/organization/service";
 import { checkIdempotency, requireAccess, storeIdempotency } from "@/server/platform/access";
 import { fail, HttpError, ok, requestIdFrom } from "@/server/platform/http";
 
@@ -13,7 +14,7 @@ export async function GET(request: Request, { params }: Context) {
   const requestId = requestIdFrom(request.headers);
   try {
     const access = await requireAccess(request);
-    const { id } = await params;
+    const id = await resolveEmployeeRef(access, (await params).id);
     const item = await getEmployeeMaster(access, id);
     return ok({ type: "employee_master", id: item.id, version: item.version, attributes: item, requestId, self: `/api/v1/employees/${item.id}` });
   } catch (error) {
@@ -26,7 +27,7 @@ export async function PATCH(request: Request, { params }: Context) {
   const requestId = requestIdFrom(request.headers);
   try {
     const access = await requireAccess(request);
-    const { id } = await params;
+    const id = await resolveEmployeeRef(access, (await params).id);
     const raw = await request.json().catch(() => null);
     const parsed = patchEmployeeMasterSchema.safeParse(raw);
     if (!parsed.success) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { ResourceView } from "./LeaveBits";
 import styles from "./Leave.module.css";
 import { formatDays, useLeaveResource, useLeaveT, type LeaveEngine } from "./leave-client";
@@ -49,7 +50,7 @@ export default function LeavePolicyReference() {
               {data.bandRules.length === 0 ? (
                 <div className={styles.state}>{t(`${NS}.text_no_rules`, "No accrual rules are configured yet.")}</div>
               ) : (
-                <div className={styles.tableWrap}>
+                <PagedRows rows={data.bandRules}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
                   <table className={styles.table}>
                     <caption className={styles.muted}>{t(`${NS}.caption_accrual`, "Annual entitlement and credit cycle per policy and band")}</caption>
                     <thead>
@@ -63,7 +64,7 @@ export default function LeavePolicyReference() {
                       </tr>
                     </thead>
                     <tbody>
-                      {data.bandRules.map((rule, index) => (
+                      {pageRows.map((rule, index) => (
                         <tr key={`${rule.policyCode}-${rule.leaveBand ?? ""}-${rule.leaveType}-${index}`}>
                           <td className={styles.mono}>{rule.policyCode}</td>
                           <td>{rule.leaveBand ?? notSet}</td>
@@ -75,7 +76,7 @@ export default function LeavePolicyReference() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </div>{pager}</>)}</PagedRows>
               )}
             </div>
           </>

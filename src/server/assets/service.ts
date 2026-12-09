@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { picklistValues } from "@/lib/picklists";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -38,7 +39,7 @@ const ASSET_STATUS_CASE = `case
   else 'available' end`;
 
 /** Latest custody row for the asset, with the employee it sits with. */
-const HOLDER_LATERAL = `left join lateral (
+export const HOLDER_LATERAL = `left join lateral (
   select e.employee_code, e.first_name, e.last_name,
     aa.attributes->>'issued_on' as issued_on,
     aa.attributes->>'returned_on' as returned_on,
@@ -54,7 +55,7 @@ const HOLDER_LATERAL = `left join lateral (
   order by coalesce(aa.attributes->>'issued_on', '') desc, aa.created_at desc limit 1
 ) holder on true`;
 
-const ASSET_PROJECTION = `ac.id,
+export const ASSET_PROJECTION = `ac.id,
   coalesce(ac.attributes->>'asset_code', ac.id::text) as asset_code,
   coalesce(ac.attributes->>'type', 'Unclassified') as asset_type,
   coalesce(ac.attributes->>'description', '') as description,
@@ -160,9 +161,12 @@ export async function getAssetRecord(access: Access, id: string) {
   ]);
   let auditTrail: Array<Record<string, unknown>> = [];
   try {
+    const auditVisible = await activityVisibility(access);
     const [auditRows] = await tenantTx(access, [
       sqlClient`select id, action, reason, created_at::text as created_at from audit_events
         where tenant_id = ${access.tenantId} and entity_type = 'asset' and entity_id = ${id}
+          and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null
+            or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
         order by created_at desc limit 20`,
     ]);
     auditTrail = auditRows as Array<Record<string, unknown>>;
@@ -197,7 +201,7 @@ const ALLOCATE_ACTION = "asset.allocate";
 const RETURN_ACTION = "asset.return";
 
 export const allocateAssetSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   issuedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   conditionAtIssue: z.enum(picklistValues("PL_ASSET_CONDITION")).default("new"),
   /**

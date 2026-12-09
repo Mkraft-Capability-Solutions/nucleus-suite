@@ -5,6 +5,7 @@ import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { annualLeaveCredit } from "@/lib/hr-rules";
 import { ensureLeaveType, getBalances } from "@/server/leave/service";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { computeVpAttendance, payloadHashSource, renderMergeTemplate, VP_FEATURES } from "./policy";
@@ -15,10 +16,10 @@ const dateText = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const vpCommandSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("save_rule_set"), domain: z.enum(["attendance", "worker", "leave", "statutory", "announcement", "letter"]), code: z.string().min(1).max(80), effectiveFrom: dateText, config: configRecord }),
-  z.object({ action: z.literal("grant_location"), membershipId: z.string().uuid(), locationId: z.string().uuid(), canViewCompensation: z.boolean().default(false), validFrom: dateText }),
+  z.object({ action: z.literal("grant_location"), membershipId: z.guid(), locationId: z.guid(), canViewCompensation: z.boolean().default(false), validFrom: dateText }),
   z.object({
-    action: z.literal("evaluate_attendance"), attendanceDayId: z.string().uuid(), employeeId: z.string().uuid(), attendanceDate: dateText,
-    ruleSetId: z.string().uuid(), assignedShift: z.string().min(1).max(20), shiftHours: z.union([z.literal(8), z.literal(9), z.literal(10), z.literal(12)]),
+    action: z.literal("evaluate_attendance"), attendanceDayId: z.guid(), employeeId: z.guid(), attendanceDate: dateText,
+    ruleSetId: z.guid(), assignedShift: z.string().min(1).max(20), shiftHours: z.union([z.literal(8), z.literal(9), z.literal(10), z.literal(12)]),
     windows: z.array(z.object({ code: z.string(), earliestMinute: z.number().int().min(0).max(1439), latestMinute: z.number().int().min(0).max(1439), durationMinutes: z.number().int().positive() })).min(1),
     punches: z.array(z.object({ type: z.enum(["in", "out"]), at: z.string() })).min(2), firstPunchIso: z.string().datetime({ offset: true }),
     gatePassMinutes: z.number().int().nonnegative().default(0), otPolicy: z.enum(["all-days", "rest-holiday-only", "not-eligible"]),
@@ -26,13 +27,13 @@ export const vpCommandSchema = z.discriminatedUnion("action", [
     assistantManagerOrAbove: z.boolean().default(false), workedPast3AmPreviousDay: z.boolean().default(false), timeZone: z.string().default("Asia/Kolkata"),
   }),
   z.object({ action: z.literal("run_leave_maintenance"), mode: z.enum(["accrual", "expiry", "year_end"]), asOf: dateText }),
-  z.object({ action: z.literal("sync_erp_employee"), connectionId: z.string().uuid().optional(), externalCode: z.string().min(1).max(80), employee: z.object({ firstName: z.string().min(1).max(80), lastName: z.string().min(1).max(80), workEmail: z.string().email().optional(), department: z.string().min(1).max(80), location: z.string().min(1).max(80), designation: z.string().min(1).max(120), joiningDate: dateText, basicSalaryMinor: z.number().int().nonnegative().optional() }) }),
-  z.object({ action: z.literal("create_gl_posting"), payrollRunId: z.string().uuid(), connectionId: z.string().uuid().optional() }),
-  z.object({ action: z.literal("ack_gl_posting"), batchId: z.string().uuid(), acknowledgementRef: z.string().min(1).max(160) }),
-  z.object({ action: z.literal("generate_statutory_form"), formCode: z.string().min(1).max(40), stateCode: z.string().min(2).max(20), employeeId: z.string().uuid().optional(), locationId: z.string().uuid().optional(), period: z.string().min(1).max(20), values: z.record(z.string(), z.union([z.string(), z.number(), z.null()])) }),
-  z.object({ action: z.literal("record_feature"), kind: z.enum(["recognition", "referral", "announcement", "letter", "asset", "induction", "position_control"]), employeeId: z.string().uuid().optional(), referenceId: z.string().uuid().optional(), externalKey: z.string().max(160).optional(), status: z.string().min(1).max(40), effectiveOn: dateText.optional(), data: configRecord }),
-  z.object({ action: z.literal("approve_manpower"), planYear: z.number().int().min(2000).max(2200), departmentId: z.string().uuid(), designation: z.string().min(1).max(120), locationId: z.string().uuid().optional(), sanctionedCount: z.number().int().nonnegative() }),
-  z.object({ action: z.literal("controlled_requisition"), manpowerLineId: z.string().uuid(), title: z.string().min(1).max(200), hiringManagerEmployeeId: z.string().uuid(), positionCode: z.string().min(1).max(40), requisitionType: z.enum(["addition", "replacement"]), replacementEmployeeId: z.string().uuid().optional() }),
+  z.object({ action: z.literal("sync_erp_employee"), connectionId: z.guid().optional(), externalCode: z.string().min(1).max(80), employee: z.object({ firstName: z.string().min(1).max(80), lastName: z.string().min(1).max(80), workEmail: z.string().email().optional(), department: z.string().min(1).max(80), location: z.string().min(1).max(80), designation: z.string().min(1).max(120), joiningDate: dateText, basicSalaryMinor: z.number().int().nonnegative().optional() }) }),
+  z.object({ action: z.literal("create_gl_posting"), payrollRunId: z.guid(), connectionId: z.guid().optional() }),
+  z.object({ action: z.literal("ack_gl_posting"), batchId: z.guid(), acknowledgementRef: z.string().min(1).max(160) }),
+  z.object({ action: z.literal("generate_statutory_form"), formCode: z.string().min(1).max(40), stateCode: z.string().min(2).max(20), employeeId: z.guid().optional(), locationId: z.guid().optional(), period: z.string().min(1).max(20), values: z.record(z.string(), z.union([z.string(), z.number(), z.null()])) }),
+  z.object({ action: z.literal("record_feature"), kind: z.enum(["recognition", "referral", "announcement", "letter", "asset", "induction", "position_control"]), employeeId: z.guid().optional(), referenceId: z.guid().optional(), externalKey: z.string().max(160).optional(), status: z.string().min(1).max(40), effectiveOn: dateText.optional(), data: configRecord }),
+  z.object({ action: z.literal("approve_manpower"), planYear: z.number().int().min(2000).max(2200), departmentId: z.guid(), designation: z.string().min(1).max(120), locationId: z.guid().optional(), sanctionedCount: z.number().int().nonnegative() }),
+  z.object({ action: z.literal("controlled_requisition"), manpowerLineId: z.guid(), title: z.string().min(1).max(200), hiringManagerEmployeeId: z.guid(), positionCode: z.string().min(1).max(40), requisitionType: z.enum(["addition", "replacement"]), replacementEmployeeId: z.guid().optional() }),
 ]);
 
 export type VpCommand = z.infer<typeof vpCommandSchema>;
@@ -272,6 +273,8 @@ export async function getTeamHistory(access: Access, args: { from: string; to: s
   const locationIds = grants.map((grant) => grant.location_id);
   const compensationVisible = grants.length === 0 || grants.every((grant) => grant.can_view_compensation);
   const employeeFilter = args.employeeId ?? null;
+  // Activity ladder: only employees the caller may see (src/server/identity/visibility.ts).
+  const visible = await activityVisibility(access);
   const [rows] = await tenantTx(access, [sqlClient`
     select e.id as employee_id, e.employee_code, e.first_name, e.last_name, e.department, e.location,
       case when ${compensationVisible} then e.basic_salary_minor else null end as basic_salary_minor,
@@ -282,9 +285,10 @@ export async function getTeamHistory(access: Access, args: { from: string; to: s
     left join attendance_days d on d.tenant_id = e.tenant_id and d.employee_id = e.id and d.attendance_date between ${args.from}::date and ${args.to}::date
     left join vp_attendance_results r on r.tenant_id = d.tenant_id and r.attendance_day_id = d.id
     left join leave_requests lr on lr.tenant_id = e.tenant_id and lr.employee_id = e.id and d.attendance_date between lr.starts_on and lr.ends_on and lr.status = 'approved'
-    left join employee_assignments ea on ea.tenant_id = e.tenant_id and ea.employee_id = e.id
-    where e.tenant_id = ${access.tenantId} and (${employeeFilter}::uuid is null or e.id = ${employeeFilter}::uuid)
-      and (${locationIds.length === 0} or ea.location_id = any(${locationIds}))
+    where e.tenant_id = ${access.tenantId} and e.id = any(${visible.employeeIds}::uuid[]) and (${employeeFilter}::uuid is null or e.id = ${employeeFilter}::uuid)
+      -- employee_assignments hang off employments (no employee_id column); exists() keeps one row per day.
+      and (${locationIds.length === 0} or exists (select 1 from employee_assignments ea join employments em on em.id = ea.employment_id and em.tenant_id = ea.tenant_id
+        where ea.tenant_id = e.tenant_id and em.employee_id = e.id and ea.location_id = any(${locationIds})))
     order by e.employee_code, d.attendance_date
   `]);
   return { from: args.from, to: args.to, compensationMasked: !compensationVisible, rows };

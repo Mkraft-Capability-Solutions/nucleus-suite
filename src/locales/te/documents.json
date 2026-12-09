@@ -1,0 +1,139 @@
+{
+  "payslip": {
+    "title": "{period} జీతం స్లిప్",
+    "employeeName": "ఉద్యోగి పేరు",
+    "employeeCode": "ఉద్యోగి కోడ్",
+    "designation": "హోదా",
+    "department": "విభాగం",
+    "location": "ప్రదేశం",
+    "joiningDate": "చేరిన తేదీ",
+    "bankAccount": "బ్యాంక్ ఖాతా",
+    "pan": "PAN",
+    "uan": "UAN",
+    "esiNumber": "ESI సంఖ్య",
+    "payDays": "జీతం రోజులు",
+    "lopDays": "జీతం నష్టం రోజులు",
+    "earnings": "సంపాదనలు",
+    "deductions": "తగ్గింపులు",
+    "description": "వివరణ",
+    "amount": "మొత్తం",
+    "grossEarnings": "స్థూల సంపాదన",
+    "totalDeductions": "మొత్తం తగ్గింపులు",
+    "netPay": "నికర జీతం",
+    "netPayInWords": "నికర జీతం అక్షరాలలో",
+    "employerContributions": "యజమాని చందాలు",
+    "notRecorded": "-",
+    "systemGenerated": "ఇది సిస్టమ్ రూపొందించిన జీతం స్లిప్, దీనికి సంతకం అవసరం లేదు.",
+    "generatedOn": "{date} న రూపొందించబడింది",
+    "documentRef": "పత్రం {ref}",
+    "cin": "CIN",
+    "pf": "PF కోడ్",
+    "esi": "ESI కోడ్",
+    "gstin": "GSTIN",
+    "pan_company": "PAN",
+    "tan": "TAN",
+    "pt": "PT నమోదు"
+  },
+  "letter": {
+    "date": "తేదీ",
+    "reference": "సూచన",
+    "to": "To",
+    "subject": "విషయం",
+    "dear": "ప్రియమైన {name},",
+    "closing": "భవదీయులు,",
+    "forCompany": "{company} తరపున",
+    "authorisedSignatory": "అధీకృత సంతకందారు",
+    "registeredOffice": "రిజిస్టర్డ్ కార్యాలయం",
+    "cin": "CIN",
+    "page": "పేజీ {page} / {total}",
+    "generatedOn": "{date} న రూపొందించబడింది"
+  },
+  "words": {
+    "and": "and",
+    "only": "only",
+    "zero": "Zero",
+    "ones": [
+      "",
+      "One",
+      "Two",
+      "Three",
+      "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight",
+      "Nine",
+      "Ten",
+      "Eleven",
+      "Twelve",
+      "Thirteen",
+      "Fourteen",
+      "Fifteen",
+      "Sixteen",
+      "Seventeen",
+      "Eighteen",
+      "Nineteen"
+    ],
+    "tens": [
+      "",
+      "",
+      "Twenty",
+      "Thirty",
+      "Forty",
+      "Fifty",
+      "Sixty",
+      "Seventy",
+      "Eighty",
+      "Ninety"
+    ],
+    "hundred": "Hundred",
+    "thousand": "Thousand",
+    "lakh": "Lakh",
+    "crore": "Crore",
+    "million": "Million",
+    "billion": "Billion",
+    "currency": {
+      "INR": {
+        "major": "Rupees",
+        "minor": "Paise"
+      },
+      "USD": {
+        "major": "US Dollars",
+        "minor": "Cents"
+      },
+      "EUR": {
+        "major": "Euro",
+        "minor": "Cents"
+      },
+      "GBP": {
+        "major": "Pounds",
+        "minor": "Pence"
+      },
+      "SGD": {
+        "major": "Singapore Dollars",
+        "minor": "Cents"
+      },
+      "AED": {
+        "major": "Dirhams",
+        "minor": "Fils"
+      },
+      "AUD": {
+        "major": "Australian Dollars",
+        "minor": "Cents"
+      },
+      "CAD": {
+        "major": "Canadian Dollars",
+        "minor": "Cents"
+      }
+    }
+  },
+  "policy": {
+    "version": "వెర్షన్ {version}",
+    "effectiveFrom": "అమలు తేదీ",
+    "status": "స్థితి",
+    "owner": "విధాన యజమాని",
+    "reference": "సూచన",
+    "coverNote": "ఈ విధానం {company} ద్వారా జారీ చేయబడింది మరియు సంస్థలోని ఉద్యోగులందరికీ వర్తిస్తుంది. మానవ వనరుల విభాగం వద్ద ఉన్న ప్రతియే నియంత్రిత ప్రతి.",
+    "active": "అమలులో ఉంది"
+  }
+}

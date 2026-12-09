@@ -1,11 +1,14 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { Building2, Plus } from "lucide-react";
 import styles from "../RecruitmentView.module.css";
+import type { CSSProperties } from "react";
 import type { Translate } from "../workspaceHttp";
 import type { Establishment, Loadable, RequisitionRegister } from "./types";
 import { NS } from "./useRecruitmentData";
 import { SourceState, formatMinor } from "./parts";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 type Props = {
   t: Translate;
@@ -56,7 +59,7 @@ export default function EstablishmentTab({ t, locale, establishment, register, o
                     </span>
                   </div>
                   <div className={styles.capacityBar} role="img" aria-label={t(`${NS}.text_utilisation`, "{percent}% committed", { percent: used })}>
-                    <div className={`${styles.capacityFill} ${fill}`} style={{ inlineSize: `${Math.min(100, used)}%` }} />
+                    <div className={`${styles.capacityFill} ${fill}`} style={{ "--w": Math.min(100, used) } as CSSProperties} />
                   </div>
                   <div className={styles.capStats}>
                     <div>{t(`${NS}.text_sanctioned`, "Sanctioned")}<strong>{line.sanctioned}</strong></div>
@@ -82,7 +85,7 @@ export default function EstablishmentTab({ t, locale, establishment, register, o
           {(data) => data.rows.length === 0 ? (
             <p className={styles.emptyNote}>{t(`${NS}.text_register_empty`, "No requisitions have been raised yet.")}</p>
           ) : (
-            <div className={styles.tableWrap}>
+            <PagedRows rows={data.rows}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
               <table className={styles.table}>
                 <thead>
                   <tr>
@@ -97,11 +100,11 @@ export default function EstablishmentTab({ t, locale, establishment, register, o
                   </tr>
                 </thead>
                 <tbody>
-                  {data.rows.map((row) => (
+                  {pageRows.map((row) => (
                     <tr key={row.id}>
                       <td className={styles.mono}>{row.code}</td>
-                      <td>{row.title ?? "—"}<span className={styles.sub}>{row.position}</span></td>
-                      <td>{row.department ?? "—"}</td>
+                      <td>{row.title ?? <NotAvailable />}<span className={styles.sub}>{row.position}</span></td>
+                      <td>{row.department ?? <NotAvailable />}</td>
                       <td>
                         <span className={`${styles.badge} ${row.requisitionType === "replacement" ? styles.badgePurple : styles.badgeInfo}`}>
                           {row.requisitionType === "replacement" ? t(`${NS}.text_type_replacement`, "Replacement") : t(`${NS}.text_type_addition`, "New addition")}
@@ -121,7 +124,7 @@ export default function EstablishmentTab({ t, locale, establishment, register, o
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div>{pager}</>)}</PagedRows>
           )}
         </SourceState>
       </div>

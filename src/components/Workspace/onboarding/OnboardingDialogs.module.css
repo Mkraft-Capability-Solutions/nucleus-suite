@@ -1,0 +1,159 @@
+/*
+ * Live previews for the onboarding dialogs (asset tag card, custody card, award certificate). The dialog frame,
+ * sections and summary parts come from the dialog kit; these are only the record-shaped cards in the summary column.
+ * Tokens only; logical properties.
+ */
+
+.card {
+  --card-tone: var(--signal);
+  --card-tone-wash: var(--signal-wash);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-block-start: 4px solid var(--card-tone);
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: var(--shadow-raise);
+  min-inline-size: 0;
+}
+
+.card[data-tone="ok"] { --card-tone: var(--status-ok); --card-tone-wash: var(--status-ok-wash); }
+.card[data-tone="warn"] { --card-tone: var(--pending); --card-tone-wash: var(--pending-wash); }
+.card[data-tone="danger"] { --card-tone: var(--flag); --card-tone-wash: var(--flag-wash); }
+.card[data-tone="info"] { --card-tone: var(--info); --card-tone-wash: var(--info-wash); }
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.cardIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: var(--r-control);
+  background: var(--card-tone-wash);
+  color: var(--card-tone);
+}
+
+.cardHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.cardEyebrow {
+  margin: 0;
+  font-size: var(--fs-2xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+.cardTitle {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-md);
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cardTitle[data-empty="true"] {
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.cardPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.certificate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: inset 0 0 0 4px var(--surface-2), var(--shadow-raise);
+  text-align: center;
+  min-inline-size: 0;
+}
+
+.medal {
+  display: grid;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: 50%;
+  background: var(--pending-wash);
+  color: var(--pending);
+}
+
+.certName {
+  margin: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.certName[data-empty="true"] {
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.certLine {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.quote {
+  margin: var(--space-1) 0 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.quote[data-empty="true"] {
+  font-style: normal;
+  color: var(--text-3);
+}
+
+.reasonField {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.reasonField textarea {
+  flex: 1 1 auto;
+  min-block-size: 6rem;
+  resize: vertical;
+}

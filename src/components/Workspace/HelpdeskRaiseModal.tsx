@@ -1,30 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { X } from "lucide-react";
-import styles from "./HelpdeskView.module.css";
+import { LifeBuoy } from "lucide-react";
+import { FilledField } from "@/components/Common/FilledField";
+import {
+  ChoiceCards, DialogBody, DialogButton, DialogFrame, DialogGrid, DialogSection, InlineError, KitDialog, type DialogHue, type FootStatusValue,
+} from "@/components/ui/dialog-kit";
 import { failureMessage, fieldErrors, sendJson, useSubmitKey, useT } from "./engagement-client";
 import { HELPDESK_NS as NS, PRIORITIES, TICKETS_PATH, optionLabel, priorityLabel, type Option, type Priority } from "./helpdesk-model";
+import { DESCRIPTION_LIMIT, PRIORITY_TONE, RaiseSummary, SUBJECT_LIMIT, validateRaise, type RaiseDraft, type RaiseErrors } from "./HelpdeskRaiseParts";
 
 /**
- * Raise-ticket dialog. Mirrors the server schema (category from PL_TICKET_CATEGORY, priority, subject 3-200,
+ * Raise-ticket dialog (kit "form"). Mirrors the server schema (category from PL_TICKET_CATEGORY, priority, subject 3-200,
  * description 5-4000); submits once per Idempotency-Key and closes only after the server accepts the ticket.
+ * The summary previews the ticket and the response time the tenant's SLA promises for the chosen priority.
  */
 
-type Draft = { category: string; priority: Priority; subject: string; description: string };
-type Errors = Partial<Record<keyof Draft, string>>;
+export type RaisePrefill = Partial<RaiseDraft>;
 
-export type RaisePrefill = Partial<Draft>;
-
-function validate(draft: Draft, t: ReturnType<typeof useT>["t"]): Errors {
-  const errors: Errors = {};
-  if (!draft.category) errors.category = t(`${NS}.err_category`, "Choose a category.");
-  if (draft.subject.trim().length < 3) errors.subject = t(`${NS}.err_subject`, "Enter a subject of at least 3 characters.");
-  else if (draft.subject.trim().length > 200) errors.subject = t(`${NS}.err_subject_long`, "Keep the subject under 200 characters.");
-  if (draft.description.trim().length < 5) errors.description = t(`${NS}.err_description`, "Describe the issue in at least 5 characters.");
-  else if (draft.description.trim().length > 4000) errors.description = t(`${NS}.err_description_long`, "Keep the description under 4000 characters.");
-  return errors;
-}
+/** Up to this many categories are shown as cards; more fall back to a select. */
+const CATEGORY_CARD_LIMIT = 8;
+const HUES: ReadonlyArray<DialogHue> = [1, 2, 3, 4, 5, 6, 7, 8];
 
 export default function HelpdeskRaiseModal({ categories, slaHours, prefill, onClose, onCreated }: {
   categories: Option[];
@@ -34,23 +30,27 @@ export default function HelpdeskRaiseModal({ categories, slaHours, prefill, onCl
   onCreated: (reference: string) => void;
 }) {
   const { t } = useT();
-  const [draft, setDraft] = useState<Draft>({ category: prefill?.category ?? "", priority: prefill?.priority ?? "medium", subject: prefill?.subject ?? "", description: prefill?.description ?? "" });
-  const [errors, setErrors] = useState<Errors>({});
+  const [draft, setDraft] = useState<RaiseDraft>({ category: prefill?.category ?? "", priority: prefill?.priority ?? "medium", subject: prefill?.subject ?? "", description: prefill?.description ?? "" });
+  const [errors, setErrors] = useState<RaiseErrors>({});
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const { keyFor, reset } = useSubmitKey();
   const firstField = useRef<HTMLSelectElement>(null);
   const dirty = draft.subject.trim() !== (prefill?.subject ?? "") || draft.description.trim() !== (prefill?.description ?? "");
+  const asCards = categories.length > 0 && categories.length <= CATEGORY_CARD_LIMIT;
+  const live = validateRaise(draft, t);
 
   useEffect(() => {
-    firstField.current?.focus();
-  }, []);
+    if (asCards) document.getElementById("helpdesk-raise-category")?.focus();
+    else firstField.current?.focus();
+  }, [asCards]);
 
-  const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
+  const update = <K extends keyof RaiseDraft>(key: K, value: RaiseDraft[K]) => {
     const next = { ...draft, [key]: value };
     setDraft(next);
-    if (touched) setErrors(validate(next, t));
+    setServerError(null);
+    if (touched) setErrors(validateRaise(next, t));
   };
 
   const close = () => {
@@ -62,9 +62,8 @@ export default function HelpdeskRaiseModal({ categories, slaHours, prefill, onCl
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setTouched(true);
-    const found = validate(draft, t);
-    setErrors(found);
-    const firstInvalid = (Object.keys(found) as Array<keyof Draft>)[0];
+    setErrors(live);
+    const firstInvalid = (Object.keys(live) as Array<keyof RaiseDraft>)[0];
     if (firstInvalid) {
       document.getElementById(`helpdesk-raise-${firstInvalid}`)?.focus();
       return;
@@ -75,7 +74,7 @@ export default function HelpdeskRaiseModal({ categories, slaHours, prefill, onCl
     const result = await sendJson<{ data: { reference?: string; id: string } }>("POST", TICKETS_PATH, payload, { idempotencyKey: keyFor(payload) });
     setBusy(false);
     if (!result.ok) {
-      setErrors(fieldErrors(result.details) as Errors);
+      setErrors(fieldErrors(result.details) as RaiseErrors);
       setServerError(failureMessage(result, t, t(`${NS}.text_create_failed`, "The ticket could not be raised.")));
       return;
     }
@@ -83,51 +82,79 @@ export default function HelpdeskRaiseModal({ categories, slaHours, prefill, onCl
     onCreated(result.body.data.reference ?? result.body.data.id);
   };
 
-  const described = (field: keyof Draft) => (errors[field] ? `helpdesk-raise-${field}-error` : undefined);
+  const priorityName = priorityLabel(draft.priority, t);
+  const hours = slaHours?.[draft.priority] ?? null;
+  const status: FootStatusValue = serverError
+    ? { tone: "failed", text: serverError }
+    : busy
+      ? { tone: "loading", text: t(`${NS}.text_submitting`, "Submitting…") }
+      : Object.keys(live).length > 0
+        ? { tone: "idle", text: t(`${NS}.text_foot_idle`, "Choose a category and describe the issue to raise the ticket.") }
+        : hours !== null
+          ? { tone: "ready", text: t(`${NS}.text_foot_ready_sla`, "The ticket goes to the helpdesk as {priority} priority; a first response is due within {hours, plural, one {# hour} other {# hours}}.", { priority: priorityName, hours }) }
+          : { tone: "ready", text: t(`${NS}.text_foot_ready`, "The ticket goes to the helpdesk as {priority} priority.", { priority: priorityName }) };
 
   return (
-    <div className={styles.modalOverlay} onClick={close}>
-      <div className={styles.modalCard} role="dialog" aria-modal="true" aria-labelledby="helpdesk-raise-title" onClick={(event) => event.stopPropagation()}>
-        <div className={styles.modalHeader}>
-          <h3 id="helpdesk-raise-title">{t(`${NS}.text_raise_title`, "Raise a support ticket")}</h3>
-          <button type="button" className={styles.closeBtn} onClick={close} aria-label={t(`${NS}.text_close`, "Close")}><X size={16} aria-hidden="true" /></button>
-        </div>
-        <form onSubmit={submit} className={styles.modalBody} noValidate>
-          <div className={styles.formGroup}>
-            <label htmlFor="helpdesk-raise-category">{t(`${NS}.text_category`, "Category")} <span aria-hidden="true">*</span></label>
-            <select ref={firstField} id="helpdesk-raise-category" className={styles.formSelect} value={draft.category} onChange={(event) => update("category", event.target.value)} aria-required="true" aria-invalid={Boolean(errors.category)} aria-describedby={described("category")}>
-              <option value="">{t(`${NS}.text_choose_category`, "Choose a category")}</option>
-              {categories.map((option) => <option key={option.value} value={option.value}>{optionLabel(categories, option.value, "category", t)}</option>)}
-            </select>
-            {errors.category && <span id="helpdesk-raise-category-error" className={styles.fieldError} role="alert">{errors.category}</span>}
-          </div>
-          <div className={styles.formGroup}>
-            <label htmlFor="helpdesk-raise-priority">{t(`${NS}.text_priority`, "Priority")} <span aria-hidden="true">*</span></label>
-            <select id="helpdesk-raise-priority" className={styles.formSelect} value={draft.priority} onChange={(event) => update("priority", event.target.value as Priority)} aria-required="true">
-              {PRIORITIES.map((priority) => (
-                <option key={priority} value={priority}>
-                  {slaHours ? t(`${NS}.text_priority_with_sla`, "{priority} (response within {hours}h)", { priority: priorityLabel(priority, t), hours: slaHours[priority] }) : priorityLabel(priority, t)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className={styles.formGroup}>
-            <label htmlFor="helpdesk-raise-subject">{t(`${NS}.text_subject`, "Subject")} <span aria-hidden="true">*</span></label>
-            <input id="helpdesk-raise-subject" className={styles.formInput} value={draft.subject} maxLength={200} onChange={(event) => update("subject", event.target.value)} placeholder={t(`${NS}.text_subject_placeholder`, "Brief summary of the request")} aria-required="true" aria-invalid={Boolean(errors.subject)} aria-describedby={described("subject")} />
-            {errors.subject && <span id="helpdesk-raise-subject-error" className={styles.fieldError} role="alert">{errors.subject}</span>}
-          </div>
-          <div className={styles.formGroup}>
-            <label htmlFor="helpdesk-raise-description">{t(`${NS}.text_description`, "Description")} <span aria-hidden="true">*</span></label>
-            <textarea id="helpdesk-raise-description" rows={4} className={styles.formTextarea} value={draft.description} maxLength={4000} onChange={(event) => update("description", event.target.value)} placeholder={t(`${NS}.text_description_placeholder`, "Describe the issue with any reference details")} aria-required="true" aria-invalid={Boolean(errors.description)} aria-describedby={described("description")} />
-            {errors.description && <span id="helpdesk-raise-description-error" className={styles.fieldError} role="alert">{errors.description}</span>}
-          </div>
-          {serverError && <p className={styles.formError} role="alert">{serverError}</p>}
-          <div className={styles.modalFooter}>
-            <button type="button" className={styles.btnSecondary} onClick={close} disabled={busy}>{t(`${NS}.text_cancel`, "Cancel")}</button>
-            <button type="submit" className={styles.btnPrimary} disabled={busy}>{busy ? t(`${NS}.text_submitting`, "Submitting…") : t(`${NS}.text_submit_ticket`, "Submit ticket")}</button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <KitDialog archetype="form" open onClose={close} labelledBy="helpdesk-raise-title" busy={busy}>
+      <DialogFrame
+        titleId="helpdesk-raise-title"
+        title={t(`${NS}.text_raise_title`, "Raise a support ticket")}
+        subtitle={t(`${NS}.text_raise_subtitle`, "The helpdesk answers in the conversation on the ticket; you are notified of every reply.")}
+        icon={LifeBuoy}
+        hue={4}
+        onClose={close}
+        closeLabel={t(`${NS}.text_close`, "Close")}
+        closeDisabled={busy}
+        onSubmit={submit}
+        status={status}
+        actions={(
+          <>
+            <DialogButton onClick={close} disabled={busy}>{t(`${NS}.text_cancel`, "Cancel")}</DialogButton>
+            <DialogButton type="submit" variant="primary" intent="success" busy={busy}>{busy ? t(`${NS}.text_submitting`, "Submitting…") : t(`${NS}.text_submit_ticket`, "Submit ticket")}</DialogButton>
+          </>
+        )}
+      >
+        <DialogBody
+          asideLabel={t(`${NS}.text_summary_label`, "Ticket summary")}
+          aside={<RaiseSummary draft={draft} categories={categories} hours={hours} errors={live} t={t} />}
+          after={(
+            <DialogSection id="helpdesk-raise-details-head" step={3} done={!live.subject && !live.description} grow title={t(`${NS}.text_details_heading`, "Details")}>
+              <FilledField id="helpdesk-raise-subject" required label={t(`${NS}.text_subject`, "Subject")} value={draft.subject} maxLength={SUBJECT_LIMIT} onChange={(event) => update("subject", event.target.value)}
+                hint={t(`${NS}.text_subject_placeholder`, "Brief summary of the request")} error={errors.subject} />
+              <FilledField as="textarea" id="helpdesk-raise-description" required rows={5} label={t(`${NS}.text_description`, "Description")} value={draft.description} maxLength={DESCRIPTION_LIMIT}
+                onChange={(event) => update("description", event.target.value)}
+                hint={t(`${NS}.text_description_count`, "Describe the issue with any reference details · {count}/{max}", { count: draft.description.length, max: DESCRIPTION_LIMIT })} error={errors.description} />
+            </DialogSection>
+          )}
+        >
+          {serverError ? <InlineError message={serverError} /> : null}
+          <DialogSection id="helpdesk-raise-category-head" step={1} done={Boolean(draft.category)} title={t(`${NS}.text_category`, "Category")}>
+            {asCards ? (
+              <ChoiceCards name="helpdesk-raise-category" firstId="helpdesk-raise-category" labelledBy="helpdesk-raise-category-head" invalid={Boolean(errors.category)}
+                options={categories.map((option, index) => ({ value: option.value, label: optionLabel(categories, option.value, "category", t), hue: HUES[index % HUES.length] }))}
+                value={draft.category} onChange={(value) => update("category", value)} />
+            ) : (
+              <DialogGrid columns={1}>
+                <FilledField as="select" ref={firstField} id="helpdesk-raise-category" required label={t(`${NS}.text_category`, "Category")} value={draft.category} onChange={(event) => update("category", event.target.value)} error={errors.category}>
+                  <option value="">{t(`${NS}.text_choose_category`, "Choose a category")}</option>
+                  {categories.map((option) => <option key={option.value} value={option.value}>{optionLabel(categories, option.value, "category", t)}</option>)}
+                </FilledField>
+              </DialogGrid>
+            )}
+            {asCards && errors.category ? <InlineError message={errors.category} /> : null}
+          </DialogSection>
+          <DialogSection id="helpdesk-raise-priority-head" step={2} done title={t(`${NS}.text_priority`, "Priority")}>
+            <ChoiceCards name="helpdesk-raise-priority" size="sm" firstId="helpdesk-raise-priority" labelledBy="helpdesk-raise-priority-head"
+              options={PRIORITIES.map((priority) => ({
+                value: priority,
+                label: priorityLabel(priority, t),
+                tone: PRIORITY_TONE[priority],
+                description: slaHours ? t(`${NS}.text_priority_sla`, "First response within {hours, plural, one {# hour} other {# hours}}", { hours: slaHours[priority] }) : undefined,
+              }))}
+              value={draft.priority} onChange={(value) => update("priority", value)} />
+          </DialogSection>
+        </DialogBody>
+      </DialogFrame>
+    </KitDialog>
   );
 }

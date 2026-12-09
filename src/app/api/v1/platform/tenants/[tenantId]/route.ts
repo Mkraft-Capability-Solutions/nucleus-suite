@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 export async function PATCH(request: Request, { params }: { params: Promise<{ tenantId: string }> }) {
   const requestId = requestIdFrom(request.headers);
   try {
-    const admin = await requirePlatformAdmin(request);
+    const admin = await requirePlatformAdmin(request, "tenants.archive");
     const { tenantId } = await params;
-    if (!z.uuid().safeParse(tenantId).success) {
+    if (!z.guid().safeParse(tenantId).success) {
       throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Company identifier is invalid." });
     }
     const parsed = changeTenantStatusSchema.safeParse(await request.json().catch(() => null));

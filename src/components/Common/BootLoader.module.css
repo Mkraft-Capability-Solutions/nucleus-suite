@@ -1,0 +1,86 @@
+/* Boot loader: centred mark with two counter-rotating orbit arcs and an indeterminate progress bar. Tokens only. */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popover);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--s4);
+  padding: var(--s5);
+  background: var(--bg);
+  color: var(--text-2);
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--s7) * 2);
+  block-size: calc(var(--s7) * 2);
+}
+
+.mark {
+  inline-size: var(--s7);
+  block-size: var(--s7);
+  object-fit: contain;
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+.orbit,
+.orbitInner {
+  position: absolute;
+  border-radius: var(--r-pill);
+  border: 3px solid transparent;
+}
+
+.orbit {
+  inset: 0;
+  border-block-start-color: var(--signal);
+  border-inline-end-color: color-mix(in srgb, var(--signal) 35%, transparent);
+  animation: spin 1.2s linear infinite;
+}
+
+.orbitInner {
+  inset: var(--s3);
+  border-block-end-color: var(--info);
+  border-inline-start-color: color-mix(in srgb, var(--info) 35%, transparent);
+  animation: spin 1.8s linear infinite reverse;
+}
+
+.label {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-align: center;
+}
+
+.bar {
+  position: relative;
+  overflow: hidden;
+  inline-size: calc(var(--s7) * 4);
+  max-inline-size: 70vw;
+  block-size: var(--s1);
+  border-radius: var(--r-pill);
+  background: var(--line);
+}
+
+.bar i {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 40%;
+  border-radius: var(--r-pill);
+  background: var(--signal);
+  animation: slide 1.4s ease-in-out infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@keyframes breathe { 0%, 100% { transform: scale(0.94); opacity: 0.85; } 50% { transform: scale(1); opacity: 1; } }
+
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mark, .orbit, .orbitInner, .bar i { animation: none; }
+}

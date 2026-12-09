@@ -6,6 +6,9 @@ import { sqlClient } from "@/lib/db";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { assertAttendanceEmployeeVisible, resolveAttendanceScope } from "@/server/attendance/service";
+import { decideTask, delegationScopes, engineMode, planStart } from "@/server/modules/workflow/service";
+import { delegatorsOf, loadInstanceBySubject, loadTasks } from "@/server/modules/workflow/repository";
+import { REGULARIZATION_CODE, REGULARIZATION_SUBJECT } from "@/server/modules/workflow/adapters/attendance";
 
 /**
  * Attendance regularization with a two-tier approval chain: shift supervisor first, then the time office.
@@ -23,7 +26,7 @@ const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export const createRegularizationSchema = z
   .object({
-    employeeId: z.string().uuid(),
+    employeeId: z.guid(),
     date: z.iso.date(),
     kind: z.enum(REGULARIZATION_KINDS),
     reason: z.string().trim().min(5, "Give a reason of at least 5 characters.").max(500),
@@ -162,14 +165,20 @@ export async function createRegularization(access: Access, input: CreateRegulari
     claimed_in: input.claimedIn ?? null, claimed_out: input.claimedOut ?? null, status: "submitted",
     requested_by: access.context.actorUserId,
   };
+  // Unified workflow engine (ADR-0016, plan P2): the instance and first task commit with the request.
+  const mode = await engineMode(access, REGULARIZATION_CODE);
+  const engine = mode === "engine"
+    ? await planStart(access, { code: REGULARIZATION_CODE, subjectType: REGULARIZATION_SUBJECT, subjectId: id, requesterEmployeeId: input.employeeId, context: { kind: input.kind, date: input.date }, requestId })
+    : null;
   await tenantTx(access, [
+    ...(engine?.statements ?? []),
     sqlClient`insert into attendance_regularizations (id, tenant_id, attendance_entry_id, attributes)
       values (${id}, ${access.tenantId}, ${entryId}, ${JSON.stringify(attributes)}::jsonb)`,
     sqlClient`insert into audit_events (tenant_id, actor_user_id, membership_id, action, entity_type, entity_id, reason, after, request_id)
       values (${access.tenantId}, ${access.context.actorUserId}, ${access.context.membershipId},
         'attendance.regularize_request', 'attendance_regularization', ${id}, ${input.reason}, ${JSON.stringify(attributes)}::jsonb, ${uuidOrNull(requestId)}::uuid)`,
   ]);
-  return { id, status: "submitted" as const, date: input.date, kind: input.kind };
+  return { id, status: "submitted" as const, date: input.date, kind: input.kind, workflowInstanceId: engine?.instanceId ?? null };
 }
 
 export async function decideRegularizationStage(access: Access, id: string, input: DecideRegularization, requestId: string) {
@@ -186,6 +195,8 @@ export async function decideRegularizationStage(access: Access, id: string, inpu
   if (access.context.employeeId && access.context.employeeId === found.employee_id) {
     throw new HttpError({ status: 403, code: "FORBIDDEN", message: "You cannot decide your own regularization request." });
   }
+  const onEngine = await decideOnEngine(access, id, input, requestId);
+  if (onEngine) return onEngine;
   const stage = input.stage ?? pendingStage(found.status);
   if (!stage) throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: "The regularization is already decided." });
   const status = nextRegularizationStatus(found.status, stage, input.approve);
@@ -213,4 +224,23 @@ export async function decideRegularizationStage(access: Access, id: string, inpu
     throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: "The regularization changed while you were deciding. Refresh and retry." });
   }
   return { id, status, stage };
+}
+
+/** Engine-mode decision: the actor's pending task (own, delegated or administrator override) decides the stage. */
+async function decideOnEngine(access: Access, id: string, input: DecideRegularization, requestId: string) {
+  const instance = await loadInstanceBySubject(access, REGULARIZATION_CODE, REGULARIZATION_SUBJECT, id);
+  if (!instance || instance.mode !== "engine" || instance.state !== "in_progress") return null;
+  const tasks = (await loadTasks(access, instance.id)).filter((task) => task.status === "pending");
+  const delegators = await delegatorsOf(access, access.context.membershipId, delegationScopes(REGULARIZATION_CODE));
+  const task =
+    tasks.find((candidate) => candidate.assignee_membership_id === access.context.membershipId) ??
+    tasks.find((candidate) => candidate.assignee_membership_id !== null && delegators.has(candidate.assignee_membership_id)) ??
+    tasks[0];
+  if (!task) throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: "The regularization is already decided." });
+  if (input.stage && input.stage !== task.step_key) {
+    throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: "The regularization is waiting on another stage." });
+  }
+  const result = await decideTask(access, { taskId: task.id, decision: input.approve ? "approve" : "reject", comment: input.remarks ?? undefined, requestId });
+  const status: RegularizationStatus = result.state === "approved" ? "approved" : result.state === "rejected" ? "rejected" : "supervisor_approved";
+  return { id, status, stage: task.step_key as RegularizationStage };
 }

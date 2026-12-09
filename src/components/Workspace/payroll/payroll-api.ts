@@ -1,7 +1,8 @@
 "use client";
 
 import { getJson } from "@/lib/client-api";
-import type { PayslipDetail } from "./payroll-types";
+import type { PayslipDetail, PayslipDocument } from "./payroll-types";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /** Endpoints read by the payroll workspace (all tenant-scoped, authenticated, never cached). */
 export const PAYROLL_ENDPOINTS = {
@@ -19,11 +20,15 @@ export type ReadResult<T> = { ok: boolean; data: T | null; message: string };
 async function read<T>(path: string): Promise<ReadResult<T>> {
   try {
     const body = (await getJson(path)) as { data?: T } | null;
-    if (!body || body.data === undefined) return { ok: false, data: null, message: "The response was empty." };
+    if (!body || body.data === undefined) return { ok: false, data: null, message: userErrorMessage(null) };
     return { ok: true, data: body.data, message: "" };
   } catch (error) {
-    return { ok: false, data: null, message: error instanceof Error ? error.message : String(error) };
+    return { ok: false, data: null, message: userErrorMessage(error) };
   }
+}
+
+export function getPayslipDocument(id: string): Promise<ReadResult<PayslipDocument>> {
+  return read<PayslipDocument>(`/api/v1/payslips/${encodeURIComponent(id)}/document`);
 }
 
 export function getPayslipDetail(id: string): Promise<ReadResult<PayslipDetail>> {

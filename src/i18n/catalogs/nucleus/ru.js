@@ -7,7 +7,7 @@
  * Description : "nucleus" catalog, Russian (ru) translation of en.js.
  * =============================================================================
  */
-export default {
+const catalog = {
   meta: {
     title: 'Nucleus HRMS | ИИ-нативный HR от MultipliersKraft',
     description: 'Nucleus объединяет найм, онбординг, учёт рабочего времени, расчёт зарплаты, оценку эффективности, обучение и вовлечённость в одном умном ядре — с Nucleus AI и голосовым помощником Volt. Закажите живое демо.',
@@ -532,6 +532,7 @@ export default {
     company: 'Компания',
     companyPlaceholder: 'Название компании',
     employees: 'Сотрудники',
+    teamSizes: { upTo50: '1–50', upTo200: '51–200', upTo500: '201–500', over500: '500+' },
     focus: 'На чём сосредоточиться?',
     focusAreas: { full: 'Весь цикл HR', attendance: 'Учёт времени, отпуска и зарплата', performance: 'Эффективность и вовлечённость', volt: 'Ранний доступ к Volt' },
     back: 'Назад',
@@ -597,3 +598,5 @@ export default {
     skip: 'Перейти к содержимому', // Machine translation; pending native-speaker review.
   },
 };
+
+export default catalog;

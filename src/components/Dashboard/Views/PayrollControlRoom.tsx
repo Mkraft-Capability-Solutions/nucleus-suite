@@ -1,7 +1,8 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertOctagon, Calculator, CheckCircle2, FileCheck, IndianRupee, Landmark, Lock, ShieldCheck } from "lucide-react";
+import { AlertOctagon, Calculator, CheckCircle2, Banknote, FileCheck, Landmark, Lock, ShieldCheck } from "lucide-react";
 import NucleusChart from "@/components/Charts/NucleusChart";
 import { NUCLEUS_COLORS, chartTokenColors } from "@/components/Charts/theme";
 import { useHRMS } from "@/context/HRMSContext";
@@ -17,8 +18,11 @@ import type {
   VarianceView,
 } from "@/lib/cockpits/payroll-control-room-types";
 import { ChartCard, CockpitError, CockpitLoading, PartialNotice, formatNumber, useT } from "../cockpit/CockpitParts";
+import { FilledField } from "@/components/Common/FilledField";
 import shared from "../DashboardShared.module.css";
 import styles from "./PayrollControlRoom.module.css";
+import own from './PayrollControlRoom.module.css';
+import NotAvailable from "@/components/Common/NotAvailable";
 
 /**
  * Payroll Control Room (S5). Every figure comes from GET /api/v1/cockpits/payroll-control-room for the selected run;
@@ -215,27 +219,22 @@ function ExceptionDecision({ row, busy, onSubmit, onCancel }: { row: ExceptionRo
   const min = disposition === "waive" ? WAIVER_MIN : REASON_MIN;
   const length = reason.trim().length;
   const error = length < min
-    ? t(`${NS}.text_reason_short`, "Give a reason of at least {min} characters.", { min })
-    : length > REASON_MAX ? t(`${NS}.text_reason_long`, "Keep the reason under {max} characters.", { max: REASON_MAX }) : null;
+    ? t(NS, "text_reason_short", { min })
+    : length > REASON_MAX ? t(NS, "text_reason_long", { max: REASON_MAX }) : null;
   const ids = { disposition: `pcr-disp-${row.id}`, reason: `pcr-reason-${row.id}`, error: `pcr-err-${row.id}` };
   return (
     <form className={styles.decision} onSubmit={(event) => { event.preventDefault(); setTouched(true); if (!error) onSubmit(disposition, reason.trim()); }}>
-      <div className={styles.decisionRow}>
-        <label htmlFor={ids.disposition} className={styles.subText}>{t(`${NS}.text_decision`, "Decision")}</label>
-        <select id={ids.disposition} className={styles.field} value={disposition} onChange={(event) => setDisposition(event.target.value as Disposition)}>
-          {RESOLVABLE_DISPOSITIONS.map((d) => <option key={d} value={d}>{t(`${NS}.disposition_${d}`, { resolve: "Resolve — the data was corrected", assign: "Assign — owner will correct it", escalate: "Escalate — keep open under a new owner", waive: "Waive — accept with a recorded reason" }[d])}</option>)}
-        </select>
-      </div>
-      <label htmlFor={ids.reason} className={styles.subText}>{t(`${NS}.text_reason`, "Reason (required)")} *</label>
-      <textarea id={ids.reason} className={`${styles.field} ${styles.textarea}`} value={reason} maxLength={REASON_MAX} aria-required="true"
-        aria-invalid={touched && error !== null} aria-describedby={touched && error ? ids.error : undefined}
+      <FilledField as="select" compact id={ids.disposition} label={t(NS, "text_decision")} value={disposition} onChange={(event) => setDisposition(event.target.value as Disposition)}>
+        {RESOLVABLE_DISPOSITIONS.map((d) => <option key={d} value={d}>{t(NS, `disposition_${d}`)}</option>)}
+      </FilledField>
+      <FilledField as="textarea" id={ids.reason} required label={t(NS, "text_reason")} value={reason} maxLength={REASON_MAX}
+        error={touched && error ? error : undefined}
         onChange={(event) => setReason(event.target.value)} onBlur={() => setTouched(true)} />
-      {touched && error && <p id={ids.error} className={styles.fieldError} role="alert">{error}</p>}
       <div className={styles.decisionRow}>
-        <button type="submit" className={`${shared.btnRowAction} ${styles.button}`} disabled={busy || (touched && error !== null)}>
-          {busy ? t(`${NS}.text_saving`, "Saving…") : t(`${NS}.text_record_decision`, "Record decision")}
+        <button data-intent="primary" type="submit" className={`${shared.btnRowAction} ${styles.button}`} disabled={busy || (touched && error !== null)}>
+          {busy ? t(NS, "text_saving") : t(NS, "text_record_decision")}
         </button>
-        <button type="button" className={`${shared.btnRowAction} ${styles.button}`} onClick={onCancel} disabled={busy}>{t(`${NS}.text_cancel`, "Cancel")}</button>
+        <button type="button" className={`${shared.btnRowAction} ${styles.button}`} onClick={onCancel} disabled={busy}>{t(NS, "text_cancel")}</button>
       </div>
     </form>
   );
@@ -244,45 +243,45 @@ function ExceptionDecision({ row, busy, onSubmit, onCancel }: { row: ExceptionRo
 function ExceptionsTable({ source, busyId, onDecide }: { source: Source<ExceptionRow[]>; busyId: string | null; onDecide: (row: ExceptionRow, disposition: Disposition, reason: string) => Promise<boolean> }) {
   const t = useT();
   const [open, setOpen] = useState<string | null>(null);
-  if (source.value.length === 0) return <p className={styles.empty}>{t(`${NS}.text_no_exceptions`, "No exceptions were raised on this run.")}</p>;
+  if (source.value.length === 0) return <p className={styles.empty}>{t(NS, "text_no_exceptions")}</p>;
   return (
-    <div className={styles.tableWrap}>
+    <PagedRows rows={source.value}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
       <table className={shared.dataTable}>
         <thead>
           <tr>
-            <th scope="col">{t(`${NS}.content_text_95`, "Exception")}</th>
-            <th scope="col">{t(`${NS}.text_col_employee`, "Employee")}</th>
-            <th scope="col">{t(`${NS}.content_text_99`, "Type")}</th>
-            <th scope="col">{t(`${NS}.text_col_status`, "Status")}</th>
-            <th scope="col"><span className={styles.visuallyHidden}>{t(`${NS}.text_col_action`, "Action")}</span></th>
+            <th scope="col">{t(NS, "content_text_95")}</th>
+            <th scope="col">{t(NS, "text_col_employee")}</th>
+            <th scope="col">{t(NS, "content_text_99")}</th>
+            <th scope="col">{t(NS, "text_col_status")}</th>
+            <th scope="col"><span className={styles.visuallyHidden}>{t(NS, "text_col_action")}</span></th>
           </tr>
         </thead>
         <tbody>
-          {source.value.map((row) => (
+          {pageRows.map((row) => (
             <tr key={row.id}>
               <td>
                 <strong className={styles.code}>{row.ruleCode}</strong>
-                <div className={styles.subText}>{row.reason || t(`${NS}.text_no_reason`, "The rule recorded no detail.")}</div>
-                {row.resolution && <div className={styles.subText}>{t(`${NS}.text_resolution`, "Decision: {resolution}", { resolution: row.resolution })}</div>}
+                <div className={styles.subText}>{row.reason || t(NS, "text_no_reason")}</div>
+                {row.resolution && <div className={styles.subText}>{t(NS, "text_resolution", { resolution: row.resolution })}</div>}
                 {open === row.id && (
                   <ExceptionDecision row={row} busy={busyId === row.id} onCancel={() => setOpen(null)}
                     onSubmit={(disposition, reason) => { void onDecide(row, disposition, reason).then((ok) => { if (ok) setOpen(null); }); }} />
                 )}
               </td>
-              <td>{row.employeeName}<div className={`${styles.subText} ${styles.code}`}>{row.employeeCode}</div></td>
+              <td>{row.employeeName}<div className={`${styles.subText} ${styles.code}`}>{row.employeeCode ?? <NotAvailable />}</div></td>
               <td><span className={`${shared.pillBadge} ${severityPill(row.severity)}`}>{t(`${NS}.severity_${slug(row.severity)}`, row.severity)}</span></td>
               <td><span className={`${shared.pillBadge} ${statusPill(row.status)}`}>{t(`${NS}.status_${slug(row.status)}`, row.status)}</span></td>
               <td>
                 <button type="button" className={`${shared.btnRowAction} ${styles.button}`} disabled={!row.resolvable || open === row.id}
-                  title={row.resolvable ? undefined : t(`${NS}.text_already_decided`, "Only an open exception can be decided.")} onClick={() => setOpen(row.id)}>
-                  {t(`${NS}.text_decide`, "Decide")}
+                  title={row.resolvable ? undefined : t(NS, "text_already_decided")} onClick={() => setOpen(row.id)}>
+                  {t(NS, "text_decide")}
                 </button>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </div>{pager}</>)}</PagedRows>
   );
 }
 
@@ -320,10 +319,10 @@ export default function PayrollControlRoom() {
         reload();
         return true;
       }
-      setNotice({ tone: "error", text: result.message || t(`${NS}.text_action_failed`, "The server did not accept this action. Refresh and try again.") });
+      setNotice({ tone: "error", text: result.message || t(NS, "text_action_failed") });
       return false;
     } catch {
-      setNotice({ tone: "error", text: t(`${NS}.text_network`, "Could not reach the server. Check your connection and try again.") });
+      setNotice({ tone: "error", text: t(NS, "text_network") });
       return false;
     } finally {
       setBusy(null);
@@ -337,75 +336,72 @@ export default function PayrollControlRoom() {
   const options = useMemo(() => {
     if (!view || !money) return null;
     const bridgeLabel = (bar: VarianceView["bars"][number]) => {
-      if (bar.kind === "base" && view.variance.value) return t(`${NS}.text_period_gross`, "{period} gross", { period: view.variance.value.priorPeriodLabel });
-      if (bar.kind === "total" && view.variance.value) return t(`${NS}.text_period_gross`, "{period} gross", { period: view.variance.value.currentPeriodLabel });
+      if (bar.kind === "base" && view.variance.value) return t(NS, "text_period_gross", { period: view.variance.value.priorPeriodLabel });
+      if (bar.kind === "total" && view.variance.value) return t(NS, "text_period_gross", { period: view.variance.value.currentPeriodLabel });
       return t(`${NS}.bridge_${slug(bar.label)}`, bar.label);
     };
     return {
       bridge: view.variance.value ? waterfallOption(view.variance.value, money, C, P, bridgeLabel) : null,
-      donut: view.composition.value ? donutOption(view.composition.value, money, C, P, t(`${NS}.text_period_gross`, "{period} gross", { period: selected?.periodLabel ?? "" }), cardBorder) : null,
-      departments: departmentOption(view.departments.value, money, C, P, (p) => `${p.name}<br/>${t(`${NS}.text_department_tip_head`, "{amount} per employee", { amount: p.perHead })}<br/>${t(`${NS}.text_department_tip_total`, "{total} across {employees} employees", { total: p.total, employees: formatNumber(p.employees, locale) })}`),
+      donut: view.composition.value ? donutOption(view.composition.value, money, C, P, t(NS, "text_period_gross", { period: selected?.periodLabel ?? "" }), cardBorder) : null,
+      departments: departmentOption(view.departments.value, money, C, P, (p) => `${p.name}<br/>${t(NS, "text_department_tip_head", { amount: p.perHead })}<br/>${t(NS, "text_department_tip_total", { total: p.total, employees: formatNumber(p.employees, locale) })}`),
     };
   }, [view, money, C, P, t, selected, cardBorder, locale]);
 
-  if (state.status === "loading") return <CockpitLoading label={t(`${NS}.text_loading`, "Loading the Payroll Control Room…")} />;
+  if (state.status === "loading") return <CockpitLoading label={t(NS, "text_loading")} />;
   if (state.status === "error") return <CockpitError message={state.message} forbidden={state.forbidden} onRetry={reload} />;
   const d = state.data;
   const counts = d.counts.available ? d.counts.value : null;
   const status = selected?.status.toLowerCase() ?? "";
   const released = status === "finalized" || status === "paid" || status === "closed";
-  const missing = t(`${NS}.text_not_calculated`, "Not calculated");
+  const missing = t(NS, "text_not_calculated");
 
-  const calcBlocked = !selected ? t(`${NS}.text_no_run`, "There is no payroll run to act on.")
-    : status !== "draft" && status !== "calculated" ? t(`${NS}.text_calc_blocked`, "Only a draft or calculated run can be calculated.") : null;
-  const approveBlocked = !selected ? t(`${NS}.text_no_run`, "There is no payroll run to act on.")
-    : status !== "calculated" ? t(`${NS}.text_approve_blocked`, "Only a calculated run can be approved.")
-      : !counts ? t(`${NS}.text_approve_unknown`, "The open exception count could not be read, so approval stays locked.")
-        : counts.anomaliesOpen > 0 ? t(`${NS}.text_approve_exceptions`, "Open exceptions to decide before approval: {count}.", { count: counts.anomaliesOpen }) : null;
+  const calcBlocked = !selected ? t(NS, "text_no_run")
+    : status !== "draft" && status !== "calculated" ? t(NS, "text_calc_blocked") : null;
+  const approveBlocked = !selected ? t(NS, "text_no_run")
+    : status !== "calculated" ? t(NS, "text_approve_blocked")
+      : !counts ? t(NS, "text_approve_unknown")
+        : counts.anomaliesOpen > 0 ? t(NS, "text_approve_exceptions", { count: counts.anomaliesOpen }) : null;
   const severities = d.severityCounts.available && d.severityCounts.value.length > 0
     ? new Intl.ListFormat(locale || undefined, { style: "narrow", type: "unit" }).format(
-      d.severityCounts.value.map((s) => t(`${NS}.text_severity_count`, "{severity}: {count}", { severity: t(`${NS}.severity_${slug(s.label)}`, s.label), count: formatNumber(s.value, locale) })),
+      d.severityCounts.value.map((s) => t(NS, "text_severity_count", { severity: t(`${NS}.severity_${slug(s.label)}`, s.label), count: formatNumber(s.value, locale) })),
     )
-    : t(`${NS}.content_text_88`, "Mandatory pre-lock gate");
+    : t(NS, "content_text_88");
 
   return (
     <div className={shared.dashboardCanvas}>
       <div className={shared.scopeBar}>
         <div className={shared.scopeLeft}>
-          <h2 className={shared.screenTitle}>{t(`${NS}.content_text_68`, "Payroll Control Room")}</h2>
+          <h2 className={shared.screenTitle}>{t(NS, "content_text_68")}</h2>
           {selected && (
             <span className={shared.scopeMetadata}>
               {selected.employeeCount === null
                 ? selected.periodLabel
-                : t(`${NS}.text_scope_meta`, "{period} • {count} employees", { period: selected.periodLabel, count: selected.employeeCount })}
+                : t(NS, "text_scope_meta", { period: selected.periodLabel, count: selected.employeeCount })}
             </span>
           )}
-          {selected && <span className={shared.scopePill}>{t(`${NS}.text_scope`, "Scope: {scope}", { scope: selected.scopeLabel })}</span>}
-          {selected && <span className={shared.scopePill}>{t(`${NS}.text_run_status`, "{code} · {status}", { code: selected.displayCode, status: t(`${NS}.status_${slug(selected.status)}`, selected.status) })}</span>}
+          {selected && <span className={shared.scopePill}>{t(NS, "text_scope", { scope: selected.scopeLabel })}</span>}
+          {selected && <span className={shared.scopePill}>{t(NS, "text_run_status", { code: selected.displayCode, status: t(`${NS}.status_${slug(selected.status)}`, selected.status) })}</span>}
           {d.periods.length > 0 && (
-            <>
-              <label htmlFor="pcr-period" className={styles.visuallyHidden}>{t(`${NS}.text_period`, "Payroll run")}</label>
-              <select id="pcr-period" className={shared.periodSelect} value={d.selectedRunId ?? ""} onChange={(event) => select(event.target.value || null)}>
-                {d.periods.map((p) => <option key={p.runId} value={p.runId}>{t(`${NS}.text_period_option`, "{period} · {scope} · {code}", { period: p.periodLabel, scope: p.scopeLabel, code: p.displayCode })}</option>)}
-              </select>
-            </>
+            <FilledField as="select" compact className={shared.filterField} id="pcr-period" label={t(NS, "text_period")} value={d.selectedRunId ?? ""} onChange={(event) => select(event.target.value || null)}>
+              {d.periods.map((p) => <option key={p.runId} value={p.runId}>{t(NS, "text_period_option", { period: p.periodLabel, scope: p.scopeLabel, code: p.displayCode })}</option>)}
+            </FilledField>
           )}
         </div>
         <div className={shared.scopeRight}>
-          <button type="button" className={`${shared.scopeBtn} ${styles.button}`} disabled title={t(`${NS}.text_preview_unavailable`, "A payroll register preview is not available from the payroll service yet.")}>
-            <FileCheck size={14} aria-hidden="true" />{t(`${NS}.text_preview`, "Preview register")}
+          <button type="button" className={`${shared.scopeBtn} ${styles.button}`} disabled title={t(NS, "text_preview_unavailable")}>
+            <FileCheck size={14} aria-hidden="true" />{t(NS, "text_preview")}
           </button>
           <button type="button" className={`${shared.scopeBtn} ${styles.button}`} disabled={calcBlocked !== null || busy !== null} title={calcBlocked ?? undefined}
-            onClick={() => selected && void act(`calc:${selected.runId}`, `/api/v1/payroll-runs/${encodeURIComponent(selected.runId)}/calculate`, {}, t(`${NS}.text_calc_done`, "The run was calculated."))}>
-            <Calculator size={14} aria-hidden="true" />{busy?.startsWith("calc:") ? t(`${NS}.text_working`, "Working…") : t(`${NS}.text_calculate`, "Calculate run")}
+            onClick={() => selected && void act(`calc:${selected.runId}`, `/api/v1/payroll-runs/${encodeURIComponent(selected.runId)}/calculate`, {}, t(NS, "text_calc_done"))}>
+            <Calculator size={14} aria-hidden="true" />{busy?.startsWith("calc:") ? t(NS, "text_working") : t(NS, "text_calculate")}
           </button>
-          <button type="button" className={`${shared.scopeBtn} ${styles.button}`} disabled={approveBlocked !== null || busy !== null} title={approveBlocked ?? undefined}
-            onClick={() => selected && void act(`approve:${selected.runId}`, `/api/v1/payroll-runs/${encodeURIComponent(selected.runId)}/approve`, {}, t(`${NS}.text_approve_done`, "The run was approved."))}>
-            <CheckCircle2 size={14} aria-hidden="true" />{busy?.startsWith("approve:") ? t(`${NS}.text_working`, "Working…") : t(`${NS}.text_approve`, "Approve run")}
+          <button data-intent="success" type="button" className={`${shared.scopeBtn} ${styles.button}`} disabled={approveBlocked !== null || busy !== null} title={approveBlocked ?? undefined}
+            onClick={() => selected && void act(`approve:${selected.runId}`, `/api/v1/payroll-runs/${encodeURIComponent(selected.runId)}/approve`, {}, t(NS, "text_approve_done"))}>
+            <CheckCircle2 size={14} aria-hidden="true" />{busy?.startsWith("approve:") ? t(NS, "text_working") : t(NS, "text_approve")}
           </button>
-          <button type="button" className={`${shared.scopeBtn} ${shared.scopeBtnPrimary} ${styles.button}`} disabled
-            title={released ? undefined : t(`${NS}.text_release_unavailable`, "Finalizing requires the run's version as an If-Match precondition, and this console does not receive it. Finalize from the payroll run screen.")}>
-            <Lock size={14} aria-hidden="true" />{released ? t(`${NS}.display_3`, "Release authorized") : t(`${NS}.display_4`, "Lock and release")}
+          <button data-intent="primary" type="button" className={`${shared.scopeBtn} ${shared.scopeBtnPrimary} ${styles.button}`} disabled
+            title={released ? undefined : t(NS, "text_release_unavailable")}>
+            <Lock size={14} aria-hidden="true" />{released ? t(NS, "display_3") : t(NS, "display_4")}
           </button>
         </div>
       </div>
@@ -415,13 +411,13 @@ export default function PayrollControlRoom() {
       </div>
 
       {d.stepper.available ? (
-        <ol className={styles.stepper} aria-label={t(`${NS}.text_stepper`, "Run timeline")}>
+        <ol className={styles.stepper} aria-label={t(NS, "text_stepper")}>
           {d.stepper.value.map((step, index) => (
             <li key={step.key} className={`${styles.step} ${STEP_STATE[step.state] ?? ""}`} aria-current={step.state === "current" ? "step" : undefined}>
               <span className={styles.stepDot} aria-hidden="true">{step.state === "done" ? <CheckCircle2 size={14} /> : index + 1}</span>
               <div>
                 <div className={styles.stepLabel}>{t(`${NS}.step_${step.key}`, step.label)}</div>
-                <div className={styles.stepState}>{t(`${NS}.step_state_${step.state}`, { done: "Done", current: "In progress", todo: "Upcoming" }[step.state])}</div>
+                <div className={styles.stepState}>{t(NS, `step_state_${step.state}`)}</div>
               </div>
             </li>
           ))}
@@ -429,67 +425,67 @@ export default function PayrollControlRoom() {
       ) : <p className={styles.note} role="note">{d.stepper.message}</p>}
 
       <div className={shared.kpiRow}>
-        <MoneyKpi icon={<IndianRupee size={18} aria-hidden="true" />} label={t(`${NS}.content_text_75`, "Gross payroll")} minor={selected?.grossMinor ?? null} money={money} missing={missing}
-          caption={selected ? t(`${NS}.text_gross_caption`, "Stored on run {code}", { code: selected.displayCode }) : (d.counts.message ?? "")} />
-        <MoneyKpi icon={<Landmark size={18} aria-hidden="true" />} label={t(`${NS}.content_text_79`, "Net disbursement")} minor={selected?.netMinor ?? null} money={money} missing={missing}
-          caption={counts ? t(`${NS}.text_net_caption`, "Payslips: {payslips} · approvals: {approvals}", { payslips: counts.payslips, approvals: counts.approvals }) : (d.counts.message ?? "")} />
+        <MoneyKpi icon={<Banknote size={18} aria-hidden="true" />} label={t(NS, "content_text_75")} minor={selected?.grossMinor ?? null} money={money} missing={missing}
+          caption={selected ? t(NS, "text_gross_caption", { code: selected.displayCode }) : (d.counts.message ?? "")} />
+        <MoneyKpi icon={<Landmark size={18} aria-hidden="true" />} label={t(NS, "content_text_79")} minor={selected?.netMinor ?? null} money={money} missing={missing}
+          caption={counts ? t(NS, "text_net_caption", { payslips: counts.payslips, approvals: counts.approvals }) : (d.counts.message ?? "")} />
         <div className={shared.kpiTile}>
           <div className={shared.kpiTopRow}><div className={`${shared.kpiIconSquircle} ${shared.kpiIconSky}`}><ShieldCheck size={18} aria-hidden="true" /></div></div>
-          <div className={shared.kpiValueRow}><span className={styles.kpiValueMuted}>{t(`${NS}.text_not_available`, "Not available")}</span></div>
-          <span className={shared.kpiLabel}>{t(`${NS}.content_text_83`, "Statutory liability")}</span>
-          <span className={styles.kpiCaption}>{t(`${NS}.text_statutory_unavailable`, "This console does not receive the run's statutory deduction totals yet.")}</span>
+          <div className={shared.kpiValueRow}><span className={styles.kpiValueMuted}>{t(NS, "text_not_available")}</span></div>
+          <span className={shared.kpiLabel}>{t(NS, "content_text_83")}</span>
+          <span className={styles.kpiCaption}>{t(NS, "text_statutory_unavailable")}</span>
         </div>
         <div className={shared.kpiTile}>
           <div className={shared.kpiTopRow}><div className={`${shared.kpiIconSquircle} ${counts && counts.anomaliesOpen > 0 ? shared.kpiIconCoral : ""}`}><AlertOctagon size={18} aria-hidden="true" /></div></div>
           <div className={shared.kpiValueRow}>
-            {counts ? <span className={shared.kpiValue}>{formatNumber(counts.anomaliesOpen, locale)}</span> : <span className={styles.kpiValueMuted}>{t(`${NS}.text_not_available`, "Not available")}</span>}
-            {counts && <span className={`${shared.kpiDelta} ${counts.anomaliesOpen > 0 ? shared.deltaRisk : shared.deltaPositive}`}>{t(`${NS}.text_of_total`, "of {total}", { total: formatNumber(counts.anomaliesTotal, locale) })}</span>}
+            {counts ? <span className={shared.kpiValue}>{formatNumber(counts.anomaliesOpen, locale)}</span> : <span className={styles.kpiValueMuted}>{t(NS, "text_not_available")}</span>}
+            {counts && <span className={`${shared.kpiDelta} ${counts.anomaliesOpen > 0 ? shared.deltaRisk : shared.deltaPositive}`}>{t(NS, "text_of_total", { total: formatNumber(counts.anomaliesTotal, locale) })}</span>}
           </div>
-          <span className={shared.kpiLabel}>{t(`${NS}.content_text_87`, "Open exceptions")}</span>
+          <span className={shared.kpiLabel}>{t(NS, "content_text_87")}</span>
           <span className={styles.kpiCaption}>{counts ? severities : d.counts.message}</span>
         </div>
       </div>
       <PartialNotice sources={d.unavailableSources} />
-      {selected && !money && <p className={styles.warn} role="note">{t(`${NS}.text_bad_currency`, "The run's currency {currency} is not recognised, so amounts are not shown.", { currency: selected.currency })}</p>}
+      {selected && !money && <p className={styles.warn} role="note">{t(NS, "text_bad_currency", { currency: selected.currency })}</p>}
 
       <div className={shared.grid12}>
-        <ChartCard span={8} title={t(`${NS}.content_text_89`, "Why the cost moved")} source={d.variance}
-          subtitle={d.variance.value ? t(`${NS}.text_bridge_sub`, "{prior} to {current} gross bridge", { prior: d.variance.value.priorPeriodLabel, current: d.variance.value.currentPeriodLabel }) : undefined}>
-          {options?.bridge && <NucleusChart option={options.bridge} style={{ height: 260, width: "100%" }} />}
+        <ChartCard span={8} title={t(NS, "content_text_89")} source={d.variance}
+          subtitle={d.variance.value ? t(NS, "text_bridge_sub", { prior: d.variance.value.priorPeriodLabel, current: d.variance.value.currentPeriodLabel }) : undefined}>
+          {options?.bridge && <NucleusChart option={options.bridge} className={own.dynHeightWidth}  />}
           {d.variance.value && d.variance.value.omitted.length > 0 && (
-            <ul className={styles.omittedList} aria-label={t(`${NS}.text_not_drawn`, "Not drawn separately")}>
+            <ul className={styles.omittedList} aria-label={t(NS, "text_not_drawn")}>
               {d.variance.value.omitted.map((o) => <li key={o.category}><strong>{t(`${NS}.bridge_${slug(o.category)}`, o.category)}</strong>: {o.reason}</li>)}
             </ul>
           )}
         </ChartCard>
-        <ChartCard span={4} title={t(`${NS}.content_text_91`, "Cost composition")} source={d.composition}
-          subtitle={selected ? t(`${NS}.text_composition_sub`, "{period} gross by component", { period: selected.periodLabel }) : undefined}>
-          {options?.donut && <NucleusChart option={options.donut} style={{ height: 260, width: "100%" }} />}
+        <ChartCard span={4} title={t(NS, "content_text_91")} source={d.composition}
+          subtitle={selected ? t(NS, "text_composition_sub", { period: selected.periodLabel }) : undefined}>
+          {options?.donut && <NucleusChart option={options.donut} className={own.dynHeightWidth}  />}
           {d.composition.value && !d.composition.value.tiesToRunGross && money && (
-            <p className={styles.warn} role="note">{t(`${NS}.text_composition_mismatch`, "Components sum to {lines}; the run stores {gross}. Recalculate the run before relying on this split.", { lines: money.exact(d.composition.value.componentTotalMinor), gross: d.composition.value.runGrossMinor === null ? missing : money.exact(d.composition.value.runGrossMinor) })}</p>
+            <p className={styles.warn} role="note">{t(NS, "text_composition_mismatch", { lines: money.exact(d.composition.value.componentTotalMinor), gross: d.composition.value.runGrossMinor === null ? missing : money.exact(d.composition.value.runGrossMinor) })}</p>
           )}
         </ChartCard>
       </div>
 
       <div className={shared.grid12}>
-        <ChartCard span={7} title={t(`${NS}.content_text_93`, "Exceptions to clear before lock")} subtitle={t(`${NS}.text_exceptions_sub`, "Raised by the payroll rules on this run")} source={d.exceptions} minHeight={200}>
+        <ChartCard span={7} title={t(NS, "content_text_93")} subtitle={t(NS, "text_exceptions_sub")} source={d.exceptions} minHeight={200}>
           <ExceptionsTable source={d.exceptions} busyId={busy}
-            onDecide={(row, disposition, reason) => act(row.id, `/api/v1/payroll-anomalies/${encodeURIComponent(row.id)}/resolve`, { disposition, resolution: reason }, t(`${NS}.text_decision_done`, "The decision was recorded against this run."))} />
+            onDecide={(row, disposition, reason) => act(row.id, `/api/v1/payroll-anomalies/${encodeURIComponent(row.id)}/resolve`, { disposition, resolution: reason }, t(NS, "text_decision_done"))} />
         </ChartCard>
-        <ChartCard span={5} title={t(`${NS}.content_text_126`, "Statutory calendar")} subtitle={t(`${NS}.content_text_127`, "PF, ESI, multi-state PT, TDS 24Q")} minHeight={200}
-          source={{ value: null, available: false, message: t(`${NS}.text_calendar_unavailable`, "Statutory due dates and filing status are not served to this console yet.") }}>
+        <ChartCard span={5} title={t(NS, "content_text_126")} subtitle={t(NS, "content_text_127")} minHeight={200}
+          source={{ value: null, available: false, message: t(NS, "text_calendar_unavailable") }}>
           {null}
         </ChartCard>
       </div>
 
       <div className={shared.grid12}>
-        <ChartCard span={6} title={t(`${NS}.content_text_152`, "Cost per employee by function")} subtitle={t(`${NS}.text_department_sub`, "Earnings per employee in this run, by department")} source={d.departments} minHeight={220}>
+        <ChartCard span={6} title={t(NS, "content_text_152")} subtitle={t(NS, "text_department_sub")} source={d.departments} minHeight={220}>
           {d.departments.value.length === 0
-            ? <p className={styles.empty}>{t(`${NS}.text_no_departments`, "This run has posted no earning lines yet.")}</p>
-            : options && <NucleusChart option={options.departments} style={{ height: 220, width: "100%" }} />}
+            ? <p className={styles.empty}>{t(NS, "text_no_departments")}</p>
+            : options && <NucleusChart option={options.departments} className={own.dynHeightWidth2}  />}
         </ChartCard>
-        <ChartCard span={6} title={t(`${NS}.content_text_154`, "Payroll accuracy trend")} subtitle={t(`${NS}.content_text_155`, "Off-cycle corrections per 1,000 payslips")} minHeight={220}
-          source={{ value: null, available: false, message: t(`${NS}.text_accuracy_unavailable`, "Correction runs are not linked to the payslips they correct, so an accuracy rate cannot be computed yet.") }}>
+        <ChartCard span={6} title={t(NS, "content_text_154")} subtitle={t(NS, "content_text_155")} minHeight={220}
+          source={{ value: null, available: false, message: t(NS, "text_accuracy_unavailable") }}>
           {null}
         </ChartCard>
       </div>

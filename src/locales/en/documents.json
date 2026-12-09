@@ -1,0 +1,139 @@
+{
+  "payslip": {
+    "title": "Payslip for {period}",
+    "employeeName": "Employee name",
+    "employeeCode": "Employee code",
+    "designation": "Designation",
+    "department": "Department",
+    "location": "Location",
+    "joiningDate": "Date of joining",
+    "bankAccount": "Bank account",
+    "pan": "PAN",
+    "uan": "UAN",
+    "esiNumber": "ESI number",
+    "payDays": "Pay days",
+    "lopDays": "Loss of pay days",
+    "earnings": "Earnings",
+    "deductions": "Deductions",
+    "description": "Description",
+    "amount": "Amount",
+    "grossEarnings": "Gross earnings",
+    "totalDeductions": "Total deductions",
+    "netPay": "Net pay",
+    "netPayInWords": "Net pay in words",
+    "employerContributions": "Employer contributions",
+    "notRecorded": "-",
+    "systemGenerated": "This is a system-generated payslip and does not require a signature.",
+    "generatedOn": "Generated on {date}",
+    "documentRef": "Document {ref}",
+    "cin": "CIN",
+    "pf": "PF code",
+    "esi": "ESI code",
+    "gstin": "GSTIN",
+    "pan_company": "PAN",
+    "tan": "TAN",
+    "pt": "PT registration"
+  },
+  "letter": {
+    "date": "Date",
+    "reference": "Ref",
+    "to": "To",
+    "subject": "Subject",
+    "dear": "Dear {name},",
+    "closing": "Yours sincerely,",
+    "forCompany": "For {company}",
+    "authorisedSignatory": "Authorised signatory",
+    "registeredOffice": "Registered office",
+    "cin": "CIN",
+    "page": "Page {page} of {total}",
+    "generatedOn": "Generated on {date}"
+  },
+  "words": {
+    "and": "and",
+    "only": "only",
+    "zero": "Zero",
+    "ones": [
+      "",
+      "One",
+      "Two",
+      "Three",
+      "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight",
+      "Nine",
+      "Ten",
+      "Eleven",
+      "Twelve",
+      "Thirteen",
+      "Fourteen",
+      "Fifteen",
+      "Sixteen",
+      "Seventeen",
+      "Eighteen",
+      "Nineteen"
+    ],
+    "tens": [
+      "",
+      "",
+      "Twenty",
+      "Thirty",
+      "Forty",
+      "Fifty",
+      "Sixty",
+      "Seventy",
+      "Eighty",
+      "Ninety"
+    ],
+    "hundred": "Hundred",
+    "thousand": "Thousand",
+    "lakh": "Lakh",
+    "crore": "Crore",
+    "million": "Million",
+    "billion": "Billion",
+    "currency": {
+      "INR": {
+        "major": "Rupees",
+        "minor": "Paise"
+      },
+      "USD": {
+        "major": "US Dollars",
+        "minor": "Cents"
+      },
+      "EUR": {
+        "major": "Euro",
+        "minor": "Cents"
+      },
+      "GBP": {
+        "major": "Pounds",
+        "minor": "Pence"
+      },
+      "SGD": {
+        "major": "Singapore Dollars",
+        "minor": "Cents"
+      },
+      "AED": {
+        "major": "Dirhams",
+        "minor": "Fils"
+      },
+      "AUD": {
+        "major": "Australian Dollars",
+        "minor": "Cents"
+      },
+      "CAD": {
+        "major": "Canadian Dollars",
+        "minor": "Cents"
+      }
+    }
+  },
+  "policy": {
+    "version": "Version {version}",
+    "effectiveFrom": "Effective from",
+    "status": "Status",
+    "owner": "Policy owner",
+    "reference": "Reference",
+    "coverNote": "This policy is issued by {company} and applies to all employees of the company. The controlled copy is the one held by Human Resources.",
+    "active": "In force"
+  }
+}

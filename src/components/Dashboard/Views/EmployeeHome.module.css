@@ -3,7 +3,7 @@
 .hub { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.85rem 1.15rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-raise); }
 .hubLabel { display: inline-flex; align-items: center; gap: 0.35rem; margin-inline-end: 0.25rem; font-size: 12.5px; font-weight: 700; color: var(--status-ok); text-transform: uppercase; letter-spacing: 0.04em; }
 
-.chip { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 28px; padding: 0.38rem 0.75rem; border-radius: var(--r-control); border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+.chip { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 28px; padding: 0.38rem 0.75rem; border-radius: var(--r-control); border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: var(--fs-2xs); font-weight: 600; cursor: pointer; }
 .chip:focus-visible, .action:focus-visible, .primary:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 .chip:disabled, .action:disabled, .primary:disabled { opacity: 0.55; cursor: not-allowed; }
 .chipOk { background: var(--status-ok-wash); border-color: color-mix(in srgb, var(--status-ok) 35%, transparent); color: var(--status-ok); font-weight: 700; }
@@ -27,7 +27,7 @@
 .netValue { color: var(--status-ok); }
 .divider { height: 1px; background: var(--line); margin: 0.25rem 0; }
 .noteBox { margin-top: 0.5rem; padding: 0.55rem 0.75rem; background: var(--card-2); border: 1px solid var(--line); border-radius: var(--r-data); font-size: 12.5px; color: var(--text-2); line-height: 1.4; }
-.noteTitle { display: flex; align-items: center; gap: 0.45rem; font-size: 0.75rem; font-weight: 700; color: var(--text); margin-bottom: 0.25rem; }
+.noteTitle { display: flex; align-items: center; gap: 0.45rem; font-size: var(--fs-2xs); font-weight: 700; color: var(--text); margin-bottom: 0.25rem; }
 .empty { margin: auto; text-align: center; font-size: 0.8rem; color: var(--text-2); max-width: 360px; }
 
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.5rem; padding: 0.65rem; background: var(--card-2); border: 1px solid var(--line); border-radius: var(--r-data); }
@@ -42,11 +42,11 @@
 .totals { display: flex; align-items: baseline; gap: 1.25rem; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); }
 .totalValue { font-size: 0.9rem; color: var(--status-ok); }
 .actions { display: flex; align-items: center; gap: 0.5rem; }
-.action { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 28px; padding: 0.4rem 0.8rem; border-radius: var(--r-control); border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: 0.76rem; font-weight: 600; cursor: pointer; }
-.primary { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 28px; padding: 0.4rem 0.9rem; border-radius: var(--r-control); border: 1px solid var(--status-ok); background: var(--status-ok); color: var(--card); font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+.action { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 28px; padding: 0.4rem 0.8rem; border-radius: var(--r-control); border: 1px solid var(--line); background: var(--card-2); color: var(--text); font-size: var(--fs-2xs); font-weight: 600; cursor: pointer; }
+.primary { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 28px; padding: 0.4rem 0.9rem; border-radius: var(--r-control); border: 1px solid var(--status-ok); background: var(--status-ok); color: var(--card); font-size: var(--fs-2xs); font-weight: 700; cursor: pointer; }
 
 .bar { display: flex; flex-direction: column; gap: 0.3rem; }
-.barHead { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.76rem; color: var(--text); }
+.barHead { display: flex; justify-content: space-between; gap: 0.5rem; font-size: var(--fs-2xs); color: var(--text); }
 .barHead span { font-weight: 600; }
 .track { height: 7px; background: var(--card-2); border-radius: var(--r-pill); overflow: hidden; }
 .fill { --pct: 0; height: 100%; width: calc(var(--pct) * 1%); border-radius: inherit; background: var(--status-ok); }
@@ -67,10 +67,10 @@
 .personText { display: flex; flex-direction: column; gap: 0.15rem; }
 .personName { display: flex; align-items: center; gap: 0.45rem; color: var(--text); font-size: 0.9rem; font-weight: 700; }
 .tag { font-size: 12.5px; padding: 0.1rem 0.4rem; border-radius: var(--r-pill); background: var(--status-ok-wash); color: var(--status-ok); font-weight: 700; }
-.facts { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: 0.76rem; color: var(--text-2); }
+.facts { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; font-size: var(--fs-2xs); color: var(--text-2); }
 .facts strong { color: var(--text); }
 .pod { display: flex; flex-direction: column; gap: 0.55rem; margin: 0; padding: 0; list-style: none; max-height: 320px; overflow-y: auto; }
-.podRow { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.78rem; }
+.podRow { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: var(--fs-2xs); }
 .podWho { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
 .podName { color: var(--text); font-weight: 600; }
 .podRole { color: var(--text-3); font-size: 12.5px; }
@@ -85,4 +85,10 @@
 
 @media (max-width: 700px) {
   .days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Classes added after the last commit. */
+.dynHeightWidth {
+  height: 210px;
+  width: 100%;
 }

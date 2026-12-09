@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { entitlementForApiPath } from "@/lib/entitlements/routes";
-import { usesRedesign } from "@/lib/ui-mode";
 import { formatCompact, formatValue } from "@/modules/dashboards/format";
 import type { Access } from "@/server/platform/access";
 import {
@@ -52,7 +51,7 @@ describe("dashboard figures", () => {
     expect(formatValue(13.94, "percent")).toBe("13.9%");
     expect(formatCompact(1284)).toBe("1,284");
     expect(formatCompact(4625000, "money")).toMatch(/^₹46\.3L$|^₹4\.6M$/);
-    expect(formatValue(null)).toBe("—");
+    expect(formatValue(null)).toBe("Not available");
   });
 });
 
@@ -61,22 +60,26 @@ describe("dashboard access", () => {
     expect(openableBoards(access(["employee.read", "attendance.read"]))).toEqual(["s7", "s8"]);
     expect(openableBoards(access(["payroll.read"]))).toEqual(["s5", "s7", "s8"]);
     expect(openableBoards(access(["hr.lifecycle.read", "employee.write", "attendance.write"]))).toEqual(["s1", "s2", "s3", "s4", "s6", "s7", "s8", "s9"]);
-    expect(openableBoards(access([], ["super_admin"]))).toEqual([...BOARD_IDS]);
+    // D5 (ADR-0018): a role code alone grants nothing here; the owner's implicit permissions are expanded when the
+    // access context is loaded (tenant-context), and a tenant role coded super_admin no longer bypasses checks.
+    expect(openableBoards(access([], ["super_admin"]))).toEqual(["s7", "s8"]);
     expect(canOpenBoard(access(["employee.read"]), "s1")).toBe(false);
+  });
+
+  it("opens the asset operations board only with the asset team permission", () => {
+    expect(canOpenBoard(access(["employee.read", "workforce.assets.team.read"]), "s11")).toBe(true);
+    expect(canOpenBoard(access(["employee.read", "employee.write"]), "s11")).toBe(false);
+    expect(openableBoards(access(["workforce.assets.team.read"]))).toContain("s11");
   });
 
   it("knows every board id and guards each API path by its own entitlement", () => {
     expect(isBoardId("s10")).toBe(true);
-    expect(isBoardId("s11")).toBe(false);
+    expect(isBoardId("s11")).toBe(true);
+    expect(isBoardId("s12")).toBe(false);
     for (const board of BOARD_IDS) {
       expect(BOARD_DEFINITIONS[board].title.length).toBeGreaterThan(3);
       expect(entitlementForApiPath(`/api/v1/dashboards/${board}`)).toMatchObject({ key: `dashboards.${board}` });
     }
     expect(entitlementForApiPath("/api/v1/dashboards/filters")).toMatchObject({ key: "dashboards" });
-  });
-
-  it("shows the redesigned dashboards only in Redesigned mode", () => {
-    expect(usesRedesign("classic", "dashboards")).toBe(false);
-    expect(usesRedesign("redesigned", "dashboards")).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useState, type ReactNode } from "react";
 import PeopleAltOutlined from "@mui/icons-material/PeopleAltOutlined";
 import AccessTimeOutlined from "@mui/icons-material/AccessTimeOutlined";
@@ -25,6 +26,9 @@ import CopilotTab from "./analytics-view/CopilotTab";
 import CustomReportTab, { PERIOD_LABELS } from "./analytics-view/CustomReportTab";
 import CapabilityTab from "./analytics-view/CapabilityTab";
 import styles from "./AnalyticsView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
+import OverflowTabs from "@/components/Common/OverflowTabs";
+import iconSize from "@/styles/icon-size.module.css";
 
 type Tab = "people" | "workforce" | "payroll" | "talent" | "copilot" | "custom" | "mis" | "operational";
 type Toast = (title: string, message: string, type?: string) => void;
@@ -45,14 +49,14 @@ const SUB_FEATURE_TAB: Record<string, Tab> = {
 };
 
 const TABS: Array<{ id: Tab; key: string; fallback: string; icon: ReactNode }> = [
-  { id: "people", key: "text_people_intelligence", fallback: "People Intelligence", icon: <PeopleAltOutlined sx={{ fontSize: 16 }} /> },
-  { id: "workforce", key: "text_workforce_ops", fallback: "Workforce & Ops", icon: <AccessTimeOutlined sx={{ fontSize: 16 }} /> },
-  { id: "payroll", key: "text_payroll_analytics", fallback: "Payroll Analytics", icon: <AccountBalanceWalletOutlined sx={{ fontSize: 16 }} /> },
-  { id: "talent", key: "text_talent_funnel", fallback: "Talent Funnel", icon: <HowToRegOutlined sx={{ fontSize: 16 }} /> },
-  { id: "copilot", key: "text_ai_copilot_studio", fallback: "AI Copilot Studio", icon: <AutoAwesomeOutlined sx={{ fontSize: 16 }} /> },
-  { id: "custom", key: "text_custom_reports", fallback: "Custom Reports", icon: <AssessmentOutlined sx={{ fontSize: 16 }} /> },
-  { id: "mis", key: "text_mis_master_hub", fallback: "MIS Master Hub", icon: <SummarizeOutlined sx={{ fontSize: 16 }} /> },
-  { id: "operational", key: "text_mci_engine", fallback: "MCI Engine", icon: <SpeedOutlined sx={{ fontSize: 16 }} /> },
+  { id: "people", key: "text_people_intelligence", fallback: "People Intelligence", icon: <PeopleAltOutlined className={iconSize.s16} /> },
+  { id: "workforce", key: "text_workforce_ops", fallback: "Workforce & Ops", icon: <AccessTimeOutlined className={iconSize.s16} /> },
+  { id: "payroll", key: "text_payroll_analytics", fallback: "Payroll Analytics", icon: <AccountBalanceWalletOutlined className={iconSize.s16} /> },
+  { id: "talent", key: "text_talent_funnel", fallback: "Talent Funnel", icon: <HowToRegOutlined className={iconSize.s16} /> },
+  { id: "copilot", key: "text_ai_copilot_studio", fallback: "AI Copilot Studio", icon: <AutoAwesomeOutlined className={iconSize.s16} /> },
+  { id: "custom", key: "text_custom_reports", fallback: "Custom Reports", icon: <AssessmentOutlined className={iconSize.s16} /> },
+  { id: "mis", key: "text_mis_master_hub", fallback: "MIS Master Hub", icon: <SummarizeOutlined className={iconSize.s16} /> },
+  { id: "operational", key: "text_mci_engine", fallback: "MCI Engine", icon: <SpeedOutlined className={iconSize.s16} /> },
 ];
 
 const NEEDS_INSIGHTS = new Set<Tab>(["people", "workforce", "payroll", "talent", "operational"]);
@@ -89,22 +93,22 @@ export default function AnalyticsView({ onNavigate, activeSubFeature = "analytic
     <div className={styles.container}>
       <div className={styles.headerRow}>
         <div className={styles.titleBlock}>
-          <h2>{t(`${NS}.text_people_intelligence_predictive_ai_studio`, "People Intelligence & Predictive AI Studio")}</h2>
+          <h2><NavPageTitle fallback={t(`${NS}.text_people_intelligence_predictive_ai_studio`, "People Intelligence & Predictive AI Studio")} /></h2>
           <p>{t(`${NS}.text_enterprise_workforce_telemetry_wage_bill`, "Enterprise workforce telemetry, wage bill analytics, talent funnel velocity, and autonomous agent reasoning.")}</p>
         </div>
         <div className={styles.headerActions}>
           <button type="button" className={styles.btnSecondary} onClick={reload} disabled={state.status === "loading"}>
-            <RefreshOutlined sx={{ fontSize: 16 }} />
+            <RefreshOutlined className={iconSize.s16} />
             {t(`${NS}.text_sync_telemetry`, "Sync Telemetry")}
           </button>
           <button type="button" className={styles.btnPrimary} onClick={() => setActiveTab("custom")}>
-            <DownloadOutlined sx={{ fontSize: 16 }} />
+            <DownloadOutlined className={iconSize.s16} />
             {t(`${NS}.text_export_reports`, "Export Reports")}
           </button>
         </div>
       </div>
 
-      <div className={styles.tabNav} role="tablist" aria-label={t(`${NS}.label_analytics_sections`, "Analytics sections")}>
+      <OverflowTabs className={styles.tabNav} aria-label={t(`${NS}.label_analytics_sections`, "Analytics sections")}>
         {TABS.map((tab) => (
           <button key={tab.id} type="button" role="tab" aria-selected={activeTab === tab.id}
             className={`${styles.tabBtn} ${activeTab === tab.id ? styles.activeTab : ""}`} onClick={() => setActiveTab(tab.id)}>
@@ -112,23 +116,17 @@ export default function AnalyticsView({ onNavigate, activeSubFeature = "analytic
             {t(`${NS}.${tab.key}`, tab.fallback)}
           </button>
         ))}
-      </div>
+      </OverflowTabs>
 
       {NEEDS_INSIGHTS.has(activeTab) && (
         <div className={styles.filterRow}>
-          <div className={styles.field}>
-            <label htmlFor="analytics-period">{t(`${NS}.text_date_range`, "Date Range")}</label>
-            <select id="analytics-period" className={styles.select} value={period} onChange={(e) => setPeriod(e.target.value as AnalyticsPeriod)}>
-              {ANALYTICS_PERIODS.map((key) => <option key={key} value={key}>{t(`${NS}.${PERIOD_LABELS[key][0]}`, PERIOD_LABELS[key][1])}</option>)}
-            </select>
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="analytics-department">{t(`${NS}.text_department_scope`, "Department Scope")}</label>
-            <select id="analytics-department" className={styles.select} value={department} onChange={(e) => setDepartment(e.target.value)}>
-              <option value="">{t(`${NS}.text_all_departments`, "All Departments")}</option>
-              {(data?.departments ?? (department ? [department] : [])).map((name) => <option key={name} value={name}>{name}</option>)}
-            </select>
-          </div>
+          <FilledField as="select" compact className={styles.filterField} id="analytics-period" label={t(`${NS}.text_date_range`, "Date Range")} value={period} onChange={(e) => setPeriod(e.target.value as AnalyticsPeriod)}>
+            {ANALYTICS_PERIODS.map((key) => <option key={key} value={key}>{t(`${NS}.${PERIOD_LABELS[key][0]}`, PERIOD_LABELS[key][1])}</option>)}
+          </FilledField>
+          <FilledField as="select" compact className={styles.filterField} id="analytics-department" label={t(`${NS}.text_department_scope`, "Department Scope")} value={department} onChange={(e) => setDepartment(e.target.value)}>
+            <option value="">{t(`${NS}.text_all_departments`, "All Departments")}</option>
+            {(data?.departments ?? (department ? [department] : [])).map((name) => <option key={name} value={name}>{name}</option>)}
+          </FilledField>
           {data && (
             <span className={styles.rowSub}>
               {t(`${NS}.text_window`, "{from} to {to}", { from: data.window.from, to: data.window.to })}

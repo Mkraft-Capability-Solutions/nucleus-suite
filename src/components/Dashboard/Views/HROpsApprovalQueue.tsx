@@ -1,10 +1,12 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { Fragment, useCallback, useEffect, useId, useState } from "react";
 import { useHRMS } from "@/context/HRMSContext";
 import type { Source } from "@/lib/cockpits/source-types";
 import { ChartCard, useT } from "../cockpit/CockpitParts";
 import shared from "../DashboardShared.module.css";
+import { FilledFieldFrame } from "@/components/Common/FilledField";
 import styles from "./HROpsConsole.module.css";
 
 /**
@@ -138,10 +140,10 @@ export default function HROpsApprovalQueue({ span }: { span: 4 | 5 | 6 | 7 | 8 |
       {state.status === "loading" && <div className={styles.empty} role="status">{t(`${NS}.text_queue_loading`, "Loading your approval queue…")}</div>}
       {state.status === "ready" && state.items.length === 0 && <div className={styles.empty}>{t(`${NS}.text_queue_empty`, "Nothing is waiting on you.")}</div>}
       {state.status === "ready" && state.items.length > 0 && (
-        <div className={styles.scroll}>
+        <PagedRows rows={state.items}>{(pageRows, pager) => (<><div className={styles.scroll}>
           <table className={shared.dataTable}>
             <tbody>
-              {state.items.map((item) => {
+              {pageRows.map((item) => {
                 const active = draft?.itemId === item.id ? draft : null;
                 return (
                   <Fragment key={item.id}>
@@ -155,7 +157,7 @@ export default function HROpsApprovalQueue({ span }: { span: 4 | 5 | 6 | 7 | 8 |
                           <span className={`${shared.pillBadge} ${shared.pillSlate}`}>{t(`${NS}.text_status_${item.status}`, humanise(item.status))}</span>
                           {item.actions.length === 0 && <span className={styles.secondaryText}>{t(`${NS}.text_no_actions`, "No decision available")}</span>}
                           {item.actions.map((action) => (
-                            <button
+                            <button data-intent={POSITIVE.has(action) ? "success" : NEGATIVE.has(action) ? "danger" : undefined}
                               key={action}
                               type="button"
                               className={`${styles.actionBtn} ${POSITIVE.has(action) ? styles.actionPositive : NEGATIVE.has(action) ? styles.actionNegative : ""} ${active?.action === action ? styles.actionActive : ""}`}
@@ -173,32 +175,31 @@ export default function HROpsApprovalQueue({ span }: { span: 4 | 5 | 6 | 7 | 8 |
                       <tr className={styles.decisionRow}>
                         <td colSpan={2}>
                           <form className={styles.decision} onSubmit={(event) => { event.preventDefault(); void submit(item, active); }}>
-                            <label className={styles.decisionLabel} htmlFor={`${reasonId}-${item.id}`}>
-                              {t(`${NS}.text_reason_label`, "Reason for “{action}” *", { action: actionLabel(active.action) })}
-                            </label>
                             <div className={styles.decisionControls}>
-                              <input
-                                id={`${reasonId}-${item.id}`}
-                                className={styles.reasonInput}
-                                value={active.reason}
-                                minLength={MIN_REASON}
-                                maxLength={1000}
-                                required
-                                aria-required="true"
-                                aria-invalid={active.error !== null}
-                                aria-describedby={active.error ? `${reasonId}-${item.id}-error` : undefined}
-                                disabled={active.submitting}
-                                onChange={(event) => { const reason = event.target.value; setDraft((d) => (d ? { ...d, reason, error: null } : d)); }}
-                                autoFocus
-                              />
-                              <button type="submit" className={styles.confirmBtn} disabled={active.submitting || active.reason.trim().length < MIN_REASON}>
+                              {/* The locale label already carries the required marker, so `required` is set on the control, not the frame. */}
+                              <FilledFieldFrame compact className={styles.reasonField} id={`${reasonId}-${item.id}`} error={active.error ?? undefined}
+                                label={t(`${NS}.text_reason_label`, "Reason for “{action}” *", { action: actionLabel(active.action) })}>
+                                {(control) => (
+                                  <input
+                                    {...control}
+                                    value={active.reason}
+                                    minLength={MIN_REASON}
+                                    maxLength={1000}
+                                    required
+                                    aria-required="true"
+                                    disabled={active.submitting}
+                                    onChange={(event) => { const reason = event.target.value; setDraft((d) => (d ? { ...d, reason, error: null } : d)); }}
+                                    autoFocus
+                                  />
+                                )}
+                              </FilledFieldFrame>
+                              <button data-intent={POSITIVE.has(active.action) ? "success" : NEGATIVE.has(active.action) ? "danger" : "primary"} type="submit" className={styles.confirmBtn} disabled={active.submitting || active.reason.trim().length < MIN_REASON}>
                                 {active.submitting ? t(`${NS}.text_submitting`, "Recording…") : t(`${NS}.text_confirm`, "Confirm")}
                               </button>
                               <button type="button" className={styles.actionBtn} disabled={active.submitting} onClick={() => setDraft(null)}>
                                 {t(`${NS}.text_cancel`, "Cancel")}
                               </button>
                             </div>
-                            {active.error && <p id={`${reasonId}-${item.id}-error`} className={styles.decisionError} role="alert">{active.error}</p>}
                           </form>
                         </td>
                       </tr>
@@ -208,7 +209,7 @@ export default function HROpsApprovalQueue({ span }: { span: 4 | 5 | 6 | 7 | 8 |
               })}
             </tbody>
           </table>
-        </div>
+        </div>{pager}</>)}</PagedRows>
       )}
     </ChartCard>
   );

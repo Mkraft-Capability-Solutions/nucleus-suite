@@ -12,5 +12,13 @@
   "timeOrder": "L'heure de fin doit être postérieure à l'heure de début.",
   "submission": "L'opération n'a pas pu être effectuée.",
   "requiredGeneric": "Veuillez renseigner ce champ obligatoire.",
-  "saving": "Enregistrement…"
+  "saving": "Enregistrement…",
+  "phone": "{label} doit être un numéro de mobile ou de téléphone valide.",
+  "mobileEmail": "{label} doit être un numéro de mobile ou une adresse e-mail valide.",
+  "pan": "{label} doit être un PAN valide de 10 caractères (p. ex. ABCDE1234F).",
+  "gstin": "{label} doit être un GSTIN valide de 15 caractères (p. ex. 29ABCDE1234F1Z5).",
+  "ifsc": "{label} doit être un code IFSC valide de 11 caractères (p. ex. HDFC0001234).",
+  "pin": "{label} doit être un code PIN valide à 6 chiffres.",
+  "cin": "{label} doit être un CIN ou LLPIN valide.",
+  "pastDate": "{label} doit être une date passée."
 }

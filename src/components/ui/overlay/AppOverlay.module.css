@@ -1,0 +1,132 @@
+/*
+ * Shared popup sizing. A popup is as tall as its content (up to --overlay-h-max) so it never shows blank space;
+ * only `xl` (wizards, tables, builders) is fixed at 90% x 90%. The backdrop dim + blur comes from the MUI theme.
+ * Tokens only.
+ */
+.modalPaper {
+  width: min(var(--overlay-w-md), calc(100vw - var(--overlay-gutter)));
+  max-width: calc(100vw - var(--overlay-gutter));
+  height: auto;
+  max-height: var(--overlay-h-max);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-overlay, var(--r-card));
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-overlay);
+}
+
+.sizeSm {
+  width: min(var(--overlay-w-sm), calc(100vw - var(--overlay-gutter)));
+}
+
+.sizeLg {
+  width: min(var(--overlay-w-lg), calc(100vw - var(--overlay-gutter)));
+}
+
+.sizeForm {
+  width: min(var(--overlay-w-lg), calc(100vw - var(--overlay-gutter)));
+  height: min(var(--overlay-h-form), var(--overlay-h-max));
+}
+
+.sizeXl {
+  width: var(--overlay-w-xl);
+  max-width: var(--overlay-w-xl);
+  height: var(--overlay-h-max);
+}
+
+.drawerContainer {
+  justify-content: flex-end;
+  align-items: stretch;
+}
+
+.drawerPaper {
+  width: min(var(--overlay-w-sm), 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-start-start-radius: var(--r-overlay, var(--r-card));
+  border-end-start-radius: var(--r-overlay, var(--r-card));
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+  background: var(--card);
+  color: var(--text);
+  border-inline-start: 1px solid var(--line);
+  box-shadow: var(--shadow-overlay);
+}
+
+/* Sticky header/footer contract: the paper is a column, only the body scrolls (and only when it must). */
+.modalPaper > :global(.MuiDialogTitle-root),
+.drawerPaper > :global(.MuiDialogTitle-root),
+.modalPaper > :global(.MuiDialogActions-root),
+.drawerPaper > :global(.MuiDialogActions-root) {
+  flex: 0 0 auto;
+}
+
+.modalPaper > :global(.MuiDialogTitle-root),
+.drawerPaper > :global(.MuiDialogTitle-root) {
+  border-bottom: 1px solid var(--line);
+}
+
+.modalPaper > :global(.MuiDialogActions-root),
+.drawerPaper > :global(.MuiDialogActions-root) {
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+
+.modalPaper > :global(.MuiDialogContent-root),
+.drawerPaper > :global(.MuiDialogContent-root),
+.modalPaper > form,
+.drawerPaper > form {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.modalPaper > form,
+.drawerPaper > form {
+  display: flex;
+  flex-direction: column;
+}
+
+.modalPaper > form > :global(.MuiDialogContent-root),
+.drawerPaper > form > :global(.MuiDialogContent-root) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Phones: popups become a bottom sheet as tall as their content; xl and drawers take the whole screen. */
+@media (max-width: 600px) {
+  .modalContainer {
+    align-items: flex-end;
+  }
+
+  .modalPaper,
+  .sizeSm,
+  .sizeLg {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: calc(100dvh - var(--overlay-gutter));
+    border-radius: var(--r-overlay, var(--r-card)) var(--r-overlay, var(--r-card)) 0 0;
+    border: 0;
+  }
+
+  .sizeForm,
+  .sizeXl,
+  .drawerPaper {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+}

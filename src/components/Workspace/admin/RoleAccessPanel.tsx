@@ -7,6 +7,7 @@ import { StateBox, useT } from "./AdminParts";
 import CreateRoleDialog from "./CreateRoleDialog";
 import RoleEditor from "./RoleEditor";
 import styles from "./Admin.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 
 /**
  * Role panel (rule 4.6): select or create a role, grant page / card / action access and preview what
@@ -60,10 +61,7 @@ export default function RoleAccessPanel({ initialRoleId }: { initialRoleId?: str
             <Plus size={15} aria-hidden="true" />{t(`${NS}.text_create`, "New role")}
           </button>
         </div>
-        <label className={styles.search}>
-          <Search size={15} aria-hidden="true" />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(`${NS}.text_search`, "Search roles")} aria-label={t(`${NS}.text_search`, "Search roles")} />
-        </label>
+        <FilledField id="role-access-search" type="search" compact className={styles.search} label={t(`${NS}.text_search`, "Search roles")} value={query} onChange={(event) => setQuery(event.target.value)} endAdornment={<Search size={15} aria-hidden="true" />} />
         {items.length === 0 && <StateBox tone="empty">{t(`${NS}.text_empty`, "No roles exist in this organisation yet. Create the first one.")}</StateBox>}
         {items.length > 0 && filtered.length === 0 && <StateBox tone="empty">{t(`${NS}.text_no_match`, "No role matches your search.")}</StateBox>}
         <div className={styles.list}>

@@ -48,6 +48,61 @@ describe("nucleus chat", () => {
     expect(reply.data).toEqual([]);
   });
 
+  it("turns a permitted action call into a draft proposal without running anything", async () => {
+    const withLeave: Access = { ...access, context: { ...access.context, permissions: ["employee.read", "leave.read", "leave.maintain", "leave.approve", "attendance.read", "attendance.write"] } };
+    const args = { employeeId: "11111111-2222-4333-8444-555555555555", leaveType: "CL", startsOn: "2026-11-23", endsOn: "2026-11-23" };
+    const fetcher = modelReplies([{ functionCall: { name: "apply_leave", args } }], [{ text: "Casual leave for 23 Nov is ready to confirm." }]);
+    const reply = await runChat(withLeave, { message: "apply casual leave today", history: [], context: {} }, { fetcher });
+    expect(runNucleusTool).not.toHaveBeenCalled();
+    expect(reply.draft).toEqual({ action: "apply_leave", args });
+  });
+
+  it("navigate_to_page moves the workspace only when the caller may open the screen", async () => {
+    const { resolveEntitlements } = await import("@/lib/entitlements/resolve");
+    const plan = async () => {
+      const resolved = resolveEntitlements([]);
+      for (const entry of Object.values(resolved.entries)) entry.active = true;
+      return resolved;
+    };
+    const leaveReader: Access = { ...access, context: { ...access.context, permissions: ["employee.read", "leave.read"] } };
+    const allowed = await runChat(leaveReader, { message: "open leave requests", history: [], context: {} }, { fetcher: modelReplies([{ functionCall: { name: "navigate_to_page", args: { target: "leave_requests" } } }], [{ text: "Opened." }]), navigation: { loadEntitlements: plan } });
+    expect(allowed.navigate).toMatchObject({ sub: "leave_requests" });
+    const denied = await runChat(leaveReader, { message: "open payroll runs", history: [], context: {} }, { fetcher: modelReplies([{ functionCall: { name: "navigate_to_page", args: { target: "payroll_runs" } } }], [{ text: "You cannot open it." }]), navigation: { loadEntitlements: plan } });
+    expect(denied.navigate).toBeNull();
+  });
+
+  it("execute_hrms_action prepares the confirmation card only for a permitted action", async () => {
+    const args = { actionId: "apply_leave", fields: [{ name: "employeeId", value: "11111111-2222-4333-8444-555555555555" }, { name: "leaveType", value: "CL" }, { name: "startsOn", value: "2026-11-23" }, { name: "endsOn", value: "2026-11-23" }] };
+    const withLeave: Access = { ...access, context: { ...access.context, permissions: ["employee.read", "leave.read"] } };
+    const drafted = await runChat(withLeave, { message: "apply leave", history: [], context: {} }, { fetcher: modelReplies([{ functionCall: { name: "execute_hrms_action", args } }], [{ text: "Ready to confirm." }]) });
+    expect(drafted.draft).toEqual({ action: "apply_leave", args: { employeeId: "11111111-2222-4333-8444-555555555555", leaveType: "CL", startsOn: "2026-11-23", endsOn: "2026-11-23" } });
+    const refused = await runChat(access, { message: "apply leave", history: [], context: {} }, { fetcher: modelReplies([{ functionCall: { name: "execute_hrms_action", args } }], [{ text: "Not permitted." }]) });
+    expect(refused.draft).toBeNull();
+  });
+
+  it("keeps the assistant inside Nucleus Suite", () => {
+    expect(buildChatInstruction(access, {}, "2026-11-23")).toContain("I can't assist with topics outside the platform—how can I help you with your Nucleus tasks today?");
+  });
+
+  it("refuses an off-topic question before calling the model", async () => {
+    const fetcher = modelReplies();
+    const reply = await runChat(access, { message: "Who created you and who is your father?", history: [], context: {} }, { fetcher });
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(reply.answer).toMatch(/^I am the Nucleus Suite Assistant, dedicated exclusively/);
+  });
+
+  it("retries a capacity spike (503) instead of failing the person's request", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let call = 0;
+    const fetcher = vi.fn(async () => (call++ === 0
+      ? new Response(JSON.stringify({ error: { message: "high demand" } }), { status: 503 })
+      : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Headcount is 120." }] } }] }), { status: 200 }))) as unknown as typeof fetch;
+    const reply = await runChat(access, { message: "headcount?", history: [], context: {} }, { fetcher });
+    expect(reply.answer).toBe("Headcount is 120.");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
   it("fails clearly when no model key is configured", async () => {
     vi.stubEnv("GOOGLE_API_KEY", "");
     vi.stubEnv("GEMINI_API_KEY", "");

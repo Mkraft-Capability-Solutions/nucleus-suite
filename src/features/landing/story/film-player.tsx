@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Play } from 'lucide-react';
 import { clamp, easeOut } from '../motion/scroll-engine';
 import { useScene } from '../motion/use-scene';
+import Image from 'next/image';
 
 const VIDEO_ID = 'JWUT7TPNULI';
 const POSTER = '/media/nucleus/nucleus-film-v1-poster.webp';
@@ -132,7 +133,7 @@ export function FilmPlayer({ labels, chips }: FilmPlayerProps): ReactNode {
       {started ? (
         <>
           {/* The poster covers the frame while the embed loads (idle shows the approved chips-on-stage design). */}
-          <img className="lp-film-poster" src={POSTER} alt="" width={1920} height={1080} decoding="async" />
+          <Image unoptimized className="lp-film-poster" src={POSTER} alt="" width={1920} height={1080} decoding="async" />
           <iframe
             key={take}
             ref={frameRef}

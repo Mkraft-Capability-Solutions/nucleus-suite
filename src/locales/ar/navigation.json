@@ -14,5 +14,640 @@
   "contractors": "المتعاقدون الخارجيون",
   "analytics": "التحليلات والتقارير",
   "settings": "إعدادات النظام",
-  "accessControl": "الصلاحيات والأمان"
+  "accessControl": "الصلاحيات والأمان",
+  "platformConsole": "وحدة تحكم المنصة",
+  "allCompanies": "جميع الشركات",
+  "companyUsers": "مستخدمو الشركة",
+  "allCompaniesDesc": "كل شركة عميلة وحالتها ووحداتها وميزاتها",
+  "companyUsersDesc": "أعضاء كل شركة عميلة وأدوارهم",
+  "organisation": "المؤسسة",
+  "screenBeingBuilt": "هذه الشاشة قيد الإنشاء",
+  "screenBeingBuiltBody": "{label} غير متاح بعد. لا يُعرض أي شيء في هذه الصفحة حتى تصبح الشاشة جاهزة.",
+  "studioCompaniesFailed": "تعذر تحميل الشركات.",
+  "studioCompany": "الشركة",
+  "studioOwnCompany": "مؤسستي",
+  "studioNoCompanies": "لا توجد شركات بعد.",
+  "studioStatus": "الحالة",
+  "studioMembers": "الأعضاء",
+  "studioMembersFailed": "تعذر تحميل الأعضاء.",
+  "studioRolesFailed": "تعذر تحميل الأدوار.",
+  "studioReadOnly": "أنت تعرض شركة أخرى. يغيّر مسؤولوها صلاحياتها؛ ويُسجَّل عرضك في سجل التدقيق.",
+  "studioRoles": "الأدوار",
+  "studioRole": "الدور",
+  "studioLoading": "جارٍ التحميل…",
+  "studioRetry": "إعادة المحاولة",
+  "studioNoMembers": "لا يوجد أعضاء في هذه الشركة بعد.",
+  "studioName": "الاسم",
+  "studioEmail": "البريد الإلكتروني",
+  "workflowStudioSubtitle": "صمّم وشغّل سير العمل المستخدمة في مؤسستك.",
+  "workflowStepsNotAvailable": "الخطوات غير متاحة · المشغّل: موظف جديد",
+  "masterData": "البيانات الرئيسية",
+  "masterDataDesc": "أنشئ البيانات المرجعية والرئيسية التي تحتاجها الشركة للعمل",
+  "accessRestricted": "الوصول مقيد",
+  "platformOnly": "هذه المنطقة مخصصة للمشرف العام.",
+  "tenantRequired": "أنشئ شركة أو اخترها لاستخدام هذه الوحدة.",
+  "menu": {
+    "home": {
+      "label": "الرئيسية",
+      "categories": {
+        "dashboards": "لوحات المعلومات",
+        "area_dashboards": "لوحات المجالات"
+      },
+      "screens": {
+        "my_day": {
+          "label": "يومي",
+          "description": "مهامك وحضورك وإجازاتك"
+        },
+        "my_team": {
+          "label": "فريقي",
+          "description": "الموافقات وحالة الفريق"
+        },
+        "hr_operations": {
+          "label": "عمليات الموارد البشرية",
+          "description": "قائمة المهام اليومية والاستثناءات"
+        },
+        "executive_overview": {
+          "label": "نظرة تنفيذية",
+          "description": "مؤشرات الأداء على مستوى الشركة"
+        },
+        "attendance": {
+          "label": "الحضور",
+          "description": "التواجد وتغطية المناوبات"
+        },
+        "hiring": {
+          "label": "التوظيف",
+          "description": "مسار التوظيف والعروض"
+        },
+        "payroll": {
+          "label": "الرواتب",
+          "description": "حالة المسير والتكلفة"
+        },
+        "performance": {
+          "label": "الأداء",
+          "description": "الأهداف والتقييمات"
+        },
+        "skills": {
+          "label": "المهارات",
+          "description": "خريطة القدرات"
+        },
+        "governance": {
+          "label": "الحوكمة",
+          "description": "سلامة الوصول والتدقيق"
+        }
+      }
+    },
+    "people": {
+      "label": "الأفراد",
+      "categories": {
+        "employees": "الموظفون",
+        "joining_to_exit": "من الالتحاق إلى المغادرة",
+        "organisation": "المؤسسة",
+        "company_setup": "إعداد الشركة",
+        "documents_help": "المستندات والمساعدة",
+        "reports": "التقارير"
+      },
+      "screens": {
+        "employee_directory": {
+          "label": "دليل الموظفين",
+          "description": "البحث عن الجميع وتصفيتهم"
+        },
+        "employee_profile": {
+          "label": "ملف الموظف",
+          "description": "السجل الكامل لموظف واحد"
+        },
+        "employee_alerts": {
+          "label": "تنبيهات الموظفين",
+          "description": "التحذيرات والإشارات"
+        },
+        "onboarding": {
+          "label": "التهيئة",
+          "description": "المنضمون الجدد والمهام"
+        },
+        "probation_reviews": {
+          "label": "مراجعات فترة التجربة",
+          "description": "التثبيتات المستحقة"
+        },
+        "resignations": {
+          "label": "الاستقالات",
+          "description": "الإشعارات وطلبات المغادرة"
+        },
+        "exit_clearance": {
+          "label": "إخلاء الطرف",
+          "description": "التسليم وبراءة الذمة"
+        },
+        "org_structure": {
+          "label": "الهيكل التنظيمي",
+          "description": "الأقسام وخطوط التبعية"
+        },
+        "positions": {
+          "label": "المناصب",
+          "description": "كل دور ومن يشغله"
+        },
+        "headcount_plan": {
+          "label": "خطة القوى العاملة",
+          "description": "المعتمد مقابل المشغول"
+        },
+        "workforce_planning": {
+          "label": "تخطيط القوى العاملة",
+          "description": "تخطيط أعداد الموظفين مستقبلاً"
+        },
+        "job_policy_assignment": {
+          "label": "تعيين الوظيفة والسياسة",
+          "description": "الدرجة والسياسة والموقع"
+        },
+        "legal_entities": {
+          "label": "الكيانات القانونية",
+          "description": "الشركات المسجلة"
+        },
+        "locations_sites": {
+          "label": "المواقع والمنشآت",
+          "description": "المكاتب والمصانع ومواقع العمل"
+        },
+        "documents": {
+          "label": "المستندات",
+          "description": "ملفات الموظفين والشركة"
+        },
+        "letters": {
+          "label": "الخطابات",
+          "description": "الخطابات الصادرة"
+        },
+        "policy_acknowledgements": {
+          "label": "الإقرار بالسياسات",
+          "description": "من قرأ ماذا"
+        },
+        "announcements": {
+          "label": "الإعلانات",
+          "description": "أخبار الشركة"
+        },
+        "hr_help_desk": {
+          "label": "مكتب مساعدة الموارد البشرية",
+          "description": "الأسئلة والتذاكر"
+        },
+        "self_service_requests": {
+          "label": "طلبات الخدمة الذاتية",
+          "description": "طلبات الموظفين الشائعة"
+        },
+        "people_reports": {
+          "label": "تقارير الأفراد",
+          "description": "السجل الرئيسي للموظفين وعددهم"
+        }
+      }
+    },
+    "time": {
+      "label": "الوقت والحضور",
+      "categories": {
+        "my_attendance": "حضوري",
+        "team_control": "الفريق والرقابة",
+        "shifts": "المناوبات",
+        "time_tracking": "تتبع الوقت",
+        "reports": "التقارير"
+      },
+      "screens": {
+        "check_in_out": {
+          "label": "تسجيل الدخول / الخروج",
+          "description": "البصمة مع الموقع"
+        },
+        "my_attendance": {
+          "label": "حضوري",
+          "description": "أيامي وساعاتي"
+        },
+        "day_detail": {
+          "label": "تفاصيل اليوم",
+          "description": "بصمات يوم واحد"
+        },
+        "attendance_overview": {
+          "label": "نظرة عامة على الحضور",
+          "description": "اليوم والاتجاهات"
+        },
+        "team_attendance": {
+          "label": "حضور الفريق",
+          "description": "سجل فريقي"
+        },
+        "exceptions": {
+          "label": "الاستثناءات",
+          "description": "بصمات فائتة وتأخير وانصراف مبكر"
+        },
+        "recalculation": {
+          "label": "إعادة الاحتساب",
+          "description": "إعادة احتساب الحضور"
+        },
+        "overtime": {
+          "label": "العمل الإضافي",
+          "description": "الساعات الإضافية والموافقات"
+        },
+        "gate_passes": {
+          "label": "تصاريح الخروج",
+          "description": "خروج قصير أثناء العمل"
+        },
+        "shifts": {
+          "label": "المناوبات",
+          "description": "مواعيد المناوبات وقواعدها"
+        },
+        "rosters_calendar": {
+          "label": "الجداول والتقويم",
+          "description": "من يعمل في أي مناوبة"
+        },
+        "timesheets": {
+          "label": "جداول الدوام",
+          "description": "الساعات على المشاريع"
+        },
+        "field_staff": {
+          "label": "الموظفون الميدانيون",
+          "description": "موظفون في تنقل"
+        },
+        "travel_on_duty": {
+          "label": "السفر والمهام الرسمية",
+          "description": "الرحلات وأيام المهام"
+        },
+        "time_reports": {
+          "label": "تقارير الوقت",
+          "description": "الحضور والاستراحات والعمل الإضافي"
+        }
+      }
+    },
+    "leave": {
+      "label": "الإجازات",
+      "categories": {
+        "requests": "الطلبات",
+        "balances_rules": "الأرصدة والقواعد",
+        "reports": "التقارير"
+      },
+      "screens": {
+        "leave_overview": {
+          "label": "نظرة عامة على الإجازات",
+          "description": "الغائبون والطلبات المعلقة"
+        },
+        "leave_requests": {
+          "label": "طلبات الإجازة",
+          "description": "التقديم والموافقة والإلغاء"
+        },
+        "comp_off": {
+          "label": "إجازة تعويضية",
+          "description": "إجازة مقابل أيام عمل إضافية"
+        },
+        "leave_encashment": {
+          "label": "صرف بدل الإجازات",
+          "description": "تحويل الإجازة إلى أجر"
+        },
+        "leave_balances": {
+          "label": "أرصدة الإجازات",
+          "description": "الرصيد والسجل"
+        },
+        "leave_policies": {
+          "label": "سياسات الإجازات",
+          "description": "الأنواع والاستحقاق والترحيل"
+        },
+        "leave_reports": {
+          "label": "تقارير الإجازات",
+          "description": "استخدام الإجازات واتجاهاتها"
+        }
+      }
+    },
+    "hiring": {
+      "label": "التوظيف",
+      "categories": {
+        "recruitment": "الاستقطاب",
+        "internal_moves": "التنقلات الداخلية",
+        "reports": "التقارير"
+      },
+      "screens": {
+        "hiring_overview": {
+          "label": "نظرة عامة على التوظيف",
+          "description": "مسار التوظيف بنظرة سريعة"
+        },
+        "job_requisitions": {
+          "label": "طلبات الوظائف",
+          "description": "الشواغر المعتمدة"
+        },
+        "candidates": {
+          "label": "المرشحون",
+          "description": "الطلبات والملفات"
+        },
+        "interview_feedback": {
+          "label": "ملاحظات المقابلات",
+          "description": "بطاقات التقييم"
+        },
+        "offers": {
+          "label": "العروض",
+          "description": "خطابات العروض والموافقات"
+        },
+        "referrals": {
+          "label": "الإحالات",
+          "description": "إحالات الموظفين"
+        },
+        "internal_jobs": {
+          "label": "الوظائف الداخلية",
+          "description": "شواغر للموظفين"
+        },
+        "succession": {
+          "label": "التعاقب الوظيفي",
+          "description": "خلفاء جاهزون الآن"
+        },
+        "hiring_reports": {
+          "label": "تقارير التوظيف",
+          "description": "قمع التوظيف والمواهب"
+        }
+      }
+    },
+    "payroll": {
+      "label": "الرواتب",
+      "categories": {
+        "run_payroll": "تشغيل الرواتب",
+        "pay_setup": "إعداد الأجور",
+        "claims_loans": "المطالبات والقروض",
+        "tax_statutory": "الضرائب والالتزامات النظامية",
+        "accounting_exits": "المحاسبة والمغادرة",
+        "reports": "التقارير"
+      },
+      "screens": {
+        "payroll_overview": {
+          "label": "نظرة عامة على الرواتب",
+          "description": "حالة كل مسير"
+        },
+        "payroll_run": {
+          "label": "مسير الرواتب",
+          "description": "الاحتساب والمراجعة والإقفال"
+        },
+        "pre_payroll_checks": {
+          "label": "فحوصات ما قبل الرواتب",
+          "description": "اكتشاف المشكلات قبل المسير"
+        },
+        "bank_payments": {
+          "label": "المدفوعات البنكية",
+          "description": "ملفات تحويل الرواتب"
+        },
+        "reconciliation": {
+          "label": "التسوية",
+          "description": "مطابقة الأجور مع البنك"
+        },
+        "payslips": {
+          "label": "قسائم الرواتب",
+          "description": "العرض والتنزيل"
+        },
+        "salary_components": {
+          "label": "مكونات الراتب",
+          "description": "الاستحقاقات والاستقطاعات"
+        },
+        "salary_structures": {
+          "label": "هياكل الرواتب",
+          "description": "نمذجة التكلفة الإجمالية للموظف"
+        },
+        "compensation_benefits": {
+          "label": "التعويضات والمزايا",
+          "description": "النطاقات والمزايا"
+        },
+        "expense_claims": {
+          "label": "مطالبات المصروفات",
+          "description": "التعويضات المالية"
+        },
+        "loans_advances": {
+          "label": "القروض والسلف",
+          "description": "القروض والسلف والأجر المبكر"
+        },
+        "tax_statutory": {
+          "label": "الضرائب والالتزامات النظامية",
+          "description": "PF وESI وPT وTDS"
+        },
+        "tax_declarations": {
+          "label": "الإقرارات الضريبية",
+          "description": "الاستثمارات والتوقعات"
+        },
+        "statutory_forms": {
+          "label": "النماذج النظامية",
+          "description": "السجلات والإقرارات"
+        },
+        "compliance_status": {
+          "label": "حالة الامتثال",
+          "description": "المستحق وما تم تقديمه"
+        },
+        "gl_journals": {
+          "label": "دفتر الأستاذ والقيود",
+          "description": "ترحيل الرواتب إلى الحسابات"
+        },
+        "full_final": {
+          "label": "التسوية النهائية",
+          "description": "التسوية عند المغادرة"
+        },
+        "payroll_reports": {
+          "label": "تقارير الرواتب",
+          "description": "الرواتب وقسائم الرواتب والالتزامات النظامية"
+        }
+      }
+    },
+    "perf": {
+      "label": "الأداء والنمو",
+      "categories": {
+        "performance": "الأداء",
+        "learning_skills": "التعلم والمهارات"
+      },
+      "screens": {
+        "goals_reviews": {
+          "label": "الأهداف والتقييمات",
+          "description": "OKR والمتابعات والتقييمات"
+        },
+        "recognition": {
+          "label": "التقدير",
+          "description": "الجوائز والإشادات"
+        },
+        "learning": {
+          "label": "التعلم",
+          "description": "الدورات والبرامج"
+        },
+        "my_learning": {
+          "label": "تعلمي",
+          "description": "دوراتي"
+        },
+        "skills": {
+          "label": "المهارات",
+          "description": "المهارات والفجوات"
+        }
+      }
+    },
+    "ops": {
+      "label": "العمليات",
+      "categories": {
+        "approvals": "الموافقات",
+        "assets": "الأصول",
+        "contract_workforce": "العمالة المتعاقدة",
+        "projects": "المشاريع"
+      },
+      "screens": {
+        "approvals_inbox": {
+          "label": "صندوق الموافقات",
+          "description": "كل ما ينتظرك"
+        },
+        "assets": {
+          "label": "الأصول",
+          "description": "التسليم والإرجاع والتتبع"
+        },
+        "contractors": {
+          "label": "المقاولون",
+          "description": "الوكالات والموظفون المتعاقدون"
+        },
+        "contractor_invoices": {
+          "label": "فواتير المقاولين",
+          "description": "مراجعة الفواتير واعتمادها"
+        },
+        "projects_teams": {
+          "label": "المشاريع والفرق",
+          "description": "من يعمل على ماذا"
+        }
+      }
+    },
+    "insights": {
+      "label": "الرؤى",
+      "categories": {
+        "analytics": "التحليلات",
+        "reports": "التقارير",
+        "ai_assistant": "المساعد الذكي"
+      },
+      "screens": {
+        "executive_analytics": {
+          "label": "تحليلات تنفيذية",
+          "description": "عرض على مستوى مجلس الإدارة"
+        },
+        "people_analytics": {
+          "label": "تحليلات الأفراد",
+          "description": "التنوع والأقدمية والتسرب"
+        },
+        "workforce_analytics": {
+          "label": "تحليلات القوى العاملة",
+          "description": "السعة والاستغلال"
+        },
+        "payroll_analytics": {
+          "label": "تحليلات الرواتب",
+          "description": "التكلفة والتباين"
+        },
+        "hiring_talent_analytics": {
+          "label": "تحليلات التوظيف والمواهب",
+          "description": "مسار التحويل والجودة"
+        },
+        "reports": {
+          "label": "التقارير",
+          "description": "تقارير جاهزة"
+        },
+        "report_builder": {
+          "label": "منشئ التقارير",
+          "description": "أنشئ تقريرك"
+        },
+        "assistant": {
+          "label": "المساعد",
+          "description": "اسأل ونفّذ بكلمات بسيطة"
+        },
+        "assistant_activity": {
+          "label": "نشاط المساعد",
+          "description": "ما قام به المساعد"
+        }
+      }
+    },
+    "admin": {
+      "label": "الإدارة",
+      "categories": {
+        "company_settings": "إعدادات الشركة",
+        "access_security": "الوصول والأمان",
+        "automation_integrations": "الأتمتة والتكاملات",
+        "compliance_rules": "قواعد الامتثال",
+        "design": "التصميم"
+      },
+      "screens": {
+        "settings": {
+          "label": "الإعدادات",
+          "description": "تفضيلات الشركة"
+        },
+        "notifications": {
+          "label": "الإشعارات",
+          "description": "التنبيهات والقنوات"
+        },
+        "roles_permissions": {
+          "label": "الأدوار والصلاحيات",
+          "description": "من يمكنه فعل ماذا"
+        },
+        "access_scopes": {
+          "label": "نطاقات الوصول",
+          "description": "البيانات التي يراها كل مستخدم"
+        },
+        "security": {
+          "label": "الأمان",
+          "description": "تسجيل الدخول والجلسات"
+        },
+        "audit_log": {
+          "label": "سجل التدقيق",
+          "description": "كل تغيير بشكل دائم"
+        },
+        "workflows": {
+          "label": "سير العمل",
+          "description": "سلاسل الموافقة والقواعد"
+        },
+        "integrations": {
+          "label": "التكاملات",
+          "description": "الأنظمة المتصلة"
+        },
+        "sync_monitor": {
+          "label": "مراقب المزامنة",
+          "description": "عمليات التكامل"
+        },
+        "rule_packs": {
+          "label": "حزم القواعد",
+          "description": "القواعد النظامية حسب الولاية"
+        },
+        "test_cases": {
+          "label": "حالات الاختبار",
+          "description": "النتائج المتوقعة للقواعد"
+        },
+        "compliance_calendar": {
+          "label": "تقويم الامتثال",
+          "description": "مواعيد التقديم المستحقة"
+        },
+        "ui_components": {
+          "label": "مكونات الواجهة",
+          "description": "كل المكونات المستخدمة في المنتج"
+        },
+        "menu_map": {
+          "label": "خريطة القوائم",
+          "description": "أسماء القوائم القديمة والجديدة"
+        }
+      }
+    },
+    "platform": {
+      "label": "المنصة",
+      "categories": {
+        "platform": "المنصة"
+      },
+      "screens": {
+        "companies": {
+          "label": "الشركات",
+          "description": "جميع الشركات"
+        },
+        "company_users": {
+          "label": "مستخدمو الشركة",
+          "description": "مستخدمو شركة ما"
+        },
+        "demo_data": {
+          "label": "بيانات العرض التوضيحي",
+          "description": "تحميل بيانات العرض أو إزالتها"
+        },
+        "master_data": {
+          "label": "البيانات الرئيسية",
+          "description": "قوائم مرجعية مشتركة"
+        }
+      }
+    },
+    "reports": {
+      "label": "التقارير",
+      "categories": {
+        "library": "المكتبة"
+      },
+      "screens": {
+        "report_library": {
+          "label": "مكتبة التقارير",
+          "description": "جميع التقارير التي يمكنك تشغيلها"
+        }
+      }
+    }
+  },
+  "menu_rail": "القائمة الرئيسية",
+  "menu_caption": "القائمة",
+  "menu_expand": "توسيع القائمة",
+  "menu_collapse": "طي القائمة",
+  "menu_feature_catalog": "كتالوج الميزات"
 }

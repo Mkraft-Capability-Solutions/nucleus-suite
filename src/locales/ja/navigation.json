@@ -14,5 +14,640 @@
   "contractors": "業務委託・契約社員",
   "analytics": "経営分析・MIS",
   "settings": "システム設定",
-  "accessControl": "権限・アクセス制御"
+  "accessControl": "権限・アクセス制御",
+  "platformConsole": "プラットフォームコンソール",
+  "allCompanies": "すべての会社",
+  "companyUsers": "会社のユーザー",
+  "allCompaniesDesc": "各顧客企業とその状態、モジュール、機能",
+  "companyUsersDesc": "各顧客企業のメンバーとロール",
+  "organisation": "組織",
+  "screenBeingBuilt": "この画面は現在作成中です",
+  "screenBeingBuiltBody": "{label} はまだ利用できません。画面の準備ができるまで、このページには何も表示されません。",
+  "studioCompaniesFailed": "会社を読み込めませんでした。",
+  "studioCompany": "会社",
+  "studioOwnCompany": "自分の組織",
+  "studioNoCompanies": "まだ会社はありません。",
+  "studioStatus": "状態",
+  "studioMembers": "メンバー",
+  "studioMembersFailed": "メンバーを読み込めませんでした。",
+  "studioRolesFailed": "ロールを読み込めませんでした。",
+  "studioReadOnly": "別の会社を表示しています。アクセスはその会社の管理者が変更します。この表示は監査ログに記録されます。",
+  "studioRoles": "ロール",
+  "studioRole": "ロール",
+  "studioLoading": "読み込み中…",
+  "studioRetry": "再試行",
+  "studioNoMembers": "この会社にはまだメンバーがいません。",
+  "studioName": "名前",
+  "studioEmail": "メール",
+  "workflowStudioSubtitle": "組織全体で使うワークフローを設計・実行します。",
+  "workflowStepsNotAvailable": "ステップは利用できません · トリガー: 新入社員",
+  "masterData": "マスターデータ",
+  "masterDataDesc": "企業の運営に必要な参照データとマスターデータを作成します",
+  "accessRestricted": "アクセスが制限されています",
+  "platformOnly": "この領域はスーパー管理者向けです。",
+  "tenantRequired": "このモジュールを使うには、会社を作成または選択してください。",
+  "menu": {
+    "home": {
+      "label": "ホーム",
+      "categories": {
+        "dashboards": "ダッシュボード",
+        "area_dashboards": "領域別ダッシュボード"
+      },
+      "screens": {
+        "my_day": {
+          "label": "マイデイ",
+          "description": "タスク、勤怠、休暇"
+        },
+        "my_team": {
+          "label": "マイチーム",
+          "description": "承認とチームの状況"
+        },
+        "hr_operations": {
+          "label": "人事業務",
+          "description": "日次の人事キューと例外"
+        },
+        "executive_overview": {
+          "label": "経営概要",
+          "description": "全社KPI"
+        },
+        "attendance": {
+          "label": "勤怠",
+          "description": "出勤状況とシフト充足"
+        },
+        "hiring": {
+          "label": "採用",
+          "description": "選考状況とオファー"
+        },
+        "payroll": {
+          "label": "給与",
+          "description": "処理状況とコスト"
+        },
+        "performance": {
+          "label": "パフォーマンス",
+          "description": "目標と評価"
+        },
+        "skills": {
+          "label": "スキル",
+          "description": "能力マップ"
+        },
+        "governance": {
+          "label": "ガバナンス",
+          "description": "アクセスと監査の状況"
+        }
+      }
+    },
+    "people": {
+      "label": "人材",
+      "categories": {
+        "employees": "従業員",
+        "joining_to_exit": "入社から退職まで",
+        "organisation": "組織",
+        "company_setup": "会社設定",
+        "documents_help": "書類とヘルプ",
+        "reports": "レポート"
+      },
+      "screens": {
+        "employee_directory": {
+          "label": "従業員名簿",
+          "description": "全員を検索・絞り込み"
+        },
+        "employee_profile": {
+          "label": "従業員プロフィール",
+          "description": "従業員1人の全記録"
+        },
+        "employee_alerts": {
+          "label": "従業員アラート",
+          "description": "警告とフラグ"
+        },
+        "onboarding": {
+          "label": "オンボーディング",
+          "description": "新入社員とタスク"
+        },
+        "probation_reviews": {
+          "label": "試用期間評価",
+          "description": "期限の近い本採用"
+        },
+        "resignations": {
+          "label": "退職届",
+          "description": "退職予告と退職申請"
+        },
+        "exit_clearance": {
+          "label": "退職時の精算確認",
+          "description": "引き継ぎと未清算確認"
+        },
+        "org_structure": {
+          "label": "組織構造",
+          "description": "部門とレポートライン"
+        },
+        "positions": {
+          "label": "ポジション",
+          "description": "全役職と担当者"
+        },
+        "headcount_plan": {
+          "label": "人員計画",
+          "description": "承認数と充足数"
+        },
+        "workforce_planning": {
+          "label": "要員計画",
+          "description": "将来の人員を計画"
+        },
+        "job_policy_assignment": {
+          "label": "職務とポリシーの割当",
+          "description": "等級、ポリシー、勤務地"
+        },
+        "legal_entities": {
+          "label": "法人",
+          "description": "登記済みの会社"
+        },
+        "locations_sites": {
+          "label": "拠点と事業所",
+          "description": "オフィス、工場、作業現場"
+        },
+        "documents": {
+          "label": "書類",
+          "description": "従業員と会社のファイル"
+        },
+        "letters": {
+          "label": "レター",
+          "description": "発行済みレター"
+        },
+        "policy_acknowledgements": {
+          "label": "ポリシー確認",
+          "description": "誰が何を読んだか"
+        },
+        "announcements": {
+          "label": "お知らせ",
+          "description": "社内ニュース"
+        },
+        "hr_help_desk": {
+          "label": "人事ヘルプデスク",
+          "description": "質問とチケット"
+        },
+        "self_service_requests": {
+          "label": "セルフサービス申請",
+          "description": "よくある従業員申請"
+        },
+        "people_reports": {
+          "label": "人材レポート",
+          "description": "従業員マスターと人員数"
+        }
+      }
+    },
+    "time": {
+      "label": "勤怠管理",
+      "categories": {
+        "my_attendance": "自分の勤怠",
+        "team_control": "チームと管理",
+        "shifts": "シフト",
+        "time_tracking": "工数管理",
+        "reports": "レポート"
+      },
+      "screens": {
+        "check_in_out": {
+          "label": "出勤 / 退勤",
+          "description": "位置情報付きで打刻"
+        },
+        "my_attendance": {
+          "label": "自分の勤怠",
+          "description": "自分の勤務日と時間"
+        },
+        "day_detail": {
+          "label": "日別詳細",
+          "description": "1日の打刻"
+        },
+        "attendance_overview": {
+          "label": "勤怠概要",
+          "description": "本日の状況と傾向"
+        },
+        "team_attendance": {
+          "label": "チームの勤怠",
+          "description": "チームの履歴"
+        },
+        "exceptions": {
+          "label": "例外",
+          "description": "打刻漏れ、遅刻、早退"
+        },
+        "recalculation": {
+          "label": "再計算",
+          "description": "勤怠を再計算"
+        },
+        "overtime": {
+          "label": "残業",
+          "description": "時間外労働と承認"
+        },
+        "gate_passes": {
+          "label": "外出許可",
+          "description": "勤務中の一時外出"
+        },
+        "shifts": {
+          "label": "シフト",
+          "description": "シフト時間とルール"
+        },
+        "rosters_calendar": {
+          "label": "勤務表とカレンダー",
+          "description": "誰がどのシフトか"
+        },
+        "timesheets": {
+          "label": "タイムシート",
+          "description": "プロジェクト工数"
+        },
+        "field_staff": {
+          "label": "外勤スタッフ",
+          "description": "移動中のスタッフ"
+        },
+        "travel_on_duty": {
+          "label": "出張と外勤",
+          "description": "出張と外勤日"
+        },
+        "time_reports": {
+          "label": "勤怠レポート",
+          "description": "勤怠、休憩、残業"
+        }
+      }
+    },
+    "leave": {
+      "label": "休暇",
+      "categories": {
+        "requests": "申請",
+        "balances_rules": "残高とルール",
+        "reports": "レポート"
+      },
+      "screens": {
+        "leave_overview": {
+          "label": "休暇概要",
+          "description": "不在者と保留中の申請"
+        },
+        "leave_requests": {
+          "label": "休暇申請",
+          "description": "申請、承認、取消"
+        },
+        "comp_off": {
+          "label": "代休",
+          "description": "休日出勤の代わりの休暇"
+        },
+        "leave_encashment": {
+          "label": "休暇の買い取り",
+          "description": "休暇を給与に換算"
+        },
+        "leave_balances": {
+          "label": "休暇残高",
+          "description": "残高と履歴"
+        },
+        "leave_policies": {
+          "label": "休暇ポリシー",
+          "description": "種類、付与、繰越"
+        },
+        "leave_reports": {
+          "label": "休暇レポート",
+          "description": "休暇の利用状況と推移"
+        }
+      }
+    },
+    "hiring": {
+      "label": "採用",
+      "categories": {
+        "recruitment": "採用活動",
+        "internal_moves": "社内異動",
+        "reports": "レポート"
+      },
+      "screens": {
+        "hiring_overview": {
+          "label": "採用概要",
+          "description": "選考状況を一目で"
+        },
+        "job_requisitions": {
+          "label": "求人申請",
+          "description": "承認済みの求人"
+        },
+        "candidates": {
+          "label": "候補者",
+          "description": "応募とプロフィール"
+        },
+        "interview_feedback": {
+          "label": "面接フィードバック",
+          "description": "評価シート"
+        },
+        "offers": {
+          "label": "オファー",
+          "description": "オファーレターと承認"
+        },
+        "referrals": {
+          "label": "紹介",
+          "description": "社員紹介"
+        },
+        "internal_jobs": {
+          "label": "社内公募",
+          "description": "従業員向けの求人"
+        },
+        "succession": {
+          "label": "後継者計画",
+          "description": "即戦力の後継者"
+        },
+        "hiring_reports": {
+          "label": "採用レポート",
+          "description": "採用ファネルとタレント"
+        }
+      }
+    },
+    "payroll": {
+      "label": "給与",
+      "categories": {
+        "run_payroll": "給与計算",
+        "pay_setup": "給与設定",
+        "claims_loans": "経費精算と貸付",
+        "tax_statutory": "税と法定",
+        "accounting_exits": "会計と退職",
+        "reports": "レポート"
+      },
+      "screens": {
+        "payroll_overview": {
+          "label": "給与概要",
+          "description": "全処理の状況"
+        },
+        "payroll_run": {
+          "label": "給与計算処理",
+          "description": "計算、確認、確定"
+        },
+        "pre_payroll_checks": {
+          "label": "給与計算前チェック",
+          "description": "処理前に問題を検出"
+        },
+        "bank_payments": {
+          "label": "銀行振込",
+          "description": "給与振込ファイル"
+        },
+        "reconciliation": {
+          "label": "照合",
+          "description": "給与と銀行を照合"
+        },
+        "payslips": {
+          "label": "給与明細",
+          "description": "表示とダウンロード"
+        },
+        "salary_components": {
+          "label": "給与項目",
+          "description": "支給と控除"
+        },
+        "salary_structures": {
+          "label": "給与体系",
+          "description": "総報酬額を設計"
+        },
+        "compensation_benefits": {
+          "label": "報酬と福利厚生",
+          "description": "給与レンジと福利厚生"
+        },
+        "expense_claims": {
+          "label": "経費精算",
+          "description": "立替精算"
+        },
+        "loans_advances": {
+          "label": "貸付と前払い",
+          "description": "貸付、前払い、給与前払い"
+        },
+        "tax_statutory": {
+          "label": "税と法定",
+          "description": "PF、ESI、PT、TDS"
+        },
+        "tax_declarations": {
+          "label": "税控除申告",
+          "description": "投資と予測"
+        },
+        "statutory_forms": {
+          "label": "法定様式",
+          "description": "台帳と申告書"
+        },
+        "compliance_status": {
+          "label": "コンプライアンス状況",
+          "description": "期限と提出状況"
+        },
+        "gl_journals": {
+          "label": "総勘定元帳と仕訳",
+          "description": "給与を会計に転記"
+        },
+        "full_final": {
+          "label": "最終精算",
+          "description": "退職時の精算"
+        },
+        "payroll_reports": {
+          "label": "給与レポート",
+          "description": "給与、給与明細、法定対応"
+        }
+      }
+    },
+    "perf": {
+      "label": "パフォーマンスと成長",
+      "categories": {
+        "performance": "パフォーマンス",
+        "learning_skills": "学習とスキル"
+      },
+      "screens": {
+        "goals_reviews": {
+          "label": "目標と評価",
+          "description": "OKR、チェックイン、人事考課"
+        },
+        "recognition": {
+          "label": "表彰",
+          "description": "表彰と称賛"
+        },
+        "learning": {
+          "label": "学習",
+          "description": "コースとプログラム"
+        },
+        "my_learning": {
+          "label": "自分の学習",
+          "description": "受講中のコース"
+        },
+        "skills": {
+          "label": "スキル",
+          "description": "スキルとギャップ"
+        }
+      }
+    },
+    "ops": {
+      "label": "業務",
+      "categories": {
+        "approvals": "承認",
+        "assets": "資産",
+        "contract_workforce": "契約労働者",
+        "projects": "プロジェクト"
+      },
+      "screens": {
+        "approvals_inbox": {
+          "label": "承認受信箱",
+          "description": "あなたの対応待ちすべて"
+        },
+        "assets": {
+          "label": "資産",
+          "description": "貸与、返却、追跡"
+        },
+        "contractors": {
+          "label": "請負業者",
+          "description": "派遣会社と契約スタッフ"
+        },
+        "contractor_invoices": {
+          "label": "請負業者の請求書",
+          "description": "請求書の確認と承認"
+        },
+        "projects_teams": {
+          "label": "プロジェクトとチーム",
+          "description": "誰が何を担当しているか"
+        }
+      }
+    },
+    "insights": {
+      "label": "インサイト",
+      "categories": {
+        "analytics": "分析",
+        "reports": "レポート",
+        "ai_assistant": "AIアシスタント"
+      },
+      "screens": {
+        "executive_analytics": {
+          "label": "経営分析",
+          "description": "取締役会向けビュー"
+        },
+        "people_analytics": {
+          "label": "人材分析",
+          "description": "多様性、勤続年数、離職"
+        },
+        "workforce_analytics": {
+          "label": "要員分析",
+          "description": "キャパシティと稼働率"
+        },
+        "payroll_analytics": {
+          "label": "給与分析",
+          "description": "コストと差異"
+        },
+        "hiring_talent_analytics": {
+          "label": "採用・タレント分析",
+          "description": "ファネルと品質"
+        },
+        "reports": {
+          "label": "レポート",
+          "description": "定型レポート"
+        },
+        "report_builder": {
+          "label": "レポート作成",
+          "description": "独自に作成"
+        },
+        "assistant": {
+          "label": "アシスタント",
+          "description": "普段の言葉で質問・操作"
+        },
+        "assistant_activity": {
+          "label": "アシスタントの履歴",
+          "description": "アシスタントの実行内容"
+        }
+      }
+    },
+    "admin": {
+      "label": "管理",
+      "categories": {
+        "company_settings": "会社の設定",
+        "access_security": "アクセスとセキュリティ",
+        "automation_integrations": "自動化と連携",
+        "compliance_rules": "コンプライアンスルール",
+        "design": "デザイン"
+      },
+      "screens": {
+        "settings": {
+          "label": "設定",
+          "description": "会社の環境設定"
+        },
+        "notifications": {
+          "label": "通知",
+          "description": "アラートとチャネル"
+        },
+        "roles_permissions": {
+          "label": "ロールと権限",
+          "description": "誰が何をできるか"
+        },
+        "access_scopes": {
+          "label": "アクセス範囲",
+          "description": "各ユーザーが見られるデータ"
+        },
+        "security": {
+          "label": "セキュリティ",
+          "description": "サインインとセッション"
+        },
+        "audit_log": {
+          "label": "監査ログ",
+          "description": "すべての変更を永久記録"
+        },
+        "workflows": {
+          "label": "ワークフロー",
+          "description": "承認ルートとルール"
+        },
+        "integrations": {
+          "label": "連携",
+          "description": "接続済みシステム"
+        },
+        "sync_monitor": {
+          "label": "同期モニター",
+          "description": "連携の実行状況"
+        },
+        "rule_packs": {
+          "label": "ルールパック",
+          "description": "州別の法定ルール"
+        },
+        "test_cases": {
+          "label": "テストケース",
+          "description": "ルールの期待結果"
+        },
+        "compliance_calendar": {
+          "label": "コンプライアンスカレンダー",
+          "description": "提出期限"
+        },
+        "ui_components": {
+          "label": "UIコンポーネント",
+          "description": "製品で使う全コンポーネント"
+        },
+        "menu_map": {
+          "label": "メニュー対応表",
+          "description": "旧メニュー名と新メニュー名"
+        }
+      }
+    },
+    "platform": {
+      "label": "プラットフォーム",
+      "categories": {
+        "platform": "プラットフォーム"
+      },
+      "screens": {
+        "companies": {
+          "label": "会社",
+          "description": "すべての会社"
+        },
+        "company_users": {
+          "label": "会社のユーザー",
+          "description": "会社ごとのユーザー"
+        },
+        "demo_data": {
+          "label": "デモデータ",
+          "description": "デモデータの読み込みと削除"
+        },
+        "master_data": {
+          "label": "マスターデータ",
+          "description": "共通の参照リスト"
+        }
+      }
+    },
+    "reports": {
+      "label": "レポート",
+      "categories": {
+        "library": "ライブラリ"
+      },
+      "screens": {
+        "report_library": {
+          "label": "レポートライブラリ",
+          "description": "実行できるすべてのレポート"
+        }
+      }
+    }
+  },
+  "menu_rail": "メインメニュー",
+  "menu_caption": "メニュー",
+  "menu_expand": "メニューを展開",
+  "menu_collapse": "メニューを折りたたむ",
+  "menu_feature_catalog": "機能カタログ"
 }

@@ -1,0 +1,34 @@
+.dynFlexMinWidth {
+  flex: 1;
+  min-width: 0;
+}
+
+.dynPaddingDisplay {
+  padding: 8px 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.dynDisplayGap {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: var(--ic-1);
+}
+
+.skeletonDynWidth {
+  width: var(--ic-2);
+}
+
+.dynMarginTop {
+  margin-top: 2px;
+}
+
+.dynMinWidth {
+  min-width: 0;
+}
+
+.avatarSize {
+  width: var(--ic-1);
+  height: var(--ic-1);
+  font-size: var(--ic-2);
+}

@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql } from "@/server/organization/org-labels";
 import { authorize } from "@/server/identity/authorization";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 
@@ -131,20 +132,20 @@ export async function listCelebrations(access: Access, query: CelebrationsQuery,
 
   const [birthdayRows, anniversaryRows, joinerRows] = await tenantTx(access, [
     mayReadBirthdays
-      ? sqlClient`select id, employee_code, first_name, last_name, department, date_of_birth::text as event_date
+      ? sqlClient`select id, employee_code, first_name, last_name, ${sqlClient.unsafe(departmentNameSql("employees"))} as department, date_of_birth::text as event_date
           from employees
           where tenant_id = ${access.tenantId} and date_of_birth is not null
             and lower(coalesce(status, '')) <> all(${INACTIVE_STATUSES}::text[])
             and to_char(date_of_birth, 'MM-DD') = any(${windowKeys}::text[])
           limit 200`
       : sqlClient`select null::uuid as id where false`,
-    sqlClient`select id, employee_code, first_name, last_name, department, joining_date::text as event_date
+    sqlClient`select id, employee_code, first_name, last_name, ${sqlClient.unsafe(departmentNameSql("employees"))} as department, joining_date::text as event_date
       from employees
       where tenant_id = ${access.tenantId} and joining_date is not null and joining_date < ${today}::date
         and lower(coalesce(status, '')) <> all(${INACTIVE_STATUSES}::text[])
         and to_char(joining_date, 'MM-DD') = any(${windowKeys}::text[])
       limit 200`,
-    sqlClient`select id, employee_code, first_name, last_name, department, joining_date::text as event_date
+    sqlClient`select id, employee_code, first_name, last_name, ${sqlClient.unsafe(departmentNameSql("employees"))} as department, joining_date::text as event_date
       from employees
       where tenant_id = ${access.tenantId} and joining_date between ${joinerFrom}::date and ${windowEnd}::date
         and lower(coalesce(status, '')) <> all(${INACTIVE_STATUSES}::text[])

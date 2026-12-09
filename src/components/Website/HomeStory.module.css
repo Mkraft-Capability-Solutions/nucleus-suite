@@ -18,3 +18,9 @@
 .stepNumber{font-family:var(--f-num);font-size:14px;font-weight:700;color:var(--signal-ink)}
 /* Rings are decorative; contain their rotated bounds at narrow widths. */
 .intelligenceArt{overflow:clip;min-width:0;max-width:100%}
+
+/* Story sections: anchors for in-page navigation, clear of the sticky header. */
+.problem,
+.journey,
+.delivery,
+.trust { scroll-margin-block-start: var(--s7); }

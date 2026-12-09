@@ -1,20 +1,26 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ApiError, fetchAudit, fetchLookup, fetchRecords, lookupKindFor, NS, recordsUrl,
   type AuditEvent, type LookupKind, type LookupState, type ModuleRecord, type OperationalModule, type Translate,
 } from "./data";
+import { userErrorMessage } from "@/lib/errors/user-message";
+import { usePermissionState } from "@/hooks/usePermissions";
+
+/** How long a register read may take before it is shown as failed (with Retry). */
+const RECORDS_TIMEOUT_MS = 20_000;
 
 export type RecordsState =
   | { status: "loading" }
-  | { status: "ready"; items: ModuleRecord[]; total: number }
+  | { status: "ready"; items: ModuleRecord[]; total: number; writable: boolean }
   | { status: "error"; message: string; code: string; httpStatus: number };
 
 /** Server-paginated, server-searched records of one module. */
 export function useModuleRecords(module: OperationalModule, t: Translate) {
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(15);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
   const [reloadToken, setReloadToken] = useState(0);
@@ -30,14 +36,18 @@ export function useModuleRecords(module: OperationalModule, t: Translate) {
   useEffect(() => {
     const controller = new AbortController();
     const fallback = t(`${NS}.text_load_failed`, "Records could not be loaded.");
+    // A request that never answers becomes an error with Retry instead of an endless loading state.
+    let timedOut = false;
+    const timer = window.setTimeout(() => { timedOut = true; controller.abort(); }, RECORDS_TIMEOUT_MS);
     fetchRecords(url, { page, pageSize, search: debounced }, controller.signal, fallback)
-      .then(({ items, total }) => setResult({ key: requestKey, state: { status: "ready", items, total } }))
+      .finally(() => window.clearTimeout(timer))
+      .then(({ items, total, writable }) => setResult({ key: requestKey, state: { status: "ready", items, total, writable } }))
       .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted && !timedOut) return;
         const apiError = error instanceof ApiError ? error : null;
         setResult({ key: requestKey, state: {
           status: "error",
-          message: error instanceof Error ? error.message : fallback,
+          message: userErrorMessage(error),
           code: apiError?.code ?? "REQUEST_FAILED",
           httpStatus: apiError?.status ?? 0,
         } });
@@ -74,7 +84,7 @@ export function useLookups(module: OperationalModule, t: Translate) {
         .then((options) => setLookups((current) => ({ ...current, [kind]: { status: "ready", options } })))
         .catch((error: unknown) => {
           if (controller.signal.aborted) return;
-          const message = error instanceof Error ? error.message : t(`${NS}.text_lookup_failed`, "This list could not be loaded.");
+          const message = userErrorMessage(error);
           setLookups((current) => ({ ...current, [kind]: { status: "error", message } }));
         });
     }
@@ -90,18 +100,21 @@ export type AuditState = { status: "idle" | "loading" } | { status: "ready"; eve
 export function useAuditTrail(recordId: string | null, refreshToken: number, t: Translate): AuditState {
   const [result, setResult] = useState<{ key: string; state: AuditState } | null>(null);
   const requestKey = `${recordId ?? ""}|${refreshToken}`;
+  // The audit trail needs audit.read: wait until the member's permissions are known and never request it without.
+  const canReadAudit = usePermissionState("audit.read");
   useEffect(() => {
-    if (!recordId) return;
+    if (!recordId || !canReadAudit) return;
     const controller = new AbortController();
     const fallback = t(`${NS}.text_audit_failed`, "The audit trail could not be loaded.");
     fetchAudit(recordId, controller.signal, fallback)
       .then((events) => setResult({ key: requestKey, state: { status: "ready", events } }))
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) setResult({ key: requestKey, state: { status: "error", message: error instanceof Error ? error.message : fallback } });
+        if (!controller.signal.aborted) setResult({ key: requestKey, state: { status: "error", message: userErrorMessage(error)} });
       });
     return () => controller.abort();
-  }, [recordId, requestKey, t]);
+  }, [recordId, requestKey, t, canReadAudit]);
   if (!recordId) return { status: "idle" };
+  if (canReadAudit === false) return { status: "error", message: userErrorMessage({ status: 403 }) };
   return result && result.key === requestKey ? result.state : { status: "loading" };
 }
 

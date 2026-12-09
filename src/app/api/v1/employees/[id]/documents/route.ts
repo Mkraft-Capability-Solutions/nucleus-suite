@@ -11,7 +11,7 @@ const headers = (requestId: string) => ({ "cache-control": "no-store", "x-reques
 
 async function employeeIdOf(params: Promise<{ id: string }>) {
   const { id } = await params;
-  if (!z.string().uuid().safeParse(id).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid employee reference." });
+  if (!z.guid().safeParse(id).success) throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid employee reference." });
   return id;
 }
 

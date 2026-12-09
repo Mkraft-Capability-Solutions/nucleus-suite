@@ -15,5 +15,7 @@ declare module 'react' {
     '--lp-chaos-x'?: string;
     /** Landing hero chaos label anchor: −1…1 of the stage's free half-height. */
     '--lp-chaos-y'?: string;
+    /** Runtime-computed value consumed by a CSS-module class (the only inline style allowed). */
+    [custom: `--${string}`]: string | number | undefined;
   }
 }

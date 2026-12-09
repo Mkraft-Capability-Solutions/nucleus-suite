@@ -1,8 +1,19 @@
+import { workflowRecords } from "@/server/workflows/records";
 import { requireAccess } from "@/server/platform/access";
 import { fail, HttpError, ok, requestIdFrom } from "@/server/platform/http";
 import { createInterviewPlan, createInterviewPlanSchema } from "@/server/interviews/service";
 
 export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const requestId = requestIdFrom(request.headers);
+  try {
+    const access = await requireAccess(request);
+    return await workflowRecords(access, "interview-plans", request, requestId);
+  } catch (error) {
+    return fail(error, requestId);
+  }
+}
 
 export async function POST(request: Request) {
   const requestId = requestIdFrom(request.headers);

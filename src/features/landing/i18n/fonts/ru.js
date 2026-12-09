@@ -11,4 +11,5 @@ import '@fontsource-variable/noto-serif-display/wght-italic.css';
 import '@fontsource-variable/noto-serif-display/wght.css';
 
 /** Locale these fonts serve. */
-export default 'ru';
+const locale = 'ru';
+export default locale;

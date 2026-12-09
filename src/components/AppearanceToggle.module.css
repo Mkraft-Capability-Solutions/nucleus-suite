@@ -4,4 +4,29 @@
 .swatch{display:flex;align-items:center;gap:3px;padding:5px;border:2px solid;border-radius:9px;flex-shrink:0}
 .swatch span{display:block;width:9px;height:18px;border-radius:3px}
 .copy{display:grid;gap:4px;min-width:0;white-space:normal;overflow:visible}
-.copy strong{font-size:14px}.copy small{font-size:12px;line-height:1.45;color:var(--text-2)}
+.copy strong{font-size:14px}.copy small{font-size:var(--fs-2xs);line-height:1.45;color:var(--text-2)}
+
+/* Dynamic rules: values arrive as custom properties set from the component. */
+.dynListStyleBorderBottom {
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+
+.swatchDynBackgroundBorderColor {
+  background: var(--ic-1);
+  border-color: var(--ic-2);
+}
+
+.dynBackground {
+  background: var(--ic-3);
+}
+
+.dynBackground2 {
+  background: var(--ic-4);
+}
+
+/* Theme menu (MUI Menu paper + items); doubled class so it outranks the MUI emotion rules. */
+.menuPaper.menuPaper { width: 300px; max-width: calc(100vw - var(--space-6)); }
+.menuItem.menuItem { white-space: normal; gap: var(--space-3); padding-block: var(--space-3); }
+.checkIcon { flex-shrink: 0; }

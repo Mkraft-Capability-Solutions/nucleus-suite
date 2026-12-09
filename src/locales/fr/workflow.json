@@ -1,0 +1,140 @@
+{
+  "catalog": {
+    "LEAVE_REQUEST": {
+      "name": "Approbation des congés",
+      "description": "Responsable direct, puis HRBP au-delà de 3 jours et chef de département au-delà de 10 jours.",
+      "trigger": "Demande de congé envoyée",
+      "steps": {
+        "manager": "Approbation du responsable direct",
+        "hrbp": "Approbation du HRBP",
+        "department_head": "Approbation du chef de département"
+      }
+    },
+    "ATTENDANCE_REGULARIZATION": {
+      "name": "Régularisation des présences",
+      "description": "Superviseur d'équipe, puis bureau des temps.",
+      "trigger": "Régularisation demandée",
+      "steps": {
+        "supervisor": "Approbation du superviseur d'équipe",
+        "time_office": "Vérification du bureau des temps"
+      }
+    },
+    "JOINER_ONBOARDING": {
+      "name": "Intégration des nouveaux salariés",
+      "description": "Tâches d'intégration attribuées à l'arrivée d'un salarié.",
+      "trigger": "Salarié arrivé",
+      "steps": {
+        "access_provisioning": "Ouvrir les accès système",
+        "asset_allocation": "Attribuer le matériel",
+        "payroll_setup": "Configurer le profil de paie",
+        "manager_welcome": "Accueil du responsable et parrain"
+      }
+    },
+    "PAYROLL_RUN_RELEASE": {
+      "name": "Validation de la paie",
+      "description": "Le préparateur prépare, le contrôleur approuve, une troisième personne de la finance valide.",
+      "trigger": "Paie soumise pour approbation",
+      "steps": {
+        "checker": "Approbation du contrôleur de paie",
+        "finance_release": "Validation finance"
+      }
+    },
+    "EXPENSE_CLAIM": {
+      "name": "Approbation des dépenses",
+      "description": "Responsable, chef de département au-delà du palier 2, finance au-delà du palier 3.",
+      "trigger": "Note de frais envoyée",
+      "steps": {
+        "manager": "Approbation du responsable direct",
+        "department_head": "Approbation du chef de département",
+        "finance": "Approbation finance"
+      }
+    },
+    "JOB_REQUISITION": {
+      "name": "Approbation des postes",
+      "description": "Chef de département, HRBP, puis contrôle des effectifs par la finance.",
+      "trigger": "Demande de poste envoyée",
+      "steps": {
+        "department_head": "Approbation du chef de département",
+        "hrbp": "Approbation du HRBP",
+        "finance": "Contrôle des effectifs finance"
+      }
+    },
+    "EXIT_CLEARANCE": {
+      "name": "Formalités de départ",
+      "description": "Validations parallèles des services qui conditionnent le solde de tout compte.",
+      "trigger": "Formalités démarrées",
+      "steps": {
+        "it": "Validation informatique",
+        "assets": "Restitution du matériel",
+        "finance": "Dettes financières",
+        "manager_handover": "Passation avec le responsable"
+      }
+    }
+  },
+  "notifications": {
+    "taskAssigned": {
+      "title": "Approbation en attente",
+      "body": "{process} : {step} attend votre décision."
+    },
+    "taskReminder": {
+      "title": "Rappel d'approbation",
+      "body": "{process} : {step} attend toujours votre décision."
+    },
+    "taskEscalated": {
+      "title": "Approbation escaladée vers vous",
+      "body": "{process} : {step} a dépassé son délai et vous a été escaladée."
+    },
+    "instanceDecided": {
+      "title": "Demande {state, select, approved {approuvée} rejected {refusée} completed {terminée} cancelled {annulée} other {mise à jour}}",
+      "body": "{process} est {state, select, approved {approuvée} rejected {refusée} completed {terminée} cancelled {annulée} other {mise à jour}}."
+    },
+    "stuck": {
+      "title": "Le workflow a besoin d'un approbateur",
+      "body": "{process} : aucun approbateur éligible pour {step}."
+    }
+  },
+  "inbox": {
+    "title": "Mes approbations",
+    "empty": "Rien n'attend votre décision.",
+    "loading": "Chargement des approbations",
+    "error": "Les approbations n'ont pas pu être chargées.",
+    "retry": "Réessayer",
+    "due": "Échéance {due}",
+    "overdue": "En retard",
+    "actingFor": "Pour le compte d'un délégant",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "complete": "Marquer comme fait",
+    "comment": "Commentaire",
+    "rejectReason": "Un refus nécessite un motif d'au moins 3 caractères.",
+    "decided": "Décision enregistrée."
+  },
+  "errors": {
+    "SELF_APPROVAL": "Vous ne pouvez pas approuver votre propre demande.",
+    "PROXY_SELF_APPROVAL": "Vous ne pouvez pas approuver la demande d'une personne qui vous a délégué.",
+    "REPEAT_APPROVER": "Vous avez déjà décidé une étape précédente de cette demande.",
+    "SEGREGATION_OF_DUTIES": "Une autre personne doit décider cette étape.",
+    "NOT_ASSIGNEE": "Cette tâche est attribuée à quelqu'un d'autre.",
+    "TASK_NOT_PENDING": "Cette tâche est déjà décidée.",
+    "NO_ELIGIBLE_APPROVER": "Aucun approbateur éligible trouvé.",
+    "INVALID_DECISION": "Cette décision ne s'applique pas à cette étape.",
+    "VERSION_CONFLICT": "La demande a changé pendant votre décision. Actualisez et réessayez."
+  },
+  "approvers": {
+    "reporting_manager": "Responsable direct",
+    "skip_level": "Responsable N+2",
+    "department_head": "Chef de département",
+    "hrbp": "HRBP",
+    "role_hr-manager": "Responsables RH",
+    "role_hr-admin": "Administrateurs RH",
+    "role_finance-approver": "Approbateurs finance",
+    "role_payroll-admin": "Administrateurs paie",
+    "role_time-office": "Bureau des temps",
+    "role_it-admin": "Administrateurs informatiques",
+    "role_asset-admin": "Gestionnaires du matériel"
+  },
+  "studio": {
+    "approver": "Attribué à",
+    "approverDefault": "Valeur par défaut du processus"
+  }
+}

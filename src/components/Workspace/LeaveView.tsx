@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useEffect, useState } from "react";
 import { Calendar, CheckCircle, Clock, FileText, Layers, RotateCcw, ShieldCheck, Sparkles, UploadCloud } from "lucide-react";
 import { useHRMS } from "@/context/HRMSContext";
@@ -14,12 +15,14 @@ import EarlyReturnDialog from "@/components/Leave/EarlyReturnDialog";
 import { formatDays, formatLeaveDate, useLeaveChanged, useLeaveResource, useLeaveT, type CompOffEntry, type LeaveContext, type LeaveEngine, type LeaveRequestRow } from "@/components/Leave/leave-client";
 import PolicyHandbookModal from "@/components/Policies/PolicyHandbookModal";
 import styles from "./LeaveView.module.css";
+import OverflowTabs from "@/components/Common/OverflowTabs";
 
 const NS = "components.Workspace.LeaveView";
 
 type Tab = "balances_apply" | "approval_pipeline" | "comp_off_clock" | "early_return_recredit" | "policy_matrix" | "leave_credit";
 
 const SUB_FEATURE_TAB: Record<string, Tab> = {
+  leave_workspace: "balances_apply",
   leave_requests: "balances_apply",
   leave_ledger: "balances_apply",
   approval_inbox: "approval_pipeline",
@@ -97,7 +100,7 @@ export default function LeaveView({ activeSubFeature }: { onNavigate?: (tab: str
     <div className={styles.leaveContainer}>
       <div className={styles.headerRow}>
         <div className={styles.titleBlock}>
-          <h2>{t(`${NS}.text_title`, "Leave management")}</h2>
+          <h2><NavPageTitle fallback={t(`${NS}.text_title`, "Leave management")} /></h2>
           <p>{t(`${NS}.text_subtitle`, "Balances, approvals, comp-off and early returns, governed by your organisation's leave rules.")}</p>
         </div>
         <div className={styles.headerActions}>
@@ -139,14 +142,14 @@ export default function LeaveView({ activeSubFeature }: { onNavigate?: (tab: str
         </button>
       </div>
 
-      <div className={styles.subnavTabs} role="tablist" aria-label={t(`${NS}.aria_tabs`, "Leave sections")}>
+      <OverflowTabs className={styles.subnavTabs} aria-label={t(`${NS}.aria_tabs`, "Leave sections")}>
         {tabs.map(({ id, icon: Icon, label, badge, tone }) => (
           <button key={id} type="button" role="tab" aria-selected={activeTab === id} className={`${styles.tabBtn} ${activeTab === id ? styles.tabBtnActive : ""}`} onClick={() => setSelectedTab(id)}>
             <Icon size={15} aria-hidden="true" /> {label}
             {badge && <span className={`${styles.badge} ${tone ?? ""}`}>{badge}</span>}
           </button>
         ))}
-      </div>
+      </OverflowTabs>
 
       <div role="tabpanel">
         {activeTab === "balances_apply" && <LeaveOverviewTab ctx={ctx} onApply={() => setApplyOpen(true)} onEarlyReturn={setEarlyReturn} />}

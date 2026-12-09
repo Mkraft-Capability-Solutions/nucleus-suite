@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import styles from "../ComplianceView.module.css";
 import { NS, formatMoney, formatNumber, useResource, useT } from "./api";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /**
  * Code on Wages 50 % wage-floor simulator. The sliders are inputs only; every result line (floor, add-back,
@@ -52,10 +53,10 @@ export default function WageFloorTab() {
           body: JSON.stringify({ grossMinor: gross * 100, basicMinor: Math.round(gross * pct.basic), dearnessMinor: Math.round(gross * pct.da), hraMinor: Math.round(gross * pct.hra), specialMinor: Math.round(gross * pct.special) }),
         });
         const payload = (await response.json().catch(() => null)) as { data?: { result: Result | null }; error?: { message?: string } } | null;
-        if (!response.ok || !payload?.data) throw new Error(payload?.error?.message || t(`${NS}.wf_sim_failed`, "The simulation could not be run."));
+        if (!response.ok || !payload?.data) throw Object.assign(new Error("request failed"), { status: response.status });
         setSimulation({ status: "ready", result: payload.data.result });
       } catch (error) {
-        if (!controller.signal.aborted) setSimulation({ status: "error", message: error instanceof Error ? error.message : t(`${NS}.wf_sim_failed`, "The simulation could not be run.") });
+        if (!controller.signal.aborted) setSimulation({ status: "error", message: userErrorMessage(error)});
       }
     }, 300);
     return () => {

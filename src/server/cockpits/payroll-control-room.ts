@@ -15,6 +15,7 @@ import "server-only";
  */
 
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql } from "@/server/organization/org-labels";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import {
   displayRunCode,
@@ -297,7 +298,7 @@ async function readDepartmentCosts(access: Access, runId: string): Promise<Depar
   enforce(access.context, "payroll.read", { tenantId: access.tenantId });
   const [rows] = await tenantTx(access, [
     sqlClient`
-      select coalesce(nullif(btrim(employee.department), ''), 'Unassigned') as department,
+      select coalesce(${sqlClient.unsafe(departmentNameSql("employee"))}, 'Unassigned') as department,
              sum((line.attributes->>'amount_minor')::bigint)::bigint as amount,
              count(distinct member.employee_id)::int as employees
       from payroll_lines line
@@ -327,9 +328,9 @@ async function readPeople(access: Access, employeeIds: readonly string[]): Promi
   if (ids.length === 0) return new Map();
   const [rows] = await tenantTx(access, [
     sqlClient`
-      select id, employee_code, first_name, last_name, department
-      from employees
-      where tenant_id = ${access.tenantId} and id = any(${ids}::uuid[])
+      select e.id, e.employee_code, e.first_name, e.last_name, ${sqlClient.unsafe(departmentNameSql("e"))} as department
+      from employees e
+      where e.tenant_id = ${access.tenantId} and e.id = any(${ids}::uuid[])
     `,
   ]);
   const index = new Map<string, PersonRef>();
@@ -337,7 +338,7 @@ async function readPeople(access: Access, employeeIds: readonly string[]): Promi
     const name = [row.first_name, row.last_name].filter((part) => typeof part === "string" && part.trim().length > 0).join(" ").trim();
     index.set(row.id, {
       id: row.id,
-      code: row.employee_code ?? "—",
+      code: row.employee_code ?? "",
       name: name.length > 0 ? name : (row.employee_code ?? "Unnamed employee"),
       department: row.department ?? "Unassigned",
     });
@@ -514,7 +515,7 @@ export async function loadPayrollControlRoom(
     return {
       id: row.id,
       employeeId: row.employee_id,
-      employeeCode: person?.code ?? "—",
+      employeeCode: person?.code || null,
       employeeName: person?.name ?? "Name unavailable",
       ruleCode: row.rule_code ?? "unknown",
       severity: row.severity ?? "unknown",

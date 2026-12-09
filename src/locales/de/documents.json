@@ -1,0 +1,139 @@
+{
+  "payslip": {
+    "title": "Gehaltsabrechnung für {period}",
+    "employeeName": "Name des Mitarbeiters",
+    "employeeCode": "Personalnummer",
+    "designation": "Position",
+    "department": "Abteilung",
+    "location": "Standort",
+    "joiningDate": "Eintrittsdatum",
+    "bankAccount": "Bankkonto",
+    "pan": "PAN",
+    "uan": "UAN",
+    "esiNumber": "ESI-Nummer",
+    "payDays": "Bezahlte Tage",
+    "lopDays": "Unbezahlte Tage",
+    "earnings": "Bezüge",
+    "deductions": "Abzüge",
+    "description": "Bezeichnung",
+    "amount": "Betrag",
+    "grossEarnings": "Bruttobezüge",
+    "totalDeductions": "Abzüge gesamt",
+    "netPay": "Nettolohn",
+    "netPayInWords": "Nettolohn in Worten",
+    "employerContributions": "Arbeitgeberbeiträge",
+    "notRecorded": "-",
+    "systemGenerated": "Diese Gehaltsabrechnung wurde maschinell erstellt und ist ohne Unterschrift gültig.",
+    "generatedOn": "Erstellt am {date}",
+    "documentRef": "Dokument {ref}",
+    "cin": "CIN",
+    "pf": "PF-Nummer",
+    "esi": "ESI-Nummer",
+    "gstin": "GSTIN",
+    "pan_company": "PAN",
+    "tan": "TAN",
+    "pt": "PT-Registrierung"
+  },
+  "letter": {
+    "date": "Datum",
+    "reference": "Az.",
+    "to": "To",
+    "subject": "Betreff",
+    "dear": "Sehr geehrte/r {name},",
+    "closing": "Mit freundlichen Grüßen",
+    "forCompany": "Für {company}",
+    "authorisedSignatory": "Zeichnungsberechtigte Person",
+    "registeredOffice": "Eingetragener Sitz",
+    "cin": "CIN",
+    "page": "Seite {page} von {total}",
+    "generatedOn": "Erstellt am {date}"
+  },
+  "words": {
+    "and": "and",
+    "only": "only",
+    "zero": "Zero",
+    "ones": [
+      "",
+      "One",
+      "Two",
+      "Three",
+      "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight",
+      "Nine",
+      "Ten",
+      "Eleven",
+      "Twelve",
+      "Thirteen",
+      "Fourteen",
+      "Fifteen",
+      "Sixteen",
+      "Seventeen",
+      "Eighteen",
+      "Nineteen"
+    ],
+    "tens": [
+      "",
+      "",
+      "Twenty",
+      "Thirty",
+      "Forty",
+      "Fifty",
+      "Sixty",
+      "Seventy",
+      "Eighty",
+      "Ninety"
+    ],
+    "hundred": "Hundred",
+    "thousand": "Thousand",
+    "lakh": "Lakh",
+    "crore": "Crore",
+    "million": "Million",
+    "billion": "Billion",
+    "currency": {
+      "INR": {
+        "major": "Rupees",
+        "minor": "Paise"
+      },
+      "USD": {
+        "major": "US Dollars",
+        "minor": "Cents"
+      },
+      "EUR": {
+        "major": "Euro",
+        "minor": "Cents"
+      },
+      "GBP": {
+        "major": "Pounds",
+        "minor": "Pence"
+      },
+      "SGD": {
+        "major": "Singapore Dollars",
+        "minor": "Cents"
+      },
+      "AED": {
+        "major": "Dirhams",
+        "minor": "Fils"
+      },
+      "AUD": {
+        "major": "Australian Dollars",
+        "minor": "Cents"
+      },
+      "CAD": {
+        "major": "Canadian Dollars",
+        "minor": "Cents"
+      }
+    }
+  },
+  "policy": {
+    "version": "Version {version}",
+    "effectiveFrom": "Gültig ab",
+    "status": "Status",
+    "owner": "Richtlinienverantwortliche/r",
+    "reference": "Referenz",
+    "coverNote": "Diese Richtlinie wird von {company} herausgegeben und gilt für alle Mitarbeitenden des Unternehmens. Maßgeblich ist das bei der Personalabteilung geführte Exemplar.",
+    "active": "In Kraft"
+  }
+}

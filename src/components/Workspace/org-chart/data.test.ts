@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deptSummary, filterTree, flatten, fullName, type OrgChartNode } from "./data";
+import { deptSummary, filterTree, flatten, fullName, withDisplayNames, type OrgChartNode } from "./data";
 
 const node = (id: string, dept: string | null, children: OrgChartNode[] = []): OrgChartNode => ({
   id, employeeCode: id.toUpperCase(), firstName: `F${id}`, lastName: "", designation: "Eng",
@@ -15,6 +15,14 @@ describe("org chart data", () => {
       expect.objectContaining({ name: "Ops", count: 2 }),
       expect.objectContaining({ name: "Eng", count: 1 }),
     ]);
+  });
+
+  it("shows master names in place of stored codes, through the whole tree", () => {
+    const coded = [{ ...node("a", "OU-100", [{ ...node("b", "OU-110"), departmentName: "Engineering", location: "LOC-BLR", locationName: "Bengaluru" }]), departmentName: "Leadership" }];
+    const [root] = withDisplayNames(coded);
+    expect(root).toMatchObject({ department: "Leadership" });
+    expect(root.children?.[0]).toMatchObject({ department: "Engineering", location: "Bengaluru" });
+    expect(withDisplayNames([node("c", "Ops")])[0]).toMatchObject({ department: "Ops", location: null });
   });
 
   it("keeps the manager path to a match", () => {

@@ -1,0 +1,140 @@
+{
+  "catalog": {
+    "LEAVE_REQUEST": {
+      "name": "休暇承認",
+      "description": "直属の上司、3日超はHRビジネスパートナー、10日超は部門長が承認します。",
+      "trigger": "休暇申請が提出されました",
+      "steps": {
+        "manager": "直属の上司の承認",
+        "hrbp": "HRビジネスパートナーの承認",
+        "department_head": "部門長の承認"
+      }
+    },
+    "ATTENDANCE_REGULARIZATION": {
+      "name": "勤怠修正",
+      "description": "シフト責任者、次に勤怠管理部門。",
+      "trigger": "勤怠修正が申請されました",
+      "steps": {
+        "supervisor": "シフト責任者の承認",
+        "time_office": "勤怠管理部門の確認"
+      }
+    },
+    "JOINER_ONBOARDING": {
+      "name": "入社オンボーディング",
+      "description": "入社時に割り当てられるオンボーディングタスク。",
+      "trigger": "従業員が入社しました",
+      "steps": {
+        "access_provisioning": "システムアクセスを付与",
+        "asset_allocation": "備品を割り当て",
+        "payroll_setup": "給与プロファイルを設定",
+        "manager_welcome": "上司による歓迎とバディ"
+      }
+    },
+    "PAYROLL_RUN_RELEASE": {
+      "name": "給与リリース",
+      "description": "作成者が準備し、確認者が承認し、財務の第三者がリリースします。",
+      "trigger": "給与計算が承認申請されました",
+      "steps": {
+        "checker": "給与確認者の承認",
+        "finance_release": "財務リリース"
+      }
+    },
+    "EXPENSE_CLAIM": {
+      "name": "経費承認",
+      "description": "上司、ティア2超は部門長、ティア3超は財務。",
+      "trigger": "経費精算が提出されました",
+      "steps": {
+        "manager": "直属の上司の承認",
+        "department_head": "部門長の承認",
+        "finance": "財務の承認"
+      }
+    },
+    "JOB_REQUISITION": {
+      "name": "採用枠承認",
+      "description": "部門長、HRビジネスパートナー、次に財務の人員計画確認。",
+      "trigger": "採用枠申請が提出されました",
+      "steps": {
+        "department_head": "部門長の承認",
+        "hrbp": "HRビジネスパートナーの承認",
+        "finance": "財務の人員計画確認"
+      }
+    },
+    "EXIT_CLEARANCE": {
+      "name": "退職クリアランス",
+      "description": "最終精算の前提となる各部門の並行クリアランス。",
+      "trigger": "クリアランスが開始されました",
+      "steps": {
+        "it": "IT クリアランス",
+        "assets": "備品返却",
+        "finance": "未精算金",
+        "manager_handover": "上司への引き継ぎ"
+      }
+    }
+  },
+  "notifications": {
+    "taskAssigned": {
+      "title": "承認待ちです",
+      "body": "{process}：{step} にあなたの判断が必要です。"
+    },
+    "taskReminder": {
+      "title": "承認リマインダー",
+      "body": "{process}：{step} があなたの判断を待っています。"
+    },
+    "taskEscalated": {
+      "title": "承認がエスカレーションされました",
+      "body": "{process}：{step} が期限を過ぎ、あなたにエスカレーションされました。"
+    },
+    "instanceDecided": {
+      "title": "申請は{state, select, approved {承認されました} rejected {却下されました} completed {完了しました} cancelled {取り消されました} other {更新されました}}",
+      "body": "{process} は{state, select, approved {承認されました} rejected {却下されました} completed {完了しました} cancelled {取り消されました} other {更新されました}}"
+    },
+    "stuck": {
+      "title": "ワークフローに承認者が必要です",
+      "body": "{process}：{step} の承認資格者が見つかりません。"
+    }
+  },
+  "inbox": {
+    "title": "自分の承認",
+    "empty": "判断待ちの項目はありません。",
+    "loading": "承認を読み込み中",
+    "error": "承認を読み込めませんでした。",
+    "retry": "再試行",
+    "due": "期限 {due}",
+    "overdue": "期限超過",
+    "actingFor": "委任者に代わって",
+    "approve": "承認",
+    "reject": "却下",
+    "complete": "完了にする",
+    "comment": "コメント",
+    "rejectReason": "却下には3文字以上の理由が必要です。",
+    "decided": "判断を記録しました。"
+  },
+  "errors": {
+    "SELF_APPROVAL": "自分の申請は承認できません。",
+    "PROXY_SELF_APPROVAL": "あなたに委任した人の申請は承認できません。",
+    "REPEAT_APPROVER": "この申請の前のステップを既に判断しています。",
+    "SEGREGATION_OF_DUTIES": "このステップは別の人が判断する必要があります。",
+    "NOT_ASSIGNEE": "このタスクは他の人に割り当てられています。",
+    "TASK_NOT_PENDING": "このタスクは既に判断済みです。",
+    "NO_ELIGIBLE_APPROVER": "承認資格者が見つかりません。",
+    "INVALID_DECISION": "この判断はこのステップには適用できません。",
+    "VERSION_CONFLICT": "判断中に申請が変更されました。更新して再試行してください。"
+  },
+  "approvers": {
+    "reporting_manager": "直属の上司",
+    "skip_level": "上司の上司",
+    "department_head": "部門長",
+    "hrbp": "HRビジネスパートナー",
+    "role_hr-manager": "HRマネージャー",
+    "role_hr-admin": "HR管理者",
+    "role_finance-approver": "財務承認者",
+    "role_payroll-admin": "給与管理者",
+    "role_time-office": "勤怠管理部門",
+    "role_it-admin": "IT管理者",
+    "role_asset-admin": "備品管理者"
+  },
+  "studio": {
+    "approver": "担当",
+    "approverDefault": "プロセスの既定"
+  }
+}

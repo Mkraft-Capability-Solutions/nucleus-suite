@@ -60,7 +60,7 @@ export function verifyInboundSignature(args: {
 }
 
 export const provisionSecretSchema = z.object({
-  connectionId: z.string().uuid(),
+  connectionId: z.guid(),
   secret: z.string().min(16).max(500),
   label: z.string().trim().min(1).max(120),
 });

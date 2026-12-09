@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import Link from "next/link";
 import { useState } from "react";
 import { KeyRound, Terminal, Webhook } from "lucide-react";
@@ -8,6 +9,7 @@ import { formatDate, send, useResource, type Translate } from "../admin/adminApi
 import { Notice, StateBox, useToast } from "../admin/AdminParts";
 import type { ApiKeyView, IntegrationsOverview } from "./types";
 import styles from "../admin/Admin.module.css";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 const NS = "components.Workspace.IntegrationsView";
 
@@ -40,14 +42,14 @@ export default function ApiTab({ t, overview, keysVersion }: { t: Translate; ove
           </span>
         </div>
         {overview.webhooks.length === 0 ? <StateBox tone="empty">{t(`${NS}.text_no_webhooks`, "No webhook endpoints are registered.")}</StateBox> : (
-          <div className={styles.tableWrap}>
+          <PagedRows rows={overview.webhooks}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead><tr><th scope="col"><Webhook size={12} aria-hidden="true" /> {t(`${NS}.col_host`, "Endpoint host")}</th><th scope="col">{t(`${NS}.col_events`, "Events")}</th><th scope="col">{t(`${NS}.col_status`, "Status")}</th><th scope="col">{t(`${NS}.col_created`, "Created")}</th></tr></thead>
-              <tbody>{overview.webhooks.map((hook) => (
-                <tr key={hook.id}><td className={styles.mono}>{hook.host ?? "—"}</td><td className={styles.mono}>{hook.events.join(", ") || "—"}</td><td>{hook.status ?? "—"}</td><td>{formatDate(hook.createdAt, locale)}</td></tr>
+              <tbody>{pageRows.map((hook) => (
+                <tr key={hook.id}><td className={styles.mono}>{hook.host ?? <NotAvailable />}</td><td className={styles.mono}>{hook.events.join(", ") || t("common.not_available", "Not available")}</td><td>{hook.status ?? <NotAvailable />}</td><td>{formatDate(hook.createdAt, locale) ?? <NotAvailable />}</td></tr>
               ))}</tbody>
             </table>
-          </div>
+          </div>{pager}</>)}</PagedRows>
         )}
         <p className={styles.help}>{t(`${NS}.text_docs_hint`, "Request and event schemas are in the API reference.")} <Link href="/api-docs">{t(`${NS}.text_api_reference`, "Open API reference")}</Link></p>
       </section>
@@ -58,19 +60,19 @@ export default function ApiTab({ t, overview, keysVersion }: { t: Translate; ove
         {keys.state.status === "error" && <StateBox tone="error" onRetry={keys.reload} retryLabel={t(`${NS}.text_retry`, "Retry")}>{keys.state.message}</StateBox>}
         {keys.state.status === "ready" && keys.state.data.items.length === 0 && <StateBox tone="empty">{t(`${NS}.text_no_keys`, "No API keys have been issued.")}</StateBox>}
         {keys.state.status === "ready" && keys.state.data.items.length > 0 && (
-          <div className={styles.tableWrap}>
+          <PagedRows rows={keys.state.data.items}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead><tr><th scope="col">{t(`${NS}.col_name`, "Name")}</th><th scope="col">{t(`${NS}.col_prefix`, "Prefix")}</th><th scope="col">{t(`${NS}.col_env`, "Environment")}</th><th scope="col">{t(`${NS}.col_scopes`, "Scopes")}</th><th scope="col">{t(`${NS}.col_expires`, "Expires")}</th><th scope="col">{t(`${NS}.col_status`, "Status")}</th><th scope="col"><span className={styles.muted}>{t(`${NS}.col_actions`, "Actions")}</span></th></tr></thead>
-              <tbody>{keys.state.data.items.map((key) => (
+              <tbody>{pageRows.map((key) => (
                 <tr key={key.id}>
                   <td>{key.name}</td><td className={styles.mono}>{key.prefix}…</td><td>{t(`${NS}.env_${key.environment}`, key.environment)}</td>
-                  <td title={key.scopes.join(", ")}>{key.scopes.length}</td><td>{formatDate(key.expiresOn, locale)}</td>
+                  <td title={key.scopes.join(", ")}>{key.scopes.length}</td><td>{formatDate(key.expiresOn, locale) ?? <NotAvailable />}</td>
                   <td><span className={`${styles.badge} ${key.status === "active" ? styles.badgeOk : styles.badgeFlag}`}>{t(`${NS}.key_${key.status}`, key.status)}</span></td>
                   <td>{key.status === "active" && <button type="button" className={styles.btnDanger} onClick={() => void revoke(key)}>{t(`${NS}.text_revoke`, "Revoke")}</button>}</td>
                 </tr>
               ))}</tbody>
             </table>
-          </div>
+          </div>{pager}</>)}</PagedRows>
         )}
         <p className={styles.help}>{t(`${NS}.text_keys_note`, "Only a hash of each key is stored. The full key is shown once, when it is generated.")}</p>
       </section>

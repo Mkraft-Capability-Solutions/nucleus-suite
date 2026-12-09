@@ -1,11 +1,11 @@
 'use client';
 
 /**
- * The footer's newsletter sign-up (same fields and states as the MultipliersKraft footer): email field with the
- * subscribe button inside, a hint, and a status line (role="status") for success or a localized error.
+ * The footer's newsletter sign-up: shared filled email field with the subscribe button inside, a hint, and a status line (role="status") for success or a localized error.
  */
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowRight, Mail } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { FilledFieldFrame } from '@/components/Common/FilledField';
 import { useLandingText } from '../i18n/use-landing-text';
 import { subscribeNewsletter } from './subscribe-newsletter';
 
@@ -38,33 +38,33 @@ export function NewsletterForm(): ReactNode {
 
   return (
     <form className="ft-news" onSubmit={(event) => void submit(event)} noValidate>
-      <label htmlFor="ft-news-email" className="ft-news-label">
-        <Mail aria-hidden="true" />
-        {t('footer.news.label')}
-      </label>
-      <div className="ft-news-field" data-error={status === 'error' ? '' : undefined}>
-        <input
-          id="ft-news-email"
-          type="email"
-          dir="ltr"
-          autoComplete="email"
-          placeholder={t('footer.news.placeholder')}
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-          }}
-          aria-invalid={status === 'error'}
-          aria-describedby="ft-news-hint ft-news-status"
-          maxLength={254}
-        />
-        <button type="submit" className="ft-news-go" disabled={status === 'busy'}>
-          {status === 'busy' ? t('footer.news.sending') : t('footer.news.subscribe')}
-          <ArrowRight aria-hidden="true" className="lp-flip-rtl" />
-        </button>
-      </div>
-      <p id="ft-news-hint" className="ft-news-hint">
-        {t('footer.news.hint')}
-      </p>
+      <FilledFieldFrame
+        id="ft-news-email"
+        label={t('footer.news.label')}
+        hint={t('footer.news.hint')}
+        describedBy="ft-news-status"
+        endAdornment={
+          <button type="submit" className="ft-news-go" disabled={status === 'busy'}>
+            {status === 'busy' ? t('footer.news.sending') : t('footer.news.subscribe')}
+            <ArrowRight aria-hidden="true" className="lp-flip-rtl" />
+          </button>
+        }
+      >
+        {(control) => (
+          <input
+            {...control}
+            type="email"
+            dir="ltr"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => {
+              setEmail(event.target.value);
+            }}
+            aria-invalid={status === 'error'}
+            maxLength={254}
+          />
+        )}
+      </FilledFieldFrame>
       <p id="ft-news-status" className="ft-news-status" role="status" data-error={status === 'error' ? '' : undefined}>
         {message}
       </p>

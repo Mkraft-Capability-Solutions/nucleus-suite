@@ -1,0 +1,139 @@
+{
+  "payslip": {
+    "title": "{period} की वेतन पर्ची",
+    "employeeName": "कर्मचारी का नाम",
+    "employeeCode": "कर्मचारी कोड",
+    "designation": "पदनाम",
+    "department": "विभाग",
+    "location": "स्थान",
+    "joiningDate": "कार्यग्रहण तिथि",
+    "bankAccount": "बैंक खाता",
+    "pan": "PAN",
+    "uan": "UAN",
+    "esiNumber": "ESI संख्या",
+    "payDays": "वेतन दिवस",
+    "lopDays": "वेतन हानि दिवस",
+    "earnings": "आय",
+    "deductions": "कटौतियाँ",
+    "description": "विवरण",
+    "amount": "राशि",
+    "grossEarnings": "सकल आय",
+    "totalDeductions": "कुल कटौतियाँ",
+    "netPay": "शुद्ध वेतन",
+    "netPayInWords": "शुद्ध वेतन शब्दों में",
+    "employerContributions": "नियोक्ता अंशदान",
+    "notRecorded": "-",
+    "systemGenerated": "यह सिस्टम द्वारा बनाई गई वेतन पर्ची है और इस पर हस्ताक्षर की आवश्यकता नहीं है।",
+    "generatedOn": "{date} को बनाई गई",
+    "documentRef": "दस्तावेज़ {ref}",
+    "cin": "CIN",
+    "pf": "PF कोड",
+    "esi": "ESI कोड",
+    "gstin": "GSTIN",
+    "pan_company": "PAN",
+    "tan": "TAN",
+    "pt": "PT पंजीकरण"
+  },
+  "letter": {
+    "date": "दिनांक",
+    "reference": "संदर्भ",
+    "to": "To",
+    "subject": "विषय",
+    "dear": "प्रिय {name},",
+    "closing": "भवदीय,",
+    "forCompany": "{company} के लिए",
+    "authorisedSignatory": "अधिकृत हस्ताक्षरकर्ता",
+    "registeredOffice": "पंजीकृत कार्यालय",
+    "cin": "CIN",
+    "page": "पृष्ठ {page} / {total}",
+    "generatedOn": "{date} को बनाया गया"
+  },
+  "words": {
+    "and": "and",
+    "only": "only",
+    "zero": "Zero",
+    "ones": [
+      "",
+      "One",
+      "Two",
+      "Three",
+      "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight",
+      "Nine",
+      "Ten",
+      "Eleven",
+      "Twelve",
+      "Thirteen",
+      "Fourteen",
+      "Fifteen",
+      "Sixteen",
+      "Seventeen",
+      "Eighteen",
+      "Nineteen"
+    ],
+    "tens": [
+      "",
+      "",
+      "Twenty",
+      "Thirty",
+      "Forty",
+      "Fifty",
+      "Sixty",
+      "Seventy",
+      "Eighty",
+      "Ninety"
+    ],
+    "hundred": "Hundred",
+    "thousand": "Thousand",
+    "lakh": "Lakh",
+    "crore": "Crore",
+    "million": "Million",
+    "billion": "Billion",
+    "currency": {
+      "INR": {
+        "major": "Rupees",
+        "minor": "Paise"
+      },
+      "USD": {
+        "major": "US Dollars",
+        "minor": "Cents"
+      },
+      "EUR": {
+        "major": "Euro",
+        "minor": "Cents"
+      },
+      "GBP": {
+        "major": "Pounds",
+        "minor": "Pence"
+      },
+      "SGD": {
+        "major": "Singapore Dollars",
+        "minor": "Cents"
+      },
+      "AED": {
+        "major": "Dirhams",
+        "minor": "Fils"
+      },
+      "AUD": {
+        "major": "Australian Dollars",
+        "minor": "Cents"
+      },
+      "CAD": {
+        "major": "Canadian Dollars",
+        "minor": "Cents"
+      }
+    }
+  },
+  "policy": {
+    "version": "संस्करण {version}",
+    "effectiveFrom": "प्रभावी तिथि",
+    "status": "स्थिति",
+    "owner": "नीति स्वामी",
+    "reference": "संदर्भ",
+    "coverNote": "यह नीति {company} द्वारा जारी की गई है और कंपनी के सभी कर्मचारियों पर लागू होती है। नियंत्रित प्रति मानव संसाधन विभाग के पास रखी प्रति है।",
+    "active": "लागू"
+  }
+}

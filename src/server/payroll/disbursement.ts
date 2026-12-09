@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { picklistValues } from "@/lib/picklists";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { listDossier } from "@/server/workflows/dossier-service";
@@ -136,7 +137,7 @@ export type DisbursementItemView = {
   employeeCode: string | null;
   employeeName: string;
   /** Masked to the last four characters. The full number is never returned. */
-  accountMasked: string;
+  accountMasked: string | null;
   accountHolder: string;
   bankName: string;
   routingCode: string;
@@ -180,7 +181,7 @@ export type TimelineStep = { key: string; label: string; state: "done" | "curren
 
 export type BatchDetail = BatchSummary & {
   disbursingAccountLabel: string;
-  disbursingAccountMasked: string;
+  disbursingAccountMasked: string | null;
   verifiedBy: string | null;
   verifiedAt: string | null;
   outOfBandReference: string | null;
@@ -209,9 +210,15 @@ export type BatchDetail = BatchSummary & {
  * Show only the last four characters of an account number. The workbook requires
  * the account to be tokenised on screen; this is the only rendering permitted.
  */
+/** Stored masks: blank (and the legacy dash written by older rows) mean no account on record. */
+function storedMask(value: unknown): string | null {
+  const text = typeof value === "string" ? value.trim() : "";
+  return text === "" || text === "\u2014" ? null : text;
+}
+
 export function maskAccount(accountNumber: string): string {
   const trimmed = (accountNumber ?? "").trim();
-  if (trimmed === "") return "—";
+  if (trimmed === "") return "";
   if (trimmed.length <= 4) return `••••${trimmed}`;
   return `••••${trimmed.slice(-4)}`;
 }
@@ -590,7 +597,7 @@ export function batchTimeline(state: BatchState): TimelineStep[] {
 
 export const prepareBatchSchema = z
   .object({
-    payrollRunId: z.string().uuid(),
+    payrollRunId: z.guid(),
     format: z.enum(BANK_FILE_FORMATS),
     disbursingAccountLabel: z.string().trim().min(1).max(200),
     disbursingAccountNumber: z.string().trim().min(4).max(40),
@@ -630,7 +637,7 @@ export const bankReturnSchema = z
       .array(
         z
           .object({
-            itemId: z.string().uuid(),
+            itemId: z.guid(),
             reason: z.string().trim().min(1).max(500),
             providerReference: z.string().trim().max(200).optional(),
           })
@@ -862,7 +869,7 @@ function itemViewFrom(row: ItemRow): DisbursementItemView {
     employeeId: String(row.employee_id ?? ""),
     employeeCode: attributes.employee_code ? String(attributes.employee_code) : null,
     employeeName: String(attributes.employee_name ?? ""),
-    accountMasked: String(attributes.account_masked ?? "—"),
+    accountMasked: storedMask(attributes.account_masked),
     accountHolder: String(attributes.account_holder ?? ""),
     bankName: String(attributes.bank_name ?? ""),
     routingCode: String(attributes.routing_code ?? ""),
@@ -1110,7 +1117,7 @@ export async function prepareBatch(access: Access, input: PrepareBatchInput, req
             employee_code: entry.employeeCode,
             employee_name: entry.employeeName,
             amount_minor: entry.amountMinor,
-            account_masked: "—",
+            account_masked: "",
             account_holder: "",
             bank_name: "",
             routing_code: "",
@@ -1319,7 +1326,7 @@ export async function recordBankReturn(access: Access, batchId: string, input: B
             amount_minor: item.amountMinor,
             // The returned credit is the financial impact the audit queue reports for this finding.
             impact_amount_minor: item.amountMinor,
-            account_masked: item.accountMasked,
+            account_masked: item.accountMasked ?? "",
             return_reason: entry.reason,
             provider_reference: entry.providerReference ?? null,
             return_file_reference: input.returnFileReference,
@@ -1394,10 +1401,11 @@ export async function getBatch(access: Access, batchId: string): Promise<BatchDe
   const items = await loadItems(access, batchId);
   const run = await loadRunFacts(access, record.payrollRunId);
 
+  const auditVisible = await activityVisibility(access);
   const [auditRows] = await tenantTx(access, [
     sqlClient`
       select action, reason, created_at from audit_events
-      where tenant_id = ${access.tenantId} and entity_type = 'disbursement_batch' and entity_id = ${batchId}
+      where tenant_id = ${access.tenantId} and entity_type = 'disbursement_batch' and entity_id = ${batchId} and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
       order by created_at desc limit 50
     `,
   ]);
@@ -1422,7 +1430,7 @@ export async function getBatch(access: Access, batchId: string): Promise<BatchDe
     employeeCode: item.employeeCode,
     employeeName: item.employeeName,
     accountHolder: item.accountHolder,
-    accountNumber: item.accountMasked,
+    accountNumber: item.accountMasked ?? "",
     routingCode: item.routingCode,
     bankName: item.bankName,
     accountType: item.accountType,
@@ -1450,7 +1458,7 @@ export async function getBatch(access: Access, batchId: string): Promise<BatchDe
     runPeriod: summary.runPeriod || run.period,
     runScope: summary.runScope || run.scope,
     disbursingAccountLabel: String(record.attributes.disbursing_account_label ?? ""),
-    disbursingAccountMasked: String(record.attributes.disbursing_account_masked ?? "—"),
+    disbursingAccountMasked: storedMask(record.attributes.disbursing_account_masked),
     verifiedBy: record.attributes.verified_by ? String(record.attributes.verified_by) : null,
     verifiedAt: record.attributes.verified_at ? String(record.attributes.verified_at) : null,
     outOfBandReference: record.attributes.out_of_band_reference ? String(record.attributes.out_of_band_reference) : null,

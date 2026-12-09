@@ -8,6 +8,8 @@ import { useTranslation } from "@/context/I18nContext";
 import type { WorkforceInsightsPayload } from "@/lib/analytics/workforce-insights-types";
 import { CardHeader, NS, Notice, StatCard, sectionReason, useFormat } from "./AnalyticsParts";
 import styles from "../AnalyticsView.module.css";
+import own from './WorkforceTab.module.css';
+import iconSize from "@/styles/icon-size.module.css";
 
 type Props = { data: WorkforceInsightsPayload; onNavigate?: (tab: string, sub?: string) => void };
 
@@ -34,7 +36,7 @@ export default function WorkforceTab({ data, onNavigate }: Props) {
       </div>
 
       <section className={styles.card}>
-        <CardHeader icon={<AccessTimeOutlined sx={{ fontSize: 18 }} />} title={t(`${NS}.text_shift_site_overtime_heatmap`, "Shift & Site Overtime Heatmap")}
+        <CardHeader icon={<AccessTimeOutlined className={iconSize.s18} />} title={t(`${NS}.text_shift_site_overtime_heatmap`, "Shift & Site Overtime Heatmap")}
           badge={
             <button type="button" className={styles.btnSecondary} onClick={() => onNavigate?.("attendance", "workforce_ops")}>
               {t(`${NS}.text_view_live_rosters`, "View Live Rosters")}
@@ -48,7 +50,7 @@ export default function WorkforceTab({ data, onNavigate }: Props) {
               <div key={site.location || "unassigned"} className={styles.siteTile}>
                 <div className={styles.rowTitle}>{site.location || t(`${NS}.text_location_unassigned`, "Location not recorded")}</div>
                 <div className={styles.rowSub}>{site.shift ?? t(`${NS}.text_shift_unassigned`, "Shift not recorded")}</div>
-                <div className={styles.barHead} style={{ marginBlockStart: "0.6rem" }}>
+                <div className={`${styles.barHead} ${own.barHeadDynMarginBlockStart}`}>
                   <span>{t(`${NS}.text_capacity`, "Capacity:")} <strong>{site.utilization === null ? t(`${NS}.text_not_scheduled`, "Not scheduled") : f.pct(site.utilization)}</strong></span>
                   <span>{t(`${NS}.text_ot`, "OT:")} <strong>{t(`${NS}.value_hours`, "{value} hrs", { value: f.number(site.overtimeHours, 1) })}</strong></span>
                 </div>

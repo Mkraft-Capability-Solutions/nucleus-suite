@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPersonPayload } from "@/modules/core-hr/form/person-payload";
 import { crossFieldErrors } from "@/modules/core-hr/form/EmployeeForm";
-import { currencyDigits, formatMoney, fromMinorUnits, isSalaryCurrency, toMinorUnits } from "./currencies";
+import { SALARY_CURRENCIES, currencyDigits, currencyName, formatMoney, fromMinorUnits, isSalaryCurrency, toMinorUnits } from "./currencies";
 
 describe("salary currencies", () => {
   it("stores amounts in each currency's own minor units", () => {
@@ -43,8 +43,21 @@ describe("salary currencies", () => {
   });
 
   it("checks the amount against the chosen currency in the form", () => {
-    expect(crossFieldErrors({ basicSalary: "100.5", salaryCurrency: "JPY" }).basicSalary).toMatch(/whole amount in JPY/);
-    expect(crossFieldErrors({ basicSalary: "100.505", salaryCurrency: "USD" }).basicSalary).toMatch(/up to 2 decimals/);
-    expect(crossFieldErrors({ basicSalary: "1.255", salaryCurrency: "KWD" }).basicSalary).toBeUndefined();
+    const t = (_namespace: string, key: string, params: Record<string, string | number> = {}) => `${key}:${JSON.stringify(params)}`;
+    expect(crossFieldErrors({ basicSalary: "100.5", salaryCurrency: "JPY" }, t).basicSalary).toBe('err_salary_whole:{"currency":"JPY"}');
+    expect(crossFieldErrors({ basicSalary: "100.505", salaryCurrency: "USD" }, t).basicSalary).toBe('err_salary_decimals:{"currency":"USD","digits":2}');
+    expect(crossFieldErrors({ basicSalary: "1.255", salaryCurrency: "KWD" }, t).basicSalary).toBeUndefined();
+  });
+
+  it("names every salary currency in the reader's language", () => {
+    expect(currencyName("INR", "hi")).toBe(new Intl.DisplayNames(["hi"], { type: "currency" }).of("INR"));
+    expect(currencyName("INR", "hi")).not.toBe("Indian rupee");
+    expect(currencyName("JPY", "ja")).not.toBe("JPY");
+    for (const currency of SALARY_CURRENCIES) for (const locale of ["en", "ar"]) expect(currencyName(currency.code, locale)).not.toBe(currency.code);
+  });
+
+  it("falls back to the registry name when the runtime cannot name the currency", () => {
+    expect(currencyName("INR", "not a locale tag")).toBe("Indian rupee");
+    expect(currencyName("ZZZ", "en")).toBe("ZZZ");
   });
 });

@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, existsSync } from "fs";
 import { join } from "path";
 import { config } from "dotenv";
 
-config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local", ".env"], quiet: true });
+config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local"], quiet: true });
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {

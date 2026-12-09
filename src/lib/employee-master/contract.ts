@@ -42,7 +42,7 @@ export const visaSchema = z.object({
   homeCountry: nullableIso(2, "Use a 2-letter ISO 3166 country code."),
   hostCountry: nullableIso(2, "Use a 2-letter ISO 3166 country code."),
   taxResidencyCountry: nullableIso(2, "Use a 2-letter ISO 3166 country code."),
-  sponsorEntityId: z.preprocess(blankToNull, z.uuid("Choose a sponsoring legal entity.").nullable()),
+  sponsorEntityId: z.preprocess(blankToNull, z.guid("Choose a sponsoring legal entity.").nullable()),
   visaType: nullableText(60),
   /** Write-only. Omit to keep the stored number; null clears it. */
   visaNumber: z.preprocess(blankToNull, z.string().trim().min(4, "Enter at least 4 characters.").max(40).regex(/^[A-Za-z0-9-]+$/, "Use letters, digits and hyphens.").nullable()),
@@ -56,8 +56,14 @@ export const visaSchema = z.object({
 
 export const customValueSchema = z.union([z.string().max(2000), z.number(), z.boolean(), z.null()]);
 
+/** Every master edit is audited with the reason the editor gave for it. */
+export const CHANGE_REASON_MIN_LENGTH = 10;
+export const CHANGE_REASON_MAX_LENGTH = 500;
+export const CHANGE_REASON_SHORT_MESSAGE = "Give a reason for the change of at least 10 characters.";
+
 export const patchEmployeeMasterSchema = z.object({
   version: z.number().int().positive().optional(),
+  reason: z.string({ error: CHANGE_REASON_SHORT_MESSAGE }).trim().min(CHANGE_REASON_MIN_LENGTH, CHANGE_REASON_SHORT_MESSAGE).max(CHANGE_REASON_MAX_LENGTH),
   core: coreSchema.optional(),
   currency: currencySchema.optional(),
   visa: visaSchema.optional(),

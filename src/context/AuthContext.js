@@ -3,10 +3,40 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession, signOut as betterAuthSignOut } from '@/lib/auth-client';
+
+/** Backoff between session re-checks after a failed check (ms). Kept short: the user is waiting on a loader. */
+const SESSION_RETRY_DELAYS_MS = [1000, 2000, 4000, 8000];
 import { PASSWORD_LOGIN_PATH, storeSignedInUser } from '@/lib/auth/password-login';
+import { mutate as mutateSwr } from 'swr';
+import { clearFetchCache, installFetchCoalescing, onApiRefreshed, prefetchApi, setFetchCacheScope, setTenantlessGuard } from '@/lib/http/coalesce-fetch';
+import { prefetchAfterSignIn } from '@/lib/http/prefetch';
+import { cockpitCatalog } from '@/lib/cockpit-catalog';
+import { isTenantlessPlatformOperator, PLATFORM_OPERATOR_PERSONA } from '@/lib/platform-operator';
 import { entitlementForNavItem, entitlementForTab, snapshotAllows } from '@/lib/entitlements/routes';
 
 const TENANT_ACCESS_PATH = '/api/v1/tenant/entitlements';
+
+// Page-load performance: identical concurrent API reads share one request, and the opened dashboard's
+// data starts loading immediately at boot (in parallel with the session check) instead of after the shell.
+if (typeof window !== 'undefined') {
+    installFetchCoalescing();
+    try {
+        const signedIn = document.cookie.includes('nucleus_session');
+        // Instant revisit: the profile saved at sign-in names this browser's user and tenant, so the persisted read
+        // cache for exactly that scope can answer the first screen while the session check runs. The auth provider
+        // confirms or replaces the scope (a different user or tenant drops it).
+        const saved = signedIn ? JSON.parse(window.localStorage.getItem('nucleus_user') || 'null') : null;
+        if (saved?.id && saved?.tenantId) setFetchCacheScope(`${saved.tenantId}:${saved.id}`);
+        const nav = JSON.parse(window.sessionStorage.getItem('nucleus_nav_state') || 'null');
+        const code = nav?.activeTab === 'dashboard' ? String(nav.activeConsole || nav.activeSubFeature || '').toUpperCase() : '';
+        const cockpit = code ? cockpitCatalog.find((c) => c.code === code) : null;
+        if (signedIn && cockpit) prefetchApi(cockpit.endpoint);
+        if (signedIn) prefetchApi(TENANT_ACCESS_PATH);
+        if (signedIn) prefetchAfterSignIn();
+    } catch {
+        // No saved navigation: the screen loads its data when it mounts.
+    }
+}
 /** localStorage keys that hold organisation records; cleared when the user or organisation changes. */
 const TENANT_CACHE_KEYS = ['nucleus_custom_employees'];
 const DATA_SCOPE_KEY = 'nucleus_data_scope';
@@ -18,6 +48,7 @@ const AuthContext = createContext({
     login: async () => { },
     logout: () => { },
     hasPermission: (permission) => false,
+    permissionState: (permission) => null,
     isModuleAllowed: (...args) => true,
     isConsoleAllowed: (...args) => true,
     tenantAccess: null,
@@ -69,10 +100,37 @@ export const AuthProvider = ({ children }) => {
     const [isAccessControlOpen, setIsAccessControlOpen] = useState(false);
     const [modulePermissions, setModulePermissions] = useState(DEFAULT_MODULE_PERMISSIONS);
     const [consolePermissions, setConsolePermissions] = useState(DEFAULT_CONSOLE_PERMISSIONS);
-    const { data: session, isPending: isLoading } = useSession();
+    const { data: liveSession, isPending: isSessionPending, error: sessionError, refetch: refetchSession } = useSession();
+    // A failed session check (network error, 5xx, timeout under load) is not a sign-out: keep the last
+    // confirmed session and check again. A definite "no session" answer (no error) still signs the person out.
+    const [confirmedSession, setConfirmedSession] = useState(null);
+    // Compare by session id: useSession() may hand back a new object on every render.
+    const liveKey = liveSession?.session?.id ?? liveSession?.user?.id ?? null;
+    const confirmedKey = confirmedSession?.session?.id ?? confirmedSession?.user?.id ?? null;
+    if (liveSession && liveKey !== confirmedKey) setConfirmedSession(liveSession);
+    if (!liveSession && !sessionError && !isSessionPending && confirmedSession) setConfirmedSession(null);
+    const session = liveSession ?? (sessionError ? confirmedSession : null);
+    // A failed check (429 rate limit, 5xx, network) is retried with backoff. Until the retries run out the
+    // session is reported as still loading, so a page reload during a hiccup never bounces to the login page.
+    const [sessionRetries, setSessionRetries] = useState(0);
+    const retryingSession = Boolean(sessionError) && !confirmedSession && sessionRetries < SESSION_RETRY_DELAYS_MS.length;
+    const isLoading = isSessionPending || retryingSession;
+    if (!sessionError && sessionRetries !== 0) setSessionRetries(0);
+    useEffect(() => {
+        if (!sessionError || typeof refetchSession !== 'function') return;
+        if (sessionRetries >= SESSION_RETRY_DELAYS_MS.length) return;
+        const timer = setTimeout(() => {
+            setSessionRetries((count) => count + 1);
+            void refetchSession();
+        }, SESSION_RETRY_DELAYS_MS[sessionRetries]);
+        return () => clearTimeout(timer);
+    }, [sessionError, sessionRetries, refetchSession]);
     const [liveProfile, setLiveProfile] = useState(null);
     // The active organisation's plan and the member's persona, from the server (never from client state).
     const [tenantAccess, setTenantAccess] = useState(null);
+    // The identity whose access lookup has answered (with access or a definite refusal). Until it matches the
+    // signed-in identity the workspace shows its loader, never a default persona with placeholder cards.
+    const [accessResolvedFor, setAccessResolvedFor] = useState(null);
     
     const [savedUser, setSavedUser] = useState(() => {
         if (typeof window === 'undefined') return null;
@@ -88,14 +146,22 @@ export const AuthProvider = ({ children }) => {
 
     const activeIdentity = isSigningOut ? null : (session?.user || (typeof document !== 'undefined' && document.cookie.includes('nucleus_session') ? savedUser : null));
 
+    const tenantlessIdentity = isTenantlessPlatformOperator(activeIdentity, tenantAccess);
+    // Set during render so child effects (which run before this provider's effects) already see the guard.
+    setTenantlessGuard(Boolean(activeIdentity) && tenantlessIdentity);
+    // Demo "view as" (migration 0078): the member being viewed replaces the demo login's identity on screen.
+    const viewingAs = tenantAccess?.viewingAs ?? null;
+    const identityEmail = viewingAs?.email ?? activeIdentity?.email;
     useEffect(() => {
-        if (!activeIdentity?.email) return;
+        if (!identityEmail) return;
+        // A platform operator with no company has no tenant profile to load.
+        if (tenantlessIdentity) return;
         let active = true;
         fetch('/api/v1/operations/profile', { cache: 'no-store' })
             .then(res => res.ok ? res.json() : null)
             .then(json => {
                 if (active && json?.data?.name) {
-                    if (!json.data.email || json.data.email.toLowerCase() === activeIdentity.email.toLowerCase()) {
+                    if (!json.data.email || json.data.email.toLowerCase() === identityEmail.toLowerCase()) {
                         setLiveProfile(json.data);
                     }
                 }
@@ -118,7 +184,7 @@ export const AuthProvider = ({ children }) => {
             active = false;
             window.removeEventListener('nucleus:profile-updated', handleProfileUpdated);
         };
-    }, [activeIdentity?.email]);
+    }, [identityEmail, tenantlessIdentity]);
 
     const user = activeIdentity ? {
         id: activeIdentity.id,
@@ -127,7 +193,7 @@ export const AuthProvider = ({ children }) => {
         role: (activeIdentity.role || 'EMPLOYEE').toUpperCase(),
         ...(savedUser || {}),
         ...(activeIdentity || {}),
-        ...(liveProfile && (!liveProfile.email || liveProfile.email.toLowerCase() === activeIdentity.email?.toLowerCase()) ? {
+        ...(liveProfile && (!liveProfile.email || liveProfile.email.toLowerCase() === identityEmail?.toLowerCase()) ? {
             avatar: liveProfile.photoUrl || liveProfile.avatar || activeIdentity.avatar,
             image: liveProfile.photoUrl || liveProfile.image || activeIdentity.image,
             phone: liveProfile.phone || activeIdentity.phone,
@@ -140,13 +206,29 @@ export const AuthProvider = ({ children }) => {
 
     const userWithTenant = user && tenantAccess && activeIdentity ? {
         ...user,
+        ...(viewingAs ? {
+            id: viewingAs.id,
+            email: viewingAs.email,
+            name: (liveProfile?.email?.toLowerCase() === viewingAs.email.toLowerCase() && liveProfile?.name) ? liveProfile.name : viewingAs.name,
+            viewedAs: true,
+        } : {}),
         role: tenantAccess.persona,
+        roleLabel: tenantAccess.roleLabel ?? user.roleLabel ?? null,
+        roles: tenantAccess.roles ?? user.roles ?? [],
         defaultConsole: tenantAccess.defaultConsole,
         tenantId: tenantAccess.tenant?.id ?? user.tenantId,
         tenantName: tenantAccess.tenant?.name ?? user.tenantName,
         tenantSlug: tenantAccess.tenant?.slug ?? user.tenantSlug,
         platformAdmin: tenantAccess.platformAdmin,
     } : user;
+
+    // Revisit cache scope: tenant + signed-in user. Sign-out or a tenant switch changes it and drops every cached read.
+    const fetchCacheScope = userWithTenant?.id && userWithTenant?.tenantId ? `${userWithTenant.tenantId}:${userWithTenant.id}` : null;
+    // Only a known scope is applied; while the session resolves (null) the boot scope stays. Sign-out clears it.
+    useEffect(() => { if (fetchCacheScope) setFetchCacheScope(fetchCacheScope); }, [fetchCacheScope]);
+    // SWR screens: a background refresh that returned new data revalidates the matching SWR key (other read hooks
+    // subscribe themselves through useApiRefresh).
+    useEffect(() => onApiRefreshed((path) => { void mutateSwr((key) => typeof key === 'string' && key === path); }), []);
 
     const loadTenantAccess = async () => {
         try {
@@ -166,10 +248,39 @@ export const AuthProvider = ({ children }) => {
     useEffect(() => {
         if (!activeIdentity?.id) return;
         let active = true;
-        const refresh = () => fetch(TENANT_ACCESS_PATH, { cache: 'no-store', credentials: 'same-origin' })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((json) => { if (active) setTenantAccess(json?.data ?? null); })
-            .catch(() => {});
+        // The persona, consoles and modules come from this call; a transient failure must not leave the
+        // person in the default employee view, so server errors and network failures are retried.
+        // Called with an Event when entitlements change: that read must not reuse a shared boot response.
+        const refresh = async (event) => {
+            const path = event ? `${TENANT_ACCESS_PATH}?fresh=${Date.now()}` : TENANT_ACCESS_PATH;
+            for (let attempt = 0; attempt < 3 && active; attempt++) {
+                try {
+                    const res = await fetch(path, { cache: 'no-store', credentials: 'same-origin' });
+                    if (res.ok) {
+                        const json = await res.json();
+                        if (active) { setTenantAccess(json?.data ?? null); setAccessResolvedFor(activeIdentity.id); }
+                        // Keep the saved profile's landing console in step with the server, so the next page load's
+                        // boot prefetch asks only for a cockpit this member may open.
+                        try {
+                            const stored = JSON.parse(localStorage.getItem('nucleus_user') || 'null');
+                            const next = json?.data?.defaultConsole;
+                            if (stored && next && stored.id === activeIdentity.id && stored.defaultConsole !== next) {
+                                localStorage.setItem('nucleus_user', JSON.stringify({ ...stored, defaultConsole: next }));
+                            }
+                        } catch {
+                            // Storage unavailable (private window): the boot prefetch is only a speed-up.
+                        }
+                        return;
+                    }
+                    if (res.status < 500) { if (active) { setTenantAccess(null); setAccessResolvedFor(activeIdentity.id); } return; }
+                } catch {
+                    // network error: retry below
+                }
+                await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+            }
+            // Retries exhausted: stop waiting and let the workspace render its own error/empty states.
+            if (active) setAccessResolvedFor(activeIdentity.id);
+        };
         refresh();
         window.addEventListener('nucleus:entitlements-changed', refresh);
         return () => {
@@ -210,7 +321,8 @@ export const AuthProvider = ({ children }) => {
         }).catch(() => null);
         if (!res?.ok) return false;
         try { sessionStorage.clear(); } catch {}
-        window.location.href = '/workspace';
+        // Full document load on purpose: every in-memory cache belongs to the previous organisation.
+        window.location.replace('/workspace');
         return true;
     };
 
@@ -239,6 +351,9 @@ export const AuthProvider = ({ children }) => {
 
     const logout = async () => {
         setIsSigningOut(true);
+        // Remove every cached read from memory and from this device before anything else.
+        clearFetchCache();
+        setFetchCacheScope(null);
         setSavedUser(null);
         setLiveProfile(null);
         if (typeof window !== 'undefined') {
@@ -257,19 +372,26 @@ export const AuthProvider = ({ children }) => {
         } catch {}
         router.replace('/login');
         if (typeof window !== 'undefined') {
-            window.location.href = '/login';
+            // Full document load on purpose: sign-out must drop all in-memory tenant state.
+            window.location.replace('/login');
         }
     };
 
+    // The member's own permission names from tenant/entitlements ('*' = full access); the server enforces the same list.
+    const accessPermissions = Array.isArray(tenantAccess?.permissions) ? tenantAccess.permissions : null;
     const hasPermission = (permission) => {
         if (!user || !user.role || !permission) return false;
         if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') return true;
+        if (accessPermissions) return accessPermissions.includes('*') || accessPermissions.includes(permission);
         return true;
     };
+    /** true/false once the member's permissions are known, null while they load (callers wait before requesting). */
+    const permissionState = (permission) => (accessPermissions ? accessPermissions.includes('*') || accessPermissions.includes(permission) : null);
 
     const isModuleAllowed = (moduleKey, roleKey) => {
         if (!isTabEnabled(moduleKey)) return false;
         const role = roleKey || userWithTenant?.role || 'EMPLOYEE';
+        if (role === PLATFORM_OPERATOR_PERSONA) return false;
         if (role === 'SUPER_ADMIN' || role === 'ADMIN') return true;
         const allowedRoles = modulePermissions[moduleKey];
         if (!allowedRoles) return true;
@@ -279,6 +401,14 @@ export const AuthProvider = ({ children }) => {
     const isConsoleAllowed = (consoleId, roleKey) => {
         if (consoleId && !isEntitled(`dashboards.${String(consoleId).toLowerCase()}`)) return false;
         const role = roleKey || userWithTenant?.role || 'EMPLOYEE';
+        if (role === PLATFORM_OPERATOR_PERSONA) return false;
+        // A cockpit console (S1…S10) shows only when its endpoint would serve this member (server rule, tenant/entitlements).
+        // A console also shows when its dashboard (/api/v1/dashboards/sN, `boards`) would serve this member: S7/S8 are open
+        // to every member, so a member without role grants still has Home (the server re-checks every request).
+        const cockpitCodes = Array.isArray(tenantAccess?.cockpits) ? tenantAccess.cockpits : null;
+        const boardCodes = Array.isArray(tenantAccess?.boards) ? tenantAccess.boards : [];
+        const code = String(consoleId).toUpperCase();
+        if (cockpitCodes && /^S\d+$/i.test(code) && !cockpitCodes.includes(code) && !boardCodes.includes(code)) return false;
         if (role === 'SUPER_ADMIN' || role === 'ADMIN') return true;
         const allowedRoles = consolePermissions[consoleId];
         if (!allowedRoles) return true;
@@ -332,6 +462,7 @@ export const AuthProvider = ({ children }) => {
             login,
             logout,
             hasPermission,
+            permissionState,
             isModuleAllowed,
             isConsoleAllowed,
             modulePermissions,
@@ -343,7 +474,7 @@ export const AuthProvider = ({ children }) => {
             isAccessControlOpen,
             openAccessControl,
             closeAccessControl,
-            isLoading,
+            isLoading: isLoading || Boolean(activeIdentity?.id && accessResolvedFor !== activeIdentity.id),
             isSigningOut,
         }}>
             {children}

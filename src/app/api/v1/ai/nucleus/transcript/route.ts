@@ -6,7 +6,7 @@ import { fail, HttpError, ok, rejectCrossOrigin, requestIdFrom } from "@/server/
 export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
-  runId: z.string().uuid(),
+  runId: z.guid(),
   role: z.enum(["user", "assistant", "action"]),
   text: z.string().trim().min(1).max(8000),
   detail: z.record(z.string(), z.unknown()).optional(),

@@ -1,0 +1,55 @@
+.dynPaddingTextAlign {
+  padding: 3rem;
+  text-align: center;
+  color: var(--text-2);
+}
+
+.dynPaddingTextAlign2 {
+  padding: 3rem;
+  text-align: center;
+  color: var(--flag);
+}
+
+.dynBackgroundBorder {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  padding: clamp(1.5rem, 5vw, 3rem);
+  text-align: center;
+  max-width: 680px;
+  margin: 3rem auto;
+  box-shadow: var(--shadow-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.dynWidthHeight {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--flag-wash);
+  border: 1px solid var(--flag);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--flag);
+}
+
+.dynFontSizeFontWeight {
+  font-size: var(--t-h2);
+  font-weight: 800;
+  color: var(--text);
+  margin: 0 0 0.4rem;
+}
+
+.dynColorFontSize {
+  color: var(--text-2);
+  font-size: var(--t-body);
+  margin: 0;
+}
+
+.dynColor {
+  color: var(--text);
+}

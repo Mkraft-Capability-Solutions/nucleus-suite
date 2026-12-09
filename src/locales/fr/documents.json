@@ -1,0 +1,139 @@
+{
+  "payslip": {
+    "title": "Bulletin de paie de {period}",
+    "employeeName": "Nom du salarié",
+    "employeeCode": "Matricule",
+    "designation": "Fonction",
+    "department": "Service",
+    "location": "Site",
+    "joiningDate": "Date d'entrée",
+    "bankAccount": "Compte bancaire",
+    "pan": "PAN",
+    "uan": "UAN",
+    "esiNumber": "Numéro ESI",
+    "payDays": "Jours payés",
+    "lopDays": "Jours non payés",
+    "earnings": "Gains",
+    "deductions": "Retenues",
+    "description": "Libellé",
+    "amount": "Montant",
+    "grossEarnings": "Salaire brut",
+    "totalDeductions": "Total des retenues",
+    "netPay": "Net à payer",
+    "netPayInWords": "Net à payer en lettres",
+    "employerContributions": "Cotisations patronales",
+    "notRecorded": "-",
+    "systemGenerated": "Ce bulletin de paie est généré par le système et ne nécessite pas de signature.",
+    "generatedOn": "Généré le {date}",
+    "documentRef": "Document {ref}",
+    "cin": "CIN",
+    "pf": "Code PF",
+    "esi": "Code ESI",
+    "gstin": "GSTIN",
+    "pan_company": "PAN",
+    "tan": "TAN",
+    "pt": "Immatriculation PT"
+  },
+  "letter": {
+    "date": "Date",
+    "reference": "Réf.",
+    "to": "To",
+    "subject": "Objet",
+    "dear": "Madame, Monsieur {name},",
+    "closing": "Veuillez agréer nos salutations distinguées,",
+    "forCompany": "Pour {company}",
+    "authorisedSignatory": "Signataire autorisé",
+    "registeredOffice": "Siège social",
+    "cin": "CIN",
+    "page": "Page {page} sur {total}",
+    "generatedOn": "Généré le {date}"
+  },
+  "words": {
+    "and": "and",
+    "only": "only",
+    "zero": "Zero",
+    "ones": [
+      "",
+      "One",
+      "Two",
+      "Three",
+      "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight",
+      "Nine",
+      "Ten",
+      "Eleven",
+      "Twelve",
+      "Thirteen",
+      "Fourteen",
+      "Fifteen",
+      "Sixteen",
+      "Seventeen",
+      "Eighteen",
+      "Nineteen"
+    ],
+    "tens": [
+      "",
+      "",
+      "Twenty",
+      "Thirty",
+      "Forty",
+      "Fifty",
+      "Sixty",
+      "Seventy",
+      "Eighty",
+      "Ninety"
+    ],
+    "hundred": "Hundred",
+    "thousand": "Thousand",
+    "lakh": "Lakh",
+    "crore": "Crore",
+    "million": "Million",
+    "billion": "Billion",
+    "currency": {
+      "INR": {
+        "major": "Rupees",
+        "minor": "Paise"
+      },
+      "USD": {
+        "major": "US Dollars",
+        "minor": "Cents"
+      },
+      "EUR": {
+        "major": "Euro",
+        "minor": "Cents"
+      },
+      "GBP": {
+        "major": "Pounds",
+        "minor": "Pence"
+      },
+      "SGD": {
+        "major": "Singapore Dollars",
+        "minor": "Cents"
+      },
+      "AED": {
+        "major": "Dirhams",
+        "minor": "Fils"
+      },
+      "AUD": {
+        "major": "Australian Dollars",
+        "minor": "Cents"
+      },
+      "CAD": {
+        "major": "Canadian Dollars",
+        "minor": "Cents"
+      }
+    }
+  },
+  "policy": {
+    "version": "Version {version}",
+    "effectiveFrom": "En vigueur à partir du",
+    "status": "Statut",
+    "owner": "Responsable de la politique",
+    "reference": "Référence",
+    "coverNote": "Cette politique est émise par {company} et s'applique à tous les salariés de l'entreprise. L'exemplaire de référence est celui détenu par les Ressources humaines.",
+    "active": "En vigueur"
+  }
+}

@@ -6,5 +6,5 @@
 .guide h3 { font-size: 14px; margin-top: 18px; }
 .guide small { color: var(--text-2); }
 .table { overflow-x: auto; }
-.table table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.table table { width: 100%; border-collapse: collapse; font-size: var(--fs-2xs); }
 .table th, .table td { padding: 8px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }

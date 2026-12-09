@@ -3,9 +3,11 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { listComponents, type ComponentKind } from "./components";
+import { missingText } from "@/lib/display/missing";
 
 /**
  * SCR-103 — Payroll reconciliation.
@@ -453,7 +455,7 @@ export function checkJournalNetVsBankFile(facts: ReconciliationFacts): CheckResu
     actualSource: "payroll_export_lines — the net-pay legs of the posted journal",
     detail: [
       { label: "Released batch", value: facts.bank?.batchId ?? "None" },
-      { label: "Bank items", value: facts.bank === null ? "—" : String(facts.bank.items.filter((item) => item.state !== "excluded").length) },
+      { label: "Bank items", value: facts.bank === null ? missingText() : String(facts.bank.items.filter((item) => item.state !== "excluded").length) },
       { label: "Net-pay journal legs", value: String(netLines.length) },
     ],
     disbursementItemId: singleItem?.disbursementItemId ?? null,
@@ -789,13 +791,13 @@ export function reconciliationTimeline(state: ReconciliationState): TimelineStep
 // ---------------------------------------------------------------------------
 
 export const runReconciliationSchema = z
-  .object({ payrollRunId: z.string().uuid("A payroll run is required.") })
+  .object({ payrollRunId: z.guid("A payroll run is required.") })
   .strict();
 export type RunReconciliationInput = z.infer<typeof runReconciliationSchema>;
 
 export const explainVarianceSchema = z
   .object({
-    itemId: z.string().uuid("The control being explained is required."),
+    itemId: z.guid("The control being explained is required."),
     disposition: z.enum(DISPOSITIONS),
     note: z
       .string()
@@ -1842,12 +1844,13 @@ export async function getReconciliation(access: Access, resultId: string): Promi
   const checks = checkRows.map(itemViewFrom).sort((left, right) => CHECK_KEYS.indexOf(left.key) - CHECK_KEYS.indexOf(right.key));
   const head = record(checkRows[0]?.attributes ?? rows[0].attributes);
   const runId = text(head.payroll_run_id);
+  const auditVisible = await activityVisibility(access);
   const [auditRows] = await tenantTx(access, [
     sqlClient`
       select action, reason, created_at from audit_events
       where tenant_id = ${access.tenantId}
         and ((entity_type = 'payroll_run' and entity_id = ${runId} and action = 'payroll.reconciliation_run')
-          or (entity_type = 'reconciliation_item' and entity_id = any(${rows.map((row) => row.id)}::uuid[])))
+          or (entity_type = 'reconciliation_item' and entity_id = any(${rows.map((row) => row.id)}::uuid[]))) and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
       order by created_at desc limit 50
     `,
   ]);

@@ -3,7 +3,7 @@ import { useContext } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslation } from '@/context/I18nContext';
-import Image from 'next/image';
+import { NucleusLockup } from '@/features/theming/nucleus-lockup';
 import AppearanceToggle from '@/components/AppearanceToggle';
 import LanguageSelector from '@/components/LanguageSelector';
 import { PublicSiteContext, type PublicNavigation } from '@/context/PublicSiteContext';
@@ -31,14 +31,10 @@ export default function PublicHeader({ content, currentPath }: { content?: Publi
   return (
     <header className={styles.header}>
       <Link className={styles.brand} href="/" aria-label={translateText('public', 'home')}>
-        <Image src="/images/logo.png" alt="" width={64} height={64} priority />
-        <span>
-          {translateText(navigation.brand)}
-          <small>{translateText(navigation.tagline || 'People at the core.')}</small>
-        </span>
+        <NucleusLockup />
       </Link>
       {nav}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+      <div className={styles.dynDisplayAlignItems} >
         <LanguageSelector />
         <AppearanceToggle />
       </div>

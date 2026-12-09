@@ -154,3 +154,16 @@
 
 /* Pulse hero has no avatar before the greeting. */
 .avatarWrapper { display: none; }
+
+.infoGroup {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--s3);
+    min-inline-size: 0;
+}
+
+.separator {
+    margin-inline: var(--s2);
+    color: var(--text-3);
+}

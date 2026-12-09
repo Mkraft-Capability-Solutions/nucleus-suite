@@ -20,10 +20,6 @@
 .filters { display: flex; gap: var(--hr-space-2); flex-wrap: wrap; }
 .filters > * { width: 200px; }
 
-.segment { display: flex; align-self: flex-start; gap: var(--hr-space-2); flex-wrap: wrap; max-width: 100%; }
-.segmentButton { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--hr-border-strong); border-radius: 999px; background: var(--hr-surface); color: var(--hr-text); font: inherit; font-size: var(--hr-text-sm); font-weight: var(--hr-weight-medium); cursor: pointer; white-space: nowrap; }
-.segmentButton:hover { background: var(--hr-surface-hover); }
-.segmentButton[aria-selected="true"] { background: var(--hr-text); border-color: var(--hr-text); color: var(--hr-surface); }
 
 .tree { list-style: none; margin: 0; padding: 0; }
 .treeItem { margin: 0; }
@@ -50,3 +46,22 @@
   .metric { border-right: 0; border-bottom: 1px solid var(--hr-border); }
   .metric:last-child { border-bottom: 0; }
 }
+
+/* Classes added after the last commit. */
+.dynPadding {
+  padding: 16px;
+}
+
+.indent {
+  padding-left: var(--ic-1);
+}
+
+.search {
+  width: 240px;
+}
+
+.filter {
+  width: 160px;
+}
+
+.metricValueRow { display: flex; align-items: center; justify-content: space-between; gap: var(--hr-space-3); inline-size: 100%; min-inline-size: 0; }

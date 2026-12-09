@@ -1,6 +1,7 @@
 import { requireAccess } from "@/server/platform/access";
 import { fail, HttpError, ok, requestIdFrom } from "@/server/platform/http";
 import { getLoanEligibility, loanEligibilityQuerySchema } from "@/server/payroll/loan-register";
+import { employeeOrSelf } from "@/server/platform/query-defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ export async function GET(request: Request) {
   const requestId = requestIdFrom(request.headers);
   try {
     const access = await requireAccess(request);
-    const parsed = loanEligibilityQuerySchema.safeParse({ employeeId: new URL(request.url).searchParams.get("employeeId") });
+    const parsed = loanEligibilityQuerySchema.safeParse({ employeeId: employeeOrSelf(access, new URL(request.url).searchParams.get("employeeId")) });
     if (!parsed.success) {
       throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "A valid employeeId is required.", details: parsed.error.issues.map((issue) => ({ field: issue.path.join("."), issue: issue.message })) });
     }

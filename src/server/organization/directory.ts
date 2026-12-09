@@ -1,6 +1,7 @@
 import "server-only";
 
 import { sqlClient } from "@/lib/db";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 
 export type DirectoryStatus = "active" | "on_leave" | "separated" | "archived";
@@ -20,10 +21,10 @@ export function deriveDirectoryStatus(status: string | null | undefined): Direct
  * prefers the resolved name and falls back to whatever the column holds, so both
  * generations of record read correctly.
  */
-export function displayOrCode(resolved: string | null | undefined, raw: string | null | undefined): string {
+export function displayOrCode(resolved: string | null | undefined, raw: string | null | undefined): string | null {
   const name = (resolved ?? "").trim();
   if (name !== "") return name;
-  return (raw ?? "").trim() || "—";
+  return (raw ?? "").trim() || null;
 }
 
 export type DirectoryRow = {
@@ -31,9 +32,9 @@ export type DirectoryRow = {
   employee_code: string;
   first_name: string;
   last_name: string;
-  designation: string;
-  department: string;
-  location: string;
+  designation: string | null;
+  department: string | null;
+  location: string | null;
   band: string | null;
   worker_class: string | null;
   manager_code: string | null;
@@ -58,7 +59,7 @@ type DirectoryQueryRow = Omit<DirectoryRow, "status" | "designation" | "departme
  * and assignment rows, taken as the most recent of each rather than assuming one.
  */
 const EMPLOYMENT_LATERAL = `left join lateral (
-  select wc.attributes->>'code' as worker_class_code, g.attributes->>'code' as band_code
+  select coalesce(wc.attributes->>'name', wc.attributes->>'title', wc.attributes->>'code') as worker_class_label, g.attributes->>'code' as band_code
   from employments em
   left join worker_categories wc on wc.tenant_id = em.tenant_id and wc.id = em.worker_category_id
   left join employee_assignments ea on ea.tenant_id = em.tenant_id and ea.employment_id = em.id
@@ -72,7 +73,7 @@ const DIRECTORY_SELECT = `select e.id, e.employee_code, e.first_name, e.last_nam
     coalesce(jp.attributes->>'title', jp.attributes->>'name') as designation_name,
     e.department as department_code, dep.attributes->>'name' as department_name,
     e.location as location_code, loc.attributes->>'name' as location_name,
-    emp.band_code as band, emp.worker_class_code as worker_class,
+    emp.band_code as band, emp.worker_class_label as worker_class,
     mgr.employee_code as manager_code,
     case when mgr.id is null then null
          else trim(coalesce(mgr.first_name, '') || ' ' || coalesce(mgr.last_name, '')) end as manager_name,
@@ -144,50 +145,38 @@ export function verifiedPercent(total: number | null, verified: number | null): 
  */
 export async function getPeopleCoreSummary(access: Access): Promise<PeopleCoreSummary> {
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
-  const [activeRows] = await tenantTx(access, [
+  // The four figures are independent round trips: run them in parallel. Each optional source keeps its own
+  // isolation (null on failure); the active-employee count still fails the call as before.
+  const activeTask = tenantTx(access, [
     sqlClient`select count(*)::int as total from employees
       where tenant_id = ${access.tenantId} and coalesce(status, '') not in ('separated', 'archived', 'inactive')`,
   ]);
-  const activeEmployees = (activeRows as Array<{ total: number }>)[0]?.total ?? 0;
-
-  let sanctionedOpen: number | null = null;
-  try {
-    const [openRows] = await tenantTx(access, [
-      sqlClient`select coalesce(sum(case when attributes->>'open_requisitions' ~ '^[0-9]+$'
-          then (attributes->>'open_requisitions')::int else 0 end), 0)::int as total
-        from manpower_plan_lines where tenant_id = ${access.tenantId}`,
-    ]);
-    sanctionedOpen = (openRows as Array<{ total: number }>)[0]?.total ?? 0;
-  } catch {
-    sanctionedOpen = null;
-  }
-
-  let documentsTotal: number | null = null;
-  let documentsVerified: number | null = null;
-  try {
-    const [docRows] = await tenantTx(access, [
-      sqlClient`select count(*)::int as total,
-          count(*) filter (where coalesce(attributes->>'verification', attributes->>'scan', '')
-            in ('verified', 'available'))::int as verified
-        from documents where tenant_id = ${access.tenantId} and record_status <> 'deleted'`,
-    ]);
+  const openTask = tenantTx(access, [
+    sqlClient`select coalesce(sum(case when attributes->>'open_requisitions' ~ '^[0-9]+$'
+        then (attributes->>'open_requisitions')::int else 0 end), 0)::int as total
+      from manpower_plan_lines where tenant_id = ${access.tenantId}`,
+  ]).then(([openRows]) => (openRows as Array<{ total: number }>)[0]?.total ?? 0, () => null);
+  const docTask = tenantTx(access, [
+    sqlClient`select count(*)::int as total,
+        count(*) filter (where coalesce(attributes->>'verification', attributes->>'scan', '')
+          in ('verified', 'available'))::int as verified
+      from documents where tenant_id = ${access.tenantId} and record_status <> 'deleted'`,
+  ]).then(([docRows]) => {
     const row = (docRows as Array<{ total: number; verified: number }>)[0];
-    documentsTotal = row?.total ?? 0;
-    documentsVerified = row?.verified ?? 0;
-  } catch {
-    documentsTotal = null;
-    documentsVerified = null;
-  }
-
-  let auditEvents: number | null = null;
-  try {
+    return { total: row?.total ?? 0, verified: row?.verified ?? 0 };
+  }, () => null);
+  const auditTask = (async () => {
+    const auditVisible = await activityVisibility(access);
     const [auditRows] = await tenantTx(access, [
-      sqlClient`select count(*)::int as total from audit_events where tenant_id = ${access.tenantId}`,
+      sqlClient`select count(*)::int as total from audit_events where tenant_id = ${access.tenantId}
+        and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))`,
     ]);
-    auditEvents = (auditRows as Array<{ total: number }>)[0]?.total ?? 0;
-  } catch {
-    auditEvents = null;
-  }
+    return (auditRows as Array<{ total: number }>)[0]?.total ?? 0;
+  })().catch(() => null);
+  const [[activeRows], sanctionedOpen, docs, auditEvents] = await Promise.all([activeTask, openTask, docTask, auditTask]);
+  const activeEmployees = (activeRows as Array<{ total: number }>)[0]?.total ?? 0;
+  const documentsTotal: number | null = docs?.total ?? null;
+  const documentsVerified: number | null = docs?.verified ?? null;
 
   return {
     activeEmployees,
@@ -268,9 +257,11 @@ export type AuditTrailRow = {
 export async function listDirectoryAudit(access: Access, limit = 50): Promise<AuditTrailRow[]> {
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
   const capped = Math.min(Math.max(limit, 1), 200);
+  const auditVisible = await activityVisibility(access);
   const [rows] = await tenantTx(access, [
     sqlClient`select id, action, entity_type, entity_id::text as entity_id, reason, created_at::text as created_at
       from audit_events where tenant_id = ${access.tenantId}
+        and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
       order by created_at desc, id desc limit ${capped}`,
   ]);
   return rows as AuditTrailRow[];

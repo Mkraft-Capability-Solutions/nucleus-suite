@@ -10,5 +10,8 @@
   "page_not_found": "Page non trouvée",
   "page_not_found_desc": "L'itinéraire d'interface demandé est introuvable.",
   "forbidden": "Accès restreint",
-  "forbidden_desc": "Vous n'avez pas l'autorisation nécessaire pour accéder à cette vue."
+  "forbidden_desc": "Vous n'avez pas l'autorisation nécessaire pour accéder à cette vue.",
+  "documents_file_too_large": "Ce fichier fait {used}, mais la taille maximale autorisée est de {limit}.",
+  "documents_employee_quota": "Le stockage de documents de cet employé est plein : {used} utilisés sur {limit}.",
+  "documents_tenant_quota": "Le stockage de documents de votre organisation est plein : {used} utilisés sur {limit}."
 }

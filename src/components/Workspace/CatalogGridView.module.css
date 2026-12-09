@@ -97,7 +97,7 @@
 .cardItem:hover {
     transform: translateY(-2px);
     border-color: var(--signal);
-    box-shadow: 0 8px 24px -6px rgba(16, 34, 47, 0.12);
+    box-shadow: 0 8px 24px -6px var(--palette-rgb-16-34-47-a12);
 }
 
 .cardTopRow {
@@ -147,4 +147,8 @@
 
 /* Reflow within the available workspace width, including an open navigation panel. */
 @container (max-width: 760px){
+}
+
+.iconCircle {
+  color: var(--c);
 }

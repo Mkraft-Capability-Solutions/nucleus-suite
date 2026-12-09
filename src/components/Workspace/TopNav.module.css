@@ -24,10 +24,10 @@
     gap: 0.5rem;
     padding: 0.4rem 0.85rem;
     height: 36px;
-    background: var(--card-2, #14263D);
-    border: 1px solid var(--line, #1C3450);
+    background: var(--card-2, var(--palette-hex-14263d));
+    border: 1px solid var(--line, var(--palette-hex-1c3450));
     border-radius: var(--r-control, 6px);
-    color: var(--text, #E6EDF6);
+    color: var(--text, var(--palette-hex-e6edf6));
     font-size: var(--fs-xs);
     font-weight: 600;
     cursor: pointer;
@@ -50,9 +50,9 @@
 
 .modulesShortcut {
     font-size: var(--fs-2xs);
-    color: var(--text-3, #5C7896);
-    background: rgba(0,0,0,0.3);
-    border: 1px solid var(--line, #1C3450);
+    color: var(--text-3, var(--palette-hex-5c7896));
+    background: var(--palette-black-a3);
+    border: 1px solid var(--line, var(--palette-hex-1c3450));
     padding: 0.1rem 0.35rem;
     border-radius: 3px;
 }
@@ -115,7 +115,7 @@
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 10px;
-    box-shadow: 0 16px 40px rgba(6, 13, 24, 0.85), 0 0 0 1px rgba(45, 212, 168, 0.2);
+    box-shadow: 0 16px 40px var(--palette-rgb-6-13-24-a85), 0 0 0 1px var(--palette-rgb-45-212-168-a2);
     z-index: 10000;
     overflow: hidden;
     animation: fadeInMenu 0.15s ease-out;
@@ -179,9 +179,9 @@
 .consoleItemBadge {
     font-size: var(--fs-2xs);
     font-weight: 700;
-    color: #9B8CFF;
-    background: rgba(155, 140, 255, 0.12);
-    border: 1px solid rgba(155, 140, 255, 0.25);
+    color: var(--palette-hex-9b8cff);
+    background: var(--palette-rgb-155-140-255-a12);
+    border: 1px solid var(--palette-rgb-155-140-255-a25);
     padding: 0.15rem 0.35rem;
     border-radius: 3px;
     min-width: 28px;
@@ -254,11 +254,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 6px rgba(15, 110, 92, 0.25);
+    box-shadow: 0 2px 6px var(--palette-rgb-15-110-92-a25);
 }
 
 .logoInner {
-    color: #ffffff;
+    color: var(--palette-white);
     font-weight: 700;
     font-size: var(--fs-lg);
 }
@@ -302,7 +302,7 @@
 
 .pillarBtn:hover {
     color: var(--text);
-    background: rgba(0, 0, 0, 0.03);
+    background: var(--palette-black-a03);
 }
 
 .pillarBtn.activePillar {
@@ -425,7 +425,7 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 2px 6px rgba(15, 110, 92, 0.25);
+    box-shadow: 0 2px 6px var(--palette-rgb-15-110-92-a25);
     transition: background 0.15s;
 }
 
@@ -749,6 +749,7 @@
     font-size: var(--t-small) !important;
     font-weight: 500 !important;
     cursor: pointer !important;
+    text-decoration: none !important;
     transition: all 0.12s ease !important;
     text-align: left !important;
     line-height: normal !important;
@@ -904,7 +905,7 @@
 
 /* Header and its dropdowns always stack above the rails, cards and charts below them. */
 .headerNav { z-index: 1000; }
-.consoleDropdownMenu, .dropdownMenu, .profileDropdown { z-index: 1100 !important; }
+.consoleDropdownMenu, .dropdownMenu, .profileDropdown { z-index: var(--z-popover, 2000) !important; }
 @media (max-width: 760px) { .pulseBrandName { display: none; } }
 /* Keep search usable at laptop widths: secondary labels give way first. */
 .pulseSearchGroup { flex: 1 1 360px; max-width: 520px; }
@@ -932,3 +933,245 @@
 .consoleDropdownMenu, .dropdownMenu, .profileDropdown, .settingsMenu { font-size: 14px; }
 .consoleItemTitle, .dropdownItem, .menuLinkItem, .settingsItem, .logoutBtn, .profileName { font-size: 14px !important; }
 .consoleItemSub, .profileEmail, .profileRolePill, .consoleDropdownHeader span { font-size: 12.5px !important; }
+
+/* Tenant brand next to the product brand: light/dark logo variants follow the theme mode. */
+.tenantBrand { order: 0; display: inline-flex; align-items: center; padding-inline: 12px 4px; margin-inline-end: 4px; border-inline-start: 1px solid var(--line); flex-shrink: 0; }
+.tenantBrand img { height: 28px; width: auto; max-width: 120px; object-fit: contain; }
+.tenantLogoDark { display: none; }
+:global([data-mode="dark"]) .tenantLogoLight, :global(.dark) .tenantLogoLight { display: none; }
+:global([data-mode="dark"]) .tenantLogoDark, :global(.dark) .tenantLogoDark { display: inline; }
+@media (max-width: 760px) { .tenantBrand { display: none; } }
+
+/* ==========================================================================
+   Header layout — the single source of truth for order, sizing and breakpoints.
+   Every control is 40px tall; nothing wraps or overlaps; surfaces are solid.
+   ≥1440 all inline · <1440 shorter labels · <1280 compact brand/profile ·
+   <1024 drawer + "more" panel · <600 assistant as orb only.
+   ========================================================================== */
+.headerNav {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; height: 64px; min-height: 64px; min-width: 0;
+  padding-block: 0; padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+  position: sticky; top: 0; z-index: 90;
+  background: var(--p-header, var(--card)); -webkit-backdrop-filter: none; backdrop-filter: none;
+  border-bottom: 1px solid var(--line); box-shadow: none;
+}
+.headerNav::after { display: none; }
+.headerNav > *, .overflowZone > *, .overflowActions > *, .rightActions > * { flex-shrink: 0; margin: 0; }
+.navDrawerBtn { order: 0; display: none; }
+.pulseBrand { order: 1; gap: 10px; }
+.pulseBrandName { font: 700 17px/1 var(--f-ui); color: var(--text); }
+.tenantBrand { order: 2; }
+.overflowZone, .overflowActions { display: contents; }
+.pulseScope { order: 3; min-width: 0; }
+.pulseSearchGroup { order: 5; flex: 1 1 auto; min-width: 150px; max-width: 560px; overflow: visible; /* the results dropdown hangs below the box */ margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
+.searchBarWrapper { flex: 1 1 auto; min-width: 0; width: 100%; max-width: none; height: 40px; }
+.searchInput { min-width: 0; text-overflow: ellipsis; font-size: 14px; }
+.overflowActions > * { order: 6; }
+.rightActions { order: 7; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.moreBtn { display: none; }
+.pulseCrumb { display: none; }
+.menuAnchor { position: relative; }
+.iconBtn, .quickActionBtn, .moreBtn, .navDrawerBtn { width: 40px; height: 40px; min-width: 40px; border-radius: var(--r-control, 10px); display: inline-grid; place-items: center; }
+.modulesBtn, .consoleSelectorBtn, .profileBtn { height: 40px; }
+.consoleTitle { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Colour per action, from the theme's hue tokens (glyph tinted, chip washed). */
+.hue1 svg, .hue1 :global(svg) { color: var(--hue-1); } .hue1 { background: var(--hue-1-wash, transparent); }
+.hue2 svg, .hue2 :global(svg) { color: var(--hue-2); } .hue2 { background: var(--hue-2-wash, transparent); }
+.hue3 svg, .hue3 :global(svg) { color: var(--hue-3); } .hue3 { background: var(--hue-3-wash, transparent); }
+.hue4 svg, .hue4 :global(svg) { color: var(--hue-4); }
+.hue5 svg, .hue5 :global(svg) { color: var(--hue-5); } .hue5 { background: var(--hue-5-wash, transparent); }
+.hue6 :global(svg) { color: var(--hue-6); }
+.hue7 :global(svg) { color: var(--hue-7); }
+.hue8 svg, .hue8 :global(svg) { color: var(--hue-8); } .hue8 { background: var(--hue-8-wash, transparent); }
+.hueSlot { display: inline-flex; align-items: center; }
+/* Mobile-only controls stay hidden on desktop (declared after the shared 40px button rule so it wins). */
+.headerNav .navDrawerBtn, .headerNav .moreBtn { display: none; }
+.headerNav .rightActions { justify-content: flex-end; flex: 0 0 auto; width: auto; min-width: 0; max-width: none; }
+.headerNav .moreBtn { width: 40px; min-width: 40px; }
+.rightActions > * { flex: 0 0 auto; min-width: 0; width: auto; }
+
+/* Every header control is the same 40px height, including the language and theme pickers. */
+.hueSlot :global(button), .pulseScope :global(button) { height: 40px; min-height: 40px; }
+.hueSlot :global(button) { min-width: 40px; }
+
+@media (max-width: 1439px) {
+  .modulesShortcut, .cmdShortcut { display: none; }
+  .consoleTitle { max-width: 140px; }
+  .pulseScope :global([class*="label"]) { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 1499px) {
+  .pulseBrandName, .userTextCol, .modulesBtn > span:not([class]) { display: none; }
+}
+@media (max-width: 1279px) {
+  /* Pickers become compact icons only where the row has no room (full names stay in their tooltips and menus). */
+  .consoleTitle { display: none; }
+  .pulseScope :global([class*="label"]) { display: none; }
+}
+@media (max-width: 1023px) {
+  .headerNav .navDrawerBtn { display: inline-grid; }
+}
+/* The full header needs about 1125px; below 1200 the search, pickers and secondary actions move to the "more" panel. */
+@media (max-width: 1199px) {
+  .headerNav .moreBtn { display: inline-grid; }
+  .rightActions { margin-inline-start: auto; }
+  /* Search, pickers and secondary actions live in the "more" panel. */
+  .overflowZone { display: none; }
+  .overflowZone.overflowOpen {
+    display: flex; flex-direction: column; align-items: stretch; gap: 10px;
+    position: fixed; top: 64px; inset-inline: 8px; max-height: calc(100dvh - 80px); overflow: auto;
+    padding: 12px; z-index: 1200;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card, 16px); box-shadow: var(--shadow-overlay);
+  }
+  .overflowZone.overflowOpen > * { order: 0; width: 100%; }
+  .overflowZone.overflowOpen .pulseSearchGroup { max-width: none; margin: 0; flex-wrap: wrap; }
+  .overflowZone.overflowOpen .searchBarWrapper { min-width: 0; width: 100%; }
+  .overflowZone.overflowOpen .overflowActions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .overflowZone.overflowOpen .consoleTitle { max-width: none; }
+  .overflowZone.overflowOpen .pulseScope > * { width: 100%; }
+}
+@media (max-width: 1199px) {
+  .rightActions { gap: 4px; }
+  .rightActions > * { width: auto; }
+  .profileBtn { padding: 0; width: 40px; min-width: 40px; justify-content: center; gap: 0; }
+  .profileBtn > :not(:first-child) { display: none; }
+}
+@media (max-width: 599px) {
+  .headerNav { gap: 6px; padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px)); }
+  .tenantBrand { display: none; }
+  .pulseLogo :global(img), .pulseLogo :global(svg) { width: 34px; height: 34px; }
+}
+/* Shortcut hints (⌘K/⌘M) only where there is room; the shortcuts themselves always work. */
+@media (max-width: 1799px) { .modulesShortcut, .cmdShortcut { display: none; } }
+/* Logo tile: solid and crisp — no glow halo (no "coloured glass" effects). */
+.pulseLogo, .pulseLogo > * { box-shadow: none !important; filter: none !important; }
+.pulseLogo::before, .pulseLogo::after { display: none !important; }
+/* Screen title and beacon slot: layout-neutral on desktop (title hidden, beacon slot display: contents). */
+.mobileTitle { display: none; }
+.beaconSlot { display: contents; }
+/* Phones: compact top bar — logo, screen title, bell, avatar. Modules, assistant and utilities live in the bottom bar / More sheet. */
+@media (max-width: 767px) {
+  .headerNav .navDrawerBtn, .headerNav .moreBtn, .beaconSlot { display: none; }
+  .mobileTitle {
+    display: block; order: 1; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 16px; font-weight: 700; color: var(--text);
+  }
+  .rightActions { margin-inline-start: 0; }
+  .pulseBrand { flex: 0 0 auto; }
+}
+
+
+/* Dynamic rules: values arrive as custom properties set from the component. */
+.dynPositionTop {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 4px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control, 8px);
+  box-shadow: var(--shadow-overlay);
+  z-index: 1000;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 0.35rem 0;
+}
+
+.dynPaddingDisplay {
+  padding: 0.55rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  border-bottom: 1px solid var(--line-soft);
+  transition: background 0.15s ease;
+}
+
+.dynMinWidthFlex {
+  min-width: 0;
+  flex: 1;
+  margin-right: 0.5rem;
+}
+
+.dynFontWeightFontSize {
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dynFontSizeColor {
+  font-size: 12.5px;
+  color: var(--text-2);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dynDisplayJustifyContent {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.dynFontWeightFontSize2 {
+  font-weight: 700;
+  font-size: var(--t-small);
+  color: var(--text);
+}
+
+.dynFontSizeColor2 {
+  font-size: var(--t-micro);
+  color: var(--text-2);
+  margin-top: 0.2rem;
+}
+
+.avatarDynObjectFit {
+  object-fit: cover;
+}
+
+.badge {
+  font-size: 12.5px;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.badgeForm { background: var(--signal-wash); color: var(--signal); }
+.badgeScreen { background: var(--info-wash); color: var(--info); }
+.badgeDocument { background: var(--flag-wash); color: var(--flag); }
+.badgeEmployee { background: var(--status-ok-wash); color: var(--status-ok); }
+.badgeOther { background: var(--pending-wash); color: var(--pending); }
+
+.roleBadge {
+  font-size: 12.5px;
+  background: var(--palette-rgb-56-189-248-a15);
+  color: var(--info);
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.roleBadgeAdmin {
+  background: var(--signal-wash);
+  color: var(--signal);
+}
+
+/* Product lockup in the workspace bar: the name gives way to the mark alone on narrow screens. */
+@media (max-width: 760px) {
+  .pulseLockup > span:last-child { display: none; }
+}
+
+/* Header icon sizes (formerly MUI sx); element+class selector outranks the MUI default font size. */
+svg.icon14 { font-size: 14px; }
+svg.icon15 { font-size: 15px; }
+svg.icon16 { font-size: 16px; }
+svg.icon18 { font-size: 18px; }
+svg.icon19 { font-size: 19px; }
+svg.icon20 { font-size: 20px; }
+svg.icon22 { font-size: 22px; }
+.dynPaddingDisplay:hover { background: var(--signal-wash); }

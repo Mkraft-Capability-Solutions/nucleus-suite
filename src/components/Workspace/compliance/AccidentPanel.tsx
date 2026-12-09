@@ -1,113 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Dialog from "@mui/material/Dialog";
-import { AlertCircle, AlertTriangle, CheckCircle2, Send, X } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
 import styles from "../ComplianceView.module.css";
-import { NS, fieldErrors, formatDate, formatNumber, todayIso, useSubmit, useT, type Problem } from "./api";
+import AccidentDialog from "./AccidentDialog";
+import { NS, formatDate, formatNumber, useT } from "./api";
 import type { AccidentNotice } from "./types";
 
 /** Form 18 accident notices: list from GET /api/v1/compliance, new notice via POST /api/v1/compliance (action "accident"). */
-
-const EMPTY = { injuredPersonName: "", tokenNo: "", age: "", sex: "", occupation: "", exactPlace: "", dateOfOccurrence: "", timeOfOccurrence: "", natureOfInjury: "", causeOfAccident: "", lostWorkdays: "", investigatingOfficer: "", remedialActions: "", inspectorateNotifiedOn: "" };
-type Form = typeof EMPTY;
-const REQUIRED: Array<keyof Form> = ["injuredPersonName", "tokenNo", "occupation", "exactPlace", "dateOfOccurrence", "natureOfInjury", "lostWorkdays", "remedialActions"];
-
-function validate(form: Form, t: (k: string, f: string) => string): Record<string, string> {
-  const errors: Record<string, string> = {};
-  for (const key of REQUIRED) if (!form[key].trim()) errors[key] = t(`${NS}.err_required`, "This field is required.");
-  const today = todayIso();
-  if (form.dateOfOccurrence && form.dateOfOccurrence > today) errors.dateOfOccurrence = t(`${NS}.err_future`, "The date cannot be in the future.");
-  if (form.inspectorateNotifiedOn && form.inspectorateNotifiedOn > today) errors.inspectorateNotifiedOn = t(`${NS}.err_future`, "The date cannot be in the future.");
-  if (form.inspectorateNotifiedOn && form.dateOfOccurrence && form.inspectorateNotifiedOn < form.dateOfOccurrence) errors.inspectorateNotifiedOn = t(`${NS}.err_notified_before`, "The inspectorate cannot be notified before the accident happened.");
-  const lost = Number(form.lostWorkdays);
-  if (form.lostWorkdays && (!Number.isFinite(lost) || lost < 0 || lost > 365)) errors.lostWorkdays = t(`${NS}.err_lost_days`, "Enter 0 to 365 days.");
-  const age = Number(form.age);
-  if (form.age && (!Number.isInteger(age) || age < 14 || age > 100)) errors.age = t(`${NS}.err_age`, "Enter an age from 14 to 100.");
-  return errors;
-}
-
-function AccidentDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const { t } = useT();
-  const [form, setForm] = useState<Form>(EMPTY);
-  const [touched, setTouched] = useState(false);
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const { submit, pending } = useSubmit();
-  const local = validate(form, t);
-  const errors = { ...fieldErrors(problem), ...(touched ? local : {}) };
-  const set = (key: keyof Form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
-
-  const save = async () => {
-    setTouched(true);
-    if (Object.keys(local).length > 0 || pending) {
-      const first = Object.keys(local)[0];
-      if (first) document.getElementById(`acc-${first}`)?.focus();
-      return;
-    }
-    setProblem(null);
-    const body: Record<string, unknown> = { action: "accident", lostWorkdays: Number(form.lostWorkdays) };
-    for (const [key, value] of Object.entries(form)) {
-      if (key === "lostWorkdays" || !value.trim()) continue;
-      body[key] = key === "age" ? Number(value) : value.trim();
-    }
-    const result = await submit("/api/v1/compliance", body, t(`${NS}.acc_failed`, "The Form 18 notice could not be recorded."));
-    if (!result.ok) {
-      setProblem(result.problem);
-      return;
-    }
-    onSaved();
-  };
-
-  const field = (key: keyof Form, label: string, props: { type?: string; wide?: boolean; textarea?: boolean; min?: number; max?: number | string; step?: string } = {}) => {
-    const required = REQUIRED.includes(key);
-    const error = errors[key];
-    const common = {
-      id: `acc-${key}`, className: styles.input, value: form[key], onChange: set(key), "aria-required": required || undefined,
-      "aria-invalid": error ? ("true" as const) : undefined, "aria-describedby": error ? `acc-${key}-error` : undefined,
-    };
-    return (
-      <label className={`${styles.field} ${props.wide ? styles.fieldWide : ""}`}>
-        <span className={`${styles.fieldLabel} ${required ? styles.required : ""}`}>{label}</span>
-        {props.textarea ? <textarea rows={3} maxLength={1000} {...common} /> : <input type={props.type ?? "text"} min={props.min} max={props.max} step={props.step} {...common} />}
-        {error && <span id={`acc-${key}-error`} className={styles.fieldError}>{error}</span>}
-      </label>
-    );
-  };
-
-  return (
-    <Dialog open onClose={() => !pending && onClose()} fullWidth maxWidth="md" aria-labelledby="acc-title">
-      <div className={styles.dialogBody}>
-        <div className={styles.modalTitle}>
-          <h3 id="acc-title"><AlertTriangle size={18} aria-hidden="true" /> {t(`${NS}.acc_dialog_title`, "Record Form 18 accident notice")}</h3>
-          <button type="button" className={styles.closeBtn} onClick={onClose} disabled={pending} aria-label={t(`${NS}.close`, "Close")}><X size={16} /></button>
-        </div>
-        <form onSubmit={(e) => { e.preventDefault(); void save(); }} noValidate>
-          <div className={styles.formGrid}>
-            {field("injuredPersonName", t(`${NS}.acc_name`, "Injured person name"))}
-            {field("tokenNo", t(`${NS}.acc_token`, "Token no"))}
-            {field("age", t(`${NS}.acc_age`, "Age"), { type: "number", min: 14, max: 100 })}
-            {field("sex", t(`${NS}.acc_sex`, "Sex"))}
-            {field("occupation", t(`${NS}.acc_occupation`, "Occupation"))}
-            {field("exactPlace", t(`${NS}.acc_place`, "Exact place of occurrence"))}
-            {field("dateOfOccurrence", t(`${NS}.acc_date`, "Date of occurrence"), { type: "date", max: todayIso() })}
-            {field("timeOfOccurrence", t(`${NS}.acc_time`, "Time of occurrence"), { type: "time" })}
-            {field("lostWorkdays", t(`${NS}.acc_lost`, "Lost workdays"), { type: "number", min: 0, max: 365, step: "0.5" })}
-            {field("inspectorateNotifiedOn", t(`${NS}.acc_notified`, "Notified to inspectorate on"), { type: "date", max: todayIso() })}
-            {field("investigatingOfficer", t(`${NS}.acc_officer`, "Investigating safety officer"))}
-            {field("natureOfInjury", t(`${NS}.acc_injury`, "Nature of injury"), { wide: true })}
-            {field("causeOfAccident", t(`${NS}.acc_cause`, "Immediate cause"), { wide: true, textarea: true })}
-            {field("remedialActions", t(`${NS}.acc_remedial`, "Remedial actions mandated"), { wide: true, textarea: true })}
-          </div>
-          {problem && <p className={styles.errorNote} role="alert">{problem.message}</p>}
-          <div className={styles.actionsRow}>
-            <button type="button" className={styles.btnSecondary} onClick={onClose} disabled={pending}>{t(`${NS}.cancel`, "Cancel")}</button>
-            <button type="submit" className={styles.btnPrimary} disabled={pending}><Send size={14} aria-hidden="true" />{pending ? t(`${NS}.saving`, "Saving…") : t(`${NS}.acc_submit`, "Record Form 18 notice")}</button>
-          </div>
-        </form>
-      </div>
-    </Dialog>
-  );
-}
 
 export default function AccidentPanel({ accidents, onChanged }: { accidents: AccidentNotice[]; onChanged: (message: string) => void }) {
   const { t, locale } = useT();

@@ -20,6 +20,8 @@ const ROLE_PERMITTED_CONSOLES = readData(
 );
 
 import { getNavigationDomains as MODULES_TAXONOMY } from "@/lib/workspace-navigation";
+import own from './DualPaneNav.module.css';
+import iconSize from "@/styles/icon-size.module.css";
 
 export default function DualPaneNav({
   isOpen = false,
@@ -192,7 +194,7 @@ export default function DualPaneNav({
         <div className={styles.header}>
           <div className={styles.headerLeft}>
             <div className={styles.headerIconWrap}>
-              <LayoutGrid sx={{ fontSize: 18 }} />
+              <LayoutGrid className={iconSize.s18} />
             </div>
             <div>
               <h2 id="navigation-title" className={styles.headerTitle}>
@@ -219,7 +221,7 @@ export default function DualPaneNav({
 
           {/* Search Input */}
           <div className={styles.searchWrapper}>
-            <Search sx={{ fontSize: 15 }} className={styles.searchIcon} />
+            <Search className={`${styles.searchIcon} ${iconSize.s15}`} />
             <input
               type="text"
               placeholder={readData(
@@ -240,7 +242,7 @@ export default function DualPaneNav({
                 className={styles.clearSearch}
                 onClick={() => setSearchQuery("")}
               >
-                <X sx={{ fontSize: 14 }} />
+                <X className={iconSize.s14} />
               </button>
             )}
           </div>
@@ -253,7 +255,7 @@ export default function DualPaneNav({
               "content_title_139",
             )}
           >
-            <X sx={{ fontSize: 18 }} />
+            <X className={iconSize.s18} />
           </button>
         </div>
 
@@ -279,15 +281,14 @@ export default function DualPaneNav({
                   onClick={() => setActiveModuleId(module.id)}
                 >
                   <div className={styles.moduleIconWrap}>
-                    <Icon sx={{ fontSize: 16 }} />
+                    <Icon className={iconSize.s16} />
                   </div>
                   <div className={styles.moduleTextCol}>
                     <span className={styles.moduleName}>{module.label}</span>
                     <span className={styles.moduleMeta}>{module.badge}</span>
                   </div>
                   <ChevronRight
-                    sx={{ fontSize: 14 }}
-                    className={styles.moduleArrow}
+                    className={`${styles.moduleArrow} ${iconSize.s14}`}
                   />
                 </button>
               );
@@ -327,7 +328,7 @@ export default function DualPaneNav({
                           onClick={() => handleItemClick(item, item.parentId)}
                         >
                           <div className={styles.subCardIconWrap}>
-                            <Icon sx={{ fontSize: 16 }} />
+                            <Icon className={iconSize.s16} />
                           </div>
                           <div className={styles.subCardBody}>
                             <div className={styles.subCardTitleRow}>
@@ -341,8 +342,7 @@ export default function DualPaneNav({
                             <p className={styles.subCardDesc}>{item.desc}</p>
                           </div>
                           <ChevronRight
-                            sx={{ fontSize: 14 }}
-                            className={styles.subCardArrow}
+                            className={`${styles.subCardArrow} ${iconSize.s14}`}
                           />
                         </button>
                       );
@@ -350,7 +350,7 @@ export default function DualPaneNav({
                   </div>
                 ) : (
                   <div className={styles.noResults}>
-                    <Search sx={{ fontSize: 32 }} opacity={0.3} />
+                    <Search className={iconSize.s32} opacity={0.3} />
                     <span>
                       {readData(
                         "components.Navigation.DualPaneNav",
@@ -400,12 +400,12 @@ export default function DualPaneNav({
                             <button
                               type="button"
                               key={item.id}
-                              className={`${styles.subCard} ${isCurrentTab ? styles.subCardActive : ""}`}
-                              style={{ animationDelay: `${itemIdx * 20}ms` }}
+                              className={`${styles.subCard} ${isCurrentTab ? styles.subCardActive : ""} ${own.dynAnimationDelay}`}
+                              style={{ '--ic-1': `${itemIdx * 20}ms` }}
                               onClick={() => handleItemClick(item)}
                             >
                               <div className={styles.subCardIconWrap}>
-                                <Icon sx={{ fontSize: 16 }} />
+                                <Icon className={iconSize.s16} />
                               </div>
                               <div className={styles.subCardBody}>
                                 <div className={styles.subCardTitleRow}>
@@ -428,8 +428,7 @@ export default function DualPaneNav({
                                 </p>
                               </div>
                               <ChevronRight
-                                sx={{ fontSize: 14 }}
-                                className={styles.subCardArrow}
+                                className={`${styles.subCardArrow} ${iconSize.s14}`}
                               />
                             </button>
                           );

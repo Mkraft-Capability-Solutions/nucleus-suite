@@ -14,7 +14,7 @@ import { assertAttendanceEmployeeVisible } from "@/server/attendance/service";
  */
 
 export const submitTimesheetSchema = z.object({
-  employeeId: z.string().uuid().optional(),
+  employeeId: z.guid().optional(),
   weekStart: z.iso.date(),
   notes: z.string().trim().max(1000).optional(),
 });

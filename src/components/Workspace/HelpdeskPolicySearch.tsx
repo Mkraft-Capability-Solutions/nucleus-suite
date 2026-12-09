@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { BookOpen, Search, Sparkles } from "lucide-react";
 import styles from "./HelpdeskView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 import { failureMessage, readJson, useT } from "./engagement-client";
 import { HELPDESK_NS as NS } from "./helpdesk-model";
 
@@ -59,8 +60,7 @@ export default function HelpdeskPolicySearch({ onEscalate }: { onEscalate: (ques
     <div className={styles.policySection}>
       <form className={styles.searchBarWrapper} onSubmit={submit} role="search">
         <Search size={20} aria-hidden="true" className={styles.searchIcon} />
-        <label className={styles.srOnly} htmlFor="helpdesk-policy-query">{t(`${NS}.text_policy_query_label`, "Policy question")}</label>
-        <input id="helpdesk-policy-query" type="text" value={query} maxLength={300} onChange={(event) => setQuery(event.target.value)} placeholder={t(`${NS}.text_policy_placeholder`, "Ask a policy question, for example leave carry-forward or notice period")} className={styles.policySearchInput} />
+        <FilledField id="helpdesk-policy-query" type="text" compact className={styles.policySearchField} label={t(`${NS}.text_policy_query_label`, "Policy question")} hint={t(`${NS}.text_policy_placeholder`, "Ask a policy question, for example leave carry-forward or notice period")} value={query} maxLength={300} onChange={(event) => setQuery(event.target.value)} />
         <button type="submit" className={styles.btnPrimary} disabled={result.status === "loading"}>
           <Sparkles size={16} aria-hidden="true" />{t(`${NS}.text_search_clauses`, "Search clauses")}
         </button>
@@ -108,7 +108,7 @@ export default function HelpdeskPolicySearch({ onEscalate }: { onEscalate: (ques
             <div className={styles.feedbackBtns}>
               <button type="button" className={styles.btnThumb} disabled title={t(`${NS}.text_feedback_unavailable`, "Rating answers needs an assistant run; clause search does not create one.")}>{t(`${NS}.text_helpful_yes`, "Helpful")}</button>
               <button type="button" className={styles.btnThumb} disabled title={t(`${NS}.text_feedback_unavailable`, "Rating answers needs an assistant run; clause search does not create one.")}>{t(`${NS}.text_helpful_no`, "Not helpful")}</button>
-              <button type="button" className={styles.btnEscalate} onClick={() => onEscalate(result.question)}>{t(`${NS}.text_escalate`, "Raise a ticket with this question")}</button>
+              <button data-intent="warning" type="button" className={styles.btnEscalate} onClick={() => onEscalate(result.question)}>{t(`${NS}.text_escalate`, "Raise a ticket with this question")}</button>
             </div>
           </div>
         </section>

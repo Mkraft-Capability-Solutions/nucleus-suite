@@ -10,7 +10,7 @@
   "IntegrationsView_text_9": "Configure",
   "IntegrationsView_text_10": "Sync Now",
   "IntegrationsView_text_11": " Developer Sandbox & Webhook Subscriptions",
-  "IntegrationsView_text_12": "● Kafka Event Bus Active",
+  "IntegrationsView_text_12": "● Event bus active",
   "IntegrationsView_text_13": "# Sample REST Payload - POST /v1/people/employees",
   "IntegrationsView_text_14": "\"tenant_id\": \"tenant_nucleus_01\",",
   "IntegrationsView_text_15": "\"event_type\": \"employee.lifecycle.promoted\",",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import catalog from '@/config/ui/dashboard.widgets.json';
+import { WIDGET_CATALOG as catalog } from '@/components/Dashboard/Personalization/widget-catalog';
 import { makeLayout, parseLayoutImport, permittedWidgets, sanitizeLayout, sanitizePreferences, type WidgetDefinition } from './dashboard-layout';
 import { dashboardStorageKey } from '@/services/dashboard-preferences';
 const widgets = catalog.widgets as WidgetDefinition[];

@@ -7,7 +7,7 @@
  * Description : "nucleus" catalog, Bengali (bn) translation of en.js.
  * =============================================================================
  */
-export default {
+const catalog = {
   meta: {
     title: 'Nucleus HRMS | MultipliersKraft-এর AI-নেটিভ HR',
     description: 'Nucleus নিয়োগ, অনবোর্ডিং, হাজিরা, পেরোল, পারফরম্যান্স, লার্নিং ও এনগেজমেন্টকে একটি বুদ্ধিমান কেন্দ্রে যুক্ত করে, সঙ্গে Nucleus AI ও Volt ভয়েস। লাইভ ডেমো বুক করুন।',
@@ -532,6 +532,7 @@ export default {
     company: 'কোম্পানি',
     companyPlaceholder: 'কোম্পানির নাম',
     employees: 'কর্মী',
+    teamSizes: { upTo50: '1–50', upTo200: '51–200', upTo500: '201–500', over500: '500+' },
     focus: 'আমরা কোন বিষয়ে গুরুত্ব দেব?',
     focusAreas: { full: 'সম্পূর্ণ HR জীবনচক্র', attendance: 'হাজিরা, ছুটি ও পেরোল', performance: 'পারফরম্যান্স ও এনগেজমেন্ট', volt: 'Volt আর্লি অ্যাক্সেস' },
     back: 'ফিরে যান',
@@ -597,3 +598,5 @@ export default {
     skip: 'মূল বিষয়বস্তুতে যান', // Machine translation; pending native-speaker review.
   },
 };
+
+export default catalog;

@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { authorize } from "@/server/identity/authorization";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -90,6 +91,7 @@ export async function getAccessScope(access: Access, id: string) {
   ]);
   const grant = (grantRows as AccessScopeGrant[])[0];
   if (!grant) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
+  const auditVisible = await activityVisibility(access);
   const [auditRows] = await tenantTx(access, [
     sqlClient`
       select id, action, entity_type, entity_id, reason, created_at::text as created_at
@@ -97,6 +99,7 @@ export async function getAccessScope(access: Access, id: string) {
       where tenant_id = ${access.tenantId}
         and ((entity_type = 'access_scope' and entity_id = ${grant.id})
           or (entity_type = 'membership' and entity_id = ${grant.membership_id}))
+        and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
       order by created_at desc, id desc limit 20
     `,
   ]);
@@ -104,7 +107,7 @@ export async function getAccessScope(access: Access, id: string) {
 }
 
 export const grantScopeSchema = z.object({
-  membershipId: z.string().uuid(),
+  membershipId: z.guid(),
   roleCodes: z.array(z.string().trim().min(1).max(80)).min(1).max(5),
   effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   effectiveTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),

@@ -14,5 +14,640 @@
   "contractors": "Externe Mitarbeiter",
   "analytics": "MIS & Analytics Hub",
   "settings": "Systemeinstellungen",
-  "accessControl": "Rechte & Zugriffskontrolle"
+  "accessControl": "Rechte & Zugriffskontrolle",
+  "platformConsole": "Plattformkonsole",
+  "allCompanies": "Alle Unternehmen",
+  "companyUsers": "Unternehmensbenutzer",
+  "allCompaniesDesc": "Jedes Kundenunternehmen mit Status, Modulen und Funktionen",
+  "companyUsersDesc": "Mitglieder und Rollen jedes Kundenunternehmens",
+  "organisation": "Organisation",
+  "screenBeingBuilt": "Dieser Bildschirm wird gerade erstellt",
+  "screenBeingBuiltBody": "{label} ist noch nicht verfügbar. Bis der Bildschirm fertig ist, wird hier nichts angezeigt.",
+  "studioCompaniesFailed": "Unternehmen konnten nicht geladen werden.",
+  "studioCompany": "Unternehmen",
+  "studioOwnCompany": "Meine Organisation",
+  "studioNoCompanies": "Noch keine Unternehmen.",
+  "studioStatus": "Status",
+  "studioMembers": "Mitglieder",
+  "studioMembersFailed": "Mitglieder konnten nicht geladen werden.",
+  "studioRolesFailed": "Rollen konnten nicht geladen werden.",
+  "studioReadOnly": "Sie sehen ein anderes Unternehmen. Dessen eigene Administratoren ändern den Zugriff; Ihr Aufruf wird im Audit-Protokoll erfasst.",
+  "studioRoles": "Rollen",
+  "studioRole": "Rolle",
+  "studioLoading": "Wird geladen…",
+  "studioRetry": "Erneut versuchen",
+  "studioNoMembers": "Dieses Unternehmen hat noch keine Mitglieder.",
+  "studioName": "Name",
+  "studioEmail": "E-Mail",
+  "workflowStudioSubtitle": "Entwerfen und betreiben Sie die Workflows Ihrer Organisation.",
+  "workflowStepsNotAvailable": "Schritte nicht verfügbar · Auslöser: neuer Mitarbeiter",
+  "masterData": "Stammdaten",
+  "masterDataDesc": "Referenz- und Stammdaten anlegen, die ein Unternehmen für den Betrieb braucht",
+  "accessRestricted": "Zugriff eingeschränkt",
+  "platformOnly": "Dieser Bereich ist für den Superadmin.",
+  "tenantRequired": "Legen Sie ein Unternehmen an oder wählen Sie eines, um dieses Modul zu nutzen.",
+  "menu": {
+    "home": {
+      "label": "Startseite",
+      "categories": {
+        "dashboards": "Dashboards",
+        "area_dashboards": "Bereichs-Dashboards"
+      },
+      "screens": {
+        "my_day": {
+          "label": "Mein Tag",
+          "description": "Ihre Aufgaben, Anwesenheit und Urlaub"
+        },
+        "my_team": {
+          "label": "Mein Team",
+          "description": "Genehmigungen und Teamstatus"
+        },
+        "hr_operations": {
+          "label": "HR-Betrieb",
+          "description": "Tägliche HR-Aufgaben und Ausnahmen"
+        },
+        "executive_overview": {
+          "label": "Management-Übersicht",
+          "description": "Unternehmensweite KPIs"
+        },
+        "attendance": {
+          "label": "Anwesenheit",
+          "description": "Anwesenheit und Schichtabdeckung"
+        },
+        "hiring": {
+          "label": "Einstellung",
+          "description": "Pipeline und Angebote"
+        },
+        "payroll": {
+          "label": "Gehaltsabrechnung",
+          "description": "Laufstatus und Kosten"
+        },
+        "performance": {
+          "label": "Leistung",
+          "description": "Ziele und Beurteilungen"
+        },
+        "skills": {
+          "label": "Kompetenzen",
+          "description": "Kompetenzlandkarte"
+        },
+        "governance": {
+          "label": "Governance",
+          "description": "Zugriffs- und Prüfstatus"
+        }
+      }
+    },
+    "people": {
+      "label": "Mitarbeitende",
+      "categories": {
+        "employees": "Mitarbeiter",
+        "joining_to_exit": "Eintritt bis Austritt",
+        "organisation": "Organisation",
+        "company_setup": "Unternehmenseinrichtung",
+        "documents_help": "Dokumente und Hilfe",
+        "reports": "Berichte"
+      },
+      "screens": {
+        "employee_directory": {
+          "label": "Mitarbeiterverzeichnis",
+          "description": "Alle suchen und filtern"
+        },
+        "employee_profile": {
+          "label": "Mitarbeiterprofil",
+          "description": "Vollständige Akte eines Mitarbeiters"
+        },
+        "employee_alerts": {
+          "label": "Mitarbeiterhinweise",
+          "description": "Warnungen und Markierungen"
+        },
+        "onboarding": {
+          "label": "Onboarding",
+          "description": "Neue Mitarbeitende und Aufgaben"
+        },
+        "probation_reviews": {
+          "label": "Probezeitbeurteilungen",
+          "description": "Fällige Bestätigungen"
+        },
+        "resignations": {
+          "label": "Kündigungen",
+          "description": "Kündigungsfristen und Austrittsanträge"
+        },
+        "exit_clearance": {
+          "label": "Austrittsabwicklung",
+          "description": "Übergabe und Unbedenklichkeit"
+        },
+        "org_structure": {
+          "label": "Organisationsstruktur",
+          "description": "Abteilungen und Berichtslinien"
+        },
+        "positions": {
+          "label": "Stellen",
+          "description": "Jede Rolle und ihre Inhaber"
+        },
+        "headcount_plan": {
+          "label": "Stellenplan",
+          "description": "Genehmigt vs. besetzt"
+        },
+        "workforce_planning": {
+          "label": "Personalplanung",
+          "description": "Künftigen Personalbedarf planen"
+        },
+        "job_policy_assignment": {
+          "label": "Stellen- und Richtlinienzuordnung",
+          "description": "Stufe, Richtlinie und Standort"
+        },
+        "legal_entities": {
+          "label": "Rechtliche Einheiten",
+          "description": "Eingetragene Gesellschaften"
+        },
+        "locations_sites": {
+          "label": "Standorte",
+          "description": "Büros, Werke, Arbeitsstätten"
+        },
+        "documents": {
+          "label": "Dokumente",
+          "description": "Mitarbeiter- und Unternehmensdateien"
+        },
+        "letters": {
+          "label": "Schreiben",
+          "description": "Ausgestellte Schreiben"
+        },
+        "policy_acknowledgements": {
+          "label": "Richtlinienbestätigungen",
+          "description": "Wer was gelesen hat"
+        },
+        "announcements": {
+          "label": "Ankündigungen",
+          "description": "Unternehmensnews"
+        },
+        "hr_help_desk": {
+          "label": "HR-Helpdesk",
+          "description": "Fragen und Tickets"
+        },
+        "self_service_requests": {
+          "label": "Self-Service-Anträge",
+          "description": "Häufige Mitarbeiteranträge"
+        },
+        "people_reports": {
+          "label": "Mitarbeiterberichte",
+          "description": "Mitarbeiterstamm und Mitarbeiterzahl"
+        }
+      }
+    },
+    "time": {
+      "label": "Zeit und Anwesenheit",
+      "categories": {
+        "my_attendance": "Meine Anwesenheit",
+        "team_control": "Team und Kontrolle",
+        "shifts": "Schichten",
+        "time_tracking": "Zeiterfassung",
+        "reports": "Berichte"
+      },
+      "screens": {
+        "check_in_out": {
+          "label": "Ein- / Ausstempeln",
+          "description": "Stempeln mit Standort"
+        },
+        "my_attendance": {
+          "label": "Meine Anwesenheit",
+          "description": "Meine Tage und Stunden"
+        },
+        "day_detail": {
+          "label": "Tagesdetail",
+          "description": "Stempelungen eines Tages"
+        },
+        "attendance_overview": {
+          "label": "Anwesenheitsübersicht",
+          "description": "Heute und Trends"
+        },
+        "team_attendance": {
+          "label": "Teamanwesenheit",
+          "description": "Verlauf meines Teams"
+        },
+        "exceptions": {
+          "label": "Ausnahmen",
+          "description": "Fehlende Stempelungen, verspätet, früh"
+        },
+        "recalculation": {
+          "label": "Neuberechnung",
+          "description": "Anwesenheit neu berechnen"
+        },
+        "overtime": {
+          "label": "Überstunden",
+          "description": "Mehrstunden und Genehmigungen"
+        },
+        "gate_passes": {
+          "label": "Passierscheine",
+          "description": "Kurze Abwesenheiten während der Arbeit"
+        },
+        "shifts": {
+          "label": "Schichten",
+          "description": "Schichtzeiten und Regeln"
+        },
+        "rosters_calendar": {
+          "label": "Dienstpläne und Kalender",
+          "description": "Wer welche Schicht arbeitet"
+        },
+        "timesheets": {
+          "label": "Stundenzettel",
+          "description": "Projektstunden"
+        },
+        "field_staff": {
+          "label": "Außendienst",
+          "description": "Mitarbeitende unterwegs"
+        },
+        "travel_on_duty": {
+          "label": "Reisen und Dienstgänge",
+          "description": "Reisen und Diensttage"
+        },
+        "time_reports": {
+          "label": "Zeitberichte",
+          "description": "Anwesenheit, Pausen und Überstunden"
+        }
+      }
+    },
+    "leave": {
+      "label": "Urlaub",
+      "categories": {
+        "requests": "Anträge",
+        "balances_rules": "Salden und Regeln",
+        "reports": "Berichte"
+      },
+      "screens": {
+        "leave_overview": {
+          "label": "Urlaubsübersicht",
+          "description": "Wer fehlt, offene Anträge"
+        },
+        "leave_requests": {
+          "label": "Urlaubsanträge",
+          "description": "Beantragen, genehmigen, stornieren"
+        },
+        "comp_off": {
+          "label": "Freizeitausgleich",
+          "description": "Ausgleich für Mehrarbeitstage"
+        },
+        "leave_encashment": {
+          "label": "Urlaubsauszahlung",
+          "description": "Urlaub in Geld umwandeln"
+        },
+        "leave_balances": {
+          "label": "Urlaubssalden",
+          "description": "Saldo und Buchungen"
+        },
+        "leave_policies": {
+          "label": "Urlaubsrichtlinien",
+          "description": "Arten, Anspruch, Übertrag"
+        },
+        "leave_reports": {
+          "label": "Urlaubsberichte",
+          "description": "Urlaubsnutzung und Trends"
+        }
+      }
+    },
+    "hiring": {
+      "label": "Einstellung",
+      "categories": {
+        "recruitment": "Recruiting",
+        "internal_moves": "Interne Wechsel",
+        "reports": "Berichte"
+      },
+      "screens": {
+        "hiring_overview": {
+          "label": "Einstellungsübersicht",
+          "description": "Pipeline auf einen Blick"
+        },
+        "job_requisitions": {
+          "label": "Stellenanforderungen",
+          "description": "Genehmigte Stellen"
+        },
+        "candidates": {
+          "label": "Kandidaten",
+          "description": "Bewerbungen und Profile"
+        },
+        "interview_feedback": {
+          "label": "Interviewfeedback",
+          "description": "Bewertungsbögen"
+        },
+        "offers": {
+          "label": "Angebote",
+          "description": "Angebotsschreiben und Genehmigungen"
+        },
+        "referrals": {
+          "label": "Empfehlungen",
+          "description": "Mitarbeiterempfehlungen"
+        },
+        "internal_jobs": {
+          "label": "Interne Stellen",
+          "description": "Stellen für Mitarbeitende"
+        },
+        "succession": {
+          "label": "Nachfolge",
+          "description": "Sofort bereite Nachfolger"
+        },
+        "hiring_reports": {
+          "label": "Recruiting-Berichte",
+          "description": "Trichter und Talente"
+        }
+      }
+    },
+    "payroll": {
+      "label": "Gehaltsabrechnung",
+      "categories": {
+        "run_payroll": "Abrechnung durchführen",
+        "pay_setup": "Vergütungseinrichtung",
+        "claims_loans": "Spesen und Darlehen",
+        "tax_statutory": "Steuern und Gesetzliches",
+        "accounting_exits": "Buchhaltung und Austritte",
+        "reports": "Berichte"
+      },
+      "screens": {
+        "payroll_overview": {
+          "label": "Abrechnungsübersicht",
+          "description": "Status jedes Laufs"
+        },
+        "payroll_run": {
+          "label": "Abrechnungslauf",
+          "description": "Berechnen, prüfen, sperren"
+        },
+        "pre_payroll_checks": {
+          "label": "Prüfungen vor der Abrechnung",
+          "description": "Probleme vor dem Lauf finden"
+        },
+        "bank_payments": {
+          "label": "Bankzahlungen",
+          "description": "Gehaltsüberweisungsdateien"
+        },
+        "reconciliation": {
+          "label": "Abstimmung",
+          "description": "Zahlungen mit der Bank abgleichen"
+        },
+        "payslips": {
+          "label": "Gehaltsabrechnungen",
+          "description": "Anzeigen und herunterladen"
+        },
+        "salary_components": {
+          "label": "Gehaltsbestandteile",
+          "description": "Bezüge und Abzüge"
+        },
+        "salary_structures": {
+          "label": "Gehaltsstrukturen",
+          "description": "Gesamtvergütung modellieren"
+        },
+        "compensation_benefits": {
+          "label": "Vergütung und Zusatzleistungen",
+          "description": "Bänder und Leistungen"
+        },
+        "expense_claims": {
+          "label": "Spesenabrechnungen",
+          "description": "Erstattungen"
+        },
+        "loans_advances": {
+          "label": "Darlehen und Vorschüsse",
+          "description": "Darlehen, Vorschüsse, Lohnvorauszahlung"
+        },
+        "tax_statutory": {
+          "label": "Steuern und Gesetzliches",
+          "description": "PF, ESI, PT, TDS"
+        },
+        "tax_declarations": {
+          "label": "Steuererklärungen",
+          "description": "Investitionen und Prognose"
+        },
+        "statutory_forms": {
+          "label": "Gesetzliche Formulare",
+          "description": "Register und Meldungen"
+        },
+        "compliance_status": {
+          "label": "Compliance-Status",
+          "description": "Fällig und eingereicht"
+        },
+        "gl_journals": {
+          "label": "Hauptbuch und Buchungen",
+          "description": "Abrechnung verbuchen"
+        },
+        "full_final": {
+          "label": "Endabrechnung",
+          "description": "Abrechnung beim Austritt"
+        },
+        "payroll_reports": {
+          "label": "Abrechnungsberichte",
+          "description": "Abrechnung, Gehaltsabrechnungen und gesetzliche Abgaben"
+        }
+      }
+    },
+    "perf": {
+      "label": "Leistung und Entwicklung",
+      "categories": {
+        "performance": "Leistung",
+        "learning_skills": "Lernen und Kompetenzen"
+      },
+      "screens": {
+        "goals_reviews": {
+          "label": "Ziele und Beurteilungen",
+          "description": "OKRs, Check-ins, Beurteilungen"
+        },
+        "recognition": {
+          "label": "Anerkennung",
+          "description": "Auszeichnungen und Lob"
+        },
+        "learning": {
+          "label": "Lernen",
+          "description": "Kurse und Programme"
+        },
+        "my_learning": {
+          "label": "Mein Lernen",
+          "description": "Meine Kurse"
+        },
+        "skills": {
+          "label": "Kompetenzen",
+          "description": "Kompetenzen und Lücken"
+        }
+      }
+    },
+    "ops": {
+      "label": "Betrieb",
+      "categories": {
+        "approvals": "Genehmigungen",
+        "assets": "Betriebsmittel",
+        "contract_workforce": "Fremdpersonal",
+        "projects": "Projekte"
+      },
+      "screens": {
+        "approvals_inbox": {
+          "label": "Genehmigungseingang",
+          "description": "Alles, was auf Sie wartet"
+        },
+        "assets": {
+          "label": "Betriebsmittel",
+          "description": "Ausgeben, zurücknehmen, verfolgen"
+        },
+        "contractors": {
+          "label": "Auftragnehmer",
+          "description": "Agenturen und Fremdpersonal"
+        },
+        "contractor_invoices": {
+          "label": "Rechnungen von Auftragnehmern",
+          "description": "Rechnungen prüfen und freigeben"
+        },
+        "projects_teams": {
+          "label": "Projekte und Teams",
+          "description": "Wer woran arbeitet"
+        }
+      }
+    },
+    "insights": {
+      "label": "Einblicke",
+      "categories": {
+        "analytics": "Analysen",
+        "reports": "Berichte",
+        "ai_assistant": "KI-Assistent"
+      },
+      "screens": {
+        "executive_analytics": {
+          "label": "Management-Analysen",
+          "description": "Sicht der Geschäftsleitung"
+        },
+        "people_analytics": {
+          "label": "People Analytics",
+          "description": "Vielfalt, Betriebszugehörigkeit, Fluktuation"
+        },
+        "workforce_analytics": {
+          "label": "Personalanalysen",
+          "description": "Kapazität und Auslastung"
+        },
+        "payroll_analytics": {
+          "label": "Abrechnungsanalysen",
+          "description": "Kosten und Abweichungen"
+        },
+        "hiring_talent_analytics": {
+          "label": "Recruiting- und Talentanalysen",
+          "description": "Trichter und Qualität"
+        },
+        "reports": {
+          "label": "Berichte",
+          "description": "Fertige Berichte"
+        },
+        "report_builder": {
+          "label": "Berichtsgenerator",
+          "description": "Eigene erstellen"
+        },
+        "assistant": {
+          "label": "Assistent",
+          "description": "In einfachen Worten fragen und handeln"
+        },
+        "assistant_activity": {
+          "label": "Assistentenaktivität",
+          "description": "Was der Assistent getan hat"
+        }
+      }
+    },
+    "admin": {
+      "label": "Verwaltung",
+      "categories": {
+        "company_settings": "Unternehmenseinstellungen",
+        "access_security": "Zugriff und Sicherheit",
+        "automation_integrations": "Automatisierung und Integrationen",
+        "compliance_rules": "Compliance-Regeln",
+        "design": "Gestaltung"
+      },
+      "screens": {
+        "settings": {
+          "label": "Einstellungen",
+          "description": "Unternehmensvorgaben"
+        },
+        "notifications": {
+          "label": "Benachrichtigungen",
+          "description": "Hinweise und Kanäle"
+        },
+        "roles_permissions": {
+          "label": "Rollen und Berechtigungen",
+          "description": "Wer was darf"
+        },
+        "access_scopes": {
+          "label": "Zugriffsbereiche",
+          "description": "Welche Daten jeder Benutzer sieht"
+        },
+        "security": {
+          "label": "Sicherheit",
+          "description": "Anmeldung und Sitzungen"
+        },
+        "audit_log": {
+          "label": "Prüfprotokoll",
+          "description": "Jede Änderung, dauerhaft"
+        },
+        "workflows": {
+          "label": "Workflows",
+          "description": "Genehmigungsketten und Regeln"
+        },
+        "integrations": {
+          "label": "Integrationen",
+          "description": "Verbundene Systeme"
+        },
+        "sync_monitor": {
+          "label": "Synchronisationsmonitor",
+          "description": "Integrationsläufe"
+        },
+        "rule_packs": {
+          "label": "Regelpakete",
+          "description": "Gesetzliche Regeln je Bundesstaat"
+        },
+        "test_cases": {
+          "label": "Testfälle",
+          "description": "Erwartete Ergebnisse für Regeln"
+        },
+        "compliance_calendar": {
+          "label": "Compliance-Kalender",
+          "description": "Einreichungsfristen"
+        },
+        "ui_components": {
+          "label": "UI-Komponenten",
+          "description": "Alle Komponenten des Produkts"
+        },
+        "menu_map": {
+          "label": "Menüzuordnung",
+          "description": "Alte und neue Menünamen"
+        }
+      }
+    },
+    "platform": {
+      "label": "Plattform",
+      "categories": {
+        "platform": "Plattform"
+      },
+      "screens": {
+        "companies": {
+          "label": "Unternehmen",
+          "description": "Alle Unternehmen"
+        },
+        "company_users": {
+          "label": "Unternehmensbenutzer",
+          "description": "Benutzer eines Unternehmens"
+        },
+        "demo_data": {
+          "label": "Demodaten",
+          "description": "Demodaten laden oder entfernen"
+        },
+        "master_data": {
+          "label": "Stammdaten",
+          "description": "Gemeinsame Referenzlisten"
+        }
+      }
+    },
+    "reports": {
+      "label": "Berichte",
+      "categories": {
+        "library": "Bibliothek"
+      },
+      "screens": {
+        "report_library": {
+          "label": "Berichtsbibliothek",
+          "description": "Alle Berichte, die Sie ausführen dürfen"
+        }
+      }
+    }
+  },
+  "menu_rail": "Hauptmenü",
+  "menu_caption": "Menü",
+  "menu_expand": "Menü ausklappen",
+  "menu_collapse": "Menü einklappen",
+  "menu_feature_catalog": "Funktionskatalog"
 }

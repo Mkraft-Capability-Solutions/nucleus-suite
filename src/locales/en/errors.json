@@ -10,5 +10,8 @@
   "page_not_found": "Page Not Found",
   "page_not_found_desc": "The requested interface route could not be located in this enterprise build.",
   "forbidden": "Access Restricted",
-  "forbidden_desc": "You do not have the required role or authorization to access this view."
+  "forbidden_desc": "You do not have the required role or authorization to access this view.",
+  "documents_file_too_large": "This file is {used}, but files can be at most {limit}.",
+  "documents_employee_quota": "This employee's document storage is full: {used} of {limit} used.",
+  "documents_tenant_quota": "Your organisation's document storage is full: {used} of {limit} used."
 }

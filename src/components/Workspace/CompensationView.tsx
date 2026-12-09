@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useState, type CSSProperties } from "react";
 import { AlertCircle, Download, HeartHandshake, Loader2, RefreshCcw, Scale, TrendingUp } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
@@ -69,7 +70,7 @@ export default function CompensationView(_props: { onNavigate?: unknown; onSelec
   const currency = data.employee.currency;
   const money = (minor: number | null, cur = currency) => (minor === null ? notAvailable : formatMoney(minor, cur, locale));
   const band = data.band;
-  const bandText = band ? (band.gradeCode ?? "—") : notAvailable;
+  const bandText = band ? (band.gradeCode ?? t("common.not_available", "Not available")) : notAvailable;
   const position = data.bandPositionPct;
   const inBand = position !== null && position >= 0 && position <= 100;
   const newlyChosen = data.benefits.filter((benefit) => !benefit.enrolled && chosen.has(benefit.optionId));
@@ -126,7 +127,7 @@ export default function CompensationView(_props: { onNavigate?: unknown; onSelec
     <div className={styles.container}>
       <div className={styles.headerRow}>
         <div className={styles.titleBlock}>
-          <h2>{t(`${NS}.text_title`, "Compensation and benefits")}</h2>
+          <h2><NavPageTitle fallback={t(`${NS}.text_title`, "Compensation and benefits")} /></h2>
           <p>{t(`${NS}.text_intro`, "Your pay band, compa-ratio, the annual review cycle and your flexible benefits.")}</p>
         </div>
         <div className={styles.actions}>
@@ -167,8 +168,8 @@ export default function CompensationView(_props: { onNavigate?: unknown; onSelec
               <span>{t(`${NS}.text_band_mid`, "Midpoint: {value}", { value: money(band.midMinor, band.currency) })}</span>
               <span>{t(`${NS}.text_band_max`, "Band maximum: {value}", { value: money(band.maxMinor, band.currency) })}</span>
             </div>
-            <div className={styles.bandTrack} role="img" aria-label={t(`${NS}.text_band_position_aria`, "Your basic sits at {pct} % of the band", { pct: position === null ? "—" : formatNumber(position, locale, 1) })}>
-              {position !== null && <span className={styles.bandMarker} style={{ insetInlineStart: `${Math.min(100, Math.max(0, position))}%` } as CSSProperties} />}
+            <div className={styles.bandTrack} role="img" aria-label={t(`${NS}.text_band_position_aria`, "Your basic sits at {pct} % of the band", { pct: position === null ? t("common.not_available", "Not available") : formatNumber(position, locale, 1) })}>
+              {position !== null && <span className={styles.bandMarker} style={{ "--pos": Math.min(100, Math.max(0, position)) } as CSSProperties} />}
             </div>
             <div className={styles.placement}>
               <span className={styles.chip}>
@@ -182,7 +183,7 @@ export default function CompensationView(_props: { onNavigate?: unknown; onSelec
       <section className={styles.card} aria-labelledby="comp-benefits">
         <div className={styles.cardHeader}>
           <h3 id="comp-benefits"><HeartHandshake size={20} aria-hidden="true" />{t(`${NS}.text_flex_benefits`, "Flexible benefits and wellness plan")}</h3>
-          <button type="button" className={styles.btnSecondary} disabled={pending || allLocked || data.benefits.length === 0} onClick={() => void lockSelections()}>
+          <button data-intent="success" type="button" className={styles.btnSecondary} disabled={pending || allLocked || data.benefits.length === 0} onClick={() => void lockSelections()}>
             {pending ? t(`${NS}.text_submitting`, "Submitting…") : allLocked ? t(`${NS}.text_selections_locked`, "Selections locked") : t(`${NS}.text_lock_selections`, "Lock selections")}
           </button>
         </div>

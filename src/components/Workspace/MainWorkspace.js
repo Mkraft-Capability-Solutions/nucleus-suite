@@ -1,72 +1,89 @@
 "use client";
 import LiveClock from '@/components/Dashboard/LiveClock';
-import NucleusInsightCard from '@/components/Dashboard/NucleusInsightCard';
-import GreetingHero from '@/components/Dashboard/GreetingHero';
 import { cockpitCatalog } from '@/lib/cockpit-catalog';
+import { resolveActiveConsole, resolvePermittedConsoles } from '@/lib/console-resolution';
 import ScopeFilters, { DEFAULT_SCOPE } from '@/components/Dashboard/ScopeFilters';
 import {useTranslation} from '@/context/I18nContext';
+import { isPlatformOperator, PLATFORM_TABS } from '@/lib/platform-operator';
 
 import NextImage from 'next/image';
 
-import { readData } from '../../services/workspace-data.mjs';
+import { loadWorkspaceResources, readData } from '../../services/workspace-data.mjs';
+import { WORKSPACE_VIEW_RESOURCES } from '../../services/workspace-resources.mjs';
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-    MoreHorizontal, Clock, Calendar, CheckCircle, AlertCircle, DollarSign,
+    MoreHorizontal, Clock, Calendar, AlertCircle, DollarSign,
     Users, TrendingUp, Sun, Cloud, Mic, Sparkles, MapPin, Play, Bell,
-    ChevronRight, Megaphone, FileText, Target, Plus, Briefcase, CreditCard,
-    Layers, Filter, ChevronDown, ShieldCheck, Building2, RotateCcw, X, CalendarDays
+    ChevronRight, FileText, Target, Plus, CreditCard,
+    Filter, ChevronDown, ShieldCheck, Building2, RotateCcw, X, CalendarDays
 } from 'lucide-react';
 import shared from '../Dashboard/DashboardShared.module.css';
 import styles from './MainWorkspace.module.css';
-import AttendanceView from './AttendanceView';
-import LeaveView from './LeaveView';
-import PerformanceView from './PerformanceView';
-import PayrollView from './PayrollView';
-import ProjectView from './ProjectView';
-import TeamView from './TeamView';
-import SettingsView from './SettingsView';
-import PeopleCoreView from './PeopleCoreView';
-import RecruitmentView from './RecruitmentView';
-import OnboardingView from './OnboardingView';
-import AnalyticsView from './AnalyticsView';
-import LearningView from './LearningView';
-import CompensationView from './CompensationView';
-import ExperienceView from './ExperienceView';
-import IntegrationsView from './IntegrationsView';
-import ComplianceView from './ComplianceView';
-import HelpdeskView from './HelpdeskView';
-import ContractWorkforceView from './ContractWorkforceView';
-import CatalogGridView from './CatalogGridView';
-import OrgChartView from './OrgChartView';
 import CMSModal from './CMSModal';
 import NucleusActionModal from './ActionFormModal';
-import OperationalModuleView from './OperationalModuleView';
 import AccessControlModal from '../Dashboard/Modals/AccessControlModal';
-import AccessControlView from './AccessControlView';
-import AdminOverview from './AdminOverview';
-import PersonalDashboard from '../Dashboard/Personalization/PersonalDashboard';
-import PeopleCommandCentre from '../Dashboard/Views/PeopleCommandCentre';
-import HROpsConsole from '../Dashboard/Views/HROpsConsole';
-import AttendanceIntelligence from '../Dashboard/Views/AttendanceIntelligence';
-import TalentAcquisition from '../Dashboard/Views/TalentAcquisition';
-import PayrollControlRoom from '../Dashboard/Views/PayrollControlRoom';
-import PerformanceTalent from '../Dashboard/Views/PerformanceTalent';
-import ManagerCockpit from '../Dashboard/Views/ManagerCockpit';
-import EmployeeHome from '../Dashboard/Views/EmployeeHome';
-import MagnetixCapability from '../Dashboard/Views/MagnetixCapability';
-import NucleusIntelligence from '../Dashboard/Views/NucleusIntelligence';
-import { NucleusAiPage } from './NucleusAiPage';
 import { useHRMS } from '@/context/HRMSContext';
 import { useAuth } from '@/context/AuthContext';
 import RoleProtected from '../auth/RoleProtected';
 import { ROLES } from '@/utils/permissions';
 import { getOperationalModule } from '@/lib/operational-module-registry';
+import { isRenderableTab } from '@/lib/workspace-view-resolver';
+import { getNavigationDomains } from '@/lib/workspace-navigation';
 import { avatarDataUri } from "@/lib/avatar";
-import { useUiMode } from '@/context/UiModeContext';
-import CoreHrWorkspace from '@/modules/core-hr/CoreHrWorkspace';
-import DocumentsWorkspace from '@/modules/documents/DocumentsWorkspace';
-import DashboardWorkspace from '@/modules/dashboards/DashboardWorkspace';
+import dynamic from 'next/dynamic';
+
+// Each workspace view is its own chunk, loaded when its tab opens, so a console page never ships the charts, tables and
+// drag-and-drop code of the other modules.
+const AttendanceView = dynamic(() => import('./AttendanceView'));
+const LeaveView = dynamic(() => import('./LeaveView'));
+const PerformanceView = dynamic(() => import('./PerformanceView'));
+const PayrollView = dynamic(() => import('./PayrollView'));
+const ProjectView = dynamic(() => import('./ProjectView'));
+const TeamView = dynamic(() => import('./TeamView'));
+const SettingsView = dynamic(() => import('./SettingsView'));
+// These two read configuration the shell does not load: it is fetched before the view's code runs.
+const PeopleCoreView = dynamic(() => loadWorkspaceResources(WORKSPACE_VIEW_RESOURCES.people).then(() => import('./PeopleCoreView')));
+const RecruitmentView = dynamic(() => import('./RecruitmentView'));
+const OnboardingView = dynamic(() => import('./OnboardingView'));
+const AnalyticsView = dynamic(() => loadWorkspaceResources(WORKSPACE_VIEW_RESOURCES.analytics).then(() => import('./AnalyticsView')));
+const ReportsView = dynamic(() => import('./reports/ReportsView'));
+const LearningView = dynamic(() => import('./LearningView'));
+const CompensationView = dynamic(() => import('./CompensationView'));
+const ExperienceView = dynamic(() => import('./ExperienceView'));
+const IntegrationsView = dynamic(() => import('./IntegrationsView'));
+const ComplianceView = dynamic(() => import('./ComplianceView'));
+const HelpdeskView = dynamic(() => import('./HelpdeskView'));
+const ContractWorkforceView = dynamic(() => import('./ContractWorkforceView'));
+const CatalogGridView = dynamic(() => import('./CatalogGridView'));
+const OrgChartView = dynamic(() => import('./OrgChartView'));
+const OperationalModuleView = dynamic(() => import('./OperationalModuleView'));
+const AccessControlView = dynamic(() => import('./AccessControlView'));
+const AdminOverview = dynamic(() => import('./AdminOverview'));
+const OperationalCards = dynamic(() => import('@/components/Dashboard/OperationalCards'));
+const NucleusInsightCard = dynamic(() => import('@/components/Dashboard/NucleusInsightCard'));
+const GreetingHero = dynamic(() => import('@/components/Dashboard/GreetingHero'));
+const PersonalDashboard = dynamic(() => import('../Dashboard/Personalization/PersonalDashboard'));
+const PeopleCommandCentre = dynamic(() => import('../Dashboard/Views/PeopleCommandCentre'));
+const HROpsConsole = dynamic(() => import('../Dashboard/Views/HROpsConsole'));
+const AttendanceIntelligence = dynamic(() => import('../Dashboard/Views/AttendanceIntelligence'));
+const TalentAcquisition = dynamic(() => import('../Dashboard/Views/TalentAcquisition'));
+const PayrollControlRoom = dynamic(() => import('../Dashboard/Views/PayrollControlRoom'));
+const PerformanceTalent = dynamic(() => import('../Dashboard/Views/PerformanceTalent'));
+const ManagerCockpit = dynamic(() => import('../Dashboard/Views/ManagerCockpit'));
+const EmployeeHome = dynamic(() => import('../Dashboard/Views/EmployeeHome'));
+const MagnetixCapability = dynamic(() => import('../Dashboard/Views/MagnetixCapability'));
+const NucleusIntelligence = dynamic(() => import('../Dashboard/Views/NucleusIntelligence'));
+const DemoDataConsole = dynamic(() => import('../Platform/DemoData/DemoDataConsole'));
+const MasterDataConsole = dynamic(() => import('../Platform/MasterData/MasterDataConsole'));
+const WorkflowInbox = dynamic(() => import('../Workflow/Inbox/WorkflowInbox'));
+const PlatformConsole = dynamic(() => import('../Platform/PlatformConsole'));
+const AttendanceWorkspace = dynamic(() => import('@/modules/attendance/AttendanceWorkspace'));
+const LeaveWorkspace = dynamic(() => import('@/modules/leave/LeaveWorkspace'));
+const LifecycleWorkspace = dynamic(() => import('@/modules/lifecycle/LifecycleWorkspace'));
+const DocumentsWorkspace = dynamic(() => import('@/modules/documents/DocumentsWorkspace'));
+const DashboardWorkspace = dynamic(() => import('@/modules/dashboards/DashboardWorkspace'));
+const NucleusAiPage = dynamic(() => import('./NucleusAiPage').then((module) => module.NucleusAiPage));
 
 const ROLE_FALLBACKS = readData("components.Workspace.MainWorkspace", "ROLE_FALLBACKS_1");
 
@@ -90,8 +107,8 @@ const MainWorkspace = ({
 
     const {
         user, attendance = { status: 'absent' }, punchIn = () => {}, punchOut = () => {},
-        leaves = [], projects = [], focusTasks = [], completeFocusTask = () => {},
-        announcements = [], showToast = () => {}
+        leaves = [],
+        announcements = [], announcementsLoaded = false, showToast = () => {}
     } = useHRMS() || {};
     const {
         user: authUser,
@@ -101,11 +118,12 @@ const MainWorkspace = ({
         openAccessControl,
         tenantAccess
     } = useAuth();
+    const platformOperator = isPlatformOperator(user, tenantAccess);
     const currentRole = authUser?.role || ROLES.SUPER_ADMIN;
-    // Classic or Redesigned: a module renders its redesign only once that redesign is complete.
-    const { isRedesigned } = useUiMode();
-    const coreHrRedesigned = isRedesigned('core_hr');
-    const dashboardsRedesigned = isRedesigned('dashboards');
+    // A workspace view opens from its own menu item.
+    const attendanceRedesigned = activeSubFeature === 'attendance_workspace';
+    const leaveRedesigned = activeSubFeature === 'leave_workspace';
+    const lifecycleRedesigned = activeSubFeature === 'lifecycle_workspace';
     const activeProfile = ROLE_FALLBACKS[currentRole] || ROLE_FALLBACKS.SUPER_ADMIN;
     const rawName = authUser?.name || user?.name || activeProfile.name;
     const effectiveName = rawName || activeProfile.name;
@@ -243,7 +261,17 @@ const MainWorkspace = ({
         window.dispatchEvent(new CustomEvent('nucleus:dashboard-scope', { detail: scope }));
     };
 
-    const permittedConsoleIds = getPermittedConsoles ? getPermittedConsoles(currentRole) : (ROLE_PERMITTED_CONSOLES[currentRole] || readData("components.Workspace.MainWorkspace", "permittedConsoleIds_3"));
+    const roleConsoleIds = getPermittedConsoles ? getPermittedConsoles(currentRole) : (ROLE_PERMITTED_CONSOLES[currentRole] || readData("components.Workspace.MainWorkspace", "permittedConsoleIds_3"));
+    // Cockpit consoles (S1…S10) only where the server would serve this member (tenant/entitlements `cockpits`), so a
+    // role's default never opens a cockpit that answers 403; when none of the role's cockpits is allowed, the member's own.
+    const serverCockpits = Array.isArray(tenantAccess?.cockpits) ? tenantAccess.cockpits : null;
+    // The server's cockpit list is authoritative; the persona list only orders it (src/lib/console-resolution.ts).
+    // Dashboards (/api/v1/dashboards/sN, tenant/entitlements `boards`) the persona lists and the server would serve: a
+    // member whose cockpit endpoints refuse them (no role grant yet) still lands on their own board (S8/S7) with charts.
+    const serverBoards = Array.isArray(tenantAccess?.boards) ? tenantAccess.boards.map(String) : [];
+    const personaBoards = serverBoards.filter((code) => roleConsoleIds.map((id) => String(id).toUpperCase()).includes(code));
+    const servedConsoles = serverCockpits ? [...new Set([...serverCockpits, ...personaBoards])] : null;
+    const permittedConsoleIds = resolvePermittedConsoles(roleConsoleIds.map(String), servedConsoles);
 
     const getRoleDefaultScreen = (role) => {
         switch (role) {
@@ -257,11 +285,18 @@ const MainWorkspace = ({
         }
     };
 
-    const safeActiveConsole = permittedConsoleIds.includes(activeConsole) ? activeConsole : (permittedConsoleIds[0] || readData("components.Workspace.MainWorkspace", "fallback_2"));
+    const safeActiveConsole = resolveActiveConsole(activeConsole, permittedConsoleIds, tenantAccess?.defaultConsole ?? null, readData("components.Workspace.MainWorkspace", "fallback_2"));
     const activeDashboardScreen = safeActiveConsole || getRoleDefaultScreen(currentRole);
 
+    // A console served only as a dashboard board (its classic cockpit endpoint would refuse this member) renders the
+    // board view, never a cockpit that answers 403.
+    const boardOnlyConsole = Boolean(serverCockpits) && !serverCockpits.includes(activeDashboardScreen) && personaBoards.includes(activeDashboardScreen);
+    const useBoardView = boardOnlyConsole;
+
     // --- UNIFIED COCKPIT & ROLE-BASED DASHBOARD RENDERER ---
-    const [personalDashboard, setPersonalDashboard] = useState(true);
+    // Every role lands on its role console (charts, live figures); the personal widget layout stays one click away
+    // ("Return to my dashboard" in classic, "My widgets" in the board view).
+    const [personalDashboard, setPersonalDashboard] = useState(false);
     const supportsPersonalDashboard = (currentRole === ROLES.SUPER_ADMIN && activeDashboardScreen === 'S10') || (currentRole === ROLES.HR_MANAGER && activeDashboardScreen === 'S2') || (currentRole === ROLES.EMPLOYEE && activeDashboardScreen === 'S8');
     const renderDashboard = () => {
         if (supportsPersonalDashboard && personalDashboard) return <PersonalDashboard key={`${authUser.email}:${activeDashboardScreen}`} consoleId={activeDashboardScreen} onNavigate={onTabChange} onShowConsole={() => setPersonalDashboard(false)} />;
@@ -271,16 +306,16 @@ const MainWorkspace = ({
         const isManager = activeDashboardScreen === 'S7';
 
         return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }}>
+            <div className={styles.dynDisplayFlexDirection}>
 
                 {/* 1. OPERATIONAL HERO & QUICK ACTIONS LAUNCHPAD + NUCLEUS AI INSIGHT */}
                 <div className={styles.pulseHeroRow}>
                 <GreetingHero
                     persona={isEmployee ? 'employee' : isManager ? 'manager' : isExecutive ? 'executive' : 'operations'}
                     firstName={firstName}
-                    roleLabel={translateText(currentRole.replace(/_/g, ' ').toLowerCase())}
+                    roleLabel={authUser?.roleLabel || ''}
                     consoleLabel={cockpitCatalog.find((cockpit) => cockpit.code === activeDashboardScreen)?.label ?? ''}
-                    broadcastCount={announcements.length}
+                    broadcastCount={announcementsLoaded ? announcements.length : null}
                     punchedIn={attendance.status === 'present'}
                     onNavigate={(tab) => onTabChange(tab)}
                     onOpenBroadcasts={() => setIsCMSModalOpen(true)}
@@ -291,7 +326,9 @@ const MainWorkspace = ({
                 {/* 2. ORGANISATION SCOPE FILTERS (super admin only; options from the tenant's master data) */}
                 {currentRole === 'SUPER_ADMIN' && <ScopeFilters value={dashboardScope} onChange={setDashboardScope} />}
 
-                {/* 3. ROLE-BASED ANALYTICAL CHARTS SUITE */}
+                {/* 3. ROLE-BASED ANALYTICAL CHARTS SUITE — only once the server's cockpit list is known, so a role default
+                    never requests a cockpit the member may not open while access is still loading. */}
+                {serverCockpits && <>
                 {activeDashboardScreen === 'S1' && <PeopleCommandCentre onNavigate={onTabChange} />}
             {activeDashboardScreen === 'S2' && <HROpsConsole onNavigate={onTabChange} />}
             {activeDashboardScreen === 'S3' && <AttendanceIntelligence onNavigate={onTabChange} />}
@@ -302,237 +339,27 @@ const MainWorkspace = ({
             {activeDashboardScreen === 'S8' && <EmployeeHome onNavigate={onTabChange} />}
             {activeDashboardScreen === 'S9' && <MagnetixCapability onNavigate={onTabChange} />}
             {activeDashboardScreen === 'S10' && <NucleusIntelligence onNavigate={onTabChange} />}
+                </>}
 
-            {/* 3. GROUNDED OPERATIONAL CARDS */}
-            <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
-                    gap: '12px',
-                    width: '100%',
-                    marginTop: '0.5rem'
-                }}>
-                    {/* Today's Focus Checklist */}
-                    <div style={{
-                        background: 'var(--card, #0E1D30)',
-                        border: '1px solid var(--line, #1C3450)',
-                        borderRadius: '8px',
-                        padding: '1rem 1.25rem'
-                    }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <CheckCircle size={16} color="#2DD4A8" />
-                                <h3 style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text, #E6EDF6)', margin: 0 }}>{readData("components.Workspace.MainWorkspace", "renderDashboard_text_104")}</h3>
-                            </div>
-                            <span style={{
-                                fontSize: '12.5px',
-                                padding: '0.15rem 0.5rem',
-                                background: 'rgba(242, 169, 59, 0.15)',
-                                color: '#F2A93B',
-                                borderRadius: '4px',
-                                fontWeight: 700
-                            }}>
-                                {focusTasks.filter(t => !t.completed).length}{readData("components.Workspace.MainWorkspace", "renderDashboard_text_105")}</span>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                            {focusTasks.map(t => (
-                                <div
-                                    key={t.id}
-                                    onClick={() => completeFocusTask(t.id)}
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '0.65rem',
-                                        padding: '0.45rem 0.6rem',
-                                        borderRadius: '5px',
-                                        background: 'rgba(0,0,0,0.2)',
-                                        border: '1px solid rgba(28, 52, 80, 0.4)',
-                                        cursor: 'pointer',
-                                        opacity: t.completed ? 0.45 : 1
-                                    }}
-                                >
-                                    <input
-                                        type="checkbox"
-                                        checked={t.completed || false}
-                                        onChange={() => {}}
-                                        style={{ accentColor: '#2DD4A8', cursor: 'pointer' }}
-                                    />
-                                    <span style={{
-                                        fontSize: '0.78rem',
-                                        color: 'var(--text, #E6EDF6)',
-                                        textDecoration: t.completed ? 'line-through' : 'none',
-                                        flex: 1
-                                    }}>
-                                        {t.title}
-                                    </span>
-                                    <span style={{
-                                        fontSize: '12.5px',
-                                        color: 'var(--text-2)',
-                                        background: 'var(--card-2)',
-                                        padding: '0.1rem 0.4rem',
-                                        borderRadius: '3px'
-                                    }}>
-                                        {t.due || readData("components.Workspace.MainWorkspace", "fallback_4")}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Company Broadcasts & Notices */}
-                    <div style={{
-                        background: 'var(--card, #0E1D30)',
-                        border: '1px solid var(--line, #1C3450)',
-                        borderRadius: '8px',
-                        padding: '1rem 1.25rem'
-                    }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <Megaphone size={16} color="#F2A93B" />
-                                <h3 style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text, #E6EDF6)', margin: 0 }}>{readData("components.Workspace.MainWorkspace", "renderDashboard_text_106")}</h3>
-                            </div>
-                            <button
-                                onClick={() => setIsCMSModalOpen(true)}
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    color: '#2DD4A8',
-                                    fontSize: '12.5px',
-                                    fontWeight: 700,
-                                    cursor: 'pointer'
-                                }}
-                            >{readData("components.Workspace.MainWorkspace", "renderDashboard_text_107")}{announcements.length}{readData("components.Workspace.MainWorkspace", "renderDashboard_text_108")}</button>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                            {announcements.slice(0, 3).map(ann => (
-                                <div
-                                    key={ann.id}
-                                    onClick={() => setIsCMSModalOpen(true)}
-                                    style={{
-                                        padding: '0.5rem 0.65rem',
-                                        borderRadius: '5px',
-                                        background: ann.pinned ? 'rgba(155, 140, 255, 0.08)' : 'rgba(0,0,0,0.2)',
-                                        border: ann.pinned ? '1px solid rgba(155, 140, 255, 0.25)' : '1px solid rgba(28, 52, 80, 0.4)',
-                                        cursor: 'pointer'
-                                    }}
-                                >
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <strong style={{ fontSize: '0.78rem', color: 'var(--text, #E6EDF6)' }}>{ann.title}</strong>
-                                        {ann.pinned && (
-                                            <span style={{ fontSize: '12.5px', color: '#9B8CFF', fontWeight: 700, textTransform: 'uppercase' }}>{readData("components.Workspace.MainWorkspace", "renderDashboard_text_109")}</span>
-                                        )}
-                                    </div>
-                                    <div style={{ fontSize: '12.5px', color: 'var(--text-2)', marginTop: '0.2rem' }}>
-                                        {ann.author}{readData("components.Workspace.MainWorkspace", "renderDashboard_text_110")}{ann.date}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* Sprint Velocity & Active Pod Allocations */}
-                    <div style={{
-                        background: 'var(--card, #0E1D30)',
-                        border: '1px solid var(--line, #1C3450)',
-                        borderRadius: '8px',
-                        padding: '1rem 1.25rem'
-                    }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <Briefcase size={16} color="#9B8CFF" />
-                                <h3 style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text, #E6EDF6)', margin: 0 }}>{readData("components.Workspace.MainWorkspace", "renderDashboard_text_111")}</h3>
-                            </div>
-                            <button
-                                onClick={() => onTabChange('projects')}
-                                style={{
-                                    background: 'transparent',
-                                    border: 'none',
-                                    color: '#2DD4A8',
-                                    fontSize: '12.5px',
-                                    fontWeight: 700,
-                                    cursor: 'pointer'
-                                }}
-                            >{readData("components.Workspace.MainWorkspace", "renderDashboard_text_112")}</button>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                            {projects.slice(0, 2).map(p => (
-                                <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem' }}>
-                                        <strong style={{ color: 'var(--text, #E6EDF6)' }}>{p.name}</strong>
-                                        <span style={{ color: '#2DD4A8', fontWeight: 700 }}>{p.progress}{readData("components.Workspace.MainWorkspace", "renderDashboard_text_113")}</span>
-                                    </div>
-                                    <div style={{ height: 6, background: 'var(--card-2)', borderRadius: 3, overflow: 'hidden' }}>
-                                        <div style={{ width: `${p.progress}%`, height: '100%', background: '#2DD4A8' }} />
-                                    </div>
-                                    <div style={{ fontSize: '12.5px', color: 'var(--text-2)' }}>{readData("components.Workspace.MainWorkspace", "renderDashboard_text_114")}{p.lead}</div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
+            {/* 3. GROUNDED OPERATIONAL CARDS: attention items, broadcasts and projects from the API */}
+            <OperationalCards announcements={announcements} onOpenBroadcasts={() => setIsCMSModalOpen(true)} onNavigate={onTabChange} />
         </div>
     );
 };
 
     // --- OTHER TABS (Placeholders) ---
     const renderTeam = () => (
-        <div style={{ padding: '2rem' }}><h2>{readData("components.Workspace.MainWorkspace", "renderTeam_text_115")}</h2></div>
+        <div className={styles.dynPadding}><h2>{readData("components.Workspace.MainWorkspace", "renderTeam_text_115")}</h2></div>
     );
     const renderLeaves = () => (
-        <div style={{ padding: '2rem' }}><h2>{readData("components.Workspace.MainWorkspace", "renderLeaves_text_116")}</h2></div>
+        <div className={styles.dynPadding}><h2>{readData("components.Workspace.MainWorkspace", "renderLeaves_text_116")}</h2></div>
     );
     const renderPayroll = () => (
-        <div style={{ padding: '2rem' }}><h2>{readData("components.Workspace.MainWorkspace", "renderPayroll_text_117")}</h2></div>
+        <div className={styles.dynPadding}><h2>{readData("components.Workspace.MainWorkspace", "renderPayroll_text_117")}</h2></div>
     );
     const renderPerformance = () => (
-        <div style={{ padding: '2rem' }}><h2>{readData("components.Workspace.MainWorkspace", "renderPerformance_text_118")}</h2></div>
+        <div className={styles.dynPadding}><h2>{readData("components.Workspace.MainWorkspace", "renderPerformance_text_118")}</h2></div>
     );
-
-    const DOMAIN_LABELS = {
-        dashboard: 'Dashboard Consoles',
-        core_hr: 'Core HR',
-        people: 'Core HR',
-        talent: 'Talent',
-        payroll_finance: 'Payroll & Finance',
-        payroll: 'Payroll & Finance',
-        workforce_ops: 'Workforce Operations',
-        analytics_ai: 'Analytics & AI',
-        analytics: 'Analytics & AI',
-        platform: 'Platform Settings',
-        settings: 'Platform Settings'
-    };
-
-    const TAB_TO_DOMAIN_MAP = {
-        people_core: 'core_hr',
-        team: 'core_hr',
-        onboarding: 'core_hr',
-        contract_workforce: 'core_hr',
-        recruitment: 'talent',
-        talent: 'talent',
-        performance: 'talent',
-        learning: 'talent',
-        experience: 'talent',
-        payroll: 'payroll_finance',
-        compensation: 'payroll_finance',
-        compliance: 'payroll_finance',
-        attendance: 'workforce_ops',
-        leaves: 'workforce_ops',
-        projects: 'workforce_ops',
-        analytics: 'analytics_ai',
-        helpdesk: 'platform',
-        integrations: 'platform',
-        settings: 'platform',
-        access_control: 'platform'
-    };
-
-    const formatTabName = (tab) => {
-        const opMod = getOperationalModule(tab);
-        if (opMod?.title) return opMod.title;
-        const names = readData("components.Workspace.MainWorkspace", "names_119") || {};
-        return names[tab] || tab.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-    };
-
-    const effectiveDomain = activeDomain || TAB_TO_DOMAIN_MAP[activeTab] || 'core_hr';
-    const currentDomainLabel = DOMAIN_LABELS[effectiveDomain] || (effectiveDomain ? effectiveDomain.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'Feature Catalog');
 
     return (
         <div className={styles.workspace}>
@@ -545,30 +372,10 @@ const MainWorkspace = ({
                 />
             ) : (
                 <>
-                    {/* Breadcrumb back to domain/catalog */}
-                    {activeTab !== 'dashboard' && activeTab !== 'documents' && (
-                        <div className={styles.breadcrumbBar} aria-label={t("components.Workspace.MainWorkspace.aria-label_breadcrumb", "Breadcrumb")}>
-                            <button
-                                className={styles.backToCatalogBtn}
-                                onClick={() => {
-                                    if (onSelectDomain && effectiveDomain) {
-                                        onSelectDomain(effectiveDomain);
-                                    } else if (onToggleCatalog) {
-                                        onToggleCatalog();
-                                    }
-                                }}
-                                title={`Domain: ${currentDomainLabel}`}
-                            >
-                                <Layers size={14} />
-                                <span>{translateText(currentDomainLabel)}</span>
-                            </button>
-                            <span className={styles.breadcrumbSep}>{readData("components.Workspace.MainWorkspace", "MainWorkspace_text_122")}</span>
-                            <span className={styles.breadcrumbCurrent}>{translateText(formatTabName(activeTab))}</span>
-                        </div>
-                    )}
+                    {/* The page breadcrumb (Breadcrumb.tsx, above) is the single trail: module › group › page, with the module crumb navigating back. */}
 
                     {/* Display Content based on Active Tab */}
-                    {activeTab === 'dashboard' && dashboardsRedesigned && (
+                    {activeTab === 'dashboard' && useBoardView && (
                         <DashboardWorkspace
                             activeConsole={activeDashboardScreen}
                             permittedConsoles={permittedConsoleIds}
@@ -581,7 +388,7 @@ const MainWorkspace = ({
                             personal={supportsPersonalDashboard ? <PersonalDashboard key={`${authUser?.email}:${activeDashboardScreen}`} consoleId={activeDashboardScreen} onNavigate={onTabChange} onShowConsole={() => {}} /> : null}
                         />
                     )}
-                    {activeTab === 'dashboard' && !dashboardsRedesigned && <>{supportsPersonalDashboard && !personalDashboard && <button style={{ margin: '12px 0', padding: '10px 16px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--card)', color: 'var(--signal)', cursor: 'pointer' }} onClick={() => setPersonalDashboard(true)}>{translateText("components.Workspace.MainWorkspace","text_e53d7af293")}</button>}{renderDashboard()}</>}
+                    {activeTab === 'dashboard' && !useBoardView && <>{supportsPersonalDashboard && !personalDashboard && <button className={styles.dynMarginPadding} onClick={() => setPersonalDashboard(true)}>{translateText("modules.dashboards.DashboardWorkspace","viewWidgets")}</button>}{renderDashboard()}</>}
 
             {/* Documents: the library by company, department and person (access decided by the API) */}
             {activeTab === 'documents' && <DocumentsWorkspace organisation={tenantAccess?.tenant?.name} />}
@@ -589,9 +396,7 @@ const MainWorkspace = ({
             {/* Module 1: People Core */}
             {activeTab === 'people_core' && (
                 <RoleProtected moduleKey="people_core" allowedRoles={[ROLES.SUPER_ADMIN, ROLES.HR_MANAGER, ROLES.PROJECT_MANAGER, ROLES.TEAM_LEAD, ROLES.EMPLOYEE]}>
-                    {coreHrRedesigned
-                        ? <CoreHrWorkspace tab="people_core" activeSubFeature={activeSubFeature} />
-                        : <PeopleCoreView onNavigate={onTabChange} onSelectConsole={onSelectConsole} activeSubFeature={activeSubFeature} />}
+                    <PeopleCoreView onNavigate={onTabChange} onSelectConsole={onSelectConsole} activeSubFeature={activeSubFeature} />
                 </RoleProtected>
             )}
 
@@ -612,7 +417,9 @@ const MainWorkspace = ({
             {/* Module 4: Onboarding & Lifecycle */}
             {activeTab === 'onboarding' && (
                 <RoleProtected moduleKey="onboarding" allowedRoles={[ROLES.SUPER_ADMIN, ROLES.HR_MANAGER, ROLES.PROJECT_MANAGER, ROLES.TEAM_LEAD, ROLES.EMPLOYEE]}>
-                    <OnboardingView onNavigate={onTabChange} onSelectConsole={onSelectConsole} activeSubFeature={activeSubFeature} />
+                    {lifecycleRedesigned
+                        ? <LifecycleWorkspace activeSubFeature={activeSubFeature} onOpenNav={onOpenNav} />
+                        : <OnboardingView onNavigate={onTabChange} onSelectConsole={onSelectConsole} activeSubFeature={activeSubFeature} />}
                 </RoleProtected>
             )}
 
@@ -626,12 +433,16 @@ const MainWorkspace = ({
             {/* Module 6: Attendance & Leaves */}
             {activeTab === 'attendance' && (
                 <RoleProtected moduleKey="attendance" allowedRoles={[ROLES.SUPER_ADMIN, ROLES.HR_MANAGER, ROLES.PROJECT_MANAGER, ROLES.TEAM_LEAD, ROLES.FINANCE_MANAGER, ROLES.EMPLOYEE]}>
-                    <AttendanceView onNavigate={onTabChange} onSelectConsole={onSelectConsole} activeSubFeature={activeSubFeature} />
+                    {attendanceRedesigned
+                        ? <AttendanceWorkspace activeSubFeature={activeSubFeature} onOpenDashboard={() => onTabChange('dashboard')} />
+                        : <AttendanceView onNavigate={onTabChange} onSelectConsole={onSelectConsole} activeSubFeature={activeSubFeature} />}
                 </RoleProtected>
             )}
             {activeTab === 'leaves' && (
                 <RoleProtected moduleKey="leaves" allowedRoles={[ROLES.SUPER_ADMIN, ROLES.HR_MANAGER, ROLES.PROJECT_MANAGER, ROLES.TEAM_LEAD, ROLES.FINANCE_MANAGER, ROLES.EMPLOYEE]}>
-                    <LeaveView onNavigate={onTabChange} onSelectConsole={onSelectConsole} activeSubFeature={activeSubFeature} />
+                    {leaveRedesigned
+                        ? <LeaveWorkspace activeSubFeature={activeSubFeature} />
+                        : <LeaveView onNavigate={onTabChange} onSelectConsole={onSelectConsole} activeSubFeature={activeSubFeature} />}
                 </RoleProtected>
             )}
 
@@ -640,6 +451,10 @@ const MainWorkspace = ({
                     <RoleProtected moduleKey="analytics" allowedRoles={[ROLES.SUPER_ADMIN, ROLES.HR_MANAGER, ROLES.FINANCE_MANAGER, ROLES.PROJECT_MANAGER]}>
                         <AnalyticsView onNavigate={onTabChange} onSelectConsole={onSelectConsole} activeSubFeature={activeSubFeature} />
                     </RoleProtected>
+                )}
+
+                {activeTab === 'reports' && (
+                    <ReportsView activeSubFeature={activeSubFeature} onOpenNav={onOpenNav} />
                 )}
 
                 {activeTab === 'operational_reports' && (
@@ -712,9 +527,7 @@ const MainWorkspace = ({
 
             {activeTab === 'team' && (
                 <RoleProtected moduleKey="team" allowedRoles={[ROLES.SUPER_ADMIN, ROLES.HR_MANAGER, ROLES.PROJECT_MANAGER, ROLES.TEAM_LEAD, ROLES.FINANCE_MANAGER, ROLES.EMPLOYEE, ROLES.TRAINEE]}>
-                    {coreHrRedesigned
-                        ? <CoreHrWorkspace tab="team" activeSubFeature={activeSubFeature} />
-                        : <TeamView onNavigate={onTabChange} onSelectConsole={onSelectConsole} activeSubFeature={activeSubFeature} />}
+                    <TeamView onNavigate={onTabChange} onSelectConsole={onSelectConsole} activeSubFeature={activeSubFeature} />
                 </RoleProtected>
             )}
 
@@ -731,6 +544,20 @@ const MainWorkspace = ({
                 </RoleProtected>
             )}
 
+            {/* Platform demo-data generator: platform administrators only (the API enforces it again) */}
+            {PLATFORM_TABS.includes(activeTab) && !platformOperator && (
+                <section className={styles.notBuilt} role="alert">
+                    <h1 className={styles.notBuiltTitle}>{t('navigation.accessRestricted', 'Access restricted')}</h1>
+                    <p>{t('navigation.platformOnly', 'This area is for platform operators.')}</p>
+                </section>
+            )}
+            {activeTab === 'workflow_inbox' && <WorkflowInbox />}
+            {activeTab === 'demo_data' && platformOperator && <DemoDataConsole />}
+            {activeTab === 'platform_master_data' && platformOperator && <MasterDataConsole />}
+            {(activeTab === 'platform_companies' || activeTab === 'platform_company_users') && platformOperator && (
+                <PlatformConsole key={activeTab} embedded adminName={user?.name ?? null} initialTab={activeTab === 'platform_company_users' ? 'users' : 'modules'} />
+            )}
+
             {/* Nucleus AI Live Spoken Assistant Cockpit */}
             {(activeTab === 'nucleus_ai' || activeTab === 'nucleus-ai') && (
                 <NucleusAiPage />
@@ -740,6 +567,14 @@ const MainWorkspace = ({
                 <RoleProtected moduleKey={operationalModule.primary} allowedRoles={[ROLES.SUPER_ADMIN, ROLES.HR_MANAGER, ROLES.FINANCE_MANAGER, ROLES.PROJECT_MANAGER, ROLES.TEAM_LEAD, ROLES.EMPLOYEE]}>
                     <OperationalModuleView key={operationalModule.id} module={operationalModule} onNavigate={onTabChange} />
                 </RoleProtected>
+            )}
+
+            {/* Honest state for a menu item with no screen yet: never fall back to an unrelated page */}
+            {activeTab && !isRenderableTab(activeTab, (id) => Boolean(getOperationalModule(id))) && (
+                <section className={styles.notBuilt} role="status">
+                    <h1 className={styles.notBuiltTitle}>{t('navigation.screenBeingBuilt', 'This screen is being built')}</h1>
+                    <p className={styles.notBuiltBody}>{t('navigation.screenBeingBuiltBody', { label: translateText(getNavigationDomains().flatMap((domain) => domain.groups.flatMap((group) => group.items)).find((item) => item.id === activeSubFeature)?.label ?? activeTab) })}</p>
+                </section>
             )}
 
             {/* Enterprise Content & Policy CMS Modal */}

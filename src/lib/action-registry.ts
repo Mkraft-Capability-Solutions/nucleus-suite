@@ -255,7 +255,7 @@ export const ACTION_REGISTRY: Record<string, ActionDefinition> = {
     body: (v) => ({ period: text(v.period), runType: "off_cycle_overtime", scope: "ot", payDate: text(v.paymentDate), ...(lines(v.employeeScope).length ? { populationFilter: lines(v.employeeScope) } : {}) }),
   },
   arrears: {
-    status: "available", method: "POST", serverSchema: "retro-arrears createSchema (src/app/api/v1/commands/retro-arrears/route.ts)",
+    status: "available", method: "POST", serverSchema: "arrearEntrySchema (src/server/payroll/service.ts)",
     title: ["arrears_title", "Create retro arrears entry"], submit: ["arrears_submit", "Create arrears entry"],
     endpoint: () => "/api/v1/commands/retro-arrears",
     fields: [

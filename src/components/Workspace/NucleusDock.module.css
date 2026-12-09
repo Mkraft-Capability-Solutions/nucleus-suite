@@ -1,0 +1,279 @@
+.dynPositionBottom {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 9999;
+  width: min(380px, calc(100vw - 32px));
+  background: var(--card, var(--palette-white));
+  border: 1px solid var(--line, var(--palette-black-a1));
+  border-radius: 16px;
+  box-shadow: var(--shadow-overlay, 0 10px 30px var(--palette-black-a15));
+  backdrop-filter: blur(12px);
+  overflow: hidden;
+  font-family: inherit;
+}
+
+.dynWidthHeight {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.dynFlexMinWidth {
+  flex: 1;
+  min-width: 0;
+}
+
+.dynMarginFontSize {
+  margin: 0;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  color: var(--text, var(--ink));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dynMarginFontSize2 {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-2, var(--slate));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dynBackgroundBorder {
+  background: transparent;
+  border: none;
+  color: var(--text-2, var(--slate));
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dynMaxHeightOverflowY {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dynAlignSelfTextAlign {
+  align-self: flex-end;
+  text-align: right;
+  max-width: 85%;
+}
+
+.dynFontSizeFontWeight {
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-3, var(--palette-hex-888888));
+}
+
+.dynMarginFontSize3 {
+  margin: 2px 0 0;
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  color: var(--text, var(--ink));
+  background: var(--signal-wash, var(--palette-rgb-37-99-235-a08));
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.dynAlignSelfTextAlign2 {
+  align-self: flex-start;
+  text-align: left;
+  max-width: 85%;
+}
+
+.dynMarginFontSize4 {
+  margin: 2px 0 0;
+  font-size: var(--fs-2xs);
+  color: var(--text, var(--ink));
+  background: var(--card-2, var(--palette-black-a04));
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+.dynMarginTextAlign {
+  margin: 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-2, var(--slate));
+}
+
+.dynBorderTopBackground {
+  border-top: 1px solid var(--line, var(--palette-black-a08));
+  background: var(--palette-rgb-147-51-234-a05);
+  padding: 12px 14px;
+}
+
+.dynMarginFontSize5 {
+  margin: 0 0 4px;
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  color: var(--text, var(--ink));
+}
+
+.dynMarginFontSize6 {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--text-2, var(--slate));
+}
+
+.dynDisplayGap {
+  display: grid;
+  gap: 4px;
+  max-height: 120px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+
+.dynDisplayJustifyContent {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--line, var(--palette-black-a05));
+  padding-bottom: 3px;
+}
+
+.dynFontWeightColor {
+  font-weight: 600;
+  color: var(--text-2, var(--slate));
+}
+
+.dynFontWeightMarginLeft {
+  font-weight: 400;
+  margin-left: 4px;
+  opacity: 0.8;
+}
+
+.dynFontWeightColor2 {
+  font-weight: 600;
+  color: var(--text, var(--ink));
+}
+
+.dynDisplayGap2 {
+  display: flex;
+  gap: 8px;
+}
+
+.dynFlexDisplay {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--status-ok, var(--status-ok));
+  color: var(--palette-white);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.dynDisplayAlignItems {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--card-2, var(--palette-black-a05));
+  color: var(--text, var(--ink));
+  border: 1px solid var(--line, var(--palette-black-a1));
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.dynPaddingFontSize {
+  padding: 8px 14px;
+  font-size: 12.5px;
+  background: var(--card-2, var(--palette-black-a03));
+  border-top: 1px solid var(--line, var(--palette-black-a08));
+  color: var(--text, var(--ink));
+}
+
+.dynDisplayAlignItems2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line, var(--palette-black-a08));
+  background: var(--card-2, var(--palette-black-a02));
+}
+
+.dynBackgroundBorder2 {
+  background: transparent;
+  border: none;
+  color: var(--signal, var(--signal));
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+}
+
+.dynBackgroundBorder3 {
+  background: transparent;
+  border: none;
+  color: var(--flag, var(--palette-red-500));
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: auto;
+}
+
+.dockHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line, var(--palette-black-a08));
+  background: var(--card-2, var(--palette-black-a02));
+}
+
+.dockHeaderCollapsed {
+  border-bottom: none;
+}
+
+.statusPill {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--pending-wash, var(--palette-rgb-234-179-8-a1));
+  color: var(--pending, var(--palette-hex-eab308));
+}
+
+.statusLive {
+  background: var(--status-ok-wash, var(--palette-rgb-16-185-129-a1));
+  color: var(--status-ok, var(--status-ok));
+}
+
+.statusDraft {
+  background: var(--palette-rgb-147-51-234-a12);
+  color: var(--palette-violet-600);
+}
+
+.statusIdle {
+  background: var(--pending-wash, var(--palette-rgb-234-179-8-a1));
+  color: var(--pending, var(--palette-hex-eab308));
+}

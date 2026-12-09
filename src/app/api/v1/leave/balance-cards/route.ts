@@ -2,6 +2,7 @@ import { requireAccess } from "@/server/platform/access";
 import { HttpError, collection, fail, requestIdFrom } from "@/server/platform/http";
 import { listBalanceCards } from "@/server/leave/engine-console";
 import { assertMayActFor } from "@/server/leave/workspace";
+import { employeeOrSelf } from "@/server/platform/query-defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
   const requestId = requestIdFrom(request.headers);
   try {
     const access = await requireAccess(request);
-    const employeeId = (new URL(request.url).searchParams.get("employeeId") ?? "").trim();
+    const employeeId = employeeOrSelf(access, new URL(request.url).searchParams.get("employeeId")) ?? "";
     if (!UUID.test(employeeId)) {
       throw new HttpError({
         status: 400,

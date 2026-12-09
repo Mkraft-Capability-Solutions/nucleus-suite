@@ -93,3 +93,98 @@
     inline-size: min(100%, 22rem);
   }
 }
+
+/* Inside the public site chrome (log in): no viewport-tall page of its own. The split is as tall as the scene and
+   form need, with even breathing room above and below, and the site footer follows directly. */
+.pageBare {
+  min-block-size: 0;
+}
+
+.pageBare .main {
+  padding-block: var(--space-12);
+}
+
+.pageBare .stage {
+  inline-size: min(100%, calc(var(--space-16) * 7));
+}
+
+@media (max-width: 899.98px) {
+  .pageBare .main {
+    padding-block: var(--space-6) var(--space-10);
+  }
+
+  .pageBare .stage {
+    inline-size: min(100%, calc(var(--space-16) * 4.5));
+  }
+}
+
+/* Scene with status cards above and below it (never over it). Cards keep the hero's look; layout is a wrapping row
+   that shares the column width, so they cannot overlap each other or the scene at any width. */
+.stageWrap {
+  inline-size: 100%;
+  display: grid;
+  justify-items: center;
+  row-gap: var(--space-4);
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+.page .stageWrap .cards :global(.lp-card) {
+  position: static;
+  flex: 1 1 calc(var(--space-16) * 3.5);
+  min-inline-size: 0;
+  max-inline-size: calc(var(--space-16) * 5.5);
+  inline-size: auto;
+  opacity: 1;
+}
+
+.page .stageWrap .cards :global(.lp-ring-fill) {
+  stroke-dashoffset: 8;
+}
+
+.page .stageWrap .cards :global(.lp-meter i) {
+  transform: none;
+}
+
+/* Phones: the form comes first; cards would push it below the fold, so only the orbit labels stay. */
+@media (max-width: 899.98px) {
+  .cards {
+    display: none;
+  }
+}
+
+/* Log in: the landing hero's own background (glows + 64px grid, faded at the edges), full width behind scene AND form,
+   so the page continues the hero instead of boxing the grid behind the scene only. */
+.pageBare .main {
+  position: relative;
+  isolation: isolate;
+}
+.pageBare .main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(720px 520px at 30% 50%, color-mix(in oklch, var(--color-brand-glow) 16%, transparent), transparent 70%),
+    radial-gradient(500px 380px at 85% 85%, color-mix(in oklch, var(--color-brand-1) 12%, transparent), transparent 70%),
+    linear-gradient(var(--color-border-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px);
+  background-size: auto, auto, 64px 64px, 64px 64px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(75% 80% at 50% 50%, var(--color-text-primary) 35%, transparent 90%);
+  mask-image: radial-gradient(75% 80% at 50% 50%, var(--color-text-primary) 35%, transparent 90%);
+}
+/* The form's end edge lines up with the header's end edge (Book a live demo). */
+.pageBare .content > * {
+  margin-inline-start: auto;
+}
+@media (max-width: 899.98px) {
+  .pageBare .content > * { margin-inline: auto; }
+}

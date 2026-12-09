@@ -4,6 +4,7 @@ import LanguageIcon from '@mui/icons-material/Language';
 import CheckIcon from '@mui/icons-material/Check';
 import { useTranslation } from '@/context/I18nContext';
 import styles from './LanguageSelector.module.css';
+import iconSize from "@/styles/icon-size.module.css";
 
 export default function LanguageSelector() {
     const { t } = useTranslation();
@@ -37,7 +38,7 @@ export default function LanguageSelector() {
         aria-label={`Current language: ${activeLang.nativeName}. Click to change language.`}
         title={`Change Language (${activeLang.nativeName})`}
       >
-        <LanguageIcon sx={{ fontSize: 16 }} className={styles.icon} />
+        <LanguageIcon className={`${styles.icon} ${iconSize.s16}`} />
         <span className={styles.langBadge}>{activeLang.code.toUpperCase()}</span>
       </button>
 
@@ -67,7 +68,7 @@ export default function LanguageSelector() {
                     <span className={styles.nativeLabel}>{lang.nativeName}</span>
                     <span className={styles.englishLabel}>{lang.name}</span>
                   </div>
-                  {isSelected && <CheckIcon sx={{ fontSize: 14 }} className={styles.checkIcon} />}
+                  {isSelected && <CheckIcon className={`${styles.checkIcon} ${iconSize.s14}`} />}
                 </button>
               );
             })}
@@ -95,7 +96,7 @@ export default function LanguageSelector() {
                     <span className={styles.nativeLabel}>{lang.nativeName}</span>
                     <span className={styles.englishLabel}>{lang.name}</span>
                   </div>
-                  {isSelected && <CheckIcon sx={{ fontSize: 14 }} className={styles.checkIcon} />}
+                  {isSelected && <CheckIcon className={`${styles.checkIcon} ${iconSize.s14}`} />}
                 </button>
               );
             })}

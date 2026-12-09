@@ -10,7 +10,7 @@ export async function operationalMutation(request: Request, resource: string, ac
  const requestId=requestIdFrom(request.headers);
  try {
   const access=await requireAccess(request);
-  if(id && !z.string().uuid().safeParse(id).success) throw new HttpError({status:400,code:"BAD_REQUEST",message:"Invalid record reference."});
+  if(id && !z.guid().safeParse(id).success) throw new HttpError({status:400,code:"BAD_REQUEST",message:"Invalid record reference."});
   const result=await mutateOperationalRecord(access,resource,{id,action,key:requireIdempotencyKey(request.headers),version:id?requireVersion(request.headers):undefined,input:await request.json().catch(()=>null)});
   return ok({type:resource,id:String(result.id),version:Number(result.version),attributes:result,requestId,self:new URL(request.url).pathname});
  } catch(error) { return fail(error,requestId); }

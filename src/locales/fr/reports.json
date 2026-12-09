@@ -1,0 +1,264 @@
+{
+  "hub": {
+    "title": "Bibliothèque de rapports",
+    "subtitle": "Tous les rapports que votre rôle peut exécuter, au même endroit. Choisissez un rapport, définissez ses filtres, exécutez-le et exportez le résultat.",
+    "module_title": "Rapports : {area}",
+    "module_subtitle": "Rapports de ce domaine. La bibliothèque complète se trouve sous Rapports, dans le menu principal.",
+    "search": "Rechercher des rapports",
+    "domain": "Domaine",
+    "all_domains": "Tous les domaines",
+    "favourites": "Favoris",
+    "recent": "Exécutés récemment",
+    "saved_views": "Vues enregistrées",
+    "all_reports": "Tous les rapports",
+    "no_results": "Aucun rapport ne correspond à votre recherche.",
+    "no_reports": "Aucun rapport n'est disponible pour votre rôle dans ce domaine.",
+    "no_favourites": "Marquez un rapport d'une étoile pour l'épingler ici.",
+    "no_recent": "Les rapports que vous exécutez apparaissent ici.",
+    "no_views": "Enregistrez une combinaison de filtres pour la réutiliser ici.",
+    "open": "Ouvrir le rapport",
+    "insights": "Ouvrir le tableau de bord",
+    "coming_soon": "Bientôt disponible",
+    "pending_note": "Ce rapport figure dans la liste, mais sa source de données n'est pas encore connectée ; il ne peut donc pas être exécuté.",
+    "favourite_add": "Ajouter aux favoris",
+    "favourite_remove": "Retirer des favoris",
+    "favourite_failed": "Impossible de mettre à jour vos favoris.",
+    "load_failed": "Impossible de charger la bibliothèque de rapports.",
+    "retry": "Réessayer",
+    "loading": "Chargement des rapports",
+    "back": "Retour aux rapports",
+    "scope_self": "Vos propres données",
+    "scope_team": "Votre équipe",
+    "scope_tenant": "Toute l'organisation",
+    "kind_run": "Exécution",
+    "kind_export": "Exportation",
+    "rows_count": "{count, plural, one {# ligne} other {# lignes}}",
+    "run_at": "Exécuté le {date}"
+  },
+  "run": {
+    "filters": "Filtres",
+    "run": "Exécuter le rapport",
+    "running": "Exécution en cours",
+    "results": "Résultats",
+    "history": "Historique des exécutions",
+    "no_history": "Ce rapport n'a pas encore été exécuté.",
+    "no_rows": "Aucune ligne ne correspond à ces filtres.",
+    "run_failed": "Impossible d'exécuter le rapport.",
+    "required": "Obligatoire",
+    "total": "{count, plural, one {# ligne} other {# lignes}}",
+    "page_of": "Page {page} sur {pages}",
+    "previous": "Page précédente",
+    "next": "Page suivante",
+    "page_size": "Lignes par page",
+    "not_run": "Définissez les filtres et exécutez le rapport pour afficher ses lignes.",
+    "generated": "Généré : {time}",
+    "export": "Exporter",
+    "export_csv": "CSV",
+    "export_xlsx": "Excel",
+    "export_pdf": "PDF",
+    "export_started": "Votre export {format} est en cours de téléchargement.",
+    "save_view": "Enregistrer la vue",
+    "view_name": "Nom de la vue",
+    "view_saved": "Vue {name} enregistrée.",
+    "view_save_failed": "Impossible d'enregistrer la vue.",
+    "apply_view": "Appliquer une vue enregistrée",
+    "no_view": "Aucune vue enregistrée",
+    "delete_view": "Supprimer la vue",
+    "view_deleted": "Vue enregistrée supprimée.",
+    "view_delete_failed": "Impossible de supprimer la vue.",
+    "clear": "Effacer les filtres",
+    "pending_title": "Pas encore disponible",
+    "pending_body": "Ce rapport figure au catalogue, mais sa source de données n'est pas encore connectée. Il deviendra exécutable sans aucune action de votre part.",
+    "yes": "Oui",
+    "no": "Non",
+    "range_order": "La date de fin doit être postérieure ou égale à la date de début.",
+    "export_failed": "L’export n’a pas pu être créé.",
+    "export_too_large": "Cet export est trop volumineux. Affinez les filtres et réessayez.",
+    "use_filters": "Utiliser ces filtres"
+  },
+  "domains": {
+    "people": "Collaborateurs",
+    "attendance_time": "Présences et temps",
+    "leave": "Congés",
+    "payroll": "Paie",
+    "statutory": "Obligations légales",
+    "talent": "Talents",
+    "recruitment": "Recrutement",
+    "assets": "Équipements",
+    "audit": "Audit"
+  },
+  "filters": {
+    "period": "Période",
+    "from": "Du",
+    "to": "Au",
+    "legalEntityId": "Entité juridique",
+    "location": "Site",
+    "department": "Département",
+    "costCentre": "Centre de coûts",
+    "status": "Statut",
+    "search": "Recherche",
+    "all": "Tous"
+  },
+  "export": {
+    "generated": "Généré le {date}, {rows, plural, one {# ligne} other {# lignes}}",
+    "confidential": "Confidentiel. Contient des données personnelles ; à partager uniquement avec les personnes autorisées."
+  },
+  "columns": {
+    "employee_code": "Matricule",
+    "employee_name": "Employé",
+    "designation": "Poste",
+    "department": "Département",
+    "location": "Site",
+    "legal_entity": "Entité juridique",
+    "category": "Catégorie",
+    "status": "Statut",
+    "joining_date": "Date d'entrée",
+    "manager_name": "Responsable",
+    "active": "Actifs",
+    "on_notice": "En préavis",
+    "separated": "Sortis",
+    "total": "Total",
+    "present_days": "Jours de présence",
+    "absent_days": "Jours d'absence",
+    "weekly_off_days": "Repos hebdomadaires",
+    "leave_days": "Jours de congé",
+    "overtime_minutes": "Heures supplémentaires",
+    "gate_pass_minutes": "Durée des bons de sortie",
+    "attendance_date": "Date",
+    "shift_code": "Horaire",
+    "break_start_time": "Début de pause",
+    "break_end_time": "Fin de pause",
+    "break_minutes": "Durée de la pause",
+    "break_type": "Type de pause",
+    "deducted": "Déduite",
+    "leave_type": "Type de congé",
+    "days": "Jours",
+    "requests": "Demandes",
+    "month": "Mois",
+    "approved_days": "Jours approuvés",
+    "pending_days": "Jours en attente",
+    "rejected_days": "Jours rejetés",
+    "period": "Période",
+    "run": "Traitement de paie",
+    "currency": "Devise",
+    "gross": "Brut",
+    "deductions": "Retenues",
+    "net": "Net",
+    "shift": "Horaire",
+    "attended_days": "Jours travaillés",
+    "payable_ot_minutes": "Heures sup. à payer",
+    "basic": "Salaire de base",
+    "head": "Rubrique légale",
+    "state_code": "État",
+    "employee_share": "Part salariale",
+    "employer_share": "Part patronale",
+    "employees": "Employés",
+    "due_date": "Date d'échéance",
+    "overdue_days": "Jours de retard",
+    "occurred_at": "Quand",
+    "action": "Action",
+    "entity_type": "Type d'enregistrement",
+    "actor": "Par",
+    "reason": "Motif"
+  },
+  "catalog": {
+    "employee_master": {
+      "title": "Fichier des employés",
+      "description": "Tous les employés de votre périmètre, avec département, site, entité juridique, statut et responsable."
+    },
+    "headcount_by_department": {
+      "title": "Effectif par département",
+      "description": "Employés actifs, en préavis et sortis, par département et par site."
+    },
+    "attrition_register": {
+      "title": "Registre d'attrition",
+      "description": "Départs par période, avec motif, ancienneté et département."
+    },
+    "team_attendance_summary": {
+      "title": "Synthèse de présence de l'équipe",
+      "description": "Jours de présence, d'absence, de repos hebdomadaire et de congé, et heures supplémentaires, par employé sur une période."
+    },
+    "break_register": {
+      "title": "Registre des pauses",
+      "description": "Chaque pause prise pendant une session de travail, avec sa durée, son type et son éventuelle déduction."
+    },
+    "overtime_register": {
+      "title": "Registre des heures supplémentaires",
+      "description": "Heures supplémentaires approuvées et payables, par employé et par jour."
+    },
+    "muster_roll": {
+      "title": "Registre de présence",
+      "description": "Registre de présence quotidien réglementaire pour une période et un établissement."
+    },
+    "leave_by_type": {
+      "title": "Congés par type",
+      "description": "Jours de congé approuvés et demandes par type de congé sur les six derniers mois."
+    },
+    "leave_monthly_trend": {
+      "title": "Tendance mensuelle des congés",
+      "description": "Jours de congé approuvés, en attente et rejetés, par mois."
+    },
+    "leave_balance": {
+      "title": "Solde de congés",
+      "description": "Solde initial, acquis, pris et final, par employé et par type de congé."
+    },
+    "payslip_register": {
+      "title": "Registre des bulletins de paie",
+      "description": "Bulletins de paie avec brut, retenues et net à payer, par période et par statut."
+    },
+    "wage_register": {
+      "title": "Registre des salaires",
+      "description": "Salaires mensuels avec présence, heures supplémentaires, brut et net par employé ; les champs de rémunération sont masqués sans accès à la rémunération."
+    },
+    "salary_variance": {
+      "title": "Écart de salaire",
+      "description": "Variation mensuelle du brut et du net, avec ses facteurs."
+    },
+    "loan_register": {
+      "title": "Registre des prêts et avances",
+      "description": "Prêts et avances en cours, avec capital, remboursements et solde restant dû."
+    },
+    "statutory_dues": {
+      "title": "Charges légales à payer",
+      "description": "PF, ESI, PT, LWF et TDS à payer pour une période, avec échéances, challans et jours de retard."
+    },
+    "pf_ecr_register": {
+      "title": "Registre PF ECR",
+      "description": "Cotisations au fonds de prévoyance au format électronique challan-déclaration."
+    },
+    "gratuity_form_f": {
+      "title": "Registre des désignations de gratification",
+      "description": "Désignations de gratification reçues et en attente, par établissement."
+    },
+    "performance_ratings": {
+      "title": "Évaluations de performance",
+      "description": "Notes d'évaluation par département et par cycle, avec leur répartition."
+    },
+    "hiring_funnel": {
+      "title": "Entonnoir de recrutement",
+      "description": "Des candidatures aux offres puis aux recrues, par demande de recrutement et par période."
+    },
+    "asset_register": {
+      "title": "Registre des équipements",
+      "description": "Équipements de l'entreprise, avec détenteur, site et statut."
+    },
+    "audit_trail": {
+      "title": "Piste d'audit",
+      "description": "Qui a fait quoi et quand dans toute l'organisation, du plus récent au plus ancien."
+    }
+  },
+  "statuses": {
+    "active": "Actif",
+    "on_leave": "En congé",
+    "on_notice": "En préavis",
+    "resigned": "Démissionnaire",
+    "separated": "Sorti",
+    "generated": "Généré",
+    "published": "Publié",
+    "viewed": "Consulté",
+    "archived": "Archivé",
+    "pending": "En attente",
+    "filed": "Déposé",
+    "late": "En retard"
+  }
+}

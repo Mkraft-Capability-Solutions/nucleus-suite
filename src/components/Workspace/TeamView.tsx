@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, Clock, Laptop, Plus, Search, Sparkles, Users } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
@@ -9,6 +10,7 @@ import { ALL_PODS, filterMembers, pods, toMember } from "./team-view/data";
 import { label, type LabelKey } from "./team-view/labels";
 import { usePeople } from "./team-view/usePeople";
 import styles from "./TeamView.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 
 type Props = {
   onNavigate?: (tab: string, sub?: string, consoleId?: string) => void;
@@ -43,7 +45,7 @@ export default function TeamView({ onNavigate, onSelectConsole }: Props) {
     <div className={styles.teamContainer}>
       <div className={styles.headerRow}>
         <div className={styles.titleBlock}>
-          <h2>{label(t, "title")}</h2>
+          <h2><NavPageTitle fallback={label(t, "title")} /></h2>
           <p>{label(t, "subtitle")}</p>
         </div>
         <div className={styles.headerActions}>
@@ -74,10 +76,7 @@ export default function TeamView({ onNavigate, onSelectConsole }: Props) {
       </div>
 
       <div className={styles.filterBar}>
-        <div className={styles.searchBox}>
-          <Search size={16} aria-hidden="true" />
-          <input type="text" placeholder={label(t, "search")} aria-label={label(t, "search")} value={query} onChange={(e) => setQuery(e.target.value)} />
-        </div>
+        <FilledField id="team-search" type="search" compact className={styles.searchField} label={label(t, "search")} value={query} onChange={(e) => setQuery(e.target.value)} endAdornment={<Search size={16} aria-hidden="true" />} />
         <div className={styles.podPills} role="group">
           {[ALL_PODS, ...podList].map((id) => (
             <button key={id} type="button" aria-pressed={pod === id} className={`${styles.podPill} ${pod === id ? styles.activePod : ""}`} onClick={() => setPod(id)}>

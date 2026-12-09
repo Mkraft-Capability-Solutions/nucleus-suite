@@ -8,6 +8,7 @@ import {
 } from "@/lib/employee-flags";
 import { enforce, recordAudit, tenantTx, type Access } from "@/server/platform/access";
 import { isEntitled } from "@/server/entitlements/service";
+import { departmentNameSql, locationNameSql } from "@/server/organization/org-labels";
 import { organisationContext } from "@/server/dashboards/query";
 
 /**
@@ -78,13 +79,15 @@ export async function saveRules(access: Access, input: z.infer<typeof saveRulesS
 
 type EmployeeRow = {
   id: string; employee_code: string; first_name: string | null; last_name: string | null; designation: string | null;
-  department: string | null; location: string | null; legal_entity_id: string | null; company: string | null;
+  department: string | null; location: string | null; department_name: string | null; location_name: string | null;
+  legal_entity_id: string | null; company: string | null;
   manager_employee_id: string | null; date_of_birth: string | null; passport_expiry: string | null; work_permit_expiry: string | null;
   international: string | null; medical_exam_date: string | null; fitness_status: string | null;
 };
 
 const EMPLOYEE_COLUMNS = `
   e.id, e.employee_code, e.first_name, e.last_name, e.designation, e.department, e.location, e.legal_entity_id,
+  ${departmentNameSql("e")} as department_name, ${locationNameSql("e")} as location_name,
   le.legal_name as company, e.manager_employee_id,
   coalesce(e.date_of_birth::text, e.metadata->>'dateOfBirth') as date_of_birth,
   e.metadata->>'passportExpiry' as passport_expiry,
@@ -107,11 +110,24 @@ async function todayFor(access: Access): Promise<string> {
 }
 
 export type FlagListItem = EmployeeFlag & {
-  employee: { id: string; code: string; name: string; designation: string | null; department: string | null; location: string | null; companyId: string | null; company: string | null };
+  /** `department` / `location` are the stored codes (filter values); the `*Name` fields are what the screen shows. */
+  employee: {
+    id: string; code: string; name: string; designation: string | null; department: string | null; location: string | null;
+    departmentName: string | null; locationName: string | null; companyId: string | null; company: string | null;
+  };
 };
 
+export type FlagFilterOption = { value: string; label: string };
+
+/** Distinct code → name options, sorted by the name shown. */
+export function codeOptions(pairs: ReadonlyArray<readonly [string | null, string | null]>): FlagFilterOption[] {
+  const byValue = new Map<string, string>();
+  for (const [value, label] of pairs) if (value && !byValue.has(value)) byValue.set(value, label || value);
+  return [...byValue].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+}
+
 export const listFiltersSchema = z.object({
-  company: z.string().uuid().nullable().catch(null),
+  company: z.guid().nullable().catch(null),
   location: z.string().trim().max(200).nullable().catch(null),
   department: z.string().trim().max(200).nullable().catch(null),
   severity: z.enum(["warning", "alert"]).nullable().catch(null),
@@ -137,7 +153,8 @@ export async function listFlags(access: Access, filters: z.infer<typeof listFilt
     const person = toFlaggable(row);
     return evaluateEmployee(person, rules, today).map((flag) => ({
       ...flag,
-      employee: { id: row.id, code: row.employee_code, name: person.name, designation: row.designation, department: row.department, location: row.location, companyId: row.legal_entity_id, company: row.company },
+      employee: { id: row.id, code: row.employee_code, name: person.name, designation: row.designation, department: row.department, location: row.location,
+        departmentName: row.department_name ?? row.department, locationName: row.location_name ?? row.location, companyId: row.legal_entity_id, company: row.company },
     }));
   });
   // A company filter includes its subsidiaries, divisions and branches (the group structure).
@@ -158,7 +175,6 @@ export async function listFlags(access: Access, filters: z.infer<typeof listFilt
     && (!filters.department || item.employee.department === filters.department)
     && (!filters.severity || item.severity === filters.severity)
     && (!filters.rule || item.rule === filters.rule)));
-  const distinct = (values: Array<string | null>) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b));
   return {
     today,
     rules,
@@ -172,8 +188,8 @@ export async function listFlags(access: Access, filters: z.infer<typeof listFilt
     },
     options: {
       companies: companyRows.map((company) => ({ id: company.id, name: company.legal_name, parentId: company.parent_legal_entity_id })),
-      locations: distinct(rows.map((row) => row.location)),
-      departments: distinct(rows.map((row) => row.department)),
+      locations: codeOptions(rows.map((row) => [row.location, row.location_name] as const)),
+      departments: codeOptions(rows.map((row) => [row.department, row.department_name] as const)),
     },
   };
 }

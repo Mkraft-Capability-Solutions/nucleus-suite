@@ -1,0 +1,44 @@
+/* Travel & expense desk — additions to PayrollView.module.css. Tokens only; logical properties for RTL. */
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; justify-content: space-between; }
+.filters { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+.filterField { min-inline-size: 12rem; }
+
+.chain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.chain li { display: flex; flex-direction: column; padding-inline-start: 0.6rem; border-inline-start: 3px solid var(--line); }
+.chain li.stepDone { border-inline-start-color: var(--status-ok-ink); }
+.chain li.stepCurrent { border-inline-start-color: var(--pending); }
+.chain li.stepTodo { opacity: 0.75; }
+.stepLabel { font-size: var(--t-small); font-weight: 600; color: var(--text); }
+
+.rowActions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.dialogActions { display: flex; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap; }
+
+.route { display: flex; flex-direction: column; gap: 0.15rem; }
+.detailRow td { background: var(--card-2); }
+.detailGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 0.75rem 1.25rem; }
+.detailItem { display: flex; flex-direction: column; gap: 0.15rem; }
+
+.lines { display: flex; flex-direction: column; gap: 0.75rem; }
+.lineCard { border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card); padding: 0.85rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.lineHead { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.lineFlag { border-color: var(--pending); }
+.receiptRow { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.fileInput { font-size: var(--t-small); color: var(--text-2); max-inline-size: 100%; }
+.totalBar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.75rem 1rem; border-radius: var(--r-control); background: var(--card-2); border: 1px solid var(--line); }
+.issueList { margin: 0; padding-inline-start: 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; color: var(--pending); font-size: var(--t-small); }
+
+.modalScroll { max-block-size: min(88vh, 900px); overflow-y: auto; }
+
+/* Phones: each table row becomes a card with its column label, so nothing scrolls sideways. */
+@media (max-width: 640px) {
+  .cardTable thead { display: none; }
+  .cardTable, .cardTable tbody, .cardTable tr, .cardTable td { display: block; inline-size: 100%; }
+  .cardTable tr { border: 1px solid var(--line); border-radius: var(--r-card); margin-block-end: 0.75rem; background: var(--card); }
+  .cardTable td { display: grid; grid-template-columns: minmax(7rem, 38%) 1fr; gap: 0.5rem; align-items: start; border-bottom: 1px solid var(--line-soft); }
+  .cardTable td::before { content: attr(data-label); font-weight: 600; color: var(--text-2); font-size: var(--t-small); }
+  .cardTable td[data-label=""]::before { content: none; }
+  .cardTable td[data-label=""] { grid-template-columns: 1fr; }
+  .filterField { min-inline-size: 100%; }
+  .dialogActions > * { flex: 1 1 0; }
+}

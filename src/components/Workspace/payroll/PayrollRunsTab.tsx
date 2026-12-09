@@ -1,8 +1,10 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useState } from "react";
 import { Download, RefreshCw, TrendingUp, Zap } from "lucide-react";
 import { currentPeriod, downloadText, formatMoney, formatPeriod, sendJson, useResource, useSubmitKey, type ResourceHandle } from "./payroll-client";
+import { usePermissionState } from "@/hooks/usePermissions";
 import { readJson } from "./payroll-api";
 import { DataState, NS, usePayrollT } from "./PayrollParts";
 import { runStatusLabel, runTypeDescription, runTypeLabel } from "./payroll-labels";
@@ -26,7 +28,7 @@ type Props = {
 
 export default function PayrollRunsTab({ runs, notify }: Props) {
   const { t, locale } = usePayrollT();
-  const batches = useResource<DisbursementBatch[]>("/api/v1/disbursements?pageSize=100");
+  const batches = useResource<DisbursementBatch[]>("/api/v1/disbursements?pageSize=100", usePermissionState("payroll.read"));
   const [pending, setPending] = useState<string | null>(null);
   const submitKey = useSubmitKey();
 
@@ -95,7 +97,7 @@ export default function PayrollRunsTab({ runs, notify }: Props) {
         </div>
         <DataState resource={runs.state} onRetry={runs.reload} isEmpty={(rows) => rows.length === 0} emptyText={t(`${NS}.text_no_runs`, "No payroll run has been created yet.")}>
           {(rows) => (
-            <div className={styles.tableWrap}>
+            <PagedRows rows={rows}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
               <table className={styles.dataTable}>
                 <thead>
                   <tr>
@@ -110,7 +112,7 @@ export default function PayrollRunsTab({ runs, notify }: Props) {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((run) => {
+                  {pageRows.map((run) => {
                     const batch = batchFor(run.id);
                     return (
                       <tr key={run.id}>
@@ -136,7 +138,7 @@ export default function PayrollRunsTab({ runs, notify }: Props) {
                   })}
                 </tbody>
               </table>
-            </div>
+            </div>{pager}</>)}</PagedRows>
           )}
         </DataState>
       </section>

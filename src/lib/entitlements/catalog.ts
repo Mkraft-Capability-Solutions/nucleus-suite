@@ -36,7 +36,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
   {
     key: "dashboards",
     name: "Dashboards",
-    description: "Role consoles S1–S10 on the workspace home.",
+    description: "Role consoles S1–S11 on the workspace home.",
     tier: "core",
     tabs: ["dashboard"],
     api: ["/v1/dashboards/filters"],
@@ -51,6 +51,19 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
       { key: "s8", name: "S8 Employee home", description: "Self-service home for every employee.", defaultEnabled: true, locked: true, nav: ["s8"], api: ["/v1/dashboards/s8", "/v1/cockpits/employee-home"] },
       { key: "s9", name: "S9 Capability", description: "Skills and capability index.", defaultEnabled: true, nav: ["s9"], api: ["/v1/dashboards/s9", "/v1/cockpits/capability-intelligence"], requires: ["learning"] },
       { key: "s10", name: "S10 Workspace governance", description: "Configuration and governance health.", defaultEnabled: true, nav: ["s10"], api: ["/v1/dashboards/s10", "/v1/cockpits/nucleus-intelligence"] },
+      { key: "s11", name: "S11 Asset operations", description: "Asset register position, custody and returns.", defaultEnabled: true, nav: ["s11"], api: ["/v1/dashboards/s11", "/v1/cockpits/asset-operations"] },
+    ],
+  },
+  {
+    // The report library is part of every plan: each module's own reports (people, time, leave, payroll, audit) run
+    // from it, scoped by the caller's permissions. Analytics dashboards remain the add-on.
+    key: "reports",
+    name: "Report library",
+    description: "Standard operational reports with favourites, saved views and exports.",
+    tier: "core",
+    tabs: ["reports"],
+    submodules: [
+      { key: "library", name: "Operational reports", description: "Standard operational reports.", defaultEnabled: true, nav: ["reports_hub", "reports_people", "reports_time", "reports_leave", "reports_payroll", "reports_hiring"], api: ["/v1/reports"] },
     ],
   },
   {
@@ -96,7 +109,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
         features: [
           { key: "bulk_import", name: "Bulk import", description: "Import employees from a spreadsheet.", defaultEnabled: true, api: ["/v1/people/import-preview", "/v1/people/import-apply", "/v1/bulk-import"] },
           { key: "profile_photos", name: "Profile photos", description: "Employees and HR can upload profile photos.", defaultEnabled: true, api: ["/v1/operations/photos"] },
-          { key: "career_history", name: "Career history", description: "Every position an employee has held across the group's companies, as a timeline and a tree, with recorded moves and corrections.", defaultEnabled: true, api: ["/v1/career-history"] },
+          { key: "career_history", name: "Career history", description: "Every position an employee has held across the group's companies, as a timeline and a tree, with recorded moves and corrections.", defaultEnabled: true, api: ["/v1/career-history", "/v1/career-movements"] },
           { key: "employee_flags", name: "Warnings and alerts", description: "Rules that flag passport and visa expiry, medical examinations due and retirement; a message after sign-in for the employee and their manager, and a read-only list for HR.", defaultEnabled: true, nav: ["employee_flags"], api: ["/v1/employee-flags", "/v1/alerts"] },
         ],
       },
@@ -158,7 +171,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
     description: "Punches, attendance register, shifts, overtime and gate passes.",
     tier: "standard",
     tabs: ["attendance"],
-    nav: ["core_attendance"],
+    nav: ["core_attendance", "attendance_workspace"],
     requires: ["people"],
     submodules: [
       {
@@ -167,7 +180,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
         description: "Web, mobile, kiosk and biometric punches.",
         defaultEnabled: true,
         nav: ["check_in_out", "my_attendance"],
-        api: ["/v1/attendance", "/v1/attendance/punches", "/v1/attendance/session", "/v1/ops/modules/check_in_out", "/v1/ops/modules/my_attendance"],
+        api: ["/v1/attendance", "/v1/attendance/punches", "/v1/attendance/session", "/v1/attendance/timesheet", "/v1/ops/modules/check_in_out", "/v1/ops/modules/my_attendance"],
         config: [
           { key: "allowedSources", label: "Accepted punch sources", description: "Punches from any other source are rejected.", type: "multiselect", default: PUNCH_SOURCES.map((option) => option.value), options: PUNCH_SOURCES, minItems: 1 },
         ],
@@ -213,7 +226,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
       },
       { key: "rosters", name: "Rosters", description: "Roster and shift schedule planning.", defaultEnabled: true, nav: ["roster_schedule", "ops_rosters"], api: ["/v1/ops/modules/roster_schedule"] },
       { key: "team_history", name: "Team history", description: "Attendance history and summary for managers.", defaultEnabled: true, nav: ["team_history"], api: ["/v1/reports/team-history", "/v1/attendance/team-summary"] },
-      { key: "field_force", name: "Field workforce", description: "Work logs and timesheets for field staff.", defaultEnabled: false, nav: ["ops_field"], api: ["/v1/attendance/work-logs", "/v1/attendance/timesheet", "/v1/attendance/timesheets"] },
+      { key: "field_force", name: "Field workforce", description: "Work logs and timesheets for field staff.", defaultEnabled: false, nav: ["ops_field"], api: ["/v1/attendance/work-logs", "/v1/attendance/timesheets", "/v1/field-visits"] },
     ],
   },
   {
@@ -222,7 +235,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
     description: "Leave requests, balances, policies, comp-off and encashment.",
     tier: "standard",
     tabs: ["leaves"],
-    nav: ["core_leaves"],
+    nav: ["core_leaves", "leave_workspace"],
     requires: ["people"],
     submodules: [
       {
@@ -252,7 +265,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
     description: "Joining, probation confirmation, resignation and clearance.",
     tier: "standard",
     tabs: ["onboarding"],
-    nav: ["core_onboarding"],
+    nav: ["core_onboarding", "lifecycle_workspace"],
     requires: ["people"],
     submodules: [
       { key: "onboarding", name: "Onboarding", description: "Pre-joining, joining chain and induction tasks.", defaultEnabled: true, nav: ["joining_chain"], api: ["/v1/onboarding", "/v1/induction-tasks"] },
@@ -275,7 +288,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
         description: "Inputs, calculation, approval and locking of monthly payroll.",
         defaultEnabled: true,
         nav: ["payroll_runs"],
-        api: ["/v1/payroll-runs", "/v1/payroll-inputs", "/v1/payroll-overview", "/v1/payroll-wage-register"],
+        api: ["/v1/payroll-runs", "/v1/payroll-inputs", "/v1/payroll-overview", "/v1/payroll-wage-register", "/v1/payroll/components", "/v1/payroll/structure-simulations"],
         features: [
           { key: "retro_arrears", name: "Retro arrears", description: "Recalculate past months after a back-dated pay change.", defaultEnabled: true, api: ["/v1/commands/retro-arrears"] },
           { key: "multi_currency", name: "Multi-currency", description: "Exchange rates for pay in other currencies.", defaultEnabled: false, api: ["/v1/fx"] },
@@ -288,9 +301,9 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
       { key: "disbursement", name: "Bank disbursement", description: "Salary bank files and payment batches.", defaultEnabled: true, nav: ["bank_disbursement"], api: ["/v1/disbursements", "/v1/ops/modules/bank_disbursement"] },
       { key: "accounting", name: "Payroll accounting", description: "GL mapping and journal postings.", defaultEnabled: true, nav: ["gl_mapping", "payroll_accounting"], api: ["/v1/gl-accounts", "/v1/gl-mappings", "/v1/payroll-accounting", "/v1/ops/modules/gl_mapping", "/v1/commands/create_gl_posting", "/v1/commands/ack_gl_posting"] },
       { key: "reconciliation", name: "Reconciliation", description: "Bank and GL reconciliation of payroll.", defaultEnabled: true, nav: ["reconciliation"], api: ["/v1/reconciliations", "/v1/ops/modules/reconciliation"], requires: ["payroll.accounting"] },
-      { key: "loans", name: "Loans & advances", description: "Employee loans and repayments.", defaultEnabled: true, nav: ["loans_advances", "payroll_ewa"], api: ["/v1/loans"] },
+      { key: "loans", name: "Loans & advances", description: "Employee loans and repayments.", defaultEnabled: true, nav: ["loans_advances", "payroll_ewa"], api: ["/v1/loans", "/v1/earned-wage-access"] },
       { key: "salary_advance", name: "Salary advance", description: "Advance against next month's salary.", defaultEnabled: true, nav: ["salary_advance"], api: ["/v1/salary-advances", "/v1/ops/modules/salary_advance"] },
-      { key: "reimbursements", name: "Reimbursements", description: "Expense and travel claims.", defaultEnabled: true, nav: ["reimbursement_claim", "payroll_claims", "ops_travel"], api: ["/v1/reimbursement-claims", "/v1/ops/modules/reimbursement_claim"] },
+      { key: "reimbursements", name: "Reimbursements", description: "Expense and travel claims.", defaultEnabled: true, nav: ["reimbursement_claim", "payroll_claims", "ops_travel"], api: ["/v1/reimbursement-claims", "/v1/ops/modules/reimbursement_claim", "/v1/travel-expense"] },
       { key: "full_and_final", name: "Full & final settlement", description: "F&F settlement for leavers.", defaultEnabled: true, nav: ["full_and_final", "payroll_fnf"], api: ["/v1/fnf-settlements", "/v1/settlement-proposals", "/v1/settlement-workings", "/v1/ops/modules/full_and_final"] },
     ],
   },
@@ -321,7 +334,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
       { key: "interviews", name: "Interviews", description: "Interview plans, sessions and scorecards.", defaultEnabled: true, nav: ["interview_feedback"], api: ["/v1/interview-plans", "/v1/interview-sessions", "/v1/interview-scores", "/v1/ops/modules/interview_feedback", "/v1/ops/modules/interview_schedule"] },
       { key: "offers", name: "Offers", description: "Offer letters and acceptance.", defaultEnabled: true, nav: ["offer_management"], api: ["/v1/offers", "/v1/ops/modules/offer_management"] },
       { key: "referrals", name: "Referrals", description: "Employee referrals and referral awards.", defaultEnabled: true, nav: ["referrals"], api: ["/v1/referrals", "/v1/referral-tracking"] },
-      { key: "internal_mobility", name: "Internal mobility", description: "Internal job postings and placements.", defaultEnabled: false, nav: ["talent_mobility"], api: ["/v1/mobility-register", "/v1/talent-placements"] },
+      { key: "internal_mobility", name: "Internal mobility", description: "Internal job postings and placements.", defaultEnabled: false, nav: ["talent_mobility"], api: ["/v1/mobility-register", "/v1/talent-placements", "/v1/internal-jobs"] },
     ],
   },
   {
@@ -375,11 +388,13 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
     tier: "addon",
     tabs: ["experience"],
     requires: ["people"],
+    // /v1/social-feed also serves the capability index and wellbeing views; the route itself requires social_feed for the wall.
+    api: ["/v1/social-feed"],
     submodules: [
-      { key: "announcements", name: "Announcements", description: "Company announcements.", defaultEnabled: true, nav: ["announcement_management"], api: ["/v1/announcements", "/v1/announcement-register"] },
+      { key: "announcements", name: "Announcements", description: "Company announcements.", defaultEnabled: true, nav: ["announcement_management"], api: ["/v1/announcements", "/v1/announcement-register", "/v1/engagement/milestones", "/v1/broadcasts"] },
       { key: "recognition", name: "Recognition", description: "Recognition and rewards.", defaultEnabled: true, nav: ["recognition_register", "talent_recognition"], api: ["/v1/recognition-events", "/v1/recognition-register"] },
       { key: "surveys", name: "Surveys", description: "Pulse and engagement surveys.", defaultEnabled: true, api: ["/v1/surveys", "/v1/survey-runs", "/v1/survey-responses"] },
-      { key: "social_feed", name: "Social feed", description: "Workplace posts, comments and reactions.", defaultEnabled: false, api: ["/v1/social-feed", "/v1/ops/modules/social_workplace_feed"] },
+      { key: "social_feed", name: "Social feed", description: "Workplace posts, comments and reactions.", defaultEnabled: false, api: ["/v1/ops/modules/social_workplace_feed"] },
     ],
   },
   {
@@ -416,7 +431,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
     requires: ["people"],
     submodules: [
       { key: "allocation", name: "Projects & allocation", description: "Projects, tasks and people allocation.", defaultEnabled: true, nav: ["ops_projects"], api: ["/v1/projects"] },
-      { key: "timesheets", name: "Timesheets", description: "Time booked against projects.", defaultEnabled: true, nav: ["ops_timesheets"], requires: ["projects.allocation"] },
+      { key: "timesheets", name: "Timesheets", description: "Time booked against projects.", defaultEnabled: true, nav: ["ops_timesheets"], api: ["/v1/timesheets"], requires: ["projects.allocation"] },
     ],
   },
   {
@@ -428,7 +443,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
     nav: ["core_compliance", "payroll_tax"],
     submodules: [
       { key: "obligations", name: "Obligation calendar", description: "Statutory due dates and filings.", defaultEnabled: true, nav: ["obligation_calendar"], api: ["/v1/compliance", "/v1/compliance/obligations"] },
-      { key: "statutory_registers", name: "Statutory registers & forms", description: "Registers and returns under labour law.", defaultEnabled: true, nav: ["statutory_register"], api: ["/v1/statutory-register", "/v1/compliance/forms", "/v1/ops/modules/statutory_register", "/v1/commands/generate_statutory_form"] },
+      { key: "statutory_registers", name: "Statutory registers & forms", description: "Registers and returns under labour law.", defaultEnabled: true, nav: ["statutory_register"], api: ["/v1/statutory-register", "/v1/statutory-dues", "/v1/compliance/forms", "/v1/ops/modules/statutory_register", "/v1/commands/generate_statutory_form"] },
       { key: "rule_packs", name: "Rule packs", description: "Versioned statutory rule packs.", defaultEnabled: true, nav: ["rule_pack_manager"], api: ["/v1/ops/modules/rule_pack_manager", "/v1/commands/save_rule_set"] },
       { key: "golden_cases", name: "Golden-case library", description: "Reference cases that verify rule packs.", defaultEnabled: false, nav: ["golden_case_library"], api: ["/v1/ops/modules/golden_case_library"], requires: ["compliance.rule_packs"] },
       { key: "evidence", name: "Evidence & wage floor", description: "Compliance evidence and minimum-wage checks.", defaultEnabled: true, api: ["/v1/compliance/evidence", "/v1/compliance/wage-floor", "/v1/ops/modules/safety_incident_register"] },
@@ -442,8 +457,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
     tier: "addon",
     tabs: ["analytics"],
     submodules: [
-      { key: "dashboards", name: "Analytics dashboards", description: "People, workforce, payroll and talent analytics.", defaultEnabled: true, nav: ["analytics_exec", "analytics_people", "analytics_workforce", "analytics_payroll", "analytics_talent"], api: ["/v1/analytics", "/v1/analytics/metrics", "/v1/analytics/metric-snapshots"] },
-      { key: "reports", name: "Operational reports", description: "Standard operational reports.", defaultEnabled: true, nav: ["operational_reports"], api: ["/v1/reports"] },
+      { key: "dashboards", name: "Analytics dashboards", description: "People, workforce, payroll and talent analytics.", defaultEnabled: true, nav: ["analytics_exec", "analytics_people", "analytics_workforce", "analytics_payroll", "analytics_talent", "operational_reports"], api: ["/v1/analytics", "/v1/analytics/metrics", "/v1/analytics/metric-snapshots"] },
       { key: "custom_reports", name: "Custom reports", description: "Report builder.", defaultEnabled: false, nav: ["analytics_custom"] },
       { key: "exports", name: "Data exports", description: "Bulk exports of HR data.", defaultEnabled: true, api: ["/v1/exports"] },
     ],
@@ -479,7 +493,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
     tier: "core",
     tabs: ["settings", "access_control"],
     submodules: [
-      { key: "settings", name: "Organisation settings", description: "Locale, timezone, currency and picklists.", defaultEnabled: true, locked: true, nav: ["platform_settings"] },
+      { key: "settings", name: "Organisation settings", description: "Locale, timezone, currency and picklists.", defaultEnabled: true, locked: true, nav: ["platform_settings", "demo_data", "platform_master_data", "platform_companies", "platform_company_users"] },
       { key: "access_control", name: "Roles & access", description: "Roles, permissions and members.", defaultEnabled: true, locked: true, nav: ["platform_roles"], api: ["/v1/roles", "/v1/access"] },
       {
         key: "audit_log",
@@ -492,7 +506,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
       },
       { key: "notifications", name: "Notification rules", description: "Notification channels and alerts.", defaultEnabled: true, nav: ["platform_notifications"] },
       { key: "security", name: "Security centre", description: "Sessions, sign-in policy and security events.", defaultEnabled: true, nav: ["platform_security"] },
-      { key: "workflows", name: "Workflow studio", description: "Approval workflow designer.", defaultEnabled: true, nav: ["platform_workflows"], api: ["/v1/workflows"] },
+      { key: "workflows", name: "Workflow studio", description: "Approval workflow designer.", defaultEnabled: true, nav: ["platform_workflows", "workflow_inbox"], api: ["/v1/workflows"] },
       { key: "privacy", name: "Privacy requests", description: "Data subject requests and legal holds.", defaultEnabled: true, api: ["/v1/privacy"] },
       { key: "readiness", name: "Release readiness", description: "Verification gates and evidence.", defaultEnabled: false, api: ["/v1/vp"] },
       {
@@ -514,16 +528,20 @@ export const ALWAYS_ON_API: readonly string[] = [
   "/health",
   "/openapi",
   "/cron",
+  "/internal",
   "/workspace-data",
   "/v1",
   "/v1/auth",
   "/v1/identity",
   "/v1/session",
   "/v1/tenant",
+  "/v1/branding",
   "/v1/platform",
   "/v1/memberships",
   "/v1/invitations",
   "/v1/notifications",
+  "/v1/workflow-tasks",
+  "/v1/workflow-instances",
   "/v1/me",
   "/v1/search",
   "/v1/system",

@@ -3,7 +3,7 @@
   position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; border-radius: 20px;
   border: 1px solid var(--p-edge, var(--line)); box-shadow: var(--p-card-shadow, none);
   background: radial-gradient(100% 120% at 100% 0%, var(--agent-wash, transparent), transparent 60%), var(--p-glass, var(--card));
-  backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2);
+
 }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tag, .tagHot { font-size: 12.5px; font-weight: 600; letter-spacing: .04em; border-radius: 999px; padding: 3px 10px; white-space: nowrap; border: 1px solid var(--p-edge-2, var(--line)); color: var(--text-2); }
@@ -16,3 +16,8 @@
 .primary { background: var(--p-grad, var(--signal)); color: var(--p-ink, var(--on-signal)); border-color: transparent; }
 .primary:disabled { opacity: .5; cursor: not-allowed; }
 .btn:focus-visible, .primary:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+/* The head never overflows a narrow card: chips wrap to a second line and a chip longer than the card truncates (full
+   text in its title tooltip). */
+.head { flex-wrap: wrap; min-inline-size: 0; }
+.tag, .tagHot { min-inline-size: 0; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }

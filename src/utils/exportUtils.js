@@ -1,4 +1,10 @@
+import { opaqueTokenHex } from '@/lib/token-color';
+import { missingText } from "@/lib/display/missing";
 import { csvCell, csvRows } from './csv';
+
+/** Print windows cannot read the app's CSS variables: the palette comes from the typed design tokens. */
+const pc = (name) => opaqueTokenHex(name);
+
 
 /**
  * Generates and triggers a browser download for a CSV dataset.
@@ -17,9 +23,24 @@ export function hasExportableData(dataRows) {
     return Boolean(Array.isArray(dataRows) && dataRows.length > 0);
 }
 
-export function downloadCSV(filename, headers, dataRows) {
+/**
+ * HTML-escapes a value for downloadPrintableDocument, whose arguments are inserted as markup.
+ * @param {unknown} text
+ * @returns {string}
+ */
+export function escapePrintText(text) {
+    return String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+/**
+ * @param {string} filename
+ * @param {string[]} headers
+ * @param {Array<Array<any>>} dataRows
+ * @param {{ allowHeaderOnly?: boolean }} [options] A blank import template is just its header row.
+ */
+export function downloadCSV(filename, headers, dataRows, options = {}) {
     if (typeof window === 'undefined') return { success: false, reason: 'SSR' };
-    if (!hasExportableData(dataRows)) {
+    if (!hasExportableData(dataRows) && !(options.allowHeaderOnly && Array.isArray(headers) && headers.length > 0)) {
         return { success: false, reason: 'NO_DATA', message: 'No data records available to export.' };
     }
     const formattedRows = [headers, ...dataRows];
@@ -65,7 +86,7 @@ export function downloadXLSX(filename, headers, dataRows, sheetName = 'Workforce
     const bodyRows = dataRows.map(row => {
         const cells = row.map(cell => {
             if (cell === null || cell === undefined) {
-                return `<Cell><Data ss:Type="String">—</Data></Cell>`;
+                return `<Cell><Data ss:Type="String">${missingText()}</Data></Cell>`;
             }
             if (typeof cell === 'number' && Number.isFinite(cell)) {
                 return `<Cell><Data ss:Type="Number">${cell}</Data></Cell>`;
@@ -79,6 +100,7 @@ export function downloadXLSX(filename, headers, dataRows, sheetName = 'Workforce
         return `<Row>${cells}</Row>`;
     }).join('');
 
+    const xc = { text: opaqueTokenHex('text-primary'), ink: opaqueTokenHex('text-primary'), rule: opaqueTokenHex('border-default'), headerFill: opaqueTokenHex('surface-sunken') };
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
@@ -89,15 +111,15 @@ export function downloadXLSX(filename, headers, dataRows, sheetName = 'Workforce
  <Styles>
   <Style ss:ID="Default" ss:Name="Normal">
    <Alignment ss:Vertical="Center"/>
-   <Font ss:FontName="Segoe UI" x:Family="Swiss" ss:Size="11" ss:Color="#1E293B"/>
+   <Font ss:FontName="Segoe UI" x:Family="Swiss" ss:Size="11" ss:Color="${xc.text}"/>
   </Style>
   <Style ss:ID="HeaderStyle">
    <Alignment ss:Vertical="Center" ss:Horizontal="Left"/>
    <Borders>
-    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/>
+    <Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="${xc.rule}"/>
    </Borders>
-   <Font ss:FontName="Segoe UI" x:Family="Swiss" ss:Size="11" ss:Color="#0F172A" ss:Bold="1"/>
-   <Interior ss:Color="#F1F5F9" ss:Pattern="Solid"/>
+   <Font ss:FontName="Segoe UI" x:Family="Swiss" ss:Size="11" ss:Color="${xc.ink}" ss:Bold="1"/>
+   <Interior ss:Color="${xc.headerFill}" ss:Pattern="Solid"/>
   </Style>
  </Styles>
  <Worksheet ss:Name="${escapeXml(sheetName)}">
@@ -168,27 +190,26 @@ export function downloadJSON(filename, data) {
  * @param {{ organisation?: string }} [options] Letterhead: the organisation's name. Without it the
  *   letterhead names only the product; no company registration details are ever invented.
  */
-export function downloadPrintableDocument(title, metadata = {}, headers = [], rows = [], options = {}) {
-    if (typeof window === 'undefined') return;
-    const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export function buildPrintableDocumentHtml(title, metadata = {}, headers = [], rows = [], options = {}) {
+    const escapeText = escapePrintText;
     const organisation = options.organisation ? escapeText(options.organisation) : '';
 
     const metaHtml = Object.entries(metadata)
         .map(([k, v]) => `
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; padding:8px 12px; border-radius:6px;">
-                <div style="font-size:10px; text-transform:uppercase; color:#64748b; font-weight:700; letter-spacing:0.05em;">${k}</div>
-                <div style="font-size:13px; color:#0f172a; font-weight:600; margin-top:2px;">${v}</div>
+            <div style="background:var(--p-wash); border:1px solid var(--p-rule); padding:8px 12px; border-radius:6px;">
+                <div style="font-size:10px; text-transform:uppercase; color:var(--p-muted); font-weight:700; letter-spacing:0.05em;">${k}</div>
+                <div style="font-size:13px; color:var(--p-ink); font-weight:600; margin-top:2px;">${v}</div>
             </div>
         `)
         .join('');
 
     const headersHtml = headers.map(h => `
-        <th style="border:1px solid #cbd5e1; padding:10px 12px; background:#f1f5f9; color:#0f172a; font-size:12px; font-weight:700; text-align:left;">${h}</th>
+        <th style="border:1px solid var(--p-rule-strong); padding:10px 12px; background:var(--p-head); color:var(--p-ink); font-size:12px; font-weight:700; text-align:left;">${h}</th>
     `).join('');
 
     const rowsHtml = rows.map((r, idx) => `
-        <tr style="background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
-            ${r.map(cell => `<td style="border:1px solid #e2e8f0; padding:9px 12px; font-size:12px; color:#1e293b;">${cell ?? '-'}</td>`).join('')}
+        <tr style="background:${idx % 2 === 0 ? 'var(--p-surface)' : 'var(--p-wash)'};">
+            ${r.map(cell => `<td style="border:1px solid var(--p-rule); padding:9px 12px; font-size:12px; color:var(--p-ink);">${cell ?? '-'}</td>`).join('')}
         </tr>
     `).join('');
 
@@ -199,6 +220,20 @@ export function downloadPrintableDocument(title, metadata = {}, headers = [], ro
             <meta charset="utf-8" />
             <title>${title}</title>
             <style>
+                :root {
+                    --p-ink: ${pc('text-primary')};
+                    --p-muted: ${pc('text-secondary')};
+                    --p-faint: ${pc('text-muted')};
+                    --p-surface: ${pc('surface')};
+                    --p-wash: ${pc('bg')};
+                    --p-head: ${pc('surface-sunken')};
+                    --p-rule: ${pc('border-subtle')};
+                    --p-rule-strong: ${pc('border-default')};
+                    --p-accent: ${pc('accent-default')};
+                    --p-accent-hover: ${pc('accent-hover')};
+                    --p-on-accent: ${pc('text-on-accent')};
+                    --p-watermark: ${pc('accent-subtle')};
+                }
                 @page {
                     size: A4 portrait;
                     margin: 15mm;
@@ -207,8 +242,8 @@ export function downloadPrintableDocument(title, metadata = {}, headers = [], ro
                 body {
                     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
                     padding: 24px 32px;
-                    color: #0f172a;
-                    background: #ffffff;
+                    color: var(--p-ink);
+                    background: var(--p-surface);
                     margin: 0;
                     line-height: 1.5;
                     position: relative;
@@ -219,15 +254,15 @@ export function downloadPrintableDocument(title, metadata = {}, headers = [], ro
                     display: flex;
                     justify-content: space-between;
                     align-items: center;
-                    background: #f8fafc;
-                    border: 1px solid #e2e8f0;
+                    background: var(--p-wash);
+                    border: 1px solid var(--p-rule);
                     padding: 12px 20px;
                     border-radius: 8px;
                     margin-bottom: 24px;
                 }
                 .no-print-bar button {
-                    background: #0F6E5C;
-                    color: #ffffff;
+                    background: var(--p-accent);
+                    color: var(--p-on-accent);
                     border: none;
                     padding: 8px 18px;
                     border-radius: 6px;
@@ -239,7 +274,7 @@ export function downloadPrintableDocument(title, metadata = {}, headers = [], ro
                     gap: 6px;
                 }
                 .no-print-bar button:hover {
-                    background: #0b5346;
+                    background: var(--p-accent-hover);
                 }
                 @media print {
                     .no-print-bar { display: none !important; }
@@ -257,7 +292,7 @@ export function downloadPrintableDocument(title, metadata = {}, headers = [], ro
                     transform: translate(-50%, -50%) rotate(-32deg);
                     font-size: 40pt;
                     font-weight: 900;
-                    color: rgba(15, 110, 92, 0.04);
+                    color: var(--p-watermark);
                     letter-spacing: 0.1em;
                     pointer-events: none;
                     white-space: nowrap;
@@ -268,32 +303,32 @@ export function downloadPrintableDocument(title, metadata = {}, headers = [], ro
                     display: flex;
                     justify-content: space-between;
                     align-items: flex-start;
-                    border-bottom: 2.5px solid #10222f;
+                    border-bottom: 2.5px solid var(--p-ink);
                     padding-bottom: 14px;
                     margin-bottom: 20px;
                 }
                 .brand-title {
                     font-size: 24px;
                     font-weight: 800;
-                    color: #0F6E5C;
+                    color: var(--p-accent);
                     letter-spacing: 0.05em;
                     font-family: 'Times New Roman', Times, serif;
                 }
                 .brand-sub {
                     font-size: 11px;
-                    color: #64748b;
+                    color: var(--p-muted);
                     margin-top: 2px;
                 }
                 .office-info {
                     text-align: right;
                     font-size: 11px;
-                    color: #64748b;
+                    color: var(--p-muted);
                     line-height: 1.4;
                 }
                 .doc-title {
                     font-size: 18px;
                     font-weight: 700;
-                    color: #0f172a;
+                    color: var(--p-ink);
                     margin: 0 0 16px 0;
                 }
                 .meta-grid {
@@ -306,23 +341,29 @@ export function downloadPrintableDocument(title, metadata = {}, headers = [], ro
                     width: 100%;
                     border-collapse: collapse;
                     margin-bottom: 24px;
+                    table-layout: auto;
                 }
+                /* Multi-page tables repeat their header; rows and cards never split across pages. */
+                thead { display: table-header-group; }
+                tr, .meta-grid > div { break-inside: avoid; page-break-inside: avoid; }
+                th, td, .meta-grid > div { overflow-wrap: anywhere; word-break: break-word; }
+                .doc-title, .brand-title { overflow-wrap: anywhere; }
                 .footer-box {
                     margin-top: 36px;
                     padding-top: 12px;
-                    border-top: 1px solid #e2e8f0;
+                    border-top: 1px solid var(--p-rule);
                     display: flex;
                     justify-content: space-between;
                     font-size: 11px;
-                    color: #94a3b8;
+                    color: var(--p-faint);
                 }
             </style>
         </head>
         <body>
             <div class="no-print-bar">
                 <div>
-                    <strong style="color: #0F6E5C; font-size: 14px;">${title}</strong>
-                    <div style="font-size: 12px; color: #64748b;">Ready to print or save • Select "Save as PDF" in destination to download</div>
+                    <strong style="color: var(--p-accent); font-size: 14px;">${title}</strong>
+                    <div style="font-size: 12px; color: var(--p-muted);">Ready to print or save • Select "Save as PDF" in destination to download</div>
                 </div>
                 <button onclick="window.print()">
                     🖨️ Save as PDF / Print
@@ -357,7 +398,20 @@ export function downloadPrintableDocument(title, metadata = {}, headers = [], ro
         </body>
         </html>
     `;
+    return docHtml;
+}
 
+/**
+ * Opens the printable document built by buildPrintableDocumentHtml in a print window.
+ * @param {string} title
+ * @param {Record<string, any>} metadata
+ * @param {string[]} headers
+ * @param {Array<Array<any>>} rows
+ * @param {{ organisation?: string }} [options]
+ */
+export function downloadPrintableDocument(title, metadata = {}, headers = [], rows = [], options = {}) {
+    if (typeof window === 'undefined') return;
+    const docHtml = buildPrintableDocumentHtml(title, metadata, headers, rows, options);
     const printWindow = window.open('', '_blank', 'width=900,height=950');
     if (printWindow) {
         printWindow.document.open();
@@ -395,5 +449,5 @@ export function downloadPrintableDocument(title, metadata = {}, headers = [], ro
  */
 export function downloadCSVTemplate(filename, headers, sampleRow = []) {
     const rows = sampleRow && sampleRow.length ? [sampleRow] : [];
-    downloadCSV(filename, headers, rows);
+    return downloadCSV(filename, headers, rows, { allowHeaderOnly: true });
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { DEFAULT_PAGE_SIZE } from "@/lib/pagination";
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useCallback, useEffect, useState } from "react";
 import { Building2, CheckCircle2, Clock, Download, Plus, Users } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
@@ -11,6 +13,7 @@ import ReconciliationTab from "./contract-workforce/ReconciliationTab";
 import WorkerRegistryTab from "./contract-workforce/WorkerRegistryTab";
 import VendorMasterTab from "./contract-workforce/VendorMasterTab";
 import RegisterWorkerDialog from "./contract-workforce/RegisterWorkerDialog";
+import OverflowTabs from "@/components/Common/OverflowTabs";
 
 /**
  * Contract & contingent workforce console. Every figure comes from the contractor routes:
@@ -21,7 +24,7 @@ import RegisterWorkerDialog from "./contract-workforce/RegisterWorkerDialog";
 
 type Tab = "reconciliation" | "workers" | "vendors";
 export type WorkerPage = { rows: ContractWorker[]; total: number };
-const PAGE_SIZE = 25;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 type Props = {
   /** Passed by MainWorkspace; the console keeps its own tabs, so navigation callbacks are accepted but unused. */
@@ -30,7 +33,7 @@ type Props = {
   activeSubFeature?: string | null;
 };
 
-const SUB_FEATURE_TAB: Record<string, Tab> = { reconciliation: "reconciliation", workers: "workers", registry: "workers", vendors: "vendors" };
+const SUB_FEATURE_TAB: Record<string, Tab> = { reconciliation: "reconciliation", workers: "workers", registry: "workers", vendors: "vendors", ops_contract: "workers" };
 
 const ContractWorkforceView = ({ activeSubFeature = null }: Props) => {
   const { t: rawT } = useTranslation();
@@ -145,7 +148,7 @@ const ContractWorkforceView = ({ activeSubFeature = null }: Props) => {
             <span className={styles.livePill}><Users size={13} aria-hidden="true" />{t(`${NS}.text_pill_module`, "Contingent workforce")}</span>
             <span className={styles.mfgPill}><Building2 size={13} aria-hidden="true" />{t(`${NS}.text_pill_core`, "Manufacturing & industrial core")}</span>
           </div>
-          <h2>{t(`${NS}.text_title`, "Contract & Contingent Workforce Management")}</h2>
+          <h2><NavPageTitle fallback={t(`${NS}.text_title`, "Contract & Contingent Workforce Management")} /></h2>
           <p>{t(`${NS}.text_subtitle`, "Contract personnel as first-class workforce peers: gate attendance reconciled against vendor invoices, statutory KYC and vendor compliance.")}</p>
         </div>
         <div className={styles.headerActions}>
@@ -165,13 +168,13 @@ const ContractWorkforceView = ({ activeSubFeature = null }: Props) => {
         </div>
       )}
 
-      <div className={styles.tabsRow} role="tablist" aria-label={t(`${NS}.text_tabs`, "Contract workforce sections")}>
+      <OverflowTabs className={styles.tabsRow} aria-label={t(`${NS}.text_tabs`, "Contract workforce sections")}>
         {tabs.map(({ id, icon: Icon, label }) => (
           <button key={id} type="button" role="tab" aria-selected={activeTab === id} className={`${styles.tabBtn} ${activeTab === id ? styles.activeTab : ""}`} onClick={() => setActiveTab(id)}>
             <Icon size={16} aria-hidden="true" />{label}
           </button>
         ))}
-      </div>
+      </OverflowTabs>
 
       {activeTab === "reconciliation" && <ReconciliationTab t={t} state={recon} onRetry={() => void loadRecon()} onChanged={() => void loadRecon()} />}
       {activeTab === "workers" && (

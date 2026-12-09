@@ -6,6 +6,7 @@ import { sqlClient } from "@/lib/db";
 import { authorize } from "@/server/identity/authorization";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { discardFile, fileStore, putVersionFile } from "@/server/storage";
 
 /**
  * Policy repository for the content CMS. A policy is a `documents` row whose `document_types` code is POLICY
@@ -147,12 +148,16 @@ export async function uploadPolicyDocument(access: Access, input: UploadPolicy, 
     classification: "other",
     current_version: 1,
   };
+  const versionId = crypto.randomUUID();
+  const store = fileStore();
+  const stored = await putVersionFile(store, { tenantId: access.tenantId, documentId: id, versionId }, new Uint8Array(bytes), input.mimeType);
+  try {
   await tenantTx(access, [
     sqlClient`insert into documents (id, tenant_id, document_type_id, attributes) values (${id}, ${access.tenantId}, ${typeId}, ${JSON.stringify(documentAttributes)}::jsonb)`,
     sqlClient`
-      insert into document_versions (tenant_id, document_id, attributes)
-      values (${access.tenantId}, ${id}, ${JSON.stringify({
-        version: 1, title: input.title, file_name: input.fileName, mime: input.mimeType, size_bytes: bytes.length, sha256, scan: "pending_scan", content_base64: input.contentBase64,
+      insert into document_versions (id, tenant_id, document_id, attributes)
+      values (${versionId}, ${access.tenantId}, ${id}, ${JSON.stringify({
+        version: 1, title: input.title, file_name: input.fileName, mime: input.mimeType, scan: "pending_scan", ...stored,
       })}::jsonb)
     `,
     sqlClient`
@@ -162,5 +167,9 @@ export async function uploadPolicyDocument(access: Access, input: UploadPolicy, 
         ${JSON.stringify({ title: input.title, code: input.code ?? null, version_tag: input.versionTag, sha256, size_bytes: bytes.length })}::jsonb, ${uuidOrNull(requestId)}::uuid)
     `,
   ]);
+  } catch (error) {
+    await discardFile(store, access.tenantId, stored);
+    throw error;
+  }
   return { id, sha256, sizeBytes: bytes.length, scan: "pending_scan" as const };
 }

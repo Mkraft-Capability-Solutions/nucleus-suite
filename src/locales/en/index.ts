@@ -7,9 +7,11 @@ import auth from './auth.json';
 import leave from './leave.json';
 import attendance from './attendance.json';
 import payroll from './payroll.json';
+import workflow from './workflow.json';
 import people from './people.json';
 import navigation from './navigation.json';
 import validation from './validation.json';
+import reports from './reports.json';
 
 export const en = {
   common,
@@ -17,9 +19,11 @@ export const en = {
   leave,
   attendance,
   payroll,
+  workflow,
   people,
   navigation,
   validation,
+  reports,
   enums,
   errors,
   assistant,

@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql } from "@/server/organization/org-labels";
 import { picklistValues } from "@/lib/picklists";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
@@ -631,8 +632,8 @@ const currencyCode = z.string().regex(/^[A-Z]{3}$/, "Enter a three-letter curren
 export const recognitionRegisterQuery = z
   .object({
     state: z.enum(["nominated", "approved", "published", "paid", "rejected"]).optional(),
-    programmeId: z.string().uuid().optional(),
-    employeeId: z.string().uuid().optional(),
+    programmeId: z.guid().optional(),
+    employeeId: z.guid().optional(),
     search: z.string().trim().max(100).optional(),
     page: z.coerce.number().int().min(1).max(10_000).optional(),
     pageSize: z.coerce.number().int().min(1).max(100).optional(),
@@ -649,11 +650,11 @@ export type RecognitionRegisterQuery = z.infer<typeof recognitionRegisterQuery>;
  */
 export const nominateRecognitionSchema = z.object({
   action: z.literal("nominate"),
-  recipientEmployeeId: z.string().uuid(),
-  programmeId: z.string().uuid(),
+  recipientEmployeeId: z.guid(),
+  programmeId: z.guid(),
   awardCategory: z.enum(picklistValues("PL_AWARD_CATEGORY")),
   citation: z.string().trim().min(1).max(4000),
-  evidenceDocumentId: z.string().uuid().optional(),
+  evidenceDocumentId: z.guid().optional(),
   awardMinor: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
   nonMonetaryAward: z.string().trim().max(120).optional(),
   currency: currencyCode.optional(),
@@ -663,7 +664,7 @@ export const nominateRecognitionSchema = z.object({
 
 export const approveRecognitionSchema = z.object({
   action: z.literal("approve"),
-  recognitionEventId: z.string().uuid(),
+  recognitionEventId: z.guid(),
   /** RL-492 publishes by default; the editorial override may hold it back. */
   publishAnnouncement: z.boolean().optional(),
   announcementTitle: z.string().trim().min(1).max(200).optional(),
@@ -674,13 +675,13 @@ export const approveRecognitionSchema = z.object({
 
 export const rejectRecognitionSchema = z.object({
   action: z.literal("reject"),
-  recognitionEventId: z.string().uuid(),
+  recognitionEventId: z.guid(),
   reason: z.string().trim().min(10, "State why the committee rejected this nomination.").max(1000),
 });
 
 export const publishRecognitionSchema = z.object({
   action: z.literal("publish"),
-  recognitionEventId: z.string().uuid(),
+  recognitionEventId: z.guid(),
   announcementTitle: z.string().trim().min(1).max(200).optional(),
   announcementBody: z.string().trim().min(1).max(5000).optional(),
   audience: z.string().trim().min(1).max(120).optional(),
@@ -688,7 +689,7 @@ export const publishRecognitionSchema = z.object({
 
 export const markRecognitionPaidSchema = z.object({
   action: z.literal("mark_paid"),
-  recognitionEventId: z.string().uuid(),
+  recognitionEventId: z.guid(),
   paymentReference: z.string().trim().min(1).max(120),
   paidOn: isoDate,
 });
@@ -765,7 +766,7 @@ export async function loadRecognitionRegister(access: Access, query: Recognition
       select re.id, re.version, re.created_at, re.updated_at,
         re.recipient_employee_id, re.nominator_employee_id, re.recognition_program_id, re.attributes,
         rec.employee_code as recipient_code, rec.first_name as recipient_first_name, rec.last_name as recipient_last_name,
-        rec.designation as recipient_designation, rec.department as recipient_department, rec.status as recipient_status,
+        rec.designation as recipient_designation, ${sqlClient.unsafe(departmentNameSql("rec"))} as recipient_department, rec.status as recipient_status,
         nom.employee_code as nominator_code, nom.first_name as nominator_first_name, nom.last_name as nominator_last_name,
         prog.attributes as programme_attributes,
         coalesce(assign.present, false) as recipient_has_assignment,
@@ -794,7 +795,7 @@ export async function loadRecognitionRegister(access: Access, query: Recognition
       left join lateral (
         select jsonb_agg(to_jsonb(entry)) as trail from (
           select action, reason, created_at from audit_events
-          where tenant_id = re.tenant_id and entity_type = 'recognition_event' and entity_id = re.id
+          where tenant_id = re.tenant_id and entity_type = 'recognition_event' and entity_id = re.id::text
           order by created_at desc limit 25
         ) entry
       ) audit on true

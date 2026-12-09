@@ -5,6 +5,7 @@ import { type ReactNode, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { usePermissions } from '@/hooks/usePermissions';
+import styles from './ProtectedRoute.module.css';
 
 export interface ProtectedRouteProps {
   children: ReactNode;
@@ -57,7 +58,7 @@ export function ProtectedRoute({
 
   if (isLoading) {
     return (
-      <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-2, #94a3b8)' }}>
+      <div className={styles.dynPaddingTextAlign} >
         
         {t("components.auth.ProtectedRoute.text_authenticating_clearance", "Authenticating clearance…")}
       </div>

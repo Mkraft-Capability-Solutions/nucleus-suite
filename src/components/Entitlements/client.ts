@@ -1,3 +1,4 @@
+import { userErrorMessage } from "@/lib/errors/user-message";
 import type { EntitlementChange, SaveResult } from "./EntitlementsEditor";
 
 /** PATCH a list of entitlement changes and normalise the API's success/error envelopes. */
@@ -13,13 +14,13 @@ export async function patchEntitlements(url: string, changes: EntitlementChange[
     if (!response.ok) {
       return {
         error: {
-          message: body?.error?.message ?? body?.detail ?? body?.title ?? "The change could not be saved.",
+          message: userErrorMessage({ status: response.status }),
           details: body?.error?.details ?? body?.errors ?? [],
         },
       };
     }
     return { tree: body?.data?.tree };
   } catch {
-    return { error: { message: "The server could not be reached. Try again." } };
+    return { error: { message: userErrorMessage(new TypeError("network")) } };
   }
 }

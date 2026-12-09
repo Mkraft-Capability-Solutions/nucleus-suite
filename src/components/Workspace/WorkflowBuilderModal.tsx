@@ -1,16 +1,19 @@
 "use client";
 
+import OverflowTabs, { overflowTabLabelClass } from "@/components/Common/OverflowTabs";
 import { useCallback, useEffect, useState } from "react";
-import { Play, Plus, Save, Terminal, Workflow as WorkflowIcon, X } from "lucide-react";
+import { Pause, Play, Rocket, Save, Workflow as WorkflowIcon } from "lucide-react";
+import { DialogBody, DialogButton, DialogFrame, EmptyState, InlineError, KitDialog, Pill, SkeletonStack, type FootStatusValue } from "@/components/ui/dialog-kit";
 import styles from "./WorkflowBuilderModal.module.css";
 import { failureMessage, readJson, sendJson, useT } from "./engagement-client";
 import WorkflowStepInspector from "./WorkflowStepInspector";
-import { STEP_ICONS, WF_NS, WORKFLOWS_PATH, issueLabel, stepTypeLabel, toStepInput, type Catalogue, type Step, type Trace, type Workflow } from "./workflow-model";
+import { StepCanvas, TraceResult } from "./WorkflowBuilderParts";
+import { WF_NS, WORKFLOWS_PATH, toStepInput, type Catalogue, type Step, type Trace, type Workflow } from "./workflow-model";
 
 /**
- * Workflow studio on /api/v1/workflows. Steps are edited locally and saved as a new immutable version
- * (PUT with If-Match = latestVersion); "Simulate" runs the server dry-run trace; activation goes through
- * /status and is refused by the server while the trace reports issues.
+ * Workflow studio on /api/v1/workflows (kit "wizard" builder, 90% × 90%). Steps are edited locally and saved as a new
+ * immutable version (PUT with If-Match = latestVersion); "Simulate" runs the server dry-run trace; activation goes
+ * through /status and is refused by the server while the trace reports issues.
  */
 
 const NS = WF_NS;
@@ -48,15 +51,21 @@ export default function WorkflowBuilderModal({ isOpen, onClose }: { isOpen: bool
   const setDraft = (steps: Step[]) => {
     if (active) setEdit({ id: active.id, version: active.latestVersion, steps });
   };
+  const catalogue = state.status === "ready" ? state.catalogue : null;
+  const dirty = active ? JSON.stringify(draft.map(toStepInput)) !== JSON.stringify(active.steps.map(toStepInput)) : false;
+
   const choose = (id: string) => {
+    if (id !== active?.id && dirty && !window.confirm(t(`${NS}.text_discard_confirm`, "Discard the unsaved changes to this workflow?"))) return;
     setActiveId(id);
     setSelected(0);
     setTrace(null);
+    setNotice(null);
   };
-
-  if (!isOpen) return null;
-  const catalogue = state.status === "ready" ? state.catalogue : null;
-  const dirty = active ? JSON.stringify(draft.map(toStepInput)) !== JSON.stringify(active.steps.map(toStepInput)) : false;
+  const close = () => {
+    if (busy !== null) return;
+    if (dirty && !window.confirm(t(`${NS}.text_discard_confirm`, "Discard the unsaved changes to this workflow?"))) return;
+    onClose();
+  };
 
   const replace = (next: Workflow) => {
     setState((current) => (current.status === "ready" ? { ...current, items: current.items.map((item) => (item.id === next.id ? next : item)) } : current));
@@ -69,6 +78,7 @@ export default function WorkflowBuilderModal({ isOpen, onClose }: { isOpen: bool
     setBusy(null);
     if (!result.ok) return setNotice({ tone: "error", text: failureMessage(result, t, t(`${NS}.text_save_failed`, "The workflow could not be saved.")) });
     replace(result.body.data);
+    setTrace(null);
     setNotice({ tone: "ok", text: t(`${NS}.text_saved`, "Saved as version {version}.", { version: result.body.data.latestVersion }) });
   };
 
@@ -78,6 +88,7 @@ export default function WorkflowBuilderModal({ isOpen, onClose }: { isOpen: bool
     const result = await readJson<{ data: Trace }>(`${WORKFLOWS_PATH}/${active.id}/trace`);
     setBusy(null);
     if (!result.ok) return setNotice({ tone: "error", text: failureMessage(result, t, t(`${NS}.text_trace_failed`, "The simulation could not run.")) });
+    setNotice(null);
     setTrace(result.body.data);
   };
 
@@ -98,106 +109,85 @@ export default function WorkflowBuilderModal({ isOpen, onClose }: { isOpen: bool
   };
 
   const step = draft[selected];
+  const notAvailable = t("common.not_available", "Not available");
+  const status: FootStatusValue | null = notice
+    ? { tone: notice.tone === "ok" ? "ready" : "failed", text: notice.text }
+    : busy !== null
+      ? { tone: "loading", text: busy === "save" ? t(`${NS}.text_saving`, "Saving a new version…") : busy === "trace" ? t(`${NS}.text_simulating`, "Running the simulation…") : t(`${NS}.text_status_changing`, "Changing the status…") }
+      : !active
+        ? null
+        : dirty
+          ? { tone: "warn", text: t(`${NS}.text_foot_dirty`, "Unsaved changes: Save version creates version {next}. Save before you simulate or activate.", { next: active.latestVersion + 1 }) }
+          : trace && !trace.runnable
+            ? { tone: "block", text: t(`${NS}.text_foot_blocked`, "The simulation found issues; fix them and save before activating.") }
+            : active.status === "active"
+              ? { tone: "ready", text: t(`${NS}.text_foot_active`, "Active: new requests follow version {version}.", { version: active.publishedVersion ?? active.latestVersion }) }
+              : { tone: "idle", text: t(`${NS}.text_foot_draft`, "Simulate the saved version to check it, then activate it.") };
 
   return (
-    <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="wf-title" onClick={(event) => event.stopPropagation()}>
-        <div className={styles.header}>
-          <div className={styles.headerLeft}>
-            <div className={styles.headerIcon}><WorkflowIcon size={20} aria-hidden="true" /></div>
-            <h3 id="wf-title">{t(`${NS}.text_heading`, "Workflow studio")}</h3>
-          </div>
-          <div className={styles.headerActions}>
-            <button type="button" className={styles.btnSimulate} onClick={simulate} disabled={!active || busy !== null || dirty} title={dirty ? t(`${NS}.text_save_first`, "Save the changes before simulating.") : undefined}>
-              <Play size={16} aria-hidden="true" />{t(`${NS}.text_simulate`, "Simulate")}
-            </button>
-            <button type="button" className={styles.btnSecondary} onClick={save} disabled={!active || !dirty || busy !== null}>
-              <Save size={16} aria-hidden="true" />{t(`${NS}.text_save`, "Save version")}
-            </button>
-            {active && (
-              <button type="button" className={styles.btnSecondary} disabled={busy !== null || dirty} onClick={() => setStatus(active.status === "active" ? "draft" : "active")}>
-                {active.status === "active" ? t(`${NS}.text_pause`, "Move to draft") : t(`${NS}.text_activate`, "Activate")}
-              </button>
-            )}
-            <button type="button" className={styles.closeBtn} onClick={onClose} aria-label={t(`${NS}.text_close`, "Close")}><X size={20} aria-hidden="true" /></button>
-          </div>
-        </div>
-
-        {notice && <p className={notice.tone === "ok" ? styles.logSuccess : styles.logInfo} role={notice.tone === "error" ? "alert" : "status"}>{notice.text}</p>}
-
-        {state.status === "loading" && <div className={styles.emptyState} aria-busy="true">{t(`${NS}.text_loading`, "Loading workflows…")}</div>}
-        {state.status === "error" && (
-          <div className={styles.emptyState} role="alert">
-            <p>{state.message}</p>
-            <button type="button" className={styles.btnSecondary} onClick={() => { setState({ status: "loading" }); void load(); }}>{t(`${NS}.text_retry`, "Try again")}</button>
-          </div>
-        )}
-        {state.status === "ready" && items.length === 0 && <div className={styles.emptyState}>{t(`${NS}.text_empty`, "No workflows are defined for this tenant yet.")}</div>}
-
-        {state.status === "ready" && active && catalogue && (
-          <>
-            <div className={styles.workflowTabs} role="tablist">
+    <KitDialog archetype="wizard" open={isOpen} onClose={close} labelledBy="wf-title" busy={busy !== null}>
+      {isOpen ? (
+        <DialogFrame
+          as="div"
+          titleId="wf-title"
+          title={t(`${NS}.text_heading`, "Workflow studio")}
+          subtitle={active ? t(`${NS}.text_version`, "Version {latest}, published {published}", { latest: active.latestVersion, published: active.publishedVersion ?? notAvailable }) : t(`${NS}.text_subtitle`, "Design approval and automation steps, simulate them, then activate.")}
+          icon={WorkflowIcon}
+          hue={5}
+          headerExtra={active ? <Pill tone={active.status === "active" ? "ok" : "neutral"}>{t(`${NS}.status_${active.status}`, active.status)}</Pill> : null}
+          onClose={close}
+          closeLabel={t(`${NS}.text_close`, "Close")}
+          closeDisabled={busy !== null}
+          progress={items.length > 0 && active ? (
+            <OverflowTabs>
               {items.map((item) => (
-                <button key={item.id} type="button" role="tab" aria-selected={item.id === active.id} className={`${styles.wfTabBtn} ${item.id === active.id ? styles.active : ""}`} onClick={() => choose(item.id)}>
-                  {item.name}
-                  <span className={item.status === "active" ? styles.statusBadgeActive : styles.statusBadgeDraft}>{t(`${NS}.status_${item.status}`, item.status)}</span>
+                <button key={item.id} type="button" role="tab" aria-selected={item.id === active.id} title={item.name} onClick={() => choose(item.id)}>
+                  <span className={overflowTabLabelClass}>{item.name}</span>
+                  <span className={styles.tabStatus} data-status={item.status}>{t(`${NS}.status_${item.status}`, item.status)}</span>
                 </button>
               ))}
-            </div>
-            <div className={styles.workspace}>
-              <div className={styles.canvasArea}>
-                <div className={styles.workflowMetaCard}>
-                  <strong>{active.code}</strong> · {t(`${NS}.text_version`, "Version {latest}, published {published}", { latest: active.latestVersion, published: active.publishedVersion ?? "-" })}
-                </div>
-                <ol>
-                  {draft.map((item, index) => {
-                    const Icon = STEP_ICONS[item.type];
-                    return (
-                      <li key={item.id ?? `new-${index}`} className={styles.nodeWrapper}>
-                        {index > 0 && <div className={styles.connectorLine} aria-hidden="true" />}
-                        <button type="button" className={`${styles.nodeCard} ${index === selected ? styles.selected : ""}`} aria-pressed={index === selected} onClick={() => setSelected(index)}>
-                          <span className={styles.nodeLeft}>
-                            <span className={styles.nodeTypeIcon}><Icon size={16} aria-hidden="true" /></span>
-                            <span>{item.title || t(`${NS}.text_untitled`, "Untitled step")}</span>
-                          </span>
-                          <span className={styles.nodeRight}>
-                            <span className={styles.typeBadge}>{stepTypeLabel(item.type, t)}</span>
-                            {item.slaHours && <span className={styles.slaBadge}>{t(`${NS}.text_sla_badge`, "{hours} h SLA", { hours: item.slaHours })}</span>}
-                          </span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ol>
-                <div className={styles.appendNodeBar}>
-                  <button type="button" className={styles.appendNodeBtn} onClick={appendStep} disabled={draft.length >= catalogue.maxSteps}>
-                    <Plus size={16} aria-hidden="true" />{t(`${NS}.text_add_step`, "Add step")}
-                  </button>
-                </div>
-                {trace && (
-                  <section className={styles.terminalCard} aria-live="polite" aria-label={t(`${NS}.text_trace`, "Simulation trace")}>
-                    <Terminal size={16} aria-hidden="true" />
-                    {trace.path.map((line) => (
-                      <p key={line.key} className={styles.terminalLine}>
-                        <span className={styles.logTimestamp}>{line.order}</span> {stepTypeLabel(line.type, t)}: {line.title}
-                      </p>
-                    ))}
-                    {trace.issues.map((issue, index) => <p key={`${issue.code}-${index}`} className={styles.logInfo}>{issueLabel(issue.code, t)}</p>)}
-                    <p className={trace.runnable ? styles.logSuccess : styles.logInfo}>
-                      {trace.runnable ? t(`${NS}.text_runnable`, "The workflow can be activated.") : t(`${NS}.text_not_runnable`, "Fix the issues above before activating.")}
-                    </p>
-                  </section>
-                )}
-              </div>
-              {step && (
-                <WorkflowStepInspector step={step} index={selected} catalogue={catalogue} canEdit={busy === null}
-                  onChange={(next) => setDraft(draft.map((item, index) => (index === selected ? next : item)))}
-                  onDelete={() => { setDraft(draft.filter((_, index) => index !== selected)); setSelected(Math.max(0, selected - 1)); }} />
-              )}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+            </OverflowTabs>
+          ) : null}
+          status={status}
+          actions={active ? (
+            <>
+              <DialogButton icon={Play} onClick={() => void simulate()} disabled={busy !== null || dirty} busy={busy === "trace"} title={dirty ? t(`${NS}.text_save_first`, "Save the changes before simulating.") : undefined}>
+                {t(`${NS}.text_simulate`, "Simulate")}
+              </DialogButton>
+              <DialogButton icon={Save} variant={dirty ? "primary" : "secondary"} intent="success" onClick={() => void save()} disabled={!dirty || busy !== null} busy={busy === "save"}>
+                {t(`${NS}.text_save`, "Save version")}
+              </DialogButton>
+              <DialogButton icon={active.status === "active" ? Pause : Rocket} variant={dirty ? "secondary" : "primary"} disabled={busy !== null || dirty} busy={busy === "status"}
+                onClick={() => void setStatus(active.status === "active" ? "draft" : "active")}>
+                {active.status === "active" ? t(`${NS}.text_pause`, "Move to draft") : t(`${NS}.text_activate`, "Activate")}
+              </DialogButton>
+            </>
+          ) : <DialogButton onClick={close}>{t(`${NS}.text_close`, "Close")}</DialogButton>}
+        >
+          <DialogBody
+            asideWidth="lg"
+            asideLabel={t(`${NS}.text_inspector`, "Step settings")}
+            aside={step && catalogue ? (
+              <WorkflowStepInspector step={step} index={selected} catalogue={catalogue} canEdit={busy === null}
+                onChange={(next) => setDraft(draft.map((item, index) => (index === selected ? next : item)))}
+                onDelete={() => { setDraft(draft.filter((_, index) => index !== selected)); setSelected(Math.max(0, selected - 1)); }} />
+            ) : undefined}
+          >
+            {state.status === "loading" && <SkeletonStack shapes={["title", "card", "card", "card"]} label={t(`${NS}.text_loading`, "Loading workflows…")} />}
+            {state.status === "error" && (
+              <InlineError message={state.message} action={<DialogButton variant="ghost" onClick={() => { setState({ status: "loading" }); void load(); }}>{t(`${NS}.text_retry`, "Try again")}</DialogButton>} />
+            )}
+            {state.status === "ready" && items.length === 0 && <EmptyState icon={WorkflowIcon} hue={5} title={t(`${NS}.text_empty`, "No workflows are defined for this tenant yet.")} />}
+            {state.status === "ready" && active && catalogue && (
+              <>
+                {active.description ? <p className={styles.description}>{active.description}</p> : null}
+                <StepCanvas steps={draft} selected={selected} onSelect={setSelected} onAppend={appendStep} canAppend={busy === null && draft.length < catalogue.maxSteps} maxSteps={catalogue.maxSteps} t={t} />
+                {trace && <TraceResult trace={trace} t={t} />}
+              </>
+            )}
+          </DialogBody>
+        </DialogFrame>
+      ) : null}
+    </KitDialog>
   );
 }

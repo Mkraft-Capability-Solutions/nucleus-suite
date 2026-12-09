@@ -2,21 +2,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { validateFormFields } from "@/hooks/useFormValidation";
-import { normaliseUiMode, redesignedModuleForTab, REDESIGNED_MODULES, usesRedesign } from "@/lib/ui-mode";
+import { redesignedModuleForTab, REDESIGNED_MODULES } from "@/lib/ui-mode";
 import { ALL_FORM_RULES, emptyEmployeeValues, FORM_SECTIONS } from "./form/fields";
 import { buildPersonPayload, filledRows, suggestEmployeeCode, valuesFromRecord } from "./form/person-payload";
 
 describe("interface mode", () => {
-  it("defaults to classic and accepts only the two modes", () => {
-    expect(normaliseUiMode(null)).toBe("classic");
-    expect(normaliseUiMode("REDESIGNED")).toBe("classic");
-    expect(normaliseUiMode("redesigned")).toBe("redesigned");
-  });
-
-  it("uses a redesign only in Redesigned mode and only for completed modules", () => {
-    expect(usesRedesign("classic", "core_hr")).toBe(false);
-    expect(usesRedesign("redesigned", "core_hr")).toBe(REDESIGNED_MODULES.core_hr!.status === "completed");
-    expect(usesRedesign("redesigned", "payroll")).toBe(false);
+  it("maps workspace tabs to their module", () => {
     expect(redesignedModuleForTab("people_core")).toBe("core_hr");
     expect(redesignedModuleForTab("payroll")).toBeNull();
   });

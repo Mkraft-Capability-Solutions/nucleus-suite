@@ -6,7 +6,7 @@ import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/ac
 import { HttpError } from "@/server/platform/http";
 
 export const createInterviewPlanSchema = z.object({
-  requisitionId: z.string().uuid(),
+  requisitionId: z.guid(),
   title: z.string().trim().min(1).max(200),
   rounds: z.array(z.string().trim().min(1).max(60)).min(1).max(10),
   rubric: z.array(z.string().trim().min(1).max(80)).min(1).max(20).default(["skills", "attitude", "communication"]),
@@ -39,10 +39,10 @@ export async function createInterviewPlan(access: Access, input: z.infer<typeof 
 }
 
 export const scheduleSessionSchema = z.object({
-  applicationId: z.string().uuid(),
-  planId: z.string().uuid(),
+  applicationId: z.guid(),
+  planId: z.guid(),
   scheduledAt: z.string().datetime({ offset: true }),
-  panelMembershipIds: z.array(z.string().uuid()).min(1).max(10),
+  panelMembershipIds: z.array(z.guid()).min(1).max(10),
   round: z.string().trim().min(1).max(60).default("technical"),
 });
 
@@ -64,7 +64,7 @@ export async function scheduleSession(access: Access, input: z.infer<typeof sche
 }
 
 export const submitScoreSchema = z.object({
-  sessionId: z.string().uuid(),
+  sessionId: z.guid(),
   ratings: z.record(z.string(), z.number().int().min(1).max(5)).refine((value) => Object.keys(value).length > 0, "At least one rating is required."),
   recommendation: z.enum(["hire", "no-hire", "hold"]),
   notes: z.string().trim().max(2000).optional(),
@@ -148,8 +148,8 @@ export async function sessionScores(access: Access, sessionId: string) {
 }
 
 export const createPostingSchema = z.object({
-  jobDescriptionId: z.string().uuid(),
-  requisitionId: z.string().uuid(),
+  jobDescriptionId: z.guid(),
+  requisitionId: z.guid(),
   channels: z.array(z.string().trim().min(1).max(60)).min(1).max(10),
   opensOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   closesOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

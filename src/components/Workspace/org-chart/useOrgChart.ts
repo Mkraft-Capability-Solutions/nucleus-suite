@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getJson, invalidateGetRequest } from "@/lib/client-api";
-import type { OrgChartPayload } from "./data";
+import { withDisplayNames, type OrgChartPayload } from "./data";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 const PATH = "/api/v1/org-chart";
 
@@ -22,10 +23,10 @@ export function useOrgChart() {
       .then((body) => {
         if (cancelled) return;
         const data = (body as { data?: OrgChartPayload } | null)?.data;
-        setState(data && Array.isArray(data.roots) ? { status: "ready", data } : { status: "error", message: "" });
+        setState(data && Array.isArray(data.roots) ? { status: "ready", data: { ...data, roots: withDisplayNames(data.roots) } } : { status: "error", message: "" });
       })
       .catch((error: unknown) => {
-        if (!cancelled) setState({ status: "error", message: error instanceof Error ? error.message : "" });
+        if (!cancelled) setState({ status: "error", message: userErrorMessage(error)});
       });
     return () => {
       cancelled = true;

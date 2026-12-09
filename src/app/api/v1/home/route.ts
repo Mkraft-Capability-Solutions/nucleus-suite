@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { listAnnouncements } from "@/server/engagement/service";
-import { listApplications } from "@/server/talent/service";
+import { countApplicationsByStage, listApplications } from "@/server/talent/service";
 import { listPostings } from "@/server/interviews/service";
 import { listLeaveRequests } from "@/server/leave/service";
 import { listNotifications } from "@/server/notifications/service";
@@ -10,17 +10,24 @@ import { listObligations } from "@/server/compliance/service";
 import { summarizeToday } from "@/server/attendance/service";
 import { capabilityByDepartment } from "@/server/skills/service";
 import { requireAccess } from "@/server/platform/access";
-import { fail, requestIdFrom } from "@/server/platform/http";
+import { fail, HttpError, requestIdFrom } from "@/server/platform/http";
 
 export const dynamic = "force-dynamic";
 
-type Source<T> = { value: T; available: boolean; message?: string };
+type Source<T> = { value: T; available: boolean; reason?: "forbidden" | "error"; message?: string };
 
+/**
+ * One feed of the home summary. A refusal (401/403) is reported as `forbidden`; any other failure as `error`, so the
+ * client never tells a member "not available for your role" when the read failed for another reason.
+ */
 async function source<T>(operation: () => Promise<T>, fallback: T): Promise<Source<T>> {
   try {
     return { value: await operation(), available: true };
-  } catch {
-    return { value: fallback, available: false, message: "Source unavailable for this role or tenant." };
+  } catch (error) {
+    const forbidden = error instanceof HttpError && (error.status === 401 || error.status === 403);
+    return forbidden
+      ? { value: fallback, available: false, reason: "forbidden", message: "Source unavailable for this role." }
+      : { value: fallback, available: false, reason: "error", message: "Source could not be read." };
   }
 }
 
@@ -28,24 +35,25 @@ export async function GET(request: Request) {
   const requestId = requestIdFrom(request.headers);
   try {
     const access = await requireAccess(request);
-    const [workforce, leave, payroll, anomalies, applications, postings, compliance, notifications, announcements, attendance, capability] = await Promise.all([
+    const [workforce, leave, payroll, anomalies, applications, postings, compliance, notifications, announcements, attendance, capability, stageCounts] = await Promise.all([
       source(() => getWorkforceOverview(access), { total: 0, joinerCounts: [], headcount: [], openPositions: 0 }),
       source(() => listLeaveRequests(access, { status: null, page: 1, pageSize: 100 }), { items: [], total: 0 }),
       source(() => listRuns(access, { period: null, page: 1, pageSize: 12 }), { items: [], total: 0 }),
       source(() => listLatestRunAnomalies(access), []),
-      source(() => listApplications(access, { page: 1, pageSize: 100 }), { items: [], total: 0 }),
+      // Only the total is used here; the stage split comes from countApplicationsByStage.
+      source(() => listApplications(access, { page: 1, pageSize: 1 }), { items: [], total: 0 }),
       source(() => listPostings(access, null), []),
       source(() => listObligations(access, null), []),
       source(() => listNotifications(access, true), { items: [], unread: 0 }),
       source(() => listAnnouncements(access, null), []),
       source(() => summarizeToday(access), { date: "", present: 0, halfDay: 0, onLeave: 0, absent: 0, notRecorded: 0, total: 0, percentPresent: null }),
       source(() => capabilityByDepartment(access), []),
+      source(() => countApplicationsByStage(access), {} as Record<string, number>),
     ]);
 
     const runs = payroll.value.items as Array<Record<string, unknown>>;
     const latestRun = runs[0];
     const leaveItems = leave.value.items as Array<Record<string, unknown>>;
-    const applicationItems = applications.value.items as Array<Record<string, unknown>>;
     const postingItems = postings.value as Array<Record<string, unknown>>;
     const complianceItems = compliance.value as Array<Record<string, unknown>>;
     const anomalyItems = anomalies.value as Array<Record<string, unknown>>;
@@ -61,13 +69,14 @@ export async function GET(request: Request) {
     const openPositions = workforce.value.openPositions;
 
     const attention = [
-      ...pendingLeave.slice(0, 4).map((item) => ({ id: String(item.id), domain: "leave", title: "Leave request awaiting decision", detail: `${item.requested_days ?? ""} day(s) · ${item.starts_on ?? ""}`, href: "/leave", status: String(item.status ?? "pending") })),
-      ...openAnomalies.slice(0, 4).map((item) => ({ id: String(item.id), domain: "payroll", title: `Payroll anomaly · ${item.rule_code ?? "review"}`, detail: String(item.severity ?? "Review required"), href: "/payroll", status: String(item.status ?? "open") })),
-      ...dueCompliance.slice(0, 4).map((item) => { const attributes = typeof item.attributes === "object" && item.attributes ? item.attributes as Record<string, unknown> : {}; return { id: String(item.id), domain: "compliance", title: String(attributes.title ?? attributes.code ?? "Compliance obligation"), detail: String(attributes.due_date ?? attributes.due_on ?? attributes.dueDate ?? "Evidence required"), href: "/compliance", status: String(attributes.status ?? "scheduled") }; }),
+      ...pendingLeave.slice(0, 4).map((item) => ({ id: String(item.id), domain: "leave", title: "Leave request awaiting decision", detail: `${item.requested_days ?? ""} day(s) · ${item.starts_on ?? ""}`, href: "/leave", status: String(item.status ?? "pending"), days: Number(item.requested_days ?? 0) || null, date: item.starts_on ? String(item.starts_on).slice(0, 10) : null, subject: [item.first_name, item.last_name].filter(Boolean).join(" ") || null })),
+      ...openAnomalies.slice(0, 4).map((item) => ({ id: String(item.id), domain: "payroll", title: `Payroll anomaly · ${item.rule_code ?? "review"}`, detail: String(item.severity ?? "Review required"), href: "/payroll", status: String(item.status ?? "open"), days: null, date: null, subject: item.rule_code ? String(item.rule_code) : null })),
+      ...dueCompliance.slice(0, 4).map((item) => { const attributes = typeof item.attributes === "object" && item.attributes ? item.attributes as Record<string, unknown> : {}; const due = attributes.due_date ?? attributes.due_on ?? attributes.dueDate; return { id: String(item.id), domain: "compliance", title: String(attributes.title ?? attributes.code ?? "Compliance obligation"), detail: String(due ?? "Evidence required"), href: "/compliance", status: String(attributes.status ?? "scheduled"), days: null, date: due ? String(due).slice(0, 10) : null, subject: attributes.title ? String(attributes.title) : null }; }),
     ].slice(0, 8);
 
-    const sources = { workforce, leave, payroll, applications, postings, compliance, notifications, announcements, anomalies, attendance, capability };
-    const unavailable = Object.entries(sources).filter(([, value]) => !value.available).map(([name, value]) => ({ name, message: value.message ?? "Permission or source unavailable" }));
+    // The pipeline needs both the total and the stage split: either failing makes applications unavailable.
+    const sources = { workforce, leave, payroll, applications: applications.available ? stageCounts : applications, postings, compliance, notifications, announcements, anomalies, attendance, capability };
+    const unavailable = Object.entries(sources).filter(([, value]) => !value.available).map(([name, value]) => ({ name, reason: value.reason ?? "error", message: value.message ?? "Permission or source unavailable" }));
 
     return NextResponse.json({
       data: {
@@ -104,12 +113,8 @@ export async function GET(request: Request) {
           }),
         },
         attention,
-        hiringStages: applicationItems.reduce<Record<string, number>>((totals, item) => {
-          const attributes = typeof item.attributes === "object" && item.attributes ? item.attributes as Record<string, unknown> : {};
-          const stage = String(attributes.stage ?? "applied");
-          totals[stage] = (totals[stage] ?? 0) + 1;
-          return totals;
-        }, {}),
+        // Counted over every application (grouped in the database), not over the first page of the list.
+        hiringStages: stageCounts.value,
         compliance: { total: complianceItems.length, requiringAttention: dueCompliance.length },
         latestPayroll: latestRun ?? null,
         unavailableSources: unavailable,

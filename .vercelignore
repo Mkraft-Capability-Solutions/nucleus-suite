@@ -21,3 +21,10 @@
 # Local compiler output and migration review artifacts
 /build
 /plan
+
+# Test-runner configs import /tests and /e2e, which are not uploaded
+/playwright.config.ts
+/playwright.nucleus.config.ts
+
+# OCR runtime: regenerated from node_modules on install and build (scripts/ocr/copy-ocr-assets.mjs)
+/public/ocr

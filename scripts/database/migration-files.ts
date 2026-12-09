@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
+import { classifyApplied, offendingRows, type JournalFile } from '../../src/server/setup/migration-state';
 /** Fail before connecting when SQL files and the authoritative journal disagree. */
 export function verifyMigrationFiles(folder = './db/migrations') {
     const journal = JSON.parse(readFileSync(`${folder}/meta/_journal.json`, 'utf8')) as { entries: Array<{ idx: number; when: number; tag: string }> };
@@ -11,15 +13,21 @@ export function verifyMigrationFiles(folder = './db/migrations') {
     return expected;
 }
 
-/** Drizzle orders migrations by timestamp; also reject edits to applied SQL. */
+/** Journal entries with the SHA-256 Drizzle records for each file. */
+export function loadJournalFiles(folder = './db/migrations'): JournalFile[] {
+    const journal = JSON.parse(readFileSync(`${folder}/meta/_journal.json`, 'utf8')) as { entries: Array<{ idx: number; when: number; tag: string }> };
+    return journal.entries.map(entry => ({ ...entry, hash: createHash('sha256').update(readFileSync(`${folder}/${entry.tag}.sql`, 'utf8')).digest('hex') }));
+}
+
+/** Drizzle orders migrations by timestamp; also reject edits to applied SQL. Ledger-listed legacy hashes are accepted. */
 export async function verifyAppliedMigrationHashes(
     rows: Array<{ hash: string; created_at: string | number }>,
     folder = './db/migrations',
+    ledgerHashes: ReadonlySet<string> = new Set(),
 ) {
-    const { createHash } = await import('node:crypto');
-    const journal = JSON.parse(readFileSync(`${folder}/meta/_journal.json`, 'utf8')) as { entries: Array<{ when: number; tag: string }> };
-    const expected = new Map(journal.entries.map(entry => [entry.when, createHash('sha256').update(readFileSync(`${folder}/${entry.tag}.sql`, 'utf8')).digest('hex')]));
-    for (const row of rows) {
-        if (expected.get(Number(row.created_at)) !== row.hash) throw new Error('An applied migration is missing or has changed. Restore immutable migration history before continuing.');
+    const bad = offendingRows(classifyApplied(rows, loadJournalFiles(folder), ledgerHashes));
+    if (bad.length) {
+        const detail = bad.map(b => `${b.row.hash.slice(0, 8)}@${b.row.created_at}:${b.kind}${'tag' in b && b.tag ? `(${b.tag})` : ''}`).join(', ');
+        throw new Error(`An applied migration is missing or has changed (${detail}). Run npm run db:doctor, then npm run db:reconcile.`);
     }
 }

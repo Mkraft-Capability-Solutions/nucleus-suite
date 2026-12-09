@@ -1,0 +1,5 @@
+.chart {
+  width: var(--ic-1);
+  height: var(--ic-2);
+  min-height: var(--ic-3);
+}

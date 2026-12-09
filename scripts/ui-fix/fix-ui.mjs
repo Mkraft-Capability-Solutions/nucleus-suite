@@ -45,7 +45,7 @@ function walk(dir, out = []) {
 // ---- tokens: light-mode hex values from the first :root block of globals.css (white excluded:
 // --surface flips to dark in dark mode and would turn white button text dark).
 function loadTokens() {
-  const css = fs.readFileSync(path.join(SRC, "app/(suite)/globals.css"), "utf8");
+  const css = fs.readFileSync(path.join(SRC, "app/(suite)/tokens.css"), "utf8");
   const root = css.slice(css.indexOf(":root"), css.indexOf("}", css.indexOf(":root")));
   const map = new Map();
   for (const m of root.matchAll(/--([a-zA-Z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)) {

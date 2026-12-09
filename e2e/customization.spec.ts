@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-const password = process.env.DEMO_TEST_PASSWORD || '';
+const password = process.env.N_DEFAULT_PASSWORD || '';
 async function login(page: Page, email = 'employee@nucleus.com') {
     await page.goto('/login');
     await page.getByRole('textbox', { name: 'Email Address' }).fill(email);

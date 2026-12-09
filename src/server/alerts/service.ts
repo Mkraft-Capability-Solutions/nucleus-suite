@@ -16,7 +16,7 @@ import { HttpError } from "@/server/platform/http";
 export const listAlertsSchema = z.object({
   severity: z.enum(ALERT_SEVERITIES).nullable().default(null),
   status: z.enum(ALERT_STATUSES).nullable().default(null),
-  company: z.string().uuid().nullable().default(null),
+  company: z.guid().nullable().default(null),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 }).strict();

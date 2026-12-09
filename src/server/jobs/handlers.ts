@@ -14,8 +14,11 @@ export const TASK_TYPES = [
   "leave.coff_expire",
   "leave.year_close",
   "documents.expire",
+  "documents.purge_objects",
   "payroll.calculate_batch",
   "people.apply_movement",
+  "knowledge.sync",
+  "workflow.sla",
 ] as const;
 
 export function isKnownTaskType(type: string): type is (typeof TASK_TYPES)[number] {
@@ -146,8 +149,8 @@ async function documentsExpire(access: Access, payload: Record<string, unknown>)
 }
 
 async function calculateBatch(access: Access, payload: Record<string, unknown>): Promise<{ calculated: number }> {
-  const runId = z.string().uuid().parse(payload.runId);
-  const employeeIds = z.array(z.string().uuid()).min(1).max(200).parse(payload.employeeIds);
+  const runId = z.guid().parse(payload.runId);
+  const employeeIds = z.array(z.guid()).min(1).max(200).parse(payload.employeeIds);
   const result = await calculateRun(access, runId, employeeIds, crypto.randomUUID());
   return { calculated: result.calculated };
 }
@@ -165,9 +168,23 @@ export async function dispatchTask(access: Access, taskType: string, payload: Re
       return yearClose(access, payload);
     case "documents.expire":
       return documentsExpire(access, payload);
+    case "documents.purge_objects": {
+      const { runDocumentPurge } = await import("@/server/documents/purge");
+      return { ...(await runDocumentPurge(access)) };
+    }
     case "payroll.calculate_batch":
       return calculateBatch(access, payload);
     case "people.apply_movement":
       return applyScheduledMovement(access, payload);
+    case "workflow.sla": {
+      const { processSlaTimer } = await import("@/server/modules/workflow/service");
+      const { slaPayloadSchema } = await import("@/server/modules/workflow/schema");
+      return { ...(await processSlaTimer(access, slaPayloadSchema.parse(payload))) };
+    }
+    case "knowledge.sync": {
+      const { syncKnowledge } = await import("@/server/ai/nucleus/knowledge-sync");
+      const { withoutEmbedding, ...summary } = await syncKnowledge({ tenantId: access.tenantId, scope: "tenant" });
+      return { ...summary, withoutEmbedding };
+    }
   }
 }

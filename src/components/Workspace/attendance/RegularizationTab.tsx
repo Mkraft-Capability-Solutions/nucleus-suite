@@ -1,5 +1,6 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import { useState } from "react";
 import { CheckCircle2, Plus, UserCheck, XCircle } from "lucide-react";
 import styles from "../AttendanceView.module.css";
@@ -9,6 +10,7 @@ import { formatDate, type Tr } from "./useAttendanceText";
 import StateNote from "./StateNote";
 import DecisionDialog from "./DecisionDialog";
 import { kindLabel } from "./RegularizationModal";
+import NotAvailable from "@/components/Common/NotAvailable";
 
 type Notify = (title: string, message: string, tone: "success" | "error" | "info") => void;
 type Stage = "supervisor" | "time_office";
@@ -70,11 +72,11 @@ export default function RegularizationTab({ tr, locale, ownEmployeeId, list, onR
     if (row.employeeId !== null && row.employeeId === ownEmployeeId) return <span className={styles.tiny}>{tr("text_own_request", "Your request")}</span>;
     return (
       <div className={styles.inline}>
-        <button type="button" className={`${styles.btnPrimary} ${styles.smallBtn}`} disabled={busyId === row.id} onClick={() => { void decide(row, stage, true); }}
+        <button data-intent="success" type="button" className={`${styles.btnPrimary} ${styles.smallBtn}`} disabled={busyId === row.id} onClick={() => { void decide(row, stage, true); }}
           title={stage === "supervisor" ? tr("title_shift_supervisor_tier_1_approval", "Shift Supervisor Tier 1 Approval") : tr("title_time_office_admin_final_recalculation_ap", "Time Office Admin Final Recalculation Approval")}>
           <CheckCircle2 size={13} aria-hidden="true" />{stage === "supervisor" ? tr("text_supv_approve", "Supv Approve") : tr("text_admin_settle", "Admin Settle")}
         </button>
-        <button type="button" className={`${styles.btnSecondary} ${styles.smallBtn} ${styles.dangerText}`} disabled={busyId === row.id} onClick={() => setRejecting({ row, stage })}>
+        <button data-intent="danger" type="button" className={`${styles.btnSecondary} ${styles.smallBtn} ${styles.dangerText}`} disabled={busyId === row.id} onClick={() => setRejecting({ row, stage })}>
           <XCircle size={13} aria-hidden="true" />{tr("text_reject", "Reject")}
         </button>
       </div>
@@ -107,7 +109,7 @@ export default function RegularizationTab({ tr, locale, ownEmployeeId, list, onR
       {list.status !== "ready" ? <StateNote tr={tr} state={list} onRetry={onReload} /> : rows.length === 0 ? (
         <p className={styles.note}>{list.data.length === 0 ? tr("text_reg_empty", "No regularization requests yet.") : tr("text_reg_no_match", "No request has this status.")}</p>
       ) : (
-        <div className={styles.tableWrapper}>
+        <PagedRows rows={rows}>{(pageRows, pager) => (<><div className={styles.tableWrapper}>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -121,27 +123,35 @@ export default function RegularizationTab({ tr, locale, ownEmployeeId, list, onR
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {pageRows.map((row) => (
                 <tr key={row.id}>
-                  <td><strong>{formatDate(locale, row.date) ?? "—"}</strong><div className={styles.mono}>{formatDate(locale, row.createdAt) ?? ""}</div></td>
-                  <td><div className={styles.segmentValue}>{row.employeeName ?? "—"}</div><div className={styles.mono}>{row.employeeCode ?? ""}</div></td>
+                  <td><strong>{formatDate(locale, row.date) ?? <NotAvailable />}</strong><div className={styles.mono}>{formatDate(locale, row.createdAt) ?? ""}</div></td>
+                  <td><div className={styles.segmentValue}>{row.employeeName ?? <NotAvailable />}</div><div className={styles.mono}>{row.employeeCode ?? ""}</div></td>
                   <td><span className={`${styles.badge} ${styles.badgeBlue}`}>{kindLabel(tr, row.kind)}</span></td>
                   <td className={styles.mono}>
-                    <div>{tr("text_in", "In:")} <strong>{row.claimedIn ?? "—"}</strong></div>
-                    <div>{tr("text_out", "Out:")} <strong>{row.claimedOut ?? "—"}</strong></div>
+                    <div>{tr("text_in", "In:")} <strong>{row.claimedIn ?? <NotAvailable />}</strong></div>
+                    <div>{tr("text_out", "Out:")} <strong>{row.claimedOut ?? <NotAvailable />}</strong></div>
                   </td>
-                  <td className={styles.reasonCell}>{row.reason ?? "—"}{row.remarks && <div className={styles.dangerText}>{row.remarks}</div>}</td>
+                  <td className={styles.reasonCell}>{row.reason ?? <NotAvailable />}{row.remarks && <div className={styles.dangerText}>{row.remarks}</div>}</td>
                   <td><span className={`${styles.badge} ${STATUS_CLASS[row.status] ?? styles.badgeBlue}`}>{FILTERS.includes(row.status as Filter) ? filterLabel(tr, row.status as Filter) : row.status}</span></td>
                   <td className={styles.alignEnd}>{actions(row)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </div>{pager}</>)}</PagedRows>
       )}
 
       <DecisionDialog tr={tr} open={rejecting !== null} minLength={3} title={tr("text_reject_regularization", "Reject regularization")}
-        subject={rejecting ? `${rejecting.row.employeeName ?? "—"} · ${formatDate(locale, rejecting.row.date) ?? "—"}` : ""}
+        subject={rejecting ? (rejecting.stage === "supervisor" ? tr("text_reg_reject_stage_supervisor", "Shift supervisor decision") : tr("text_reg_reject_stage_time_office", "Time-office decision")) : ""}
+        person={rejecting ? { name: rejecting.row.employeeName ?? rejecting.row.employeeCode, meta: [rejecting.row.employeeCode] } : undefined}
+        facts={rejecting ? [
+          { id: "date", label: tr("AttendanceView_text_50", "Date"), value: formatDate(locale, rejecting.row.date) ?? tr("text_not_available", "Not available") },
+          { id: "kind", label: tr("text_exception_category", "Exception Category"), value: kindLabel(tr, rejecting.row.kind) },
+          { id: "claimed", label: tr("text_claimed_punches", "Claimed Punches"), value: rejecting.row.claimedIn || rejecting.row.claimedOut ? tr("text_claimed_range", "{in} – {out}", { in: rejecting.row.claimedIn ?? tr("text_not_available", "Not available"), out: rejecting.row.claimedOut ?? tr("text_not_available", "Not available") }) : tr("text_not_available", "Not available") },
+          { id: "reason", label: tr("text_justification_reason", "Justification Reason"), value: rejecting.row.reason ?? tr("text_not_available", "Not available") },
+        ] : undefined}
+        consequence={tr("text_reg_reject_consequence", "The attendance day keeps its recorded punches; the employee can raise a new regularization.")}
         onClose={() => setRejecting(null)} onConfirm={(remarks) => (rejecting ? decide(rejecting.row, rejecting.stage, false, remarks) : Promise.resolve(null))} />
     </div>
   );

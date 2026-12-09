@@ -1,12 +1,17 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { KeyRound } from "lucide-react";
+import { Briefcase, KeyRound, UserRound } from "lucide-react";
+import { FilledField } from "@/components/Common/FilledField";
+import {
+  ChoiceCards, DialogBody, DialogButton, DialogFrame, DialogGrid, DialogSection, InlineError, KitDialog, PersonChip, Segmented, type FootStatusValue,
+} from "@/components/ui/dialog-kit";
+import { useTranslation } from "@/context/I18nContext";
 import { picklistValues } from "@/lib/picklists";
-import styles from "../AttendanceView.module.css";
-import AttendanceDialog from "./AttendanceDialog";
 import { errorFields, errorMessage, newIdempotencyKey, sendJson, todayIso, type SessionStrip } from "./attendanceApi";
-import type { Tr } from "./useAttendanceText";
+import popup from "./AttendancePopups.module.css";
+import { GatePassSummary, hoursText } from "./GatePassSummary";
+import { formatDate, type Tr } from "./useAttendanceText";
 
 type Notify = (title: string, message: string, tone: "success" | "error" | "info") => void;
 
@@ -14,10 +19,17 @@ type Notify = (title: string, message: string, tone: "success" | "error" | "info
 const SERVER_DURATIONS = [120, 240] as const;
 const PASS_TYPES = picklistValues("PL_GATE_PASS_TYPE");
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const REASON_MIN = 4;
+const REASON_MAX = 300;
 
 type Fields = { passType: string; date: string; fromTime: string; minutes: string; reason: string };
 type Errors = Partial<Record<keyof Fields, string>>;
+const FIELD_ORDER: ReadonlyArray<keyof Fields> = ["passType", "date", "fromTime", "minutes", "reason"];
+const FIELD_ID: Record<keyof Fields, string> = { passType: "gp-passType", date: "gp-date", fromTime: "gp-fromTime", minutes: "gp-minutes", reason: "gp-reason" };
 
+const blank = (): Fields => ({ passType: "personal", date: todayIso(), fromTime: "", minutes: "", reason: "" });
+
+/** Request a gate pass (form popup): the pass type as cards, when and how long, the reason, beside a live allowance summary. */
 export default function GatePassModal({ tr, open, employeeId, employeeName, allowance, onClose, onSaved, notify }: {
   tr: Tr;
   open: boolean;
@@ -28,8 +40,10 @@ export default function GatePassModal({ tr, open, employeeId, employeeName, allo
   onSaved: () => void;
   notify: Notify;
 }) {
-  const [fields, setFields] = useState<Fields>({ passType: "personal", date: todayIso(), fromTime: "", minutes: "", reason: "" });
+  const { locale } = useTranslation();
+  const [fields, setFields] = useState<Fields>(blank);
   const [errors, setErrors] = useState<Errors>({});
+  const [attempted, setAttempted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const keyRef = useRef<string | null>(null);
@@ -50,16 +64,21 @@ export default function GatePassModal({ tr, open, employeeId, employeeName, allo
     if (fields.fromTime && !CLOCK.test(fields.fromTime)) next.fromTime = tr("text_err_clock", "Use the 24-hour HH:MM format.");
     if (!durations.includes(Number(fields.minutes) as (typeof SERVER_DURATIONS)[number])) next.minutes = tr("text_err_duration", "Choose 2 hours or 4 hours.");
     const reason = fields.reason.trim();
-    if (reason.length < 4 || reason.length > 300) next.reason = tr("text_err_reason_4", "Give a reason of 4 to 300 characters.");
+    if (reason.length < REASON_MIN || reason.length > REASON_MAX) next.reason = tr("text_err_reason_4", "Give a reason of 4 to 300 characters.");
     return next;
   };
+  const live = validate();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (busy) return;
-    const found = validate();
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    setAttempted(true);
+    setErrors(live);
+    const first = FIELD_ORDER.find((name) => live[name]);
+    if (first) {
+      (document.getElementById(FIELD_ID[first]) ?? document.querySelector<HTMLInputElement>(`input[name="${FIELD_ID[first]}"]`))?.focus();
+      return;
+    }
     keyRef.current ??= newIdempotencyKey();
     setBusy(true);
     setServerError(null);
@@ -70,79 +89,67 @@ export default function GatePassModal({ tr, open, employeeId, employeeName, allo
       }, keyRef.current, tr("text_gp_failed", "The gate pass could not be requested."));
       keyRef.current = null;
       notify(tr("text_gp_requested_title", "Gate pass requested"), tr("text_gp_requested", "Your request is waiting for approval."), "success");
-      setFields({ passType: "personal", date: todayIso(), fromTime: "", minutes: "", reason: "" });
+      setFields(blank());
+      setAttempted(false);
       onSaved();
       onClose();
     } catch (error) {
-      const fieldErrors = errorFields(error);
-      setErrors((current) => ({ ...current, ...fieldErrors }));
+      setErrors((current) => ({ ...current, ...errorFields(error) }));
       setServerError(errorMessage(error, tr("text_gp_failed", "The gate pass could not be requested.")));
     } finally {
       setBusy(false);
     }
   };
 
-  const describe = (name: keyof Fields) => (errors[name] ? `gp-${name}-error` : undefined);
+  const minutes = Number(fields.minutes) || 0;
+  const official = fields.passType === "official";
+  const typeLabel = official ? tr("text_pass_type_official", "Official duty") : tr("text_pass_type_personal", "Personal");
+  const status: FootStatusValue = serverError
+    ? { tone: "failed", text: serverError }
+    : attempted && Object.keys(live).length > 0
+      ? { tone: "block", text: tr("text_form_fix_fields", "Fix the highlighted fields to continue.") }
+      : Object.keys(live).length > 0
+        ? { tone: "idle", text: tr("text_gp_foot_idle", "Choose the pass type, date and duration, and give a reason.") }
+        : { tone: "ready", text: tr("text_gp_foot_ready", "Submitting requests a gate pass of {duration} ({type}) on {date}; it then waits for approval.", { duration: hoursText(locale, minutes), type: typeLabel, date: formatDate(locale, fields.date) ?? fields.date }) };
 
   return (
-    <AttendanceDialog open={open} onClose={onClose} busy={busy} titleId="gate-pass-title" title={tr("AttendanceView_text_113", "Request Gate Pass")}
-      icon={<KeyRound size={20} color="var(--signal)" aria-hidden="true" />} closeLabel={tr("text_close", "Close")}>
-      <div className={styles.contextBox}>
-        <div>{tr("text_employee_label", "Employee:")} <strong>{employeeName}</strong></div>
-        {allowance && (
-          <div>
-            {allowance.ceilingMinutes !== null
-              ? tr("text_gp_usage_ceiling", "Used {used} of {limit} minutes this month", { used: allowance.usedMinutes, limit: allowance.ceilingMinutes })
-              : tr("text_gp_usage", "Used {used} minutes this month", { used: allowance.usedMinutes })}
-            {" · "}
-            {allowance.requestLimit !== null
-              ? tr("text_gp_requests_ceiling", "{used} of {limit} requests", { used: allowance.usedRequests, limit: allowance.requestLimit })
-              : tr("text_gp_requests", "{used} requests", { used: allowance.usedRequests })}
-          </div>
-        )}
-      </div>
-      <form className={styles.form} onSubmit={submit} noValidate>
-        <div className={styles.fieldRow}>
-          <label htmlFor="gp-passType">{tr("AttendanceView_text_121", "Pass Type")} <span className={styles.required}>*</span></label>
-          <select id="gp-passType" value={fields.passType} onChange={(event) => set("passType", event.target.value)} aria-required="true" aria-invalid={Boolean(errors.passType) || undefined} aria-describedby={describe("passType")}>
-            {PASS_TYPES.map((value) => (
-              <option key={value} value={value}>{value === "official" ? tr("text_pass_official", "Official duty / client site visit") : tr("text_pass_personal", "Personal permission (counts against the monthly allowance)")}</option>
-            ))}
-          </select>
-          {errors.passType && <span id="gp-passType-error" className={styles.fieldError}>{errors.passType}</span>}
-        </div>
-        <div className={styles.twoCol}>
-          <div className={styles.fieldRow}>
-            <label htmlFor="gp-date">{tr("AttendanceView_text_50", "Date")} <span className={styles.required}>*</span></label>
-            <input id="gp-date" type="date" value={fields.date} onChange={(event) => set("date", event.target.value)} aria-required="true" aria-invalid={Boolean(errors.date) || undefined} aria-describedby={describe("date")} />
-            {errors.date && <span id="gp-date-error" className={styles.fieldError}>{errors.date}</span>}
-          </div>
-          <div className={styles.fieldRow}>
-            <label htmlFor="gp-fromTime">{tr("text_from_time_optional", "Leaving at (optional)")}</label>
-            <input id="gp-fromTime" type="time" value={fields.fromTime} onChange={(event) => set("fromTime", event.target.value)} aria-invalid={Boolean(errors.fromTime) || undefined} aria-describedby={describe("fromTime")} />
-            {errors.fromTime && <span id="gp-fromTime-error" className={styles.fieldError}>{errors.fromTime}</span>}
-          </div>
-        </div>
-        <div className={styles.fieldRow}>
-          <label htmlFor="gp-minutes">{tr("AttendanceView_text_124", "Duration (Minutes)")} <span className={styles.required}>*</span></label>
-          <select id="gp-minutes" value={fields.minutes} onChange={(event) => set("minutes", event.target.value)} aria-required="true" aria-invalid={Boolean(errors.minutes) || undefined} aria-describedby={describe("minutes")}>
-            <option value="">{tr("text_--_select_duration_--", "-- Select Duration --")}</option>
-            {durations.map((minutes) => <option key={minutes} value={minutes}>{tr("text_duration_hours", "{hours} hours ({minutes} minutes)", { hours: minutes / 60, minutes })}</option>)}
-          </select>
-          {errors.minutes && <span id="gp-minutes-error" className={styles.fieldError}>{errors.minutes}</span>}
-        </div>
-        <div className={styles.fieldRow}>
-          <label htmlFor="gp-reason">{tr("AttendanceView_text_131", "Reason / Purpose")} <span className={styles.required}>*</span></label>
-          <textarea id="gp-reason" className={styles.textarea} value={fields.reason} maxLength={300} onChange={(event) => set("reason", event.target.value)}
-            placeholder={tr("AttendanceView_placeholder_132", "Enter business reason or emergency justification...")} aria-required="true" aria-invalid={Boolean(errors.reason) || undefined} aria-describedby={describe("reason")} />
-          {errors.reason && <span id="gp-reason-error" className={styles.fieldError}>{errors.reason}</span>}
-        </div>
-        {serverError && <div className={styles.errorNote} role="alert">{serverError}</div>}
-        <div className={styles.formActions}>
-          <button type="button" className={styles.btnSecondary} onClick={onClose} disabled={busy}>{tr("text_cancel", "Cancel")}</button>
-          <button type="submit" className={styles.btnPrimary} disabled={busy}>{busy ? tr("text_saving", "Saving…") : tr("AttendanceView_text_134", "Submit Request")}</button>
-        </div>
-      </form>
-    </AttendanceDialog>
+    <KitDialog archetype="form" open={open} onClose={onClose} busy={busy} labelledBy="gate-pass-title">
+      <DialogFrame titleId="gate-pass-title" title={tr("AttendanceView_text_113", "Request Gate Pass")} subtitle={tr("text_gp_subtitle", "Leave the premises during your shift with approval.")}
+        icon={KeyRound} onSubmit={(event) => void submit(event)} onClose={onClose} closeLabel={tr("text_close", "Close")} closeDisabled={busy}
+        headerExtra={<PersonChip label={tr("text_employee_label", "Employee:")} name={employeeName} locale={locale} />}
+        status={status}
+        actions={(
+          <>
+            <DialogButton onClick={onClose} disabled={busy}>{tr("text_cancel", "Cancel")}</DialogButton>
+            <DialogButton type="submit" variant="primary" intent="success" busy={busy}>{busy ? tr("text_saving", "Saving…") : tr("AttendanceView_text_134", "Submit Request")}</DialogButton>
+          </>
+        )}>
+        <DialogBody asideLabel={tr("text_gp_summary", "Gate pass summary")}
+          aside={<GatePassSummary tr={tr} locale={locale} employeeName={employeeName} passType={fields.passType} date={fields.date} fromTime={fields.fromTime} minutes={minutes} reasonLength={fields.reason.trim().length} allowance={allowance} />}>
+          {serverError ? <InlineError message={serverError} /> : null}
+          <DialogSection id="gp-type-head" step={1} done={!live.passType} title={tr("AttendanceView_text_121", "Pass Type")}>
+            <ChoiceCards<string> name="gp-passType" labelledBy="gp-type-head" firstId="gp-passType" value={fields.passType} onChange={(value) => set("passType", value)} invalid={Boolean(errors.passType)}
+              options={PASS_TYPES.map((value) => value === "official"
+                ? { value, label: tr("text_pass_type_official", "Official duty"), description: tr("text_pass_official", "Official duty / client site visit"), icon: Briefcase, tone: "info" as const }
+                : { value, label: tr("text_pass_type_personal", "Personal"), description: tr("text_pass_personal", "Personal permission (counts against the monthly allowance)"), icon: UserRound, tone: "warn" as const })} />
+            {errors.passType ? <InlineError message={errors.passType} /> : null}
+          </DialogSection>
+          <DialogSection id="gp-when-head" step={2} done={!live.date && !live.fromTime && !live.minutes} title={tr("text_gp_when", "When and how long")}>
+            <DialogGrid columns={3}>
+              <FilledField id="gp-date" type="date" required label={tr("AttendanceView_text_50", "Date")} value={fields.date} onChange={(event) => set("date", event.target.value)} error={errors.date} />
+              <FilledField id="gp-fromTime" type="time" label={tr("text_from_time_optional", "Leaving at (optional)")} value={fields.fromTime} onChange={(event) => set("fromTime", event.target.value)} error={errors.fromTime} />
+              <Segmented name="gp-minutes" legend={tr("text_gp_duration", "Duration")} value={fields.minutes} onChange={(value) => set("minutes", value)}
+                options={durations.map((value) => ({ value: String(value), label: hoursText(locale, value) }))} />
+            </DialogGrid>
+            {errors.minutes ? <InlineError message={errors.minutes} /> : null}
+          </DialogSection>
+          <DialogSection id="gp-reason-head" step={3} done={!live.reason} title={tr("AttendanceView_text_131", "Reason / Purpose")} grow>
+            <FilledField as="textarea" id="gp-reason" className={popup.grow} required label={tr("AttendanceView_text_131", "Reason / Purpose")} value={fields.reason} maxLength={REASON_MAX}
+              onChange={(event) => set("reason", event.target.value)} error={errors.reason}
+              hint={tr("AttendanceView_placeholder_132", "Enter business reason or emergency justification...")} />
+          </DialogSection>
+        </DialogBody>
+      </DialogFrame>
+    </KitDialog>
   );
 }

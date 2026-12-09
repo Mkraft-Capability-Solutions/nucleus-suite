@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Hash, MessageSquare, Send, X } from "lucide-react";
 import styles from "./ChatPanel.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 import { useT } from "./engagement-client";
 
 /**
@@ -64,8 +65,7 @@ export default function ChatPanel({ onClose }: { onClose: () => void }) {
       </div>
 
       <form className={styles.inputArea} onSubmit={(event) => event.preventDefault()}>
-        <label className={styles.srOnly} htmlFor="chat-panel-input">{t(`${NS}.text_message_label`, "Message")}</label>
-        <input id="chat-panel-input" type="text" className={styles.chatInput} disabled placeholder={t(`${NS}.text_input_disabled`, "Messaging is not available")} title={reason} />
+        <FilledField id="chat-panel-input" type="text" compact className={styles.chatField} label={t(`${NS}.text_message_label`, "Message")} hint={t(`${NS}.text_input_disabled`, "Messaging is not available")} disabled title={reason} />
         <button type="submit" className={styles.sendBtn} disabled aria-label={t(`${NS}.text_send`, "Send message")} title={reason}>
           <Send size={15} aria-hidden="true" />
         </button>

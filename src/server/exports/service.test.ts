@@ -12,3 +12,13 @@ describe("exports schemas", () => {
     expect(createExportSchema.safeParse({ resource: "employees", format: "csv", period: "Sep" }).success).toBe(false);
   });
 });
+
+describe("export CSV", () => {
+  it("neutralises formula prefixes in text and keeps numbers numeric", async () => {
+    const { toCsv } = await import("@/server/exports/service");
+    const csv = toCsv([{ name: "=HYPERLINK(\"x\")", note: "+cmd", amount: -125, plain: "Asha, HR" }]);
+    const [header, row] = csv.split("\r\n");
+    expect(header).toBe('"name","note","amount","plain"');
+    expect(row).toBe('"\'=HYPERLINK(""x"")","\'+cmd",-125,"Asha, HR"');
+  });
+});

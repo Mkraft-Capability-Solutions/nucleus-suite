@@ -9,6 +9,10 @@ export type PersonItem = {
   designation: string | null;
   department: string | null;
   location: string | null;
+  /** Names resolved from the tenant's masters; the code fields above stay for filters and forms. */
+  designationName?: string | null;
+  departmentName?: string | null;
+  locationName?: string | null;
   status: string;
   metadata?: Record<string, unknown> | null;
 };
@@ -36,9 +40,9 @@ export function toMember(p: PersonItem): Member {
     code: p.employeeCode,
     name: [p.firstName, p.lastName].filter(Boolean).join(" ").trim() || p.employeeCode,
     email: text(p.workEmail),
-    role: text(p.designation),
-    dept: text(p.department),
-    location: text(p.location),
+    role: text(p.designationName) ?? text(p.designation),
+    dept: text(p.departmentName) ?? text(p.department),
+    location: text(p.locationName) ?? text(p.location),
     shift: text(meta.shift) ?? text(meta.shiftName),
     skills,
   };

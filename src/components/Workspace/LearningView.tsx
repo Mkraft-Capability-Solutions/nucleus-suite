@@ -1,5 +1,6 @@
 "use client";
 
+import { NavPageTitle } from "@/lib/nav-page-title";
 import { useRef, useState } from "react";
 import AutoAwesomeOutlined from "@mui/icons-material/AutoAwesomeOutlined";
 import OpenInNewOutlined from "@mui/icons-material/OpenInNewOutlined";
@@ -12,6 +13,7 @@ import { useApiResource } from "./workspace-views/api";
 import CourseCard, { NS } from "./learning-view/CourseCard";
 import type { LearningItem, LearningQueue } from "./learning-view/types";
 import styles from "./LearningView.module.css";
+import iconSize from "@/styles/icon-size.module.css";
 
 type Props = { onNavigate?: (tab: string, sub?: string, consoleId?: string) => void; onSelectConsole?: (id: string) => void };
 type Toast = (title: string, message: string, type?: string) => void;
@@ -44,7 +46,7 @@ export default function LearningView({ onNavigate, onSelectConsole }: Props) {
     <div className={styles.container}>
       <div className={styles.headerRow}>
         <div className={styles.titleBlock}>
-          <h2>{t(`${NS}.title`, "Learning & Development (L&D)")}</h2>
+          <h2><NavPageTitle fallback={t(`${NS}.title`, "Learning & Development (L&D)")} /></h2>
           <p>{t(`${NS}.subtitle`, "Your assigned courses, learning paths, completions and certifications.")}</p>
         </div>
         <div className={styles.actions}>
@@ -57,7 +59,7 @@ export default function LearningView({ onNavigate, onSelectConsole }: Props) {
                 onNavigate?.("dashboard", "dashboard", "s9");
               }}
             >
-              <AutoAwesomeOutlined sx={{ fontSize: 15 }} />
+              <AutoAwesomeOutlined className={iconSize.s15} />
               {t(`${NS}.capability_console`, "Capability console")}
             </button>
           )}
@@ -66,11 +68,11 @@ export default function LearningView({ onNavigate, onSelectConsole }: Props) {
             className={styles.btnSecondary}
             onClick={() => showToast?.(t(`${NS}.marketplace_title`, "Content marketplace"), t(`${NS}.marketplace_unavailable`, "No external content provider is connected for this tenant."), "info")}
           >
-            <OpenInNewOutlined sx={{ fontSize: 16 }} />
+            <OpenInNewOutlined className={iconSize.s16} />
             {t(`${NS}.marketplace`, "Content marketplace")}
           </button>
           <button type="button" className={styles.btnPrimary} onClick={() => launchAction("learningPath")}>
-            <AutoAwesomeOutlined sx={{ fontSize: 16 }} />
+            <AutoAwesomeOutlined className={iconSize.s16} />
             {t(`${NS}.assign_path`, "Assign learning path")}
           </button>
         </div>
@@ -96,7 +98,7 @@ export default function LearningView({ onNavigate, onSelectConsole }: Props) {
           )}
           <div className={styles.card}>
             <h3 className={styles.sectionTitle}>
-              <WorkspacePremiumOutlined sx={{ fontSize: 20 }} />
+              <WorkspacePremiumOutlined className={iconSize.s20} />
               {t(`${NS}.impact_title`, "L&D impact")}
             </h3>
             <p className={styles.muted}>

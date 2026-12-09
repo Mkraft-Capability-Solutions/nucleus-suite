@@ -7,7 +7,7 @@
  * Description : "nucleus" catalog, English source of truth for the /nucleus page (Nucleus HRMS landing).
  * =============================================================================
  */
-export default {
+const catalog = {
   meta: {
     title: 'Nucleus HRMS | AI-native HR by MultipliersKraft',
     description: 'Nucleus connects hiring, onboarding, attendance, payroll, performance, learning and engagement in one intelligent core, with Nucleus AI and Volt voice. Book a live demo.',
@@ -548,6 +548,7 @@ export default {
     company: 'Company',
     companyPlaceholder: 'Company name',
     employees: 'Employees',
+    teamSizes: { upTo50: '1–50', upTo200: '51–200', upTo500: '201–500', over500: '500+' },
     focus: 'What should we focus on?',
     focusAreas: { full: 'Full HR lifecycle', attendance: 'Attendance, leave and payroll', performance: 'Performance and engagement', volt: 'Volt early access' },
     back: 'Back',
@@ -613,3 +614,5 @@ export default {
     skip: 'Skip to content',
   },
 };
+
+export default catalog;

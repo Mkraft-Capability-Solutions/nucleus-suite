@@ -9,6 +9,7 @@ import { AccessSummary } from "./RolePreview";
 import { cardName, pageName, sourceLabel } from "./uiLabels";
 import { useTranslation } from "@/context/I18nContext";
 import styles from "./Admin.module.css";
+import { FilledField } from "@/components/Common/FilledField";
 
 const NS = "components.Workspace.MemberAccessDetail";
 
@@ -93,7 +94,7 @@ export default function MemberAccessDetail({ memberId, onChanged }: { memberId: 
           <span className={styles.itemTitle}>{name}</span>
           <span className={styles.itemDesc}>
             {sourceLabel(t, entry.source)}
-            {override ? ` · ${t(`${NS}.text_until`, "until {date}", { date: formatDate(override.expiresAt, locale) })}` : ""}
+            {override ? ` · ${t(`${NS}.text_until`, "until {date}", { date: formatDate(override.expiresAt, locale) ?? t("common.not_available", "Not available") })}` : ""}
           </span>
           {override && (
             <button type="button" className={styles.btnGhost} disabled={busy} onClick={() => void clearOverrides([{ type, key: entry.key }], t(`${NS}.toast_reverted`, "{item} follows the role again for {name}.", { item: name, name: member.name }))}>
@@ -143,36 +144,23 @@ export default function MemberAccessDetail({ memberId, onChanged }: { memberId: 
       {preview && <AccessSummary t={t} access={detail.access} permissions={detail.permissions} />}
 
       <fieldset className={styles.formGrid} disabled={busy || detail.superAdmin}>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${formId}-reason`}>{t(`${NS}.text_reason`, "Reason for the change")}<span className={styles.required} aria-hidden="true">*</span></label>
-          <input id={`${formId}-reason`} className={`${styles.input} ${errors.reason ? styles.inputInvalid : ""}`} value={reason} maxLength={500}
-            aria-required="true" aria-invalid={Boolean(errors.reason)} aria-describedby={`${formId}-reason-help`} onChange={(event) => setReason(event.target.value)} />
-          <span id={`${formId}-reason-help`} className={errors.reason ? styles.fieldError : styles.help}>
-            {errors.reason ? t(`${NS}.err_reason`, "Give a reason of at least 3 characters.") : t(`${NS}.help_reason`, "Recorded in the audit trail with every change.")}
-          </span>
-        </div>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${formId}-expiry`}>{t(`${NS}.text_expiry`, "Overrides expire on")}<span className={styles.required} aria-hidden="true">*</span></label>
-          <input id={`${formId}-expiry`} type="date" className={`${styles.input} ${errors.expiresOn ? styles.inputInvalid : ""}`} value={expiresOn} min={daysAhead(1)} max={daysAhead(366)}
-            aria-required="true" aria-invalid={Boolean(errors.expiresOn)} aria-describedby={`${formId}-expiry-help`} onChange={(event) => setExpiresOn(event.target.value)} />
-          <span id={`${formId}-expiry-help`} className={errors.expiresOn ? styles.fieldError : styles.help}>
-            {errors.expiresOn ? t(`${NS}.err_expiry`, "Choose a future date within one year.") : t(`${NS}.help_expiry`, "After this date the member falls back to their roles.")}
-          </span>
-        </div>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${formId}-scope`}><Building2 size={13} aria-hidden="true" /> {t(`${NS}.text_scope`, "Record data scope")}</label>
-          <select id={`${formId}-scope`} className={styles.select} disabled value="roles">
-            <option value="roles">{t(`${NS}.text_scope_roles`, "Set by the member's role scopes")}</option>
-          </select>
-          <span className={styles.help}>{t(`${NS}.help_scope`, "Record-level scope (organisation, department, team, self) comes from scoped role grants in Access Scopes; it is not set per person here.")}</span>
-        </div>
+        <FilledField id={`${formId}-reason`} required label={t(`${NS}.text_reason`, "Reason for the change")} value={reason} maxLength={500}
+          error={errors.reason ? t(`${NS}.err_reason`, "Give a reason of at least 3 characters.") : undefined} hint={t(`${NS}.help_reason`, "Recorded in the audit trail with every change.")}
+          onChange={(event) => setReason(event.target.value)} />
+        <FilledField id={`${formId}-expiry`} type="date" required label={t(`${NS}.text_expiry`, "Overrides expire on")} value={expiresOn} min={daysAhead(1)} max={daysAhead(366)}
+          error={errors.expiresOn ? t(`${NS}.err_expiry`, "Choose a future date within one year.") : undefined} hint={t(`${NS}.help_expiry`, "After this date the member falls back to their roles.")}
+          onChange={(event) => setExpiresOn(event.target.value)} />
+        <FilledField as="select" id={`${formId}-scope`} label={<><Building2 size={13} aria-hidden="true" /> {t(`${NS}.text_scope`, "Record data scope")}</>} disabled value="roles"
+          hint={t(`${NS}.help_scope`, "Record-level scope (organisation, department, team, self) comes from scoped role grants in Access Scopes; it is not set per person here.")}>
+          <option value="roles">{t(`${NS}.text_scope_roles`, "Set by the member's role scopes")}</option>
+        </FilledField>
       </fieldset>
 
       <div className={styles.row}>
-        <button type="button" className={styles.btnPrimary} disabled={busy || detail.superAdmin} onClick={() => void setOverrides(all("allow"), t(`${NS}.toast_all`, "All pages and cards granted to {name}.", { name: member.name }))}>
+        <button data-intent="warning" type="button" className={styles.btnPrimary} disabled={busy || detail.superAdmin} onClick={() => void setOverrides(all("allow"), t(`${NS}.toast_all`, "All pages and cards granted to {name}.", { name: member.name }))}>
           <Unlock size={15} aria-hidden="true" />{t(`${NS}.text_grant_all`, "Grant all pages and cards")}
         </button>
-        <button type="button" className={styles.btnSecondary} disabled={busy || detail.superAdmin} onClick={() => void setOverrides(all("deny"), t(`${NS}.toast_restricted`, "{name} is restricted to self-service settings.", { name: member.name }))}>
+        <button data-intent="warning" type="button" className={styles.btnSecondary} disabled={busy || detail.superAdmin} onClick={() => void setOverrides(all("deny"), t(`${NS}.toast_restricted`, "{name} is restricted to self-service settings.", { name: member.name }))}>
           <UserMinus size={15} aria-hidden="true" />{t(`${NS}.text_restrict`, "Restrict to self-service")}
         </button>
         {detail.overrides.length > 0 && (

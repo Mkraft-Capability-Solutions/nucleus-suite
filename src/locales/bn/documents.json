@@ -1,0 +1,139 @@
+{
+  "payslip": {
+    "title": "{period}-এর বেতন স্লিপ",
+    "employeeName": "কর্মীর নাম",
+    "employeeCode": "কর্মী কোড",
+    "designation": "পদবি",
+    "department": "বিভাগ",
+    "location": "অবস্থান",
+    "joiningDate": "যোগদানের তারিখ",
+    "bankAccount": "ব্যাংক অ্যাকাউন্ট",
+    "pan": "PAN",
+    "uan": "UAN",
+    "esiNumber": "ESI নম্বর",
+    "payDays": "বেতনের দিন",
+    "lopDays": "বেতন কর্তনের দিন",
+    "earnings": "আয়",
+    "deductions": "কর্তন",
+    "description": "বিবরণ",
+    "amount": "পরিমাণ",
+    "grossEarnings": "মোট আয়",
+    "totalDeductions": "মোট কর্তন",
+    "netPay": "নিট বেতন",
+    "netPayInWords": "নিট বেতন কথায়",
+    "employerContributions": "নিয়োগকর্তার অবদান",
+    "notRecorded": "-",
+    "systemGenerated": "এটি সিস্টেম-উৎপন্ন বেতন স্লিপ এবং এতে স্বাক্ষরের প্রয়োজন নেই।",
+    "generatedOn": "{date} তারিখে তৈরি",
+    "documentRef": "নথি {ref}",
+    "cin": "CIN",
+    "pf": "PF কোড",
+    "esi": "ESI কোড",
+    "gstin": "GSTIN",
+    "pan_company": "PAN",
+    "tan": "TAN",
+    "pt": "PT নিবন্ধন"
+  },
+  "letter": {
+    "date": "তারিখ",
+    "reference": "সূত্র",
+    "to": "To",
+    "subject": "বিষয়",
+    "dear": "প্রিয় {name},",
+    "closing": "বিনীত,",
+    "forCompany": "{company}-এর পক্ষে",
+    "authorisedSignatory": "অনুমোদিত স্বাক্ষরকারী",
+    "registeredOffice": "নিবন্ধিত কার্যালয়",
+    "cin": "CIN",
+    "page": "পৃষ্ঠা {page} / {total}",
+    "generatedOn": "{date} তারিখে তৈরি"
+  },
+  "words": {
+    "and": "and",
+    "only": "only",
+    "zero": "Zero",
+    "ones": [
+      "",
+      "One",
+      "Two",
+      "Three",
+      "Four",
+      "Five",
+      "Six",
+      "Seven",
+      "Eight",
+      "Nine",
+      "Ten",
+      "Eleven",
+      "Twelve",
+      "Thirteen",
+      "Fourteen",
+      "Fifteen",
+      "Sixteen",
+      "Seventeen",
+      "Eighteen",
+      "Nineteen"
+    ],
+    "tens": [
+      "",
+      "",
+      "Twenty",
+      "Thirty",
+      "Forty",
+      "Fifty",
+      "Sixty",
+      "Seventy",
+      "Eighty",
+      "Ninety"
+    ],
+    "hundred": "Hundred",
+    "thousand": "Thousand",
+    "lakh": "Lakh",
+    "crore": "Crore",
+    "million": "Million",
+    "billion": "Billion",
+    "currency": {
+      "INR": {
+        "major": "Rupees",
+        "minor": "Paise"
+      },
+      "USD": {
+        "major": "US Dollars",
+        "minor": "Cents"
+      },
+      "EUR": {
+        "major": "Euro",
+        "minor": "Cents"
+      },
+      "GBP": {
+        "major": "Pounds",
+        "minor": "Pence"
+      },
+      "SGD": {
+        "major": "Singapore Dollars",
+        "minor": "Cents"
+      },
+      "AED": {
+        "major": "Dirhams",
+        "minor": "Fils"
+      },
+      "AUD": {
+        "major": "Australian Dollars",
+        "minor": "Cents"
+      },
+      "CAD": {
+        "major": "Canadian Dollars",
+        "minor": "Cents"
+      }
+    }
+  },
+  "policy": {
+    "version": "সংস্করণ {version}",
+    "effectiveFrom": "কার্যকর তারিখ",
+    "status": "অবস্থা",
+    "owner": "নীতির মালিক",
+    "reference": "সূত্র",
+    "coverNote": "এই নীতি {company} কর্তৃক জারি করা হয়েছে এবং কোম্পানির সকল কর্মীর জন্য প্রযোজ্য। মানবসম্পদ বিভাগের কাছে থাকা কপিটিই নিয়ন্ত্রিত কপি।",
+    "active": "কার্যকর"
+  }
+}

@@ -630,9 +630,10 @@ export async function buildEmployeeHome(
           {
             name: `${employee.first_name ?? ""} ${employee.last_name ?? ""}`.trim() || employee.employee_code,
             employeeCode: employee.employee_code,
-            designation: employee.designation,
-            department: employee.department,
-            location: employee.location,
+            // Names from the tenant's masters (getEmployee resolves them); codes are never shown.
+            designation: employee.designation_name ?? employee.designation,
+            department: employee.department_name ?? employee.department,
+            location: employee.location_name ?? employee.location,
           },
           "employees",
         )

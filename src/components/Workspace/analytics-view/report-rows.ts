@@ -33,7 +33,7 @@ export function buildReportRows(data: WorkforceInsightsPayload, metric: ReportMe
     if (section.available) render(section.value);
     else push(t(`${NS}.text_section_unavailable`, "Not available"), f.reason(section.reason), "");
   };
-  const maybe = (value: number | null, render: (v: number) => string) => (value === null ? "—" : render(value));
+  const maybe = (value: number | null, render: (v: number) => string) => (value === null ? t("common.not_available", "Not available") : render(value));
 
   switch (metric) {
     case "headcount":
@@ -62,7 +62,7 @@ export function buildReportRows(data: WorkforceInsightsPayload, metric: ReportMe
         push(t(`${NS}.text_unplanned_absenteeism_rate`, "Unplanned Absenteeism Rate"), maybe(w.absenteeism, f.pct), basis);
         push(t(`${NS}.text_avg_overtime_per_employee_period`, "Avg Overtime per Employee (period)"), maybe(w.avgOvertimeHoursPerEmployee, (v) => f.number(v, 1)), basis);
         for (const site of w.sites) {
-          push(t(`${NS}.text_site_utilization`, "Utilization · {site}", { site: site.location || "—" }), maybe(site.utilization, f.pct),
+          push(t(`${NS}.text_site_utilization`, "Utilization · {site}", { site: site.location || t("common.not_available", "Not available") }), maybe(site.utilization, f.pct),
             t(`${NS}.basis_site_ot`, "{hours} OT hours", { hours: f.number(site.overtimeHours, 1) }));
         }
       });

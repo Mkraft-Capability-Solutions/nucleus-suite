@@ -5,6 +5,7 @@ import { fail, HttpError, requestIdFrom, requireIdempotencyKey } from "@/server/
 import { issueDetails, runIdempotent } from "@/server/leave/idempotent-write";
 import { resolveEmployee } from "@/server/leave/workspace";
 import { getBalances, accrualCreditSchema, recordAccrualCredit } from "@/server/leave/service";
+import { employeeOrSelf } from "@/server/platform/query-defaults";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +13,8 @@ export async function GET(request: Request) {
   const requestId = requestIdFrom(request.headers);
   try {
     const access = await requireAccess(request);
-    const employeeId = new URL(request.url).searchParams.get("employeeId");
-    if (!z.string().uuid().safeParse(employeeId).success) {
+    const employeeId = employeeOrSelf(access, new URL(request.url).searchParams.get("employeeId"));
+    if (!z.guid().safeParse(employeeId).success) {
       throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "A valid employeeId is required." });
     }
     const balances = await getBalances(access, employeeId as string);

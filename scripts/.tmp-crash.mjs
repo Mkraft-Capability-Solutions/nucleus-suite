@@ -1,0 +1,10 @@
+import { chromium } from "@playwright/test";
+const mode = process.argv[2];
+const b = await chromium.launch(); const ctx = await b.newContext({ storageState: "reports/.auth/superadmin.json" });
+if (mode === "wakeoff") await ctx.addInitScript(() => { try { localStorage.setItem("nucleus_wake_word", "off"); } catch {} });
+if (mode === "nosr") await ctx.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; });
+const p = await ctx.newPage(); let crashed = false; p.on("crash", () => { crashed = true; });
+await p.goto("http://localhost:9000/workspace", { waitUntil: "domcontentloaded" }).catch(() => {});
+await p.waitForTimeout(15000).catch(() => {});
+console.log(mode, crashed ? "CRASH" : "no crash");
+await b.close();

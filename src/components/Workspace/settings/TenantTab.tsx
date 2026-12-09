@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { Building2, Save } from "lucide-react";
 import { send, useResource, useSubmitKey, type Translate } from "../admin/adminApi";
 import { Notice, StateBox, useToast } from "../admin/AdminParts";
+import { FilledField } from "@/components/Common/FilledField";
 import styles from "../admin/Admin.module.css";
 
 const NS = "components.Workspace.SettingsView";
@@ -71,49 +72,31 @@ export default function TenantTab({ t }: { t: Translate }) {
       </div>
       {!profile.canManage && <Notice tone="info">{t(`${NS}.text_tenant_readonly`, "You can view these settings. Changing them needs the tenant management permission.")}</Notice>}
       <form className={styles.formGrid} noValidate onSubmit={(event) => { event.preventDefault(); void save(); }}>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${id}-legal`}>{t(`${NS}.text_legal_name`, "Corporate legal name")}</label>
-          <input id={`${id}-legal`} className={`${styles.input} ${errors.legalName ? styles.inputInvalid : ""}`} value={current.legalName} maxLength={200} disabled={disabled} aria-invalid={Boolean(errors.legalName)} onChange={(event) => set("legalName", event.target.value)} />
-          <span className={errors.legalName ? styles.fieldError : styles.help}>{errors.legalName ?? t(`${NS}.help_legal`, "Printed on employee documents.")}</span>
-        </div>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${id}-cur`}>{t(`${NS}.text_currency`, "Primary operating currency")}</label>
-          <select id={`${id}-cur`} className={styles.select} value={current.currency} disabled={disabled} onChange={(event) => set("currency", event.target.value)}>
-            {[...new Set([current.currency, ...CURRENCIES])].map((code) => <option key={code} value={code}>{code} · {currencyName(code)}</option>)}
-          </select>
-          <span className={styles.help}>{t(`${NS}.help_currency`, "Base currency for GL exports and salary disbursements.")}</span>
-        </div>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${id}-tz`}>{t(`${NS}.text_org_timezone`, "Organisation time zone")}</label>
-          <select id={`${id}-tz`} className={styles.select} value={current.timezone} disabled={disabled} onChange={(event) => set("timezone", event.target.value)}>
-            {timezones(current.timezone).map((zone) => <option key={zone} value={zone}>{zone}</option>)}
-          </select>
-        </div>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${id}-loc`}>{t(`${NS}.text_org_locale`, "Default locale")}</label>
-          <select id={`${id}-loc`} className={styles.select} value={current.locale} disabled={disabled} onChange={(event) => set("locale", event.target.value)}>
-            {[...new Set([current.locale, ...LOCALES])].map((code) => <option key={code} value={code}>{code}</option>)}
-          </select>
-        </div>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${id}-ww`}>{t(`${NS}.text_work_week`, "Default work week")}</label>
-          <select id={`${id}-ww`} className={styles.select} value={current.workWeek} disabled={disabled} onChange={(event) => set("workWeek", event.target.value)}>
-            {!current.workWeek && <option value="">{t(`${NS}.text_not_set`, "Not set")}</option>}
-            <option value="mon_fri">{t(`${NS}.ww_mon_fri`, "Monday to Friday")}</option>
-            <option value="mon_sat">{t(`${NS}.ww_mon_sat`, "Monday to Saturday")}</option>
-            <option value="mon_thu_half_fri">{t(`${NS}.ww_uae`, "Monday to Thursday + half-day Friday")}</option>
-          </select>
-        </div>
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor={`${id}-res`}>{t(`${NS}.text_residency`, "Data residency region")}</label>
-          <input id={`${id}-res`} className={styles.input} value={profile.dataResidency ?? t(`${NS}.text_residency_none`, "Not recorded for this organisation")} disabled />
-        </div>
-        <div className={styles.footer} style={{ gridColumn: "1 / -1" }}>
+        <FilledField id={`${id}-legal`} label={t(`${NS}.text_legal_name`, "Corporate legal name")} value={current.legalName} maxLength={200} disabled={disabled} onChange={(event) => set("legalName", event.target.value)}
+          error={errors.legalName} hint={t(`${NS}.help_legal`, "Printed on employee documents.")} />
+        <FilledField as="select" id={`${id}-cur`} label={t(`${NS}.text_currency`, "Primary operating currency")} value={current.currency} disabled={disabled} onChange={(event) => set("currency", event.target.value)}
+          hint={t(`${NS}.help_currency`, "Base currency for GL exports and salary disbursements.")}>
+          {[...new Set([current.currency, ...CURRENCIES])].map((code) => <option key={code} value={code}>{code} · {currencyName(code)}</option>)}
+        </FilledField>
+        <FilledField as="select" id={`${id}-tz`} label={t(`${NS}.text_org_timezone`, "Organisation time zone")} value={current.timezone} disabled={disabled} onChange={(event) => set("timezone", event.target.value)}>
+          {timezones(current.timezone).map((zone) => <option key={zone} value={zone}>{zone}</option>)}
+        </FilledField>
+        <FilledField as="select" id={`${id}-loc`} label={t(`${NS}.text_org_locale`, "Default locale")} value={current.locale} disabled={disabled} onChange={(event) => set("locale", event.target.value)}>
+          {[...new Set([current.locale, ...LOCALES])].map((code) => <option key={code} value={code}>{code}</option>)}
+        </FilledField>
+        <FilledField as="select" id={`${id}-ww`} label={t(`${NS}.text_work_week`, "Default work week")} value={current.workWeek} disabled={disabled} onChange={(event) => set("workWeek", event.target.value)}>
+          {!current.workWeek && <option value="">{t(`${NS}.text_not_set`, "Not set")}</option>}
+          <option value="mon_fri">{t(`${NS}.ww_mon_fri`, "Monday to Friday")}</option>
+          <option value="mon_sat">{t(`${NS}.ww_mon_sat`, "Monday to Saturday")}</option>
+          <option value="mon_thu_half_fri">{t(`${NS}.ww_uae`, "Monday to Thursday + half-day Friday")}</option>
+        </FilledField>
+        <FilledField id={`${id}-res`} label={t(`${NS}.text_residency`, "Data residency region")} value={profile.dataResidency ?? t(`${NS}.text_residency_none`, "Not recorded for this organisation")} disabled />
+        <div className={`${styles.footer} ${styles.footerFullRow}`}>
           <span>{error && <Notice tone="error">{error}</Notice>}</span>
           {profile.canManage && (
             <div className={styles.row}>
               <button type="button" className={styles.btnSecondary} disabled={changed.length === 0 || busy} onClick={() => { setForm(null); setErrors({}); }}>{t(`${NS}.text_discard`, "Discard")}</button>
-              <button type="submit" className={styles.btnPrimary} disabled={changed.length === 0 || busy}><Save size={15} aria-hidden="true" />{busy ? t(`${NS}.text_saving`, "Saving…") : t(`${NS}.text_save`, "Save changes")}</button>
+              <button data-intent="success" type="submit" className={styles.btnPrimary} disabled={changed.length === 0 || busy}><Save size={15} aria-hidden="true" />{busy ? t(`${NS}.text_saving`, "Saving…") : t(`${NS}.text_save`, "Save changes")}</button>
             </div>
           )}
         </div>

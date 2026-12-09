@@ -98,7 +98,7 @@ export async function previewAllocation(access: Access, employeeRef: string, now
   return { employeeId: employee.id, year, ...computed, alreadyCredited: await alreadyCredited(access, employee.id, year) };
 }
 
-export const creditAllocationSchema = z.object({ employeeId: z.string().uuid() });
+export const creditAllocationSchema = z.object({ employeeId: z.guid() });
 
 export async function creditAnnualAllocation(
   access: Access,
@@ -132,7 +132,7 @@ export async function creditAnnualAllocation(
 }
 
 export const balanceAdjustmentSchema = z.object({
-  employeeId: z.string().uuid(),
+  employeeId: z.guid(),
   leaveType: z.enum(["EL", "CL", "SL", "BIRTHDAY"]),
   days: z
     .number()

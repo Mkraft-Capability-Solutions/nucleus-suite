@@ -4,7 +4,11 @@ import type { Access } from "@/server/platform/access";
 const mocks = vi.hoisted(() => ({ enforce: vi.fn(), tenantTx: vi.fn(), authorize: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/db", () => ({ sqlClient: (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values }) }));
+vi.mock("@/lib/db", () => {
+  // `sqlClient.unsafe(raw)` is a trusted inline fragment in the real client; here it is a marker, not a bound value.
+  const sqlClient = (strings: TemplateStringsArray, ...values: unknown[]) => ({ strings, values: values.filter((value) => !(typeof value === "object" && value !== null && "raw" in value)) });
+  return { sqlClient: Object.assign(sqlClient, { unsafe: (raw: string) => ({ raw }) }) };
+});
 vi.mock("@/server/platform/access", () => ({ enforce: mocks.enforce, tenantTx: mocks.tenantTx }));
 vi.mock("@/server/identity/authorization", () => ({ authorize: mocks.authorize }));
 

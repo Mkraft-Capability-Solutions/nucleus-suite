@@ -14,7 +14,7 @@
 .navItem { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: var(--hr-space-2); min-height: 36px; padding: 0 var(--hr-space-3); border: 0; border-radius: var(--hr-radius-md); background: none; color: var(--hr-text-2); font: inherit; font-size: var(--hr-text-sm); font-weight: var(--hr-weight-medium); text-align: left; cursor: pointer; }
 .navItem:hover { background: var(--hr-surface-hover); color: var(--hr-text); }
 .navItem[aria-current="page"] { background: var(--hr-accent-soft); color: var(--hr-accent-text); }
-.navSelectLabel, .navSelect { display: none; }
+.navSelect { display: none; }
 .content { min-width: 0; }
 .stack { display: flex; flex-direction: column; gap: var(--hr-space-4); }
 .divider { height: 1px; background: var(--hr-border); }
@@ -31,7 +31,6 @@
   .body { grid-template-columns: minmax(0, 1fr); gap: var(--hr-space-3); }
   .nav { position: static; }
   .navList { display: none; }
-  .navSelectLabel { display: block; font-size: var(--hr-text-xs); color: var(--hr-text-3); margin-bottom: 4px; }
   .navSelect { display: block; max-width: 320px; }
 }
 @media (max-width: 767px) {
@@ -53,4 +52,9 @@
 }
 @media (min-width: 768px) and (max-width: 1023px) and (min-height: 560px) {
   .body { grid-template-rows: auto minmax(0, 1fr); }
+}
+
+/* Classes added after the last commit. */
+.dynPadding {
+  padding: 16px;
 }

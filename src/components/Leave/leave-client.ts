@@ -1,7 +1,9 @@
 "use client";
 
+import { missingText } from "@/lib/display/missing";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/context/I18nContext";
+import { userErrorMessage } from "@/lib/errors/user-message";
 
 /**
  * Client access to the leave APIs: response types, a GET hook with honest
@@ -158,7 +160,7 @@ export function useLeaveResource<T>(url: string | null, fallbackError: string): 
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        const message = error instanceof Error && error.message ? error.message : fallbackError;
+        const message = userErrorMessage(error);
         setSettled({ key: requestKey, result: { status: "error", message } });
       });
     return () => controller.abort();
@@ -211,7 +213,7 @@ export function useSubmitKey(): { keyFor: (payload: unknown) => string; settle: 
 
 /** Dates as the viewer's locale renders them; a missing date stays visibly missing. */
 export function formatLeaveDate(iso: string | null | undefined, locale: string): string {
-  if (!iso) return "—";
+  if (!iso) return missingText(locale);
   const date = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return iso;
   return new Intl.DateTimeFormat(locale || undefined, { dateStyle: "medium", timeZone: "UTC" }).format(date);
@@ -221,9 +223,14 @@ export function formatDays(days: number, locale: string): string {
   return new Intl.NumberFormat(locale || undefined, { maximumFractionDigits: 2 }).format(days);
 }
 
-/** Today in ISO form (UTC), for date bounds. */
-export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+/**
+ * Today in ISO form in the viewer's own calendar, for defaults and date bounds. Not the UTC date: in India the UTC
+ * date is still yesterday until 05:30, which would default a leave form to the wrong day.
+ */
+export function todayIso(now: Date = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 export const LEAVE_CHANGED = "nucleus:leave-changed";

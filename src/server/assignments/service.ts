@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { activityVisibility, assertEmployeeActivityVisible } from "@/server/identity/visibility";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -121,9 +122,10 @@ export async function listAssignmentQueue(access: Access, search: string): Promi
 /** Full effective-dated history for one employee. The audit trail degrades to [] on failure. */
 export async function getAssignmentHistory(access: Access, employeeId: string) {
   dossierRead(access);
-  if (!z.string().uuid().safeParse(employeeId).success) {
+  if (!z.guid().safeParse(employeeId).success) {
     throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Choose a valid employee reference." });
   }
+  await assertEmployeeActivityVisible(access, employeeId);
   const [rows] = await tenantTx(access, [
     sqlClient.query(
       `select a.id, a.employment_id, e.id as employee_id, e.employee_code,
@@ -150,14 +152,19 @@ export async function getAssignmentHistory(access: Access, employeeId: string) {
   let auditTrail: Array<Record<string, unknown>> = [];
   try {
     const ids = enriched.map((row) => row.id);
+    const auditVisible = await activityVisibility(access);
     const [auditRows] = await tenantTx(access, [
       ids.length === 0
-        ? sqlClient`select id, action, reason, created_at::text as created_at from audit_events where tenant_id = ${access.tenantId} and entity_type = 'employee' and entity_id = ${employeeId} order by created_at desc limit 20`
+        ? sqlClient`select id, action, reason, created_at::text as created_at from audit_events where tenant_id = ${access.tenantId} and entity_type = 'employee' and entity_id = ${employeeId}
+          and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null
+            or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id)))) order by created_at desc limit 20`
         : sqlClient.query(
             `select id, action, reason, created_at::text as created_at from audit_events
              where tenant_id = $1 and ((entity_type = 'employee_dossier' and entity_id = any($2)) or (entity_type = 'employee' and entity_id = $3))
+               and (actor_user_id = any($4::text[]) or ($5::boolean and (actor_user_id is null or action like 'platform.%'
+                 or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
              order by created_at desc limit 20`,
-            [access.tenantId, ids, employeeId],
+            [access.tenantId, ids, employeeId, auditVisible.userIds, auditVisible.seesPlatformActions],
           ),
     ]);
     auditTrail = auditRows as Array<Record<string, unknown>>;
@@ -170,7 +177,7 @@ export async function getAssignmentHistory(access: Access, employeeId: string) {
 /** Single assignment record. The audit trail degrades to [] on failure. */
 export async function getAssignmentRecord(access: Access, id: string) {
   dossierRead(access);
-  if (!z.string().uuid().safeParse(id).success) {
+  if (!z.guid().safeParse(id).success) {
     throw new HttpError({ status: 400, code: "BAD_REQUEST", message: "Invalid record reference." });
   }
   const [rows] = await tenantTx(access, [
@@ -198,9 +205,12 @@ export async function getAssignmentRecord(access: Access, id: string) {
   const enriched = { ...record, grade: grades.get(record.id) ?? null };
   let auditTrail: Array<Record<string, unknown>> = [];
   try {
+    const auditVisible = await activityVisibility(access);
     const [auditRows] = await tenantTx(access, [
       sqlClient`select id, action, reason, created_at::text as created_at from audit_events
         where tenant_id = ${access.tenantId} and entity_type = 'employee_dossier' and entity_id = ${record.id}
+          and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null
+            or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
         order by created_at desc limit 20`,
     ]);
     auditTrail = auditRows as Array<Record<string, unknown>>;

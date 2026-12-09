@@ -1,6 +1,8 @@
 import "server-only";
 
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql } from "@/server/organization/org-labels";
+import { activityVisibility } from "@/server/identity/visibility";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { resolveAttendanceScope } from "@/server/attendance/service";
@@ -89,7 +91,7 @@ const HISTORY_SELECT = `select emp.id,
     emp.id as employee_id,
     emp.employee_code,
     nullif(trim(coalesce(emp.first_name, '') || ' ' || coalesce(emp.last_name, '')), '') as employee_name,
-    emp.department,
+    ${departmentNameSql("emp")} as department,
     (select count(*) from attendance_entries a
       where a.tenant_id = emp.tenant_id and a.employee_id = emp.id
         and a.attributes->>'date' between $2::text and $3::text
@@ -194,9 +196,12 @@ export async function getTeamHistoryRecord(access: Access, employeeId: string, a
 
   let auditTrail: Array<Record<string, unknown>> = [];
   try {
+    const auditVisible = await activityVisibility(access);
     const [auditRows] = await tenantTx(access, [
       sqlClient`select id, action, reason, created_at::text as created_at from audit_events
         where tenant_id = ${access.tenantId} and entity_type = 'employee' and entity_id = ${employeeId}
+          and (actor_user_id = any(${auditVisible.userIds}::text[]) or (${auditVisible.seesPlatformActions}::boolean and (actor_user_id is null
+            or action like 'platform.%' or not exists (select 1 from memberships pm where pm.tenant_id = audit_events.tenant_id and pm.user_id = audit_events.actor_user_id))))
         order by created_at desc limit 20`,
     ]);
     auditTrail = auditRows as Array<Record<string, unknown>>;

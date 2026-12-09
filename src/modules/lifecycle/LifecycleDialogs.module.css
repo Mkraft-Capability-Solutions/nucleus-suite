@@ -1,0 +1,214 @@
+/*
+ * Lifecycle popups (exit review, joiner review, checklist wizard, start forms). They render in a portal outside the
+ * redesign theme, so they use the global design tokens (the same ones the dialog kit uses), never --hr-*.
+ * Logical properties only (RTL).
+ */
+
+.who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  min-inline-size: 0;
+}
+
+.item + .item {
+  border-block-start: 1px solid var(--line);
+}
+
+.itemIcon {
+  flex: none;
+  color: var(--text-3);
+}
+
+.item[data-done="true"] .itemIcon {
+  color: var(--status-ok);
+}
+
+.item[data-blocking="true"] .itemIcon {
+  color: var(--pending);
+}
+
+.itemText {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.itemTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.item[data-done="true"] .itemTitle {
+  color: var(--text-2);
+}
+
+.itemMeta {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.itemActions {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+
+.textCount {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+
+/* Checklist builder rows (template wizard). */
+.stepRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 14rem) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.stepNumber {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.check input {
+  inline-size: 18px;
+  block-size: 18px;
+  accent-color: var(--signal);
+}
+
+.iconButtons {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.iconButton:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.iconButton[data-danger="true"]:hover:not(:disabled) {
+  background: var(--flag-wash);
+  color: var(--flag);
+}
+
+.grow {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.grow textarea {
+  min-block-size: 9rem;
+}
+
+@container dialog-main (max-width: 640px) {
+  .stepRow {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .stepRow > :nth-child(3) {
+    grid-column: 2 / -1;
+  }
+
+  .stepRow > :nth-child(4) {
+    grid-column: 2;
+  }
+}
+
+@container dialog-main (max-width: 480px) {
+  .item {
+    flex-wrap: wrap;
+  }
+
+  .itemActions {
+    inline-size: 100%;
+    padding-inline-start: var(--space-8);
+  }
+}

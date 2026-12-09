@@ -22,13 +22,13 @@ const optionalText = (max: number) =>
 export const raiseRequisitionSchema = z
   .object({
     title: z.string().trim().min(3, "Enter a job title of at least 3 characters.").max(200),
-    departmentId: z.string().uuid("Choose a department."),
+    departmentId: z.guid("Choose a department."),
     designation: optionalText(120),
     requisitionType: z.enum(REQUISITION_TYPES),
     positions: z.coerce.number().int().min(1).max(99).default(1),
-    hiringManagerEmployeeId: z.string().uuid("Choose the hiring manager."),
+    hiringManagerEmployeeId: z.guid("Choose the hiring manager."),
     againstPositionCode: optionalText(40),
-    replacingEmployeeId: z.string().uuid().optional().or(z.literal("").transform(() => undefined)),
+    replacingEmployeeId: z.guid().optional().or(z.literal("").transform(() => undefined)),
     ctcMaxMinor: z.coerce.number().int().positive("Enter a positive annual CTC budget.").max(1_000_000_000_000),
     overrideRequested: z.boolean().default(false),
     overrideReason: optionalText(1000),

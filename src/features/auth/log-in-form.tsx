@@ -2,8 +2,8 @@
 
 /**
  * Log in form: work email + password with show/hide, client validation on submit (fields marked aria-invalid and
- * described by their error), a submit button with a loading state, and an aria-live error region that shows the
- * API's RFC 9457 problem title and detail (or the real HTTP status) when log in fails.
+ * described by their error), a submit button with a loading state, and an aria-live error region. Every failure is
+ * shown as a localized message that tells the user what to do; HTTP status numbers are never shown.
  *
  * `onBusyChange` drives the Nucleus scene: true on submit; it stays true after success while the workspace loads
  * (the scene hands its phase to the workspace loading state), and turns false on failure so the scene eases back.
@@ -18,7 +18,10 @@ import type { AuthMessages } from '@/i18n/catalogs/auth/en';
 import { DEFAULT_LOCALE } from '@/i18n/locales';
 import { useTranslations } from '@/i18n/use-translations';
 import { logIn } from './log-in-request';
+import { setFetchCacheScope } from '@/lib/http/coalesce-fetch';
+import { prefetchAfterSignIn } from '@/lib/http/prefetch';
 import { ProblemAlert, alertOf, type AlertMessage } from './problem-alert';
+import { FilledField } from '@/components/Common/FilledField';
 import styles from './log-in.module.css';
 
 type AuthKey = MessageKey<AuthMessages>;
@@ -45,6 +48,31 @@ function destinationAfterLogIn(): string {
   return AFTER_LOG_IN_PATH;
 }
 
+/** Server problem codes (src/app/api/auth/login/route.ts) → the form-level message shown for them. */
+const FORM_ERROR_BY_CODE: Readonly<Record<string, AuthKey>> = {
+  ACCOUNT_INACTIVE: 'errors.accountInactive',
+  NO_ORGANISATION: 'errors.noOrganisation',
+  SIGNIN_DISABLED: 'errors.signInDisabled',
+  SERVICE_UNAVAILABLE: 'errors.serviceUnavailable',
+  CROSS_ORIGIN: 'errors.unexpected',
+  INVALID_REQUEST: 'errors.unexpected',
+};
+
+/**
+ * Starts the workspace's first reads while the next page loads: scoped to the user who just signed in (saved by
+ * password-login), so the answers land in that user's device cache and the workspace renders from it.
+ */
+function warmWorkspace(): void {
+  try {
+    const user = JSON.parse(localStorage.getItem('nucleus_user') || 'null') as { id?: string; tenantId?: string | null } | null;
+    if (!user?.id || !user.tenantId) return;
+    setFetchCacheScope(`${user.tenantId}:${user.id}`);
+    prefetchAfterSignIn();
+  } catch {
+    // Storage unavailable: the workspace simply loads its data when it mounts.
+  }
+}
+
 interface FieldErrors {
   readonly email?: AuthKey;
   readonly password?: AuthKey;
@@ -67,8 +95,6 @@ export function LogInForm({ onBusyChange }: LogInFormProps): ReactNode {
   const router = useRouter();
   const emailId = useId();
   const passwordId = useId();
-  const emailErrorId = useId();
-  const passwordErrorId = useId();
   const formErrorId = useId();
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -101,18 +127,44 @@ export function LogInForm({ onBusyChange }: LogInFormProps): ReactNode {
     if (outcome.kind === 'success') {
       // Stay busy: the scene keeps revolving through the workspace loading state until the page has loaded.
       setStatus(t('status.signedIn'));
+      warmWorkspace();
       router.push(destinationAfterLogIn());
       return;
     }
     setSubmitting(false);
     onBusyChange(false);
-    setFormError(alertOf(outcome, { network: t('errors.network'), unexpected: (code) => t('errors.unexpected', { status: code }) }));
-    passwordRef.current?.focus();
-    passwordRef.current?.select();
+    // Wrong email or password (401) belongs under the password field, never as a raw HTTP code; the message does not
+    // say which of the two was wrong. Rate limiting (429) gets its own wording.
+    const status = outcome.kind === 'network-error' ? 0 : outcome.status;
+    const code = outcome.kind === 'problem' ? outcome.problem.code : undefined;
+    if (status === 401 && code === 'UNKNOWN_EMAIL') {
+      setFieldErrors({ email: 'errors.unknownEmail' });
+      emailRef.current?.focus();
+      emailRef.current?.select();
+      return;
+    }
+    if (status === 401 || status === 429) {
+      setFieldErrors({ password: status === 429 ? 'errors.tooManyAttempts' : code === 'WRONG_PASSWORD' ? 'errors.wrongPassword' : 'errors.invalidCredentials' });
+      passwordRef.current?.focus();
+      passwordRef.current?.select();
+      return;
+    }
+    // Every other refusal: a message that says what happened and what to do, never an HTTP status number.
+    const message = code ? FORM_ERROR_BY_CODE[code] : undefined;
+    if (message) {
+      setFormError({ detail: t(message) });
+    } else if (outcome.kind === 'network-error') {
+      setFormError(alertOf(outcome, { network: t('errors.network'), unexpected: () => t('errors.unexpected') }));
+    } else {
+      setFormError({ detail: t(status === 503 ? 'errors.serviceUnavailable' : 'errors.unexpected') });
+    }
+    emailRef.current?.focus();
   }
 
   return (
-    <form className={styles.form} noValidate onSubmit={(event) => {
+    // method="post": if the form is submitted before hydration (slow device), the browser must never fall back to a
+    // GET submit that would put the email and password into the URL, browser history and server logs.
+    <form className={styles.form} method="post" noValidate onSubmit={(event) => {
         void onSubmit(event);
       }} aria-describedby={formError ? formErrorId : undefined}>
       <ProblemAlert id={formErrorId} message={formError} />
@@ -120,77 +172,58 @@ export function LogInForm({ onBusyChange }: LogInFormProps): ReactNode {
         {status}
       </p>
 
-      <div className={styles.field}>
-        <label htmlFor={emailId} className={styles.label}>
-          {t('email.label')}
-        </label>
-        <input
-          ref={emailRef}
-          id={emailId}
-          name="email"
-          type="email"
-          inputMode="email"
-          autoComplete="username"
-          spellCheck={false}
-          required
-          className={styles.input}
-          value={email}
-          onChange={(event) => {
-            setEmail(event.target.value);
-          }}
-          aria-invalid={fieldErrors.email ? true : undefined}
-          aria-describedby={fieldErrors.email ? emailErrorId : undefined}
-        />
-        {fieldErrors.email ? (
-          <p id={emailErrorId} className={styles.fieldError}>
-            {t(fieldErrors.email)}
-          </p>
-        ) : null}
-      </div>
+      <FilledField
+        ref={emailRef}
+        id={emailId}
+        label={t('email.label')}
+        name="email"
+        type="email"
+        inputMode="email"
+        autoComplete="username"
+        spellCheck={false}
+        required
+        value={email}
+        onChange={(event) => {
+          setEmail(event.target.value);
+        }}
+        error={fieldErrors.email ? t(fieldErrors.email) : undefined}
+      />
 
       <div className={styles.field}>
-        <div className={styles.labelRow}>
-          <label htmlFor={passwordId} className={styles.label}>
-            {t('password.label')}
-          </label>
+        <FilledField
+          ref={passwordRef}
+          id={passwordId}
+          label={t('password.label')}
+          name="password"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(event) => {
+            setPassword(event.target.value);
+          }}
+          error={fieldErrors.password ? t(fieldErrors.password) : undefined}
+          endAdornment={
+            <button
+              type="button"
+              className={styles.reveal}
+              onClick={() => {
+                setShowPassword((value) => !value);
+              }}
+              aria-pressed={showPassword}
+              aria-label={showPassword ? t('password.hide') : t('password.show')}
+              aria-controls={passwordId}
+            >
+              {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+            </button>
+          }
+        />
+        {/* Below the field, so keyboard order is email → password → show/hide → forgot password → log in. */}
+        <div className={styles.forgotRow}>
           <Link href="/login/forgot-password" prefetch={false} className={styles.link}>
             {t('forgot')}
           </Link>
         </div>
-        <div className={styles.passwordWrap}>
-          <input
-            ref={passwordRef}
-            id={passwordId}
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            required
-            className={styles.input}
-            value={password}
-            onChange={(event) => {
-              setPassword(event.target.value);
-            }}
-            aria-invalid={fieldErrors.password ? true : undefined}
-            aria-describedby={fieldErrors.password ? passwordErrorId : undefined}
-          />
-          <button
-            type="button"
-            className={styles.reveal}
-            onClick={() => {
-              setShowPassword((value) => !value);
-            }}
-            aria-pressed={showPassword}
-            aria-label={showPassword ? t('password.hide') : t('password.show')}
-            aria-controls={passwordId}
-          >
-            {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-          </button>
-        </div>
-        {fieldErrors.password ? (
-          <p id={passwordErrorId} className={styles.fieldError}>
-            {t(fieldErrors.password)}
-          </p>
-        ) : null}
       </div>
 
       <button type="submit" className={styles.submit} aria-busy={submitting || undefined} disabled={submitting}>

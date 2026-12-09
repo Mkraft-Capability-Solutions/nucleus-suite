@@ -5,3 +5,4 @@
 
 export { default as AttendanceView } from '@/components/Workspace/AttendanceView';
 export { default as AttendanceFAB } from '@/components/Workspace/AttendanceFAB';
+export { default as AttendanceWorkspace } from './AttendanceWorkspace';

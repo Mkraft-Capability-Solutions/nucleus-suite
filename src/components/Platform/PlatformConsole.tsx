@@ -1,12 +1,25 @@
 "use client";
 
+import { PagedRows } from "@/components/Common/usePagedRows";
 import Link from "next/link";
+import { Building2, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import EntitlementsEditor from "@/components/Entitlements/EntitlementsEditor";
 import { patchEntitlements } from "@/components/Entitlements/client";
 import { MODULE_CATALOG } from "@/lib/entitlements/catalog";
 import type { EntitlementNode } from "@/lib/entitlements/tree";
 import styles from "./Platform.module.css";
+import OverflowTabs from "@/components/Common/OverflowTabs";
+import PlatformRoles from "./PlatformRoles";
+import PlatformSaasAdmins from "./PlatformSaasAdmins";
+import { useTranslation } from "@/context/I18nContext";
+import { platformCall, usePlatformT } from "./usePlatformT";
+import { userErrorMessage } from "@/lib/errors/user-message";
+import FilledField from "@/components/Common/FilledField";
+
+const NS = "components.Platform.Console";
+const MIN_REASON_LENGTH = 8;
+const KNOWN_STATUSES = ["active", "suspended", "archived", "invited", "inactive", "disabled", "pending"];
 
 type Tenant = {
   id: string;
@@ -19,24 +32,25 @@ type Tenant = {
 
 type Member = { membership_id: string; name: string; email: string; status: string; role_codes: string[] };
 type Role = { code: string; name: string };
-type ApiError = { message: string; details?: Array<{ field: string; issue: string }> };
+type ApiError = { message: string; unreachable?: boolean; details?: Array<{ field: string; issue: string }> };
 
 async function request<T>(url: string, init?: RequestInit): Promise<{ data?: T; error?: ApiError }> {
   try {
     const response = await fetch(url, { credentials: "same-origin", cache: "no-store", ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
     const body = await response.json().catch(() => null);
-    if (!response.ok) return { error: { message: body?.error?.message ?? "The request failed.", details: body?.error?.details ?? [] } };
+    if (!response.ok) return { error: { message: userErrorMessage({ status: response.status }), details: body?.error?.details ?? [] } };
     return { data: body?.data as T };
   } catch {
-    return { error: { message: "The server could not be reached. Try again." } };
+    return { error: { message: userErrorMessage(new TypeError("network")), unreachable: true } };
   }
 }
 
 function ErrorAlert({ error }: { error: ApiError | null }) {
+  const { t } = useTranslation();
   if (!error) return null;
   return (
     <div className={styles.alert} role="alert">
-      {error.message}
+      {error.message || t(NS, error.unreachable ? "unreachable" : "request_failed")}
       {error.details && error.details.length > 0 && (
         <ul>{error.details.map((detail) => <li key={`${detail.field}-${detail.issue}`}>{detail.issue}</li>)}</ul>
       )}
@@ -45,7 +59,23 @@ function ErrorAlert({ error }: { error: ApiError | null }) {
 }
 
 /** Platform operator console: organisations, their plan (modules → sub-modules → features) and users. */
-export default function PlatformConsole({ adminName }: { adminName: string }) {
+export default function PlatformConsole({
+  adminName,
+  breakGlass = false,
+  canManageRoles = false,
+  initialTab = "modules",
+  embedded = false,
+}: {
+  adminName: string | null;
+  breakGlass?: boolean;
+  canManageRoles?: boolean;
+  initialTab?: "modules" | "users";
+  /** True inside the application shell: the shell owns sign-out and navigation back to the workspace. */
+  embedded?: boolean;
+}) {
+  const { k } = usePlatformT();
+  const { t } = useTranslation();
+  const statusLabel = (status: string) => (KNOWN_STATUSES.includes(status) ? t(NS, `status_${status}`) : status);
   const [tenants, setTenants] = useState<Tenant[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -71,25 +101,47 @@ export default function PlatformConsole({ adminName }: { adminName: string }) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <div>
-          <h1 className={styles.title}>Platform console</h1>
-          <p className={styles.muted}>Signed in as {adminName}. Organisations, their modules and features, and their users.</p>
+        <div className={styles.titleRow}>
+          <span className={styles.titleIcon} aria-hidden="true"><Building2 size={22} /></span>
+          <div>
+          <h1 className={styles.title}>{k("console_title")}</h1>
+          <p className={styles.muted}>{k("console_lead", { name: adminName ?? k("break_glass_name") })}</p>
+          </div>
         </div>
-        <Link className={styles.buttonSecondary} href="/workspace">Open workspace</Link>
+        {embedded ? null : breakGlass ? (
+          <button
+            type="button"
+            className={styles.buttonSecondary}
+            onClick={() => void platformCall("/api/v1/platform/break-glass/logout", { method: "POST", body: "{}" }).then(() => window.location.replace("/platform/login"))}
+          >
+            {k("sign_out")}
+          </button>
+        ) : (
+          <Link className={styles.buttonSecondary} href="/workspace">{k("open_workspace")}</Link>
+        )}
       </header>
 
       <ErrorAlert error={error} />
 
+      {canManageRoles && <PlatformRoles />}
+      {tenants && <PlatformSaasAdmins companies={tenants.filter((tenant) => tenant.status === "active").map((tenant) => ({ id: tenant.id, name: tenant.name }))} />}
+
       <div className={styles.layout}>
-        <nav className={styles.sidebar} aria-label="Organisations">
+        <nav className={styles.sidebar} aria-label={t(NS, "orgs_title")}>
           <div className={styles.sidebarHeader}>
-            <h2 className={styles.sectionTitle}>Organisations</h2>
+            <h2 className={styles.sectionTitle}>{t(NS, "orgs_title")}</h2>
             <button type="button" className={styles.buttonPrimary} onClick={() => { setCreating(true); setSelected(null); }}>
-              New organisation
+              <Plus size={16} aria-hidden="true" />{t(NS, "new_org")}
             </button>
           </div>
-          {!tenants && <p className={styles.muted} role="status">Loading…</p>}
-          {tenants?.length === 0 && <p className={styles.muted}>No organisations yet.</p>}
+          {!tenants && <p className={styles.muted} role="status">{k("loading")}</p>}
+          {tenants?.length === 0 && (
+            <div className={styles.empty}>
+              <span className={styles.emptyIcon} aria-hidden="true"><Building2 size={28} /></span>
+              <p className={styles.muted}>{t(NS, "no_orgs")}</p>
+              <button type="button" className={styles.buttonPrimary} onClick={() => { setCreating(true); setSelected(null); }}><Plus size={16} aria-hidden="true" />{t(NS, "new_org")}</button>
+            </div>
+          )}
           <ul className={styles.tenantList}>
             {tenants?.map((tenant) => (
               <li key={tenant.id}>
@@ -101,8 +153,8 @@ export default function PlatformConsole({ adminName }: { adminName: string }) {
                 >
                   <span className={styles.tenantName}>{tenant.name}</span>
                   <span className={styles.muted}>
-                    {tenant.slug} · {tenant.member_count} member{tenant.member_count === 1 ? "" : "s"}
-                    {tenant.status !== "active" ? ` · ${tenant.status}` : ""}
+                    {tenant.slug} · {t(NS, "member_count", { count: tenant.member_count })}
+                    {tenant.status !== "active" ? ` · ${statusLabel(tenant.status)}` : ""}
                   </span>
                 </button>
               </li>
@@ -119,8 +171,13 @@ export default function PlatformConsole({ adminName }: { adminName: string }) {
               }}
             />
           )}
-          {current && <TenantDetail key={current.id} tenant={current} onChanged={loadTenants} />}
-          {!creating && !current && <p className={styles.muted}>Choose an organisation to manage its modules and users.</p>}
+          {current && <TenantDetail key={current.id} tenant={current} onChanged={loadTenants} initialTab={initialTab} />}
+          {!creating && !current && (
+            <div className={`${styles.panel} ${styles.empty}`}>
+              <span className={styles.emptyIcon} aria-hidden="true"><Building2 size={28} /></span>
+              <p className={styles.muted}>{t(NS, "choose_org")}</p>
+            </div>
+          )}
         </main>
       </div>
     </div>
@@ -128,6 +185,7 @@ export default function PlatformConsole({ adminName }: { adminName: string }) {
 }
 
 function CreateTenant({ onCreated }: { onCreated: (id: string) => Promise<void> }) {
+  const { t } = useTranslation();
   const optional = MODULE_CATALOG.filter((mod) => mod.tier !== "core");
   const [modules, setModules] = useState<Set<string>>(new Set(optional.filter((mod) => mod.tier === "standard").map((mod) => mod.key)));
   const [error, setError] = useState<ApiError | null>(null);
@@ -157,32 +215,32 @@ function CreateTenant({ onCreated }: { onCreated: (id: string) => Promise<void> 
   if (created) {
     return (
       <section className={styles.panel} aria-labelledby="created-title">
-        <h2 id="created-title" className={styles.sectionTitle}>{created.name} created</h2>
+        <h2 id="created-title" className={styles.sectionTitle}>{t(NS, "created_title", { name: created.name })}</h2>
         {created.oneTimePassword ? (
           <p>
-            Temporary password for {created.ownerEmail}: <code className={styles.code}>{created.oneTimePassword}</code>. It is shown once; ask the owner to change it after signing in.
+            {t(NS, "temp_password_prefix", { email: created.ownerEmail })} <code className={styles.code}>{created.oneTimePassword}</code>. {t(NS, "temp_password_note")}
           </p>
         ) : (
-          <p>{created.ownerEmail} already had an account and was added as owner.</p>
+          <p>{t(NS, "existing_owner", { email: created.ownerEmail })}</p>
         )}
-        <button type="button" className={styles.buttonPrimary} onClick={() => onCreated(created.id)}>Manage {created.name}</button>
+        <button type="button" className={styles.buttonPrimary} onClick={() => onCreated(created.id)}>{t(NS, "manage_org", { name: created.name })}</button>
       </section>
     );
   }
 
   return (
     <form className={styles.panel} aria-labelledby="create-title" onSubmit={(event) => { event.preventDefault(); void submit(event.currentTarget); }}>
-      <h2 id="create-title" className={styles.sectionTitle}>New organisation</h2>
+      <h2 id="create-title" className={styles.sectionTitle}>{t(NS, "new_org")}</h2>
       <ErrorAlert error={error} />
       <div className={styles.grid}>
-        <label className={styles.field}>Name<input className={styles.input} name="name" required minLength={2} maxLength={160} /></label>
-        <label className={styles.field}>URL slug<input className={styles.input} name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={3} maxLength={80} placeholder="acme-industries" /></label>
-        <label className={styles.field}>Legal name (optional)<input className={styles.input} name="legalName" maxLength={220} /></label>
-        <label className={styles.field}>Owner name<input className={styles.input} name="ownerName" required minLength={2} maxLength={120} /></label>
-        <label className={styles.field}>Owner email<input className={styles.input} name="ownerEmail" type="email" required /></label>
+        <FilledField label={t(NS, "f_name")} name="name" required minLength={2} maxLength={160} />
+        <FilledField label={t(NS, "f_slug")} name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={3} maxLength={80} hint={t(NS, "slug_placeholder")} />
+        <FilledField label={t(NS, "f_legal")} name="legalName" maxLength={220} />
+        <FilledField label={t(NS, "f_owner_name")} name="ownerName" required minLength={2} maxLength={120} />
+        <FilledField label={t(NS, "f_owner_email")} name="ownerEmail" type="email" required />
       </div>
       <fieldset className={styles.fieldset}>
-        <legend className={styles.legend}>Modules (core modules are always included)</legend>
+        <legend className={styles.legend}>{t(NS, "modules_legend")}</legend>
         <div className={styles.checkboxes}>
           {optional.map((mod) => (
             <label key={mod.key} className={styles.checkbox}>
@@ -202,14 +260,16 @@ function CreateTenant({ onCreated }: { onCreated: (id: string) => Promise<void> 
         </div>
       </fieldset>
       <div>
-        <button type="submit" className={styles.buttonPrimary} disabled={busy}>{busy ? "Creating…" : "Create organisation"}</button>
+        <button type="submit" className={styles.buttonPrimary} disabled={busy}>{busy ? t(NS, "creating") : t(NS, "create_org")}</button>
       </div>
     </form>
   );
 }
 
-function TenantDetail({ tenant, onChanged }: { tenant: Tenant; onChanged: () => Promise<void> }) {
-  const [tab, setTab] = useState<"modules" | "users">("modules");
+function TenantDetail({ tenant, onChanged, initialTab }: { tenant: Tenant; onChanged: () => Promise<void>; initialTab: "modules" | "users" }) {
+  const { t } = useTranslation();
+  const statusLabel = (status: string) => (KNOWN_STATUSES.includes(status) ? t(NS, `status_${status}`) : status);
+  const [tab, setTab] = useState<"modules" | "users">(initialTab);
   const [tree, setTree] = useState<EntitlementNode[] | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [reason, setReason] = useState("");
@@ -238,35 +298,32 @@ function TenantDetail({ tenant, onChanged }: { tenant: Tenant; onChanged: () => 
       <div className={styles.tenantHeader}>
         <div>
           <h2 id="tenant-title" className={styles.sectionTitle}>{tenant.name}</h2>
-          <p className={styles.muted}>{tenant.slug} · {tenant.status}{tenant.owner_email ? ` · owner ${tenant.owner_email}` : ""}</p>
+          <p className={styles.muted}>{tenant.slug} · {statusLabel(tenant.status)}{tenant.owner_email ? ` · ${t(NS, "tenant_owner", { email: tenant.owner_email })}` : ""}</p>
         </div>
         <div className={styles.statusForm}>
-          <label className={styles.field}>
-            Reason for status change
-            <input className={styles.input} value={reason} onChange={(event) => setReason(event.target.value)} minLength={8} maxLength={500} placeholder="At least 8 characters" />
-          </label>
+          <FilledField label={t(NS, "status_reason")} value={reason} onChange={(event) => setReason(event.target.value)} minLength={MIN_REASON_LENGTH} maxLength={500} hint={t(NS, "reason_placeholder", { count: MIN_REASON_LENGTH })} />
           {tenant.status === "active" ? (
-            <button type="button" className={styles.buttonDanger} disabled={busy || reason.trim().length < 8} onClick={() => changeStatus("suspended")}>Suspend</button>
+            <button type="button" className={styles.buttonDanger} disabled={busy || reason.trim().length < MIN_REASON_LENGTH} onClick={() => changeStatus("suspended")}>{t(NS, "suspend")}</button>
           ) : (
-            <button type="button" className={styles.buttonSecondary} disabled={busy || reason.trim().length < 8} onClick={() => changeStatus("active")}>Reactivate</button>
+            <button type="button" className={styles.buttonSecondary} disabled={busy || reason.trim().length < MIN_REASON_LENGTH} onClick={() => changeStatus("active")}>{t(NS, "reactivate")}</button>
           )}
         </div>
       </div>
       <ErrorAlert error={error} />
 
-      <div className={styles.tabs} role="tablist" aria-label={`${tenant.name} settings`}>
-        <button type="button" role="tab" aria-selected={tab === "modules"} className={styles.tab} onClick={() => setTab("modules")}>Modules & features</button>
-        <button type="button" role="tab" aria-selected={tab === "users"} className={styles.tab} onClick={() => setTab("users")}>Users</button>
-      </div>
+      <OverflowTabs className={styles.tabs} aria-label={t(NS, "tenant_settings_aria", { name: tenant.name })}>
+        <button type="button" role="tab" aria-selected={tab === "modules"} className={styles.tab} onClick={() => setTab("modules")}>{t(NS, "tab_modules")}</button>
+        <button type="button" role="tab" aria-selected={tab === "users"} className={styles.tab} onClick={() => setTab("users")}>{t(NS, "tab_users")}</button>
+      </OverflowTabs>
 
       {tab === "modules" && (tree ? (
         <EntitlementsEditor
           tree={tree}
           authority="platform"
-          intro="Switch modules, sub-modules and features for this organisation and set their defaults. Switching something off keeps its data; it returns when switched back on."
+          intro={t(NS, "entitlements_intro")}
           save={(changes) => patchEntitlements(`${base}/entitlements`, changes)}
         />
-      ) : !error && <p className={styles.muted} role="status">Loading modules…</p>)}
+      ) : !error && <p className={styles.muted} role="status">{t(NS, "loading_modules")}</p>)}
 
       {tab === "users" && <TenantUsers base={base} active={tenant.status === "active"} onChanged={onChanged} />}
     </section>
@@ -274,6 +331,9 @@ function TenantDetail({ tenant, onChanged }: { tenant: Tenant; onChanged: () => 
 }
 
 function TenantUsers({ base, active, onChanged }: { base: string; active: boolean; onChanged: () => Promise<void> }) {
+  const { t } = useTranslation();
+  const { k } = usePlatformT();
+  const statusLabel = (status: string) => (KNOWN_STATUSES.includes(status) ? t(NS, `status_${status}`) : status);
   const [data, setData] = useState<{ roles: Role[]; members: Member[] } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [roles, setRoles] = useState<Set<string>>(new Set(["employee"]));
@@ -320,46 +380,46 @@ function TenantUsers({ base, active, onChanged }: { base: string; active: boolea
     setCreated(result.data!);
   }
 
-  if (!data) return error ? <ErrorAlert error={error} /> : <p className={styles.muted} role="status">Loading users…</p>;
+  if (!data) return error ? <ErrorAlert error={error} /> : <p className={styles.muted} role="status">{t(NS, "loading_users")}</p>;
   return (
     <div className={styles.stack}>
-      <table className={styles.table}>
-        <caption className={styles.caption}>Members</caption>
+      <PagedRows rows={data.members}>{(pageRows, pager) => (<><div className={styles.tableWrap}><table className={styles.table}>
+        <caption className={styles.caption}>{t(NS, "members")}</caption>
         <thead>
-          <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Roles</th><th scope="col">Status</th><th scope="col"><span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Actions</span></th></tr>
+          <tr><th scope="col">{k("col_name")}</th><th scope="col">{k("col_email")}</th><th scope="col">{t(NS, "col_roles")}</th><th scope="col">{t(NS, "col_status")}</th><th scope="col"><span className={styles.srOnly}>{k("col_actions")}</span></th></tr>
         </thead>
         <tbody>
-          {data.members.map((member) => (
+          {pageRows.map((member) => (
             <tr key={member.membership_id}>
-              <td data-label="Name">{member.name}</td>
-              <td data-label="Email">{member.email}</td>
-              <td data-label="Roles">{member.role_codes.join(", ") || "—"}</td>
-              <td data-label="Status">{member.status}</td>
+              <td data-label={k("col_name")}>{member.name}</td>
+              <td data-label={k("col_email")}>{member.email}</td>
+              <td data-label={t(NS, "col_roles")}>{member.role_codes.join(", ") || t("common.not_available", "Not available")}</td>
+              <td data-label={t(NS, "col_status")}>{statusLabel(member.status)}</td>
               <td data-label="">
                 <button type="button" className={styles.buttonSecondary} disabled={busy} onClick={() => void resetPassword(member)}>
-                  Reset password
+                  {t(NS, "reset_password")}
                 </button>
               </td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>{pager}</>)}</PagedRows>
 
       <form className={styles.stack} aria-labelledby="add-user-title" onSubmit={(event) => { event.preventDefault(); void submit(event.currentTarget); }}>
-        <h3 id="add-user-title" className={styles.subTitle}>Add a user</h3>
+        <h3 id="add-user-title" className={styles.subTitle}>{t(NS, "add_user_title")}</h3>
         <ErrorAlert error={error} />
         {created && (
           <p className={styles.notice} role="status">
-            {created.oneTimePassword ? <>Temporary password for {created.email}: <code className={styles.code}>{created.oneTimePassword}</code> (shown once).</> : <>{created.email} already had an account and was added.</>}
+            {created.oneTimePassword ? <>{t(NS, "temp_password_prefix", { email: created.email })} <code className={styles.code}>{created.oneTimePassword}</code> {t(NS, "shown_once")}</> : <>{t(NS, "existing_added", { email: created.email })}</>}
           </p>
         )}
-        {!active && <p className={styles.muted}>Reactivate the organisation before adding users.</p>}
+        {!active && <p className={styles.muted}>{t(NS, "reactivate_first")}</p>}
         <div className={styles.grid}>
-          <label className={styles.field}>Name<input className={styles.input} name="name" required minLength={2} maxLength={120} /></label>
-          <label className={styles.field}>Email<input className={styles.input} name="email" type="email" required /></label>
+          <FilledField label={k("col_name")} name="name" required minLength={2} maxLength={120} />
+          <FilledField label={k("col_email")} name="email" type="email" required />
         </div>
         <fieldset className={styles.fieldset}>
-          <legend className={styles.legend}>Roles</legend>
+          <legend className={styles.legend}>{t(NS, "col_roles")}</legend>
           <div className={styles.checkboxes}>
             {data.roles.map((role) => (
               <label key={role.code} className={styles.checkbox}>
@@ -379,7 +439,7 @@ function TenantUsers({ base, active, onChanged }: { base: string; active: boolea
           </div>
         </fieldset>
         <div>
-          <button type="submit" className={styles.buttonPrimary} disabled={busy || !active || roles.size === 0}>{busy ? "Adding…" : "Add user"}</button>
+          <button type="submit" className={styles.buttonPrimary} disabled={busy || !active || roles.size === 0}>{busy ? t(NS, "adding") : t(NS, "add_user")}</button>
         </div>
       </form>
     </div>

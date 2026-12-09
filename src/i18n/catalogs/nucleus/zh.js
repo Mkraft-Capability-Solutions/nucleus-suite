@@ -7,7 +7,7 @@
  * Description : "nucleus" catalog, Simplified Chinese (zh) translation of en.js.
  * =============================================================================
  */
-export default {
+const catalog = {
   meta: {
     title: 'Nucleus HRMS | MultipliersKraft 出品的 AI 原生人力资源系统',
     description: 'Nucleus 将招聘、入职、考勤、薪酬、绩效、学习与员工敬业度汇聚于一个智能核心，并配备 Nucleus AI 与 Volt 语音。立即预约实时演示。',
@@ -532,6 +532,7 @@ export default {
     company: '公司',
     companyPlaceholder: '公司名称',
     employees: '员工人数',
+    teamSizes: { upTo50: '1–50', upTo200: '51–200', upTo500: '201–500', over500: '500+' },
     focus: '希望我们重点介绍什么？',
     focusAreas: { full: '人力资源全流程', attendance: '考勤、休假与薪酬', performance: '绩效与敬业度', volt: 'Volt 抢先体验' },
     back: '返回',
@@ -597,3 +598,5 @@ export default {
     skip: '跳到主要内容', // Machine translation; pending native-speaker review.
   },
 };
+
+export default catalog;

@@ -42,7 +42,7 @@ export type ActiveEntity = {
 };
 
 export const activeEntitySchema = z.object({
-  companyId: z.union([z.literal(ALL_GROUP_ENTITIES), z.string().uuid()]),
+  companyId: z.union([z.literal(ALL_GROUP_ENTITIES), z.guid()]),
 }).strict();
 
 type RawEntity = {
@@ -145,7 +145,7 @@ export async function getHierarchy(access: Access): Promise<{ tree: HierarchyNod
 
 function parseStored(value: unknown): ActiveEntity["selection"] {
   if (value === ALL_GROUP_ENTITIES) return ALL_GROUP_ENTITIES;
-  const parsed = z.object({ companyId: z.string().uuid() }).safeParse(value);
+  const parsed = z.object({ companyId: z.guid() }).safeParse(value);
   return parsed.success ? { companyId: parsed.data.companyId } : null;
 }
 

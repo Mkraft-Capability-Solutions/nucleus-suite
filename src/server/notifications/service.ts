@@ -4,6 +4,8 @@ import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
+import { runInBackground } from "@/server/platform/email/background";
+import { sendEmail } from "@/server/platform/email/send";
 
 export const NOTIFIABLE_EVENTS: Record<string, { template: string; recipients: "actor" | "requester" | "borrower" | "payroll-operators" | "panel" }> = {
   "leave.requested": { template: "leave.submitted", recipients: "requester" },
@@ -68,12 +70,48 @@ async function payrollOperators(access: Access): Promise<string[]> {
   return (rows as Array<{ id: string }>).map((row) => row.id);
 }
 
-async function isMuted(access: Access, membershipId: string, eventType: string): Promise<boolean> {
+type RecipientDelivery = { muted: boolean; email: string | null; name: string | null; locale: string | null };
+
+/**
+ * Mute state plus, only when the recipient opted into the email channel, their address and preferred locale.
+ * One query per recipient (same round trips as the previous mute check); the address is not read otherwise.
+ */
+async function recipientDelivery(access: Access, membershipId: string, eventType: string): Promise<RecipientDelivery> {
   const [rows] = await tenantTx(access, [
-    sqlClient`select attributes from notification_preferences where tenant_id = ${access.tenantId} and membership_id = ${membershipId} limit 1`,
+    sqlClient`
+      select np.attributes,
+        case when np.attributes->'channels'->'email' = 'true'::jsonb then u.email end as email,
+        case when np.attributes->'channels'->'email' = 'true'::jsonb then u.name end as name
+      from memberships m
+      left join notification_preferences np on np.membership_id = m.id and np.tenant_id = m.tenant_id
+      left join "user" u on u.id = m.user_id and u.status = 'active'
+      where m.tenant_id = ${access.tenantId} and m.id = ${membershipId}
+      limit 1
+    `,
   ]);
-  const prefs = (rows as Array<{ attributes: { muted_events?: string[] } }>)[0];
-  return prefs?.attributes.muted_events?.includes(eventType) ?? false;
+  const row = (rows as Array<{ attributes: { muted_events?: string[]; locale?: unknown } | null; email: string | null; name: string | null }>)[0];
+  const locale = row?.attributes?.locale;
+  return {
+    muted: row?.attributes?.muted_events?.includes(eventType) ?? false,
+    email: row?.email ?? null,
+    name: row?.name ?? null,
+    locale: typeof locale === "string" ? locale : null,
+  };
+}
+
+/** Sends the email copy of a committed notification without blocking or failing the request. */
+function queueNotificationEmail(delivery: RecipientDelivery, notificationId: string, title: string, body: string): void {
+  const to = delivery.email;
+  if (!to) return;
+  runInBackground("notification.email", async () => {
+    const result = await sendEmail({
+      to,
+      templateKey: "notification",
+      params: { title, body, recipientName: delivery.name ?? "" },
+      locale: delivery.locale ?? undefined,
+    });
+    console.info(JSON.stringify({ module: "notifications", event: "notification.email", notificationId, status: result.status, messageId: result.messageId }));
+  });
 }
 
 export async function fanOutEvent(
@@ -104,20 +142,27 @@ export async function fanOutEvent(
   }
   let created = 0;
   for (const membershipId of [...new Set(recipients)]) {
-    if (await isMuted(access, membershipId, eventType)) continue;
-    await tenantTx(access, [
+    const delivery = await recipientDelivery(access, membershipId, eventType);
+    if (delivery.muted) continue;
+    const title = renderTemplate(template.attributes.title, payload);
+    const body = renderTemplate(template.attributes.body, payload);
+    const [inserted] = await tenantTx(access, [
       sqlClient`
         insert into notifications (tenant_id, membership_id, template_id, attributes)
         values (${access.tenantId}, ${membershipId}, ${templateId},
           ${JSON.stringify({
-            title: renderTemplate(template.attributes.title, payload),
-            body: renderTemplate(template.attributes.body, payload),
+            title,
+            body,
             event_type: eventType,
             read: false,
           })}::jsonb)
+        returning id
       `,
     ]);
     created += 1;
+    // tenantTx has committed at this point; the email is a best-effort copy.
+    const notificationId = (inserted as Array<{ id: string }>)[0]?.id;
+    if (notificationId) queueNotificationEmail(delivery, notificationId, title, body);
   }
   return created;
 }

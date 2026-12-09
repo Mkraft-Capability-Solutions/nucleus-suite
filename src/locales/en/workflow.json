@@ -1,0 +1,140 @@
+{
+  "catalog": {
+    "LEAVE_REQUEST": {
+      "name": "Leave approval",
+      "description": "Reporting manager, then HR business partner above 3 days and department head above 10 days.",
+      "trigger": "Leave request submitted",
+      "steps": {
+        "manager": "Reporting manager approval",
+        "hrbp": "HR business partner approval",
+        "department_head": "Department head approval"
+      }
+    },
+    "ATTENDANCE_REGULARIZATION": {
+      "name": "Attendance regularization",
+      "description": "Shift supervisor, then time office.",
+      "trigger": "Regularization raised",
+      "steps": {
+        "supervisor": "Shift supervisor approval",
+        "time_office": "Time office verification"
+      }
+    },
+    "JOINER_ONBOARDING": {
+      "name": "Joiner onboarding",
+      "description": "Owned onboarding tasks fanned out when an employee joins.",
+      "trigger": "Employee joined",
+      "steps": {
+        "access_provisioning": "Provision system access",
+        "asset_allocation": "Allocate assets",
+        "payroll_setup": "Set up payroll profile",
+        "manager_welcome": "Manager welcome and buddy"
+      }
+    },
+    "PAYROLL_RUN_RELEASE": {
+      "name": "Payroll release",
+      "description": "Maker prepares, checker approves, a third person in finance releases.",
+      "trigger": "Payroll run submitted for approval",
+      "steps": {
+        "checker": "Payroll checker approval",
+        "finance_release": "Finance release"
+      }
+    },
+    "EXPENSE_CLAIM": {
+      "name": "Expense approval",
+      "description": "Manager, department head above tier 2, finance above tier 3.",
+      "trigger": "Expense claim submitted",
+      "steps": {
+        "manager": "Reporting manager approval",
+        "department_head": "Department head approval",
+        "finance": "Finance approval"
+      }
+    },
+    "JOB_REQUISITION": {
+      "name": "Requisition approval",
+      "description": "Department head, HR business partner, then finance headcount check.",
+      "trigger": "Requisition submitted",
+      "steps": {
+        "department_head": "Department head approval",
+        "hrbp": "HR business partner approval",
+        "finance": "Finance headcount check"
+      }
+    },
+    "EXIT_CLEARANCE": {
+      "name": "Exit clearance",
+      "description": "Parallel department clearances that gate full and final settlement.",
+      "trigger": "Clearance started",
+      "steps": {
+        "it": "IT clearance",
+        "assets": "Asset return",
+        "finance": "Finance dues",
+        "manager_handover": "Manager handover"
+      }
+    }
+  },
+  "notifications": {
+    "taskAssigned": {
+      "title": "Approval waiting for you",
+      "body": "{process}: {step} needs your decision."
+    },
+    "taskReminder": {
+      "title": "Approval reminder",
+      "body": "{process}: {step} is waiting for your decision."
+    },
+    "taskEscalated": {
+      "title": "Approval escalated to you",
+      "body": "{process}: {step} passed its time limit and was escalated to you."
+    },
+    "instanceDecided": {
+      "title": "Request {state, select, approved {approved} rejected {rejected} completed {completed} cancelled {cancelled} other {updated}}",
+      "body": "{process} is {state, select, approved {approved} rejected {rejected} completed {completed} cancelled {cancelled} other {updated}}."
+    },
+    "stuck": {
+      "title": "Workflow needs an approver",
+      "body": "{process}: no eligible approver was found for {step}."
+    }
+  },
+  "inbox": {
+    "title": "My approvals",
+    "empty": "Nothing is waiting for your decision.",
+    "loading": "Loading approvals",
+    "error": "Approvals could not be loaded.",
+    "retry": "Retry",
+    "due": "Due {due}",
+    "overdue": "Overdue",
+    "actingFor": "On behalf of a delegator",
+    "approve": "Approve",
+    "reject": "Reject",
+    "complete": "Mark done",
+    "comment": "Comment",
+    "rejectReason": "A rejection needs a reason of at least 3 characters.",
+    "decided": "Decision recorded."
+  },
+  "errors": {
+    "SELF_APPROVAL": "You cannot approve your own request.",
+    "PROXY_SELF_APPROVAL": "You cannot approve a request of someone who delegated to you.",
+    "REPEAT_APPROVER": "You already decided an earlier step of this request.",
+    "SEGREGATION_OF_DUTIES": "A different person must decide this step.",
+    "NOT_ASSIGNEE": "This task is assigned to someone else.",
+    "TASK_NOT_PENDING": "This task is already decided.",
+    "NO_ELIGIBLE_APPROVER": "No eligible approver was found.",
+    "INVALID_DECISION": "This decision does not apply to this step.",
+    "VERSION_CONFLICT": "The request changed while you were deciding. Refresh and retry."
+  },
+  "approvers": {
+    "reporting_manager": "Reporting manager",
+    "skip_level": "Skip-level manager",
+    "department_head": "Department head",
+    "hrbp": "HR business partner",
+    "role_hr-manager": "HR managers",
+    "role_hr-admin": "HR administrators",
+    "role_finance-approver": "Finance approvers",
+    "role_payroll-admin": "Payroll administrators",
+    "role_time-office": "Time office",
+    "role_it-admin": "IT administrators",
+    "role_asset-admin": "Asset administrators"
+  },
+  "studio": {
+    "approver": "Assigned to",
+    "approverDefault": "Process default"
+  }
+}

@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { departmentNameSql, locationNameSql } from "@/server/organization/org-labels";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import {
@@ -71,28 +72,28 @@ export async function loadWorkforceInsights(access: Access, query: InsightsQuery
               where tenant_id = ${t} and coalesce(btrim(attributes->>'name'), '') <> '' order by 1`,
     sqlClient`select nullif(btrim(e.metadata->>'gender'), '') as gender, count(*)::int as total from employees e
               where e.tenant_id = ${t} and coalesce(e.status, '') <> all(${SEPARATED}::text[])
-                and (${dept}::text is null or e.department = ${dept}) group by 1`,
+                and (${dept}::text is null or ${sqlClient.unsafe(departmentNameSql("e"))} = ${dept}) group by 1`,
     sqlClient`select count(*)::int as total from employees e
               where e.tenant_id = ${t} and coalesce(e.status, '') <> all(${SEPARATED}::text[])
-                and (${dept}::text is null or e.department = ${dept})`,
+                and (${dept}::text is null or ${sqlClient.unsafe(departmentNameSql("e"))} = ${dept})`,
     sqlClient`select count(distinct e.id)::int as total from offboarding_cases c
               join employments em on em.tenant_id = c.tenant_id and em.id = c.employment_id
               join employees e on e.tenant_id = em.tenant_id and e.id = em.employee_id
               where c.tenant_id = ${t} and (c.attributes->>'last_working_day') between ${trailing.from} and ${trailing.to}
-                and (${dept}::text is null or e.department = ${dept})`,
+                and (${dept}::text is null or ${sqlClient.unsafe(departmentNameSql("e"))} = ${dept})`,
     sqlClient`select count(*)::int as total from offboarding_cases c
               where c.tenant_id = ${t} and coalesce(c.attributes->>'last_working_day', '') <> ''`,
     sqlClient`select lower(s.attributes->>'band') as band, count(*)::int as total
               from (select distinct on (a.employee_id) a.employee_id, a.attributes from attrition_scores a
                     where a.tenant_id = ${t} order by a.employee_id, a.created_at desc) s
               join employees e on e.tenant_id = ${t} and e.id = s.employee_id
-              where coalesce(e.status, '') <> all(${SEPARATED}::text[]) and (${dept}::text is null or e.department = ${dept})
+              where coalesce(e.status, '') <> all(${SEPARATED}::text[]) and (${dept}::text is null or ${sqlClient.unsafe(departmentNameSql("e"))} = ${dept})
               group by 1`,
     sqlClient`select avg((s.attributes->>'index')::numeric)::float as average, count(*)::int as total
               from (select distinct on (r.employee_id) r.employee_id, r.attributes from capability_index_runs r
                     where r.tenant_id = ${t} order by r.employee_id, r.created_at desc) s
               join employees e on e.tenant_id = ${t} and e.id = s.employee_id
-              where coalesce(e.status, '') <> all(${SEPARATED}::text[]) and (${dept}::text is null or e.department = ${dept})`,
+              where coalesce(e.status, '') <> all(${SEPARATED}::text[]) and (${dept}::text is null or ${sqlClient.unsafe(departmentNameSql("e"))} = ${dept})`,
     sqlClient`select d.attributes->>'code' as code, d.attributes->>'name' as name,
                      coalesce((d.attributes->>'privacy_threshold')::int, 5) as threshold,
                      s.attributes as snapshot
@@ -165,7 +166,7 @@ export async function loadWorkforceInsights(access: Access, query: InsightsQuery
 async function loadWorkforce(access: Access, window: { from: string; to: string }, dept: string | null): Promise<WorkforceInsightsPayload["workforce"]> {
   enforce(access.context, "attendance.read", { tenantId: access.tenantId });
   const [rows] = (await tenantTx(access, [
-    sqlClient`select e.location as location, mode() within group (order by d.assigned_shift) as shift,
+    sqlClient`select ${sqlClient.unsafe(locationNameSql("e"))} as location, mode() within group (order by d.assigned_shift) as shift,
                      count(distinct d.employee_id)::int as employees,
                      count(*) filter (where d.status not in ('holiday', 'rest_day', 'pending'))::int as scheduled,
                      count(*) filter (where d.status = 'present')::int as present,
@@ -175,8 +176,8 @@ async function loadWorkforce(access: Access, window: { from: string; to: string 
               from attendance_days d
               join employees e on e.tenant_id = d.tenant_id and e.id = d.employee_id
               where d.tenant_id = ${access.tenantId} and d.attendance_date between ${window.from}::date and ${window.to}::date
-                and (${dept}::text is null or e.department = ${dept})
-              group by e.location`,
+                and (${dept}::text is null or ${sqlClient.unsafe(departmentNameSql("e"))} = ${dept})
+              group by 1`,
   ])) as [AttendanceSiteRow[]];
   const value = workforceFromSites(rows);
   return value.scheduledDays === 0 ? off("no_attendance") : on(value);
@@ -206,7 +207,7 @@ async function loadPayroll(access: Access, windowEnd: string, dept: string | nul
               join payroll_run_employees m on m.tenant_id = l.tenant_id and m.id = l.payroll_run_employee_id
               join employees e on e.tenant_id = m.tenant_id and e.id = m.employee_id
               where l.tenant_id = ${t} and m.payroll_run_id = any(${runIds}::uuid[])
-                and (${dept}::text is null or e.department = ${dept})
+                and (${dept}::text is null or ${sqlClient.unsafe(departmentNameSql("e"))} = ${dept})
               group by 1, 2`,
     sqlClient`select coalesce(sum((l.attributes->>'amount_minor')::bigint), 0)::bigint as total
               from payroll_lines l
@@ -215,12 +216,12 @@ async function loadPayroll(access: Access, windowEnd: string, dept: string | nul
               where l.tenant_id = ${t} and m.payroll_run_id = ${run.id}
                 and l.attributes->>'kind' in ('deduction', 'employer_contribution')
                 and lower(l.attributes->>'code') ~ '^(pf|esi|eps|edli)'
-                and (${dept}::text is null or e.department = ${dept})`,
+                and (${dept}::text is null or ${sqlClient.unsafe(departmentNameSql("e"))} = ${dept})`,
     sqlClient`select coalesce(sum((a.attributes->>'amount_minor')::bigint), 0)::bigint as total
               from salary_advances a join employees e on e.tenant_id = a.tenant_id and e.id = a.employee_id
               where a.tenant_id = ${t} and a.attributes->>'period' = ${run.period}
                 and coalesce(a.attributes->>'status', '') in ('approved', 'disbursed', 'recovered')
-                and (${dept}::text is null or e.department = ${dept})`,
+                and (${dept}::text is null or ${sqlClient.unsafe(departmentNameSql("e"))} = ${dept})`,
   ])) as [PayEmployeeRow[], Array<{ total: string | number }>, Array<{ total: string | number }>];
 
   const current = employeeRows.filter((row) => row.run_id === run.id);
@@ -279,14 +280,14 @@ async function loadLeave(access: Access, window: { from: string; to: string }, d
               from (select lb.leave_type, sum(lb.balance) as balance, count(distinct lb.employee_id) as employees
                     from leave_balances lb join employees e on e.tenant_id = lb.tenant_id and e.id = lb.employee_id
                     where lb.tenant_id = ${t} and coalesce(e.status, '') <> all(${SEPARATED}::text[])
-                      and (${dept}::text is null or e.department = ${dept})
+                      and (${dept}::text is null or ${sqlClient.unsafe(departmentNameSql("e"))} = ${dept})
                     group by 1) b
               full outer join
                    (select lr.leave_type, sum(lr.requested_days) as days
                     from leave_requests lr join employees e on e.tenant_id = lr.tenant_id and e.id = lr.employee_id
                     where lr.tenant_id = ${t} and lr.status = 'approved'
                       and lr.starts_on <= ${window.to}::date and lr.ends_on >= ${window.from}::date
-                      and (${dept}::text is null or e.department = ${dept})
+                      and (${dept}::text is null or ${sqlClient.unsafe(departmentNameSql("e"))} = ${dept})
                     group by 1) r on r.leave_type = b.leave_type
               order by 1`,
   ])) as [Array<{ leave_type: string; balance: number; approved: number; employees: number }>];

@@ -68,7 +68,7 @@ export const inspectionSchema = z.object({
 
 export const closeInspectionSchema = z.object({
   action: z.literal("close_inspection"),
-  inspectionId: z.string().uuid(),
+  inspectionId: z.guid(),
   certifyingManager: z.string().trim().min(2, "Enter who certifies compliance.").max(160),
   closureDate: isoDate.refine(notFuture, "The closure date cannot be in the future."),
   context: z.unknown().optional(),

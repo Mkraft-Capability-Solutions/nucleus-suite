@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const { page, pageSize } = parsePagination(params);
     // RL-350: period and run are independent selectors; one period can hold
     // several runs (regular, arrears, off-cycle, bonus).
-    const { items, total } = await listPayslips(access, {
+    const { items, total, scope } = await listPayslips(access, {
       employeeId: params.get("employeeId"),
       period: params.get("period"),
       runId: params.get("runId"),
@@ -30,6 +30,7 @@ export async function GET(request: Request) {
       self: "/api/v1/payslips",
       nextCursor: page * pageSize < total ? Buffer.from(JSON.stringify({ page: page + 1 }), "utf8").toString("base64url") : null,
       total,
+      meta: { scope },
     });
   } catch (error) {
     return fail(error, requestId);
