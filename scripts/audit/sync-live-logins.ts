@@ -110,8 +110,12 @@ type Columns = { emailCol: number; passwordCol: number; statusCol: number; check
 async function appendMissing(pool: Pool, lines: string[], header: number, columns: string[], emailCol: number): Promise<void> {
   const listed = new Set<string>();
   let end = header + 2;
-  for (; end < lines.length && lines[end].startsWith("|"); end += 1) {
-    listed.add((lines[end].split("|")[emailCol] ?? "").trim().toLowerCase());
+  for (let index = header + 2; index < lines.length; index += 1) {
+    if (!lines[index].startsWith("|")) continue;
+    const email = (lines[index].split("|")[emailCol] ?? "").trim().toLowerCase();
+    if (!email.includes("@")) continue;
+    listed.add(email);
+    end = index + 1;
   }
   const missing = (await pool.query<{ email: string; name: string; company: string; role: string }>(`
     select lower(u.email) as email, coalesce(nullif(u.name, ''), split_part(u.email, '@', 1)) as name,
@@ -127,7 +131,7 @@ async function appendMissing(pool: Pool, lines: string[], header: number, column
      order by 3, 4, 1`)).rows.filter((user) => !listed.has(user.email));
   let nextOffset = 0;
   const value: Record<string, (user: (typeof missing)[number]) => string> = {
-    "Sr. No.": () => String(listed.size + 1 + nextOffset++), Company: (user) => user.company, Domain: (user) => user.email.split("@")[1] ?? "—", Role: (user) => user.role,
+    "Sr. No.": () => String(listed.size + 1 + nextOffset++), Company: (user) => user.company, Domain: (user) => user.email.split("@")[1] ?? "—", Industry: () => "—", Role: (user) => user.role,
     "User name": (user) => user.name, Email: (user) => user.email, Password: () => DEFAULT_PASSWORD_ENV,
     "Lands on": () => "Workspace (/workspace)", Status: () => "—", "Sign-in check": () => "not checked", Remark: () => "Added from the database; write who may use this login.",
   };
@@ -138,7 +142,8 @@ async function appendMissing(pool: Pool, lines: string[], header: number, column
 
 async function run(pool: Pool, lines: string[], header: number, { emailCol, passwordCol, statusCol, checkCol }: Columns): Promise<void> {
   const rows: Row[] = [];
-  for (let index = header + 2; index < lines.length && lines[index].startsWith("|"); index += 1) {
+  for (let index = header + 2; index < lines.length; index += 1) {
+    if (!lines[index].startsWith("|")) continue;
     const cells = lines[index].split("|").map((cell) => cell.trim());
     const email = (cells[emailCol] ?? "").toLowerCase();
     if (!EMAIL.test(email)) continue;

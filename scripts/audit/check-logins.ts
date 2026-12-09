@@ -162,8 +162,10 @@ function writeLiveDoc(results: Result[]): void {
   lines[header] = columns.join(" | ").trim();
   lines[header + 1] = `|${columns.slice(1, -1).map(() => "---").join("|")}|`;
   let replaced = 0;
-  for (let index = header + 2; index < lines.length && lines[index].startsWith("|"); index += 1) {
+  for (let index = header + 2; index < lines.length; index += 1) {
+    if (!lines[index].startsWith("|")) continue;
     const cells = lines[index].split("|").map((cell) => cell.trim());
+    if (!(cells[emailColumn] ?? "").includes("@")) continue;
     // Replace every environment-variable name in the password cell with its value ("(+ authenticator)" notes stay).
     cells[passwordColumn] = cells[passwordColumn].replace(/\b[A-Z][A-Z0-9_]{3,}\b/g, (name) => {
       const value = process.env[name];
