@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { type Chunk, type Queryable, type SyncDb, EMBED_MAX_ATTEMPTS, chunkHash, embedBatchWithRetry, syncKnowledge } from "./knowledge-sync";
+import { type Chunk, type Queryable, type SyncDb, EMBED_MAX_ATTEMPTS, chunkHash, embedBatchWithRetry, featureChunks, guideChunks, reportChunks, structureChunks, syncKnowledge, toolChunks } from "./knowledge-sync";
+import { ANALYSIS_DECLARATIONS } from "../../../lib/ai/nucleus-tools";
+import { REPORT_SUBJECTS } from "../../../lib/ai/report-catalog";
 
 const TENANT_A = "11111111-1111-4111-8111-111111111111";
 const TENANT_B = "22222222-2222-4222-8222-222222222222";
@@ -17,6 +19,9 @@ function fakeDb(opts: { stored?: Row[]; vector?: boolean } = {}) {
     if (sql.includes("from tenants where status")) return { rows: [{ id: TENANT_A, name: "Alpha" }, { id: TENANT_B, name: "Beta" }].filter((t) => !params[0] || t.id === params[0]), rowCount: 1 };
     if (sql.includes("from leave_types")) return { rows: [{ attributes: { name: `Leave of ${String(params[0])}`, code: "EL" } }], rowCount: 1 };
     if (sql.includes("from tenant_features")) return { rows: [], rowCount: 0 };
+    if (sql.includes("from legal_entities le")) return { rows: [{ name: "Alpha Holdings" }, { name: "Alpha Retail (part of Alpha Holdings)" }], rowCount: 2 };
+    if (sql.includes("from custom_field_definitions")) return { rows: [{ label: "Blood group", field_type: "TEXT", module: "EMPLOYEE_MASTER" }], rowCount: 1 };
+    if (/from (departments|locations|cost_centers|employees) /.test(sql)) return { rows: sql.includes("from departments") ? [{ name: "Finance" }] : [], rowCount: 0 };
     if (sql.startsWith("select") && sql.includes("from assistant_knowledge")) return { rows: [...stored.values()], rowCount: stored.size };
     if (sql.startsWith("insert into assistant_knowledge")) {
       const [tenant, , , , , , , , key, hash] = params as [string | null, ...unknown[]];
@@ -43,7 +48,8 @@ describe("syncKnowledge", () => {
     const deps = { db: f.db, embed, log, platformChunks: () => [platformChunk("nav:a", "one")] };
     const first = await syncKnowledge({ scope: "all" }, deps);
     const second = await syncKnowledge({ scope: "all" }, deps);
-    expect(first.upserted).toBe(3);
+    // One platform chunk, and per tenant: leave types, organisation structure and custom fields.
+    expect(first.upserted).toBe(7);
     expect(second.changed).toBe(0);
     expect(second.upserted).toBe(0);
   });
@@ -51,7 +57,7 @@ describe("syncKnowledge", () => {
   it("tenant scope only writes that tenant's chunks and never touches platform or other tenants", async () => {
     const f = fakeDb({ stored: [{ tenant: "", source_key: "nav:gone", content_hash: "x", embedded: true }, { tenant: TENANT_B, source_key: "policy:old", content_hash: "x", embedded: true }] });
     const result = await syncKnowledge({ scope: "tenant", tenantId: TENANT_A }, { db: f.db, embed, log, platformChunks: () => { throw new Error("must not load platform chunks"); } });
-    expect(result.upserted).toBe(1);
+    expect(result.upserted).toBe(3);
     expect(f.writes.every((w) => w.tenant === TENANT_A)).toBe(true);
     expect(f.deletes).toEqual([]);
     expect(f.stored.has("|nav:gone")).toBe(true);
@@ -104,5 +110,55 @@ describe("embedBatchWithRetry", () => {
     const bad = vi.fn<typeof fetch>().mockImplementation(async () => new Response("", { status: 400 }));
     await embedBatchWithRetry(["x"], "k", { fetchImpl: bad, sleep: async () => undefined });
     expect(bad).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("discovered knowledge", () => {
+  it("describes_every_assistant_tool_from_its_declaration", () => {
+    const chunks = toolChunks();
+    expect(chunks.map((c) => c.sourceKey)).toEqual(ANALYSIS_DECLARATIONS.map((tool) => `tool:${tool.name}`));
+    const report = chunks.find((c) => c.sourceKey === "tool:custom_report")!;
+    expect(report.content).toContain("subject (needed)");
+    expect(chunks.every((c) => c.content.length <= 8000 && c.tenantId === null)).toBe(true);
+  });
+
+  it("describes_every_report_subject_and_the_builder", () => {
+    const chunks = reportChunks();
+    expect(chunks.map((c) => c.sourceKey)).toEqual(["report:overview", ...REPORT_SUBJECTS.map((subject) => `report:${subject}`)]);
+    expect(chunks.find((c) => c.sourceKey === "report:payroll")!.content).toContain("Gross pay");
+    expect(chunks.find((c) => c.sourceKey === "report:recruitment")!.content).not.toContain("cost centre");
+  });
+
+  it("describes_every_module_of_the_product_without_internal_console_codes", () => {
+    const chunks = featureChunks();
+    expect(chunks.length).toBeGreaterThan(10);
+    expect(new Set(chunks.map((c) => c.sourceKey)).size).toBe(chunks.length);
+    expect(chunks.every((c) => c.content.length >= 1 && c.content.length <= 8000 && !/\bS\d{1,2}\b/.test(c.content))).toBe(true);
+    expect(chunks.find((c) => c.sourceKey === "feature:ai")!.content).toContain("AI agents");
+  });
+
+  it("reads_the_guides_from_the_tracked_kb_folder", () => {
+    const sources = new Set(guideChunks().map((c) => String(c.payload.source)));
+    for (const file of ["leave", "attendance", "payroll", "people-records", "organisation", "assistant"]) expect(sources.has(`kb/guides/${file}.md`)).toBe(true);
+  });
+
+  it("records_the_organisation_structure_and_custom_fields_per_tenant", async () => {
+    const f = fakeDb();
+    const chunks = await f.db.run(TENANT_A, (q) => structureChunks(q, { id: TENANT_A, name: "Alpha" }));
+    expect(chunks.map((c) => c.sourceKey)).toEqual(["org:structure", "org:custom-fields"]);
+    expect(chunks[0]!.content).toContain("Alpha Retail (part of Alpha Holdings)");
+    expect(chunks[0]!.content).toContain("Departments: Finance.");
+    expect(chunks[1]!.content).toContain("Blood group (text)");
+    expect(chunks.every((c) => c.tenantId === TENANT_A)).toBe(true);
+  });
+
+  it("runtime_scope_refreshes_code_chunks_and_leaves_file_based_platform_rows", async () => {
+    const f = fakeDb({ stored: [{ tenant: "", source_key: "nav:a", content_hash: "h", embedded: true }, { tenant: "", source_key: "tool:retired", content_hash: "h", embedded: true }] });
+    const code: Chunk = { tenantId: null, docType: "FEATURE_GUIDE", module: "assistant", roles: ["*"], routePath: null, title: "t", content: "c", payload: {}, sourceKey: "tool:new" };
+    const result = await syncKnowledge({ scope: "runtime", tenantId: TENANT_A }, { db: f.db, embed, log, codeChunks: () => [code], platformChunks: () => { throw new Error("must not read repository files"); } });
+    expect(f.deletes).toEqual(["|tool:retired"]);
+    expect(f.stored.has("|nav:a")).toBe(true);
+    expect(f.stored.has("|tool:new")).toBe(true);
+    expect(result.removed).toBe(1);
   });
 });

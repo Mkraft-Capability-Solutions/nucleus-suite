@@ -7,6 +7,7 @@ import { emptyIdentity, type CompanyIdentity } from "@/lib/documents/company-hea
 import { tenantTx, type Access } from "@/server/platform/access";
 import { fileStore } from "@/server/storage";
 import { loadLogoImage } from "./logo-image";
+import { tenantLogoPath } from "./tenant-logo";
 
 type Json = Record<string, unknown>;
 const text = (value: unknown): string | null => (typeof value === "string" && value.trim() && !/^(null|undefined)$/i.test(value.trim()) ? value.trim() : null);
@@ -20,22 +21,21 @@ export const LETTERHEAD_FIELDS = ["addressLines", "contactLine", "footerNote", "
  */
 export async function loadCompanyIdentity(access: Access, opts: { legalEntityId?: string | null; locale?: string } = {}): Promise<CompanyIdentity> {
   const [tenants, entities, signatories] = await tenantTx(access, [
-    sqlClient`select coalesce(nullif(t.legal_name, ''), t.name) as name, s.settings as settings from tenants t left join tenant_settings s on s.tenant_id = t.id where t.id = ${access.tenantId} limit 1`,
+    sqlClient`select coalesce(nullif(t.legal_name, ''), t.name) as name, t.slug, s.settings as settings from tenants t left join tenant_settings s on s.tenant_id = t.id where t.id = ${access.tenantId} limit 1`,
     sqlClient`select legal_name, attributes from legal_entities where tenant_id = ${access.tenantId} and status = 'active'
       order by (id = ${opts.legalEntityId ?? null}) desc nulls last, created_at limit 1`,
     sqlClient`select trim(coalesce(first_name, '') || ' ' || coalesce(last_name, '')) as name, designation from employees
       where tenant_id = ${access.tenantId} and status = 'active' and designation ~* '(head.*(hr|human)|(hr|human).*(head|director|manager))'
       order by designation_level nulls last, employee_code limit 1`,
   ]);
-  const tenant = (tenants as Array<{ name: string | null; settings: Json | null }>)[0];
+  const tenant = (tenants as Array<{ name: string | null; slug: string | null; settings: Json | null }>)[0];
   const entity = (entities as Array<{ legal_name: string | null; attributes: Json | null }>)[0];
   const signatory = (signatories as Array<{ name: string | null; designation: string | null }>)[0];
   const settings = (tenant?.settings ?? {}) as Json;
   const branding = (settings.branding ?? {}) as Json;
-  const logoPath = text(branding.logoLight);
   const logo = await loadLogoImage(fileStore(), access.tenantId, {
     objectKey: text(branding.logoObjectKeyLight),
-    publicPath: logoPath && logoPath.startsWith("/images/") ? logoPath : null,
+    publicPath: tenantLogoPath(text(branding.logoLight), tenant?.slug),
   });
   return buildCompanyIdentity({ tenantName: tenant?.name ?? null, settings, entity: entity ?? null, signatory: signatory ?? null, logo, locale: opts.locale });
 }

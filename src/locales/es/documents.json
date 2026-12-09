@@ -135,5 +135,23 @@
     "reference": "Referencia",
     "coverNote": "Esta política la emite {company} y se aplica a todos los empleados de la empresa. La copia controlada es la que conserva Recursos Humanos.",
     "active": "En vigor"
+  },
+  "resume": {
+    "profile": "Perfil",
+    "contact": "Contacto",
+    "experience": "Experiencia profesional",
+    "education": "Formación",
+    "current": "Actualidad",
+    "summary": "{designation} en {department}, {location}. En {company} desde {joined}.",
+    "personal": "Datos personales",
+    "dob": "Fecha de nacimiento",
+    "nationality": "Nacionalidad",
+    "reasonForLeaving": "Motivo de salida: {reason}",
+    "highest": "Titulación más alta",
+    "cvOf": "Currículum vítae"
+  },
+  "acknowledgement": {
+    "subject": "Acuse de recibo de las políticas de la empresa",
+    "body": "Se confirma que ha recibido, leído y comprendido el código de conducta y las políticas laborales de {company} vigentes el {date}, y que acepta cumplirlas.\n\nLas políticas abarcan conducta y ética, asistencia y permisos, seguridad de la información, prevención del acoso sexual en el trabajo y uso de los bienes de la empresa.\n\nConserve esta carta junto con su expediente laboral."
   }
 }

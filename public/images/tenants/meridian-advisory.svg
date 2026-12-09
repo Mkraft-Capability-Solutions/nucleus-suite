@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" role="img" aria-label="Meridian Advisory logo">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E3A8A"/><stop offset="1" stop-color="#4338CA"/></linearGradient></defs>
+  <rect width="64" height="64" rx="14" fill="url(#g)"/>
+  <circle cx="32" cy="32" r="18" fill="none" stroke="#fff" stroke-width="4"/>
+  <path d="M32 14 V50 M14 32 H50" stroke="#fff" stroke-width="3"/>
+  <path d="M32 18 L38 32 L32 46 L26 32 Z" fill="#fff"/>
+</svg>

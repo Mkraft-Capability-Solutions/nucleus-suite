@@ -1,8 +1,8 @@
 {
-  "contentHash": "a117f0b5419eb04dc0373a7276580c38fdc81b2f31c84f55a7ed4a6e387d3b89",
+  "contentHash": "7cd859d9f1be2069c97dd09af52f438605d7e80e6aebd8c2892a4243077d4f19",
   "counts": {
     "screens": 133,
-    "apis": 953,
+    "apis": 954,
     "reports": 27,
     "workflows": 7,
     "actions": 4,
@@ -1314,6 +1314,58 @@
         "staffing",
         "worker",
         "workforce"
+      ]
+    },
+    {
+      "id": "core_hr/document_vault",
+      "navId": "document_vault",
+      "domain": "core_hr",
+      "menu": "people",
+      "category": "documents_help",
+      "screen": "documents",
+      "titleKey": "navigation.menu.people.screens.documents.label",
+      "title": "Documents",
+      "description": "Every employee document, filed by company, department and person: folders or one list; upload, open and delete.",
+      "route": {
+        "kind": "tab",
+        "tab": "documents"
+      },
+      "entitlement": "people.documents",
+      "console": null,
+      "platformOnly": false,
+      "requiredPermissions": [
+        [
+          "document.read"
+        ],
+        [
+          "employee.read"
+        ],
+        [
+          "employee.write"
+        ]
+      ],
+      "keywords": [
+        "and",
+        "by",
+        "company",
+        "delete",
+        "department",
+        "document",
+        "documents",
+        "employee",
+        "every",
+        "filed",
+        "files",
+        "folders",
+        "help",
+        "list",
+        "one",
+        "open",
+        "or",
+        "people",
+        "person",
+        "upload",
+        "vault"
       ]
     },
     {
@@ -2771,58 +2823,6 @@
         "signal",
         "skill",
         "skills"
-      ]
-    },
-    {
-      "id": "documents/document_vault",
-      "navId": "document_vault",
-      "domain": "documents",
-      "menu": "people",
-      "category": "documents_help",
-      "screen": "documents",
-      "titleKey": "navigation.menu.people.screens.documents.label",
-      "title": "Documents",
-      "description": "Every employee document, filed by company, department and person: folders or one list; upload, open and delete.",
-      "route": {
-        "kind": "tab",
-        "tab": "documents"
-      },
-      "entitlement": "people.documents",
-      "console": null,
-      "platformOnly": false,
-      "requiredPermissions": [
-        [
-          "document.read"
-        ],
-        [
-          "employee.read"
-        ],
-        [
-          "employee.write"
-        ]
-      ],
-      "keywords": [
-        "and",
-        "by",
-        "company",
-        "delete",
-        "department",
-        "document",
-        "documents",
-        "employee",
-        "every",
-        "filed",
-        "files",
-        "folders",
-        "help",
-        "list",
-        "one",
-        "open",
-        "or",
-        "people",
-        "person",
-        "upload",
-        "vault"
       ]
     },
     {
@@ -13363,6 +13363,16 @@
         "id"
       ],
       "module": "attendance"
+    },
+    {
+      "id": "POST /api/v1/gate-passes/register",
+      "method": "POST",
+      "path": "/api/v1/gate-passes/register",
+      "file": "src/app/api/v1/gate-passes/register/route.ts",
+      "entitlement": "attendance.gate_passes",
+      "requiredPermissions": null,
+      "pathParameters": [],
+      "module": null
     },
     {
       "id": "POST /api/v1/gl-accounts",

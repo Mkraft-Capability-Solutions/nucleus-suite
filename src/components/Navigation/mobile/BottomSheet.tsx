@@ -15,6 +15,11 @@ export default function BottomSheet({ open, title, closeLabel, onClose, header, 
   const dragStart = useRef<number | null>(null);
   const [drag, setDrag] = useState(0);
 
+  // The latest onClose is read through a ref: a parent that passes a new function on every render must not re-run
+  // the effect, because it focuses the first control and would take the caret out of a field being typed in.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+
   useEffect(() => {
     if (!open) return undefined;
     const panel = panelRef.current;
@@ -22,7 +27,7 @@ export default function BottomSheet({ open, title, closeLabel, onClose, header, 
     const nodes = () => Array.from(panel?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter((node) => node.offsetParent !== null);
     (panel?.querySelector<HTMLElement>('[data-autofocus]') ?? nodes()[0])?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.stopPropagation(); onClose(); return; }
+      if (event.key === 'Escape') { event.stopPropagation(); onCloseRef.current(); return; }
       if (event.key !== 'Tab') return;
       const list = nodes();
       if (list.length === 0) return;
@@ -33,7 +38,7 @@ export default function BottomSheet({ open, title, closeLabel, onClose, header, 
     };
     document.addEventListener('keydown', onKey, true);
     return () => { document.removeEventListener('keydown', onKey, true); returnTo?.focus(); };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

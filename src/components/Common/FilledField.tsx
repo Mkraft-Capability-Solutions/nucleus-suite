@@ -9,9 +9,12 @@
  * - Helper or error text renders below; both are linked through `aria-describedby`. Required adds `*` and `aria-required`.
  * - `compact` gives the 48px variant for dense tables and filters (default 56px).
  *
+ * - `type="tel"` shows the number's country (flag and calling code) at the end of the field once it is recognisable.
+ *
  * `FilledFieldFrame` is the same frame with a render prop, for custom controls that only need the aria props and class.
  */
 import { useId, type InputHTMLAttributes, type Ref, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import PhoneFlag from './PhoneFlag';
 import styles from './FilledField.module.css';
 
 const ALWAYS_FLOATED = new Set(['date', 'datetime-local', 'time', 'month', 'week', 'file', 'color', 'range']);
@@ -101,7 +104,9 @@ export function FilledField(props: FilledFieldProps) {
   }
   const { as: _as, label: _l, id: _i, error: _e, hint: _h, required: _r, compact: _c, floated: _f, className: _cl, endAdornment: _a, describedBy: _d, ...rest } = props;
   const alwaysFloated = floated || ALWAYS_FLOATED.has(rest.type ?? 'text');
-  return <FilledFieldFrame {...frame} floated={alwaysFloated}>{(control) => <input {...rest} {...control} />}</FilledFieldFrame>;
+  // A phone field shows the country of the number typed (flag and calling code) unless the caller set its own adornment.
+  const phoneFlag = rest.type === 'tel' && !endAdornment && typeof rest.value === 'string' ? <PhoneFlag value={rest.value} /> : undefined;
+  return <FilledFieldFrame {...frame} endAdornment={endAdornment ?? phoneFlag} floated={alwaysFloated}>{(control) => <input {...rest} {...control} />}</FilledFieldFrame>;
 }
 
 export default FilledField;

@@ -24,6 +24,8 @@ describe("alert engine", () => {
     const after = candidateQuery("t-1", { visa: true, permit: true }, {}) as unknown as { text: string };
     expect(after.text).toContain("e.visa_expiry_date");
     expect(after.text).toContain("e.work_permit_expiry_date");
+    expect(after.text).not.toContain("passport_expiry_date");
+    expect((candidateQuery("t-1", { visa: true, permit: true, passport: true }, {}) as unknown as { text: string }).text).toContain("'passport', 'Passport expiry', e.passport_expiry_date::text");
   });
 
   it("upserts in-range alerts and resolves the rest for one employee in one transaction", async () => {

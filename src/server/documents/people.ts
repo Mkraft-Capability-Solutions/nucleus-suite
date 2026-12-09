@@ -123,6 +123,8 @@ export async function listPeopleFolders(access: Access, query: PeopleQuery): Pro
 export type EmployeeDocument = {
   id: string; documentId: string; title: string; category: DocumentCategory; fileName: string; mimeType: string; fileSizeBytes: number;
   expiryDate: string | null; uploadedBy: string | null; createdAt: string;
+  /** The payslip this record is, when it is one: opened in the payroll payslip view. */
+  payslipId: string | null;
 };
 export type UploadedDocument = EmployeeDocument & { alertsRecomputed: boolean };
 export type EmployeeFolder = {
@@ -149,8 +151,13 @@ export async function listEmployeeDocuments(access: Access, employeeId: string):
   const employee = await loadEmployee(access, employeeId);
   const [rows] = await tenantTx(access, [
     sqlClient`select ed.id, ed.document_id, coalesce(nullif(d.attributes->>'title', ''), ed.file_name) as title, ed.document_category, ed.file_name, ed.mime_type,
-        ed.file_size_bytes, ed.expiry_date::text as expiry_date, ed.created_at::text as created_at, d.attributes->>'uploaded_by_name' as uploaded_by
+        ed.file_size_bytes, ed.expiry_date::text as expiry_date, ed.created_at::text as created_at, d.attributes->>'uploaded_by_name' as uploaded_by,
+        p.id as payslip_id
       from employee_documents ed join documents d on d.tenant_id = ed.tenant_id and d.id = ed.document_id
+      -- The payslip this record is (linked by document, or a "Payslip …" record: the employee's latest), opened in the payroll payslip view.
+      left join lateral (select x.id from payslips x left join payroll_run_employees xr on xr.tenant_id = x.tenant_id and xr.id = x.payroll_run_employee_id
+        where x.tenant_id = d.tenant_id and (x.document_id = d.id or (d.attributes->>'title' ~* '^payslip' and xr.employee_id = ed.employee_id))
+        order by (x.document_id = d.id) desc nulls last, x.created_at desc limit 1) p on true
       where ed.tenant_id = ${access.tenantId} and ed.employee_id = ${employeeId} and d.record_status <> 'deleted'
       order by ed.created_at desc, ed.id limit 500`,
   ]);
@@ -160,7 +167,7 @@ export async function listEmployeeDocuments(access: Access, employeeId: string):
     documents: (rows as Row[]).map((row) => ({
       id: String(row.id), documentId: String(row.document_id), title: String(row.title), category: String(row.document_category) as DocumentCategory,
       fileName: String(row.file_name), mimeType: String(row.mime_type), fileSizeBytes: Number(row.file_size_bytes), expiryDate: str(row.expiry_date),
-      uploadedBy: str(row.uploaded_by), createdAt: String(row.created_at),
+      uploadedBy: str(row.uploaded_by), createdAt: String(row.created_at), payslipId: str(row.payslip_id),
     })),
   };
 }
@@ -262,7 +269,7 @@ export async function uploadEmployeeDocument(access: Access, employeeId: string,
   }
   return {
     alertsRecomputed,
-    id: vaultId, documentId, title, category: input.category, fileName: input.fileName, mimeType: mime, fileSizeBytes: bytes.length,
+    id: vaultId, documentId, title, category: input.category, fileName: input.fileName, mimeType: mime, fileSizeBytes: bytes.length, payslipId: null,
     expiryDate: input.expiryDate ?? null, uploadedBy: uploadedByName, createdAt: new Date().toISOString(),
   };
 }

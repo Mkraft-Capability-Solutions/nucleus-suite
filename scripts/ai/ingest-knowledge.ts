@@ -4,7 +4,7 @@
  *
  *   npx tsx scripts/ai/ingest-knowledge.ts                      # report what would change (all scopes)
  *   npx tsx scripts/ai/ingest-knowledge.ts --apply              # write
- *   flags: --scope platform|tenant|all   --tenant <uuid>
+ *   flags: --scope platform|tenant|all|runtime   --tenant <uuid>
  */
 import { config } from "dotenv";
 config({ path: [process.env.NUCLEUS_ENV_FILE || ".env.local"], quiet: true });
@@ -15,7 +15,7 @@ const scope = (argValue("scope") ?? "all") as SyncScope;
 const apply = process.argv.includes("--apply");
 
 async function main() {
-  if (!["platform", "tenant", "all"].includes(scope)) throw new Error("--scope must be platform, tenant or all.");
+  if (!["platform", "tenant", "all", "runtime"].includes(scope)) throw new Error("--scope must be platform, tenant, all or runtime.");
   const result = await syncKnowledge({ scope, tenantId: argValue("tenant") ?? null, apply });
   console.info(`Knowledge: ${result.chunks} chunks ${JSON.stringify(result.byType)}; ${result.changed} new or changed; ${result.stale} stale; vector column: ${result.vectorColumn}; keyword-only: ${result.keywordOnly}`);
   if (!apply) { console.info("Report only. Pass --apply to write."); return; }

@@ -1,5 +1,7 @@
 "use client";
 
+import PhoneFlag from "@/components/Common/PhoneFlag";
+import { tidyPhoneInput } from "@/lib/phone";
 import { useTranslation } from "@/context/I18nContext";
 import { SALARY_CURRENCIES, currencyName } from "@/lib/currencies";
 import type { Translate } from "../onboarding/api";
@@ -25,7 +27,7 @@ export function optionsFor(field: FieldDef, reference: ReferenceOptions, t: Tran
 }
 
 const NORMALISE: Partial<Record<NonNullable<FieldDef["format"]>, (value: string) => string>> = {
-  phone: (value) => value.replace(/\D/g, "").slice(0, 10),
+  phone: tidyPhoneInput,
   aadhaar: (value) => value.replace(/\D/g, "").slice(0, 12),
   uan: (value) => value.replace(/\D/g, "").slice(0, 12),
   esiIp: (value) => value.replace(/\D/g, "").slice(0, 17),
@@ -117,7 +119,7 @@ export default function FieldControl({ field, value, required, error, showError,
         {...frame}
         {...common}
         type={field.type === "tel" ? "tel" : field.type === "email" ? "email" : field.type === "date" ? "date" : field.type === "number" ? "number" : "text"}
-        inputMode={field.type === "tel" || field.format === "digits" || field.format === "aadhaar" || field.format === "pin" ? "numeric" : undefined}
+        inputMode={field.type === "tel" ? "tel" : field.format === "digits" || field.format === "aadhaar" || field.format === "pin" ? "numeric" : undefined}
         min={field.min}
         max={field.max}
         maxLength={field.type === "text" || field.type === "email" ? field.maxLength : undefined}
@@ -130,7 +132,8 @@ export default function FieldControl({ field, value, required, error, showError,
 
   return (
     <div className={wrapClass} id={`ecw-wrap-${field.key}`}>
-      <FilledFieldFrame id={id} label={label} required={required} floated={floated} describedBy={msgId}>
+      <FilledFieldFrame id={id} label={label} required={required} floated={floated} describedBy={msgId}
+        endAdornment={field.type === "tel" ? <PhoneFlag value={String(value ?? "")} /> : undefined}>
         {(frame) => control?.(frame)}
       </FilledFieldFrame>
       <span id={msgId} className={styles.msg} aria-live="polite">{status}{fromMark}</span>

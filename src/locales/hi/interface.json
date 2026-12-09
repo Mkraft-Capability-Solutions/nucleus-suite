@@ -470,7 +470,16 @@
     "issue_invalid": "यह मान मान्य नहीं है।",
     "issue_reasonShort": "परिवर्तन का कम से कम 10 अक्षरों का कारण दें।",
     "reason_label": "परिवर्तन का कारण",
-    "reason_hint": "यह कारण इस संपादन के साथ ऑडिट इतिहास में दर्ज होता है।"
+    "reason_hint": "यह कारण इस संपादन के साथ ऑडिट इतिहास में दर्ज होता है।",
+    "field_payoutBankCurrency": "भुगतान बैंक मुद्रा",
+    "field_passportNumber": "पासपोर्ट संख्या",
+    "field_passportIssuingCountry": "पासपोर्ट जारी करने वाला देश",
+    "field_passportIssueDate": "पासपोर्ट जारी होने की तिथि",
+    "field_passportExpiryDate": "पासपोर्ट समाप्ति तिथि",
+    "field_dependentVisaCount": "वीज़ा पर आश्रित",
+    "visa_not_required": "कोई वीज़ा या पासपोर्ट दर्ज नहीं है: यह कर्मचारी अपने गृह देश में काम करता है और उसे इसकी आवश्यकता नहीं है।",
+    "reveal_label_passport": "पूरी पासपोर्ट संख्या दिखाएँ",
+    "hide_label_passport": "पासपोर्ट संख्या छिपाएँ"
   },
   "components.Notifications.Drawer": {
     "bell_label": "सूचनाएँ",
@@ -1128,7 +1137,7 @@
     "f_spouse_name": "जीवनसाथी का नाम",
     "sec_contact": "संपर्क और आपातकालीन जानकारी",
     "f_mobile": "प्राथमिक मोबाइल",
-    "h_mobile": "10 अंकों का भारतीय मोबाइल नंबर।",
+    "h_mobile": "देश कोड के साथ, उदाहरण के लिए +91 98765 43210.",
     "f_alt_mobile": "वैकल्पिक मोबाइल",
     "f_personal_email": "व्यक्तिगत ईमेल",
     "f_official_email": "आधिकारिक ईमेल",
@@ -1275,7 +1284,7 @@
     "err_required": "यह फ़ील्ड आवश्यक है।",
     "err_min_length": "कम से कम {min} अक्षर दर्ज करें।",
     "err_max_length": "इसे अधिकतम {max} अक्षरों तक सीमित रखें।",
-    "err_phone": "10 अंकों का भारतीय मोबाइल नंबर दर्ज करें, जो 6 से 9 तक के किसी अंक से शुरू हो।",
+    "err_phone": "मान्य फ़ोन नंबर दर्ज करें। भारत के बाहर के नंबर के लिए देश कोड जोड़ें, उदाहरण के लिए +971 50 123 4567.",
     "err_pan": "PAN को AAAAA9999A प्रारूप में दर्ज करें।",
     "err_ifsc": "IFSC को 11 वर्णों के प्रारूप में दर्ज करें, जैसे ABCD0123456।",
     "err_aadhaar": "आधार नंबर 12 अंकों का होता है।",
@@ -1894,7 +1903,12 @@
     "text_designation": "पदनाम",
     "text_at_a_glance": "एक नज़र में",
     "text_tenure": "संगठन में कार्यकाल",
-    "text_tenure_unit": "{years, plural, one {वर्ष} other {वर्ष}}, {months, plural, one {# माह} other {# माह}}"
+    "text_tenure_unit": "{years, plural, one {वर्ष} other {वर्ष}}, {months, plural, one {# माह} other {# माह}}",
+    "text_rest_days_yes": "साप्ताहिक विश्राम दिवस लागू",
+    "text_rest_days_no": "साप्ताहिक विश्राम दिवस नहीं (निरंतर संचालन)",
+    "text_salary_masked": "आपकी भूमिका के लिए छिपा",
+    "text_salary_visible": "आपकी भूमिका को दिखाई देता है",
+    "text_bank_transfer": "बैंक ट्रांसफ़र"
   },
   "components.PhotoEditor": {
     "title": "फ़ोटो संपादित करें",
@@ -12955,5 +12969,12 @@
     "foot_danger": "आगे बढ़ने से पहले ऊपर का विवरण जांच लें।",
     "foot_confirm": "जारी रखने के लिए पुष्टि करें, या वापस जाने के लिए रद्द करें।",
     "cancel": "रद्द करें"
+  },
+  "components.AI.ChatTable": {
+    "label_export": "निर्यात",
+    "button_csv": "CSV",
+    "button_excel": "Excel",
+    "button_pdf": "PDF",
+    "label_source": "स्रोत"
   }
 }

@@ -135,5 +135,23 @@
     "reference": "参照番号",
     "coverNote": "本ポリシーは {company} が発行し、全従業員に適用されます。人事部が保管するものを管理版とします。",
     "active": "施行中"
+  },
+  "resume": {
+    "profile": "プロフィール",
+    "contact": "連絡先",
+    "experience": "職務経歴",
+    "education": "学歴",
+    "current": "現在",
+    "summary": "{location}の{department}にて{designation}。{joined}より{company}に在籍。",
+    "personal": "個人情報",
+    "dob": "生年月日",
+    "nationality": "国籍",
+    "reasonForLeaving": "退職理由：{reason}",
+    "highest": "最終学歴",
+    "cvOf": "履歴書"
+  },
+  "acknowledgement": {
+    "subject": "会社規程の受領確認",
+    "body": "{date}時点で有効な{company}の行動規範および職場規程を受領し、読み、理解したこと、ならびにこれを遵守することに同意したことを確認します。\n\n規程には、行動と倫理、勤怠と休暇、情報セキュリティ、職場におけるセクシュアルハラスメントの防止、会社資産の利用が含まれます。\n\n本書は雇用記録とともに保管してください。"
   }
 }

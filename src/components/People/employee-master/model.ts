@@ -11,24 +11,28 @@ import {
 
 export type CustomDraftValue = string | boolean | null;
 export type MasterDraft = {
-  baseCurrency: string; payrollCurrency: string; fxRateOverride: string;
+  baseCurrency: string; payrollCurrency: string; fxRateOverride: string; payoutBankCurrency: string;
   isExpatriate: boolean; homeCountry: string; hostCountry: string; taxResidencyCountry: string; sponsorEntityId: string;
   visaType: string;
   /** Write-only: empty keeps the stored number. */
   visaNumber: string;
   visaIssuingCountry: string; visaIssueDate: string; visaExpiryDate: string; visaEntryType: "" | (typeof VISA_ENTRY_TYPES)[number];
   workPermitNumber: string; workPermitExpiryDate: string;
+  /** Write-only: empty keeps the stored number. */
+  passportNumber: string;
+  passportIssuingCountry: string; passportIssueDate: string; passportExpiryDate: string; dependentVisaCount: string;
   custom: Record<string, CustomDraftValue>;
   /** Why the record is being changed; stored on the audit entry, not on the employee. */
   reason: string;
 };
 
-export type CurrencyKey = "baseCurrency" | "payrollCurrency" | "fxRateOverride";
+export type CurrencyKey = "baseCurrency" | "payrollCurrency" | "fxRateOverride" | "payoutBankCurrency";
 export type VisaKey = Exclude<keyof MasterDraft, CurrencyKey | "custom" | "reason">;
-export const CURRENCY_KEYS: readonly CurrencyKey[] = ["baseCurrency", "payrollCurrency", "fxRateOverride"];
+export const CURRENCY_KEYS: readonly CurrencyKey[] = ["baseCurrency", "payrollCurrency", "fxRateOverride", "payoutBankCurrency"];
 export const VISA_KEYS: readonly VisaKey[] = [
   "isExpatriate", "homeCountry", "hostCountry", "taxResidencyCountry", "sponsorEntityId", "visaType", "visaNumber",
   "visaIssuingCountry", "visaIssueDate", "visaExpiryDate", "visaEntryType", "workPermitNumber", "workPermitExpiryDate",
+  "passportNumber", "passportIssuingCountry", "passportIssueDate", "passportExpiryDate", "dependentVisaCount",
 ];
 
 /** Locale-key suffixes for every validation message (components.People.EmployeeMaster.issue_<code>). */
@@ -56,6 +60,7 @@ const ISSUE_BY_MESSAGE: Record<string, IssueCode> = {
   "Issuing country is required for an expatriate.": "required",
   "Visa expiry date is required for an expatriate.": "required",
   "This field is required.": "required",
+  "Enter a whole number.": "number",
   "Enter text.": "text",
   "Enter a number.": "number",
   "Choose one of the listed options.": "option",
@@ -85,12 +90,14 @@ export function draftFromView(view: EmployeeMasterView): MasterDraft {
   const { currency, visa } = view;
   return {
     baseCurrency: text(currency.baseCurrency), payrollCurrency: text(currency.payrollCurrency),
-    fxRateOverride: currency.fxRateOverride === null ? "" : String(currency.fxRateOverride),
+    fxRateOverride: currency.fxRateOverride === null ? "" : String(currency.fxRateOverride), payoutBankCurrency: text(currency.payoutBankCurrency),
     isExpatriate: visa.isExpatriate, homeCountry: text(visa.homeCountry), hostCountry: text(visa.hostCountry),
     taxResidencyCountry: text(visa.taxResidencyCountry), sponsorEntityId: text(visa.sponsorEntityId), visaType: text(visa.visaType),
     visaNumber: "", visaIssuingCountry: text(visa.visaIssuingCountry), visaIssueDate: text(visa.visaIssueDate),
     visaExpiryDate: text(visa.visaExpiryDate), visaEntryType: visa.visaEntryType ?? "",
     workPermitNumber: text(visa.workPermitNumber), workPermitExpiryDate: text(visa.workPermitExpiryDate),
+    passportNumber: "", passportIssuingCountry: text(visa.passportIssuingCountry), passportIssueDate: text(visa.passportIssueDate),
+    passportExpiryDate: text(visa.passportExpiryDate), dependentVisaCount: visa.dependentVisaCount === null || visa.dependentVisaCount === undefined ? "" : String(visa.dependentVisaCount),
     custom: Object.fromEntries(view.customFields.map((field) => [field.key, toCustomDraft(field.value)])),
     reason: "",
   };
@@ -119,18 +126,21 @@ export function buildPatch(view: EmployeeMasterView, draft: MasterDraft): PatchE
   const currency: NonNullable<PatchEmployeeMaster["currency"]> = {};
   if (draft.baseCurrency !== before.baseCurrency) currency.baseCurrency = iso(draft.baseCurrency);
   if (draft.payrollCurrency !== before.payrollCurrency) currency.payrollCurrency = iso(draft.payrollCurrency);
+  if (draft.payoutBankCurrency !== before.payoutBankCurrency) currency.payoutBankCurrency = iso(draft.payoutBankCurrency);
   if (draft.fxRateOverride.trim() !== before.fxRateOverride) currency.fxRateOverride = draft.fxRateOverride.trim() === "" ? null : Number(draft.fxRateOverride.trim());
 
   const visa: NonNullable<PatchEmployeeMaster["visa"]> = {};
   if (draft.isExpatriate !== before.isExpatriate) visa.isExpatriate = draft.isExpatriate;
-  for (const key of ["homeCountry", "hostCountry", "taxResidencyCountry", "visaIssuingCountry"] as const) {
+  for (const key of ["homeCountry", "hostCountry", "taxResidencyCountry", "visaIssuingCountry", "passportIssuingCountry"] as const) {
     if (draft[key] !== before[key]) visa[key] = iso(draft[key]);
   }
-  for (const key of ["sponsorEntityId", "visaType", "visaIssueDate", "visaExpiryDate", "workPermitNumber", "workPermitExpiryDate"] as const) {
+  for (const key of ["sponsorEntityId", "visaType", "visaIssueDate", "visaExpiryDate", "workPermitNumber", "workPermitExpiryDate", "passportIssueDate", "passportExpiryDate"] as const) {
     if (draft[key] !== before[key]) visa[key] = nullable(draft[key]);
   }
   if (draft.visaEntryType !== before.visaEntryType) visa.visaEntryType = draft.visaEntryType === "" ? null : draft.visaEntryType;
   if (draft.visaNumber.trim() !== "") visa.visaNumber = draft.visaNumber.trim();
+  if (draft.passportNumber.trim() !== "") visa.passportNumber = draft.passportNumber.trim();
+  if (draft.dependentVisaCount.trim() !== before.dependentVisaCount) visa.dependentVisaCount = draft.dependentVisaCount.trim() === "" ? null : Number(draft.dependentVisaCount.trim());
 
   const customFields: Record<string, CustomFieldValue> = {};
   for (const field of view.customFields) {
@@ -161,6 +171,8 @@ export function validateDraft(view: EmployeeMasterView, draft: MasterDraft): Fie
     visaIssuingCountry: iso(draft.visaIssuingCountry),
     visaIssueDate: nullable(draft.visaIssueDate),
     visaExpiryDate: nullable(draft.visaExpiryDate),
+    passportIssueDate: nullable(draft.passportIssueDate),
+    passportExpiryDate: nullable(draft.passportExpiryDate),
   }));
   // Like the server, only the custom values being written are checked against their definitions.
   for (const field of view.customFields.filter((item) => patch?.customFields && item.key in patch.customFields)) {

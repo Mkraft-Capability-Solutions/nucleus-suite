@@ -5,6 +5,7 @@ import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { MAX_DOCUMENT_BYTES, detectFileKind } from "@/lib/documents/file-types";
 import { maskTail, renderBrandedPayslip } from "@/lib/documents/payslip-layout";
+import { renderLibraryDocument } from "@/server/documents/runtime-render";
 import { loadCompanyIdentity } from "@/server/documents/company-identity";
 import { authorize } from "@/server/identity/authorization";
 import { tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
@@ -95,7 +96,10 @@ const LIBRARY_SELECT = `
   left join document_types dt on dt.tenant_id = d.tenant_id and dt.id = d.document_type_id
   left join lateral (select x.created_at, x.attributes from document_versions x where x.tenant_id = d.tenant_id and x.document_id = d.id order by x.created_at desc limit 1) v on true
   left join lateral (select x.attributes->>'expires_on' as expires_on from document_expiries x where x.tenant_id = d.tenant_id and x.document_id = d.id order by x.created_at desc limit 1) ex on true
-  left join payslips p on p.tenant_id = d.tenant_id and p.document_id = d.id
+  -- The payslip this record is: linked by document id, or (records titled "Payslip …" without a link) the employee's latest payslip.
+  left join lateral (select x.id from payslips x left join payroll_run_employees xr on xr.tenant_id = x.tenant_id and xr.id = x.payroll_run_employee_id
+    where x.tenant_id = d.tenant_id and (x.document_id = d.id or (d.attributes->>'title' ~* '^payslip' and xr.employee_id = d.employee_id))
+    order by (x.document_id = d.id) desc nulls last, x.created_at desc limit 1) p on true
   left join employees ue on ue.tenant_id = d.tenant_id and ue.id::text = d.attributes->>'uploaded_by_employee'
   where d.tenant_id = $1::uuid and d.record_status <> 'deleted'`;
 
@@ -285,19 +289,25 @@ export async function readLibraryFile(access: Access, id: string, intent: "view"
   if (rights.read === "self" && document.employeeId !== rights.employeeId) forbidden("You can open your own documents only.");
 
   let file: { bytes: Uint8Array; mime: string; fileName: string } | null = null;
+  // Letters, policy acknowledgements and résumés the system holds are drawn now from the employee record on the
+  // company's templates; files a person uploaded ("hr" / "self") are always served exactly as stored.
+  if (!document.isPayslip && document.source !== "hr" && document.source !== "self") {
+    const drawn = await renderLibraryDocument(access, { id, title: document.title, employeeId: document.employeeId, issuedOn: document.issuedOn, uploadedAt: document.uploadedAt });
+    if (drawn) file = { bytes: drawn.bytes, mime: "application/pdf", fileName: drawn.fileName };
+  }
   const [versions] = await tenantTx(access, [
     sqlClient`select attributes->>'content_base64' as content, attributes->>'object_key' as object_key, attributes->>'mime' as mime, attributes->>'file_name' as file_name, attributes->>'scan' as scan
       from document_versions where tenant_id = ${access.tenantId} and document_id = ${id} order by created_at desc limit 1`,
   ]);
   const version = (versions as Row[])[0];
   // A payslip is always drawn fresh from its payroll run on the current company template.
-  const stored = !document.isPayslip && version && (version.content || version.object_key)
+  const stored = !file && !document.isPayslip && version && (version.content || version.object_key)
     ? await readVersionFile(fileStore(), access.tenantId, { object_key: str(version.object_key), content_base64: str(version.content) })
     : null;
   if (stored) {
     if (version?.scan && version.scan !== "available") throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: "This file has not passed its check yet." });
     file = { bytes: stored, mime: String(version?.mime ?? "application/octet-stream"), fileName: String(version?.file_name ?? `${document.title}.pdf`) };
-  } else if (document.isPayslip) {
+  } else if (!file && document.isPayslip) {
     file = await renderPayslipForDocument(access, id, document);
   }
   if (!file) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "No file is stored for this record." });
@@ -322,7 +332,9 @@ export async function renderPayslipForDocument(access: Access, id: string, docum
       left join departments dp on dp.tenant_id = e.tenant_id and dp.attributes->>'code' = e.department
       left join locations lc on lc.tenant_id = e.tenant_id and lc.attributes->>'code' = e.location
       left join payroll_runs r on r.id = pre.payroll_run_id and r.tenant_id = p.tenant_id
-      where p.tenant_id = ${access.tenantId} and p.document_id = ${id} limit 1`,
+      where p.tenant_id = ${access.tenantId}
+        and (p.document_id = ${id} or (${document.title} ~* '^payslip' and pre.employee_id = ${document.employeeId}))
+      order by (p.document_id = ${id}) desc nulls last, p.created_at desc limit 1`,
   ]);
   const row = (rows as Array<{ slip: { period?: string; totals?: Record<string, number>; generated_at?: string }; run_employee_id: string | null; currency: string; locale: string; legal_entity_id: string | null; location: string | null; department_name: string | null; joining_date: string | null; bank_name: string | null; bank_account_no: string | null; pan_number: string | null; uan: string | null; esic_number: string | null; pay_days: string | null; lop_days: string | null }>)[0];
   if (!row) return null;

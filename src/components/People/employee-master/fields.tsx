@@ -49,9 +49,11 @@ export function TextInput({ aria, value, onChange, type = "text", maxLength, ste
 }
 
 /** Read-only label/value row; empty values render the localized "not recorded" state. */
-export function ViewItem({ label, value }: { label: string; value: ReactNode | null | undefined }) {
+/** `hideEmpty` leaves out a row that does not apply to this employee (a visa for someone working at home) instead of showing it blank. */
+export function ViewItem({ label, value, hideEmpty = false }: { label: string; value: ReactNode | null | undefined; hideEmpty?: boolean }) {
   const { t } = useTranslation();
   const empty = value === null || value === undefined || value === "";
+  if (empty && hideEmpty) return null;
   return (
     <div className={styles.dlItem}>
       <dt className={styles.dt}>{label}</dt>

@@ -25,11 +25,14 @@ type MasterRow = {
   visa_type: string | null; visa_number_ciphertext: Uint8Array | null; visa_number_last4: string | null; visa_issuing_country: string | null;
   visa_issue_date: string | null; visa_expiry_date: string | null; visa_entry_type: "SINGLE" | "MULTIPLE" | null;
   work_permit_number: string | null; work_permit_expiry_date: string | null;
+  payout_bank_currency: string | null; passport_number_ciphertext: Uint8Array | null; passport_number_last4: string | null;
+  passport_issuing_country: string | null; passport_issue_date: string | null; passport_expiry_date: string | null; dependent_visa_count: number | null;
 };
 type DefinitionRow = { id: string; field_key: string; label: string; field_type: string; is_required: boolean; options: unknown; sort_order: number };
 type ValueRow = { custom_field_definition_id: string; value_text: string | null; value_number: string | null; value_date: string | null; value_boolean: boolean | null };
 
 const visaContext = (tenantId: string, employeeId: string) => `employee-visa:${tenantId}:${employeeId}`;
+const passportContext = (tenantId: string, employeeId: string) => `employee-passport:${tenantId}:${employeeId}`;
 
 export function canReadVisaNumber(access: Access): boolean {
   const check = (action: string) => authorize(access.context, { action, resource: { tenantId: access.tenantId } }).allowed;
@@ -76,28 +79,55 @@ const masterQuery = (tenantId: string, id: string) => sqlClient`
          legal_entity_id, currency, trim(base_currency) as base_currency, trim(payroll_currency) as payroll_currency, fx_rate_override::text,
          is_expatriate, trim(home_country) as home_country, trim(host_country) as host_country, trim(tax_residency_country) as tax_residency_country,
          sponsor_entity_id, visa_type, visa_number_ciphertext, visa_number_last4, trim(visa_issuing_country) as visa_issuing_country,
-         visa_issue_date::text, visa_expiry_date::text, visa_entry_type, work_permit_number, work_permit_expiry_date::text
+         visa_issue_date::text, visa_expiry_date::text, visa_entry_type, work_permit_number, work_permit_expiry_date::text,
+         trim(payout_bank_currency) as payout_bank_currency, passport_number_ciphertext, passport_number_last4,
+         trim(passport_issuing_country) as passport_issuing_country, passport_issue_date::text, passport_expiry_date::text, dependent_visa_count
   from employees where tenant_id = ${tenantId} and id = ${id} limit 1`;
 
 function notFound(): never {
   throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
 }
 
+/** The visa number in clear, or null when the stored value cannot be decrypted with this deployment's key (shown masked instead of failing the record). */
+function readVisaNumber(access: Access, row: MasterRow): string | null {
+  if (!row.visa_number_ciphertext) return null;
+  try {
+    return decryptFromBytes(row.visa_number_ciphertext, visaContext(access.tenantId, row.id));
+  } catch {
+    return null;
+  }
+}
+
+/** The passport number in clear, or null when it cannot be decrypted with this deployment's key (shown masked instead). */
+function readPassportNumber(access: Access, row: MasterRow): string | null {
+  if (!row.passport_number_ciphertext) return null;
+  try {
+    return decryptFromBytes(row.passport_number_ciphertext, passportContext(access.tenantId, row.id));
+  } catch {
+    return null;
+  }
+}
+
 export function projectMaster(access: Access, row: MasterRow, definitions: CustomFieldDefinition[], values: ValueRow[]): EmployeeMasterView {
-  const full = canReadVisaNumber(access);
+  const clear = canReadVisaNumber(access) ? readVisaNumber(access, row) : null;
+  const full = clear !== null;
+  const passport = canReadVisaNumber(access) ? readPassportNumber(access, row) : null;
   const byDefinition = new Map(values.map((value) => [value.custom_field_definition_id, value]));
   return {
     id: row.id,
     version: row.version,
     core: { employeeCode: row.employee_code, firstName: row.first_name, lastName: row.last_name, workEmail: row.work_email, designation: row.designation, department: row.department, location: row.location, status: row.status, joiningDate: row.joining_date, legalEntityId: row.legal_entity_id },
-    currency: { baseCurrency: trimmed(row.base_currency), payrollCurrency: trimmed(row.payroll_currency), fxRateOverride: row.fx_rate_override === null ? null : Number(row.fx_rate_override), legacyCurrency: row.currency },
+    currency: { baseCurrency: trimmed(row.base_currency), payrollCurrency: trimmed(row.payroll_currency), fxRateOverride: row.fx_rate_override === null ? null : Number(row.fx_rate_override), payoutBankCurrency: trimmed(row.payout_bank_currency ?? null), legacyCurrency: row.currency },
     visa: {
       isExpatriate: row.is_expatriate, homeCountry: trimmed(row.home_country), hostCountry: trimmed(row.host_country), taxResidencyCountry: trimmed(row.tax_residency_country),
       sponsorEntityId: row.sponsor_entity_id, visaType: row.visa_type,
-      visaNumber: full && row.visa_number_ciphertext ? decryptFromBytes(row.visa_number_ciphertext, visaContext(access.tenantId, row.id)) : null,
+      visaNumber: clear,
       visaNumberLast4: row.visa_number_last4, visaNumberMasked: !full,
       visaIssuingCountry: trimmed(row.visa_issuing_country), visaIssueDate: row.visa_issue_date, visaExpiryDate: row.visa_expiry_date, visaEntryType: row.visa_entry_type,
       workPermitNumber: row.work_permit_number, workPermitExpiryDate: row.work_permit_expiry_date,
+      passportNumber: passport, passportNumberLast4: row.passport_number_last4 ?? null, passportNumberMasked: passport === null,
+      passportIssuingCountry: trimmed(row.passport_issuing_country ?? null), passportIssueDate: row.passport_issue_date ?? null,
+      passportExpiryDate: row.passport_expiry_date ?? null, dependentVisaCount: row.dependent_visa_count ?? null,
     },
     customFields: definitions.map((definition) => ({ ...definition, value: readValue(definition, byDefinition.get(definition.id)) })),
   };
@@ -115,7 +145,7 @@ export async function getEmployeeMaster(access: Access, id: string): Promise<Emp
   const row = (rows as MasterRow[])[0];
   if (!row) notFound();
   const defs = (definitions as DefinitionRow[]).map(toDefinition).filter((item): item is CustomFieldDefinition => item !== null);
-  if (row.visa_number_ciphertext && canReadVisaNumber(access)) {
+  if ((row.visa_number_ciphertext || row.passport_number_ciphertext) && canReadVisaNumber(access)) {
     await tenantTx(access, [sqlClient`
       insert into access_events (tenant_id, membership_id, subject_type, subject_id, field_domain, purpose, decision, reason_code, request_id)
       values (${access.tenantId}, ${access.context.membershipId}, 'employee', ${id}, 'visa', 'profile-view', 'allowed', 'ALLOWED', gen_random_uuid())`]);
@@ -135,16 +165,18 @@ export function validatePatch(row: MasterRow, input: PatchEmployeeMaster, defini
     isExpatriate: visa.isExpatriate ?? row.is_expatriate,
     hostCountry: visa.hostCountry !== undefined ? visa.hostCountry : trimmed(row.host_country),
     visaType: visa.visaType !== undefined ? visa.visaType : row.visa_type,
-    hasVisaNumber: visa.visaNumber !== undefined ? visa.visaNumber !== null : row.visa_number_ciphertext !== null,
+    hasVisaNumber: visa.visaNumber !== undefined ? visa.visaNumber !== null : row.visa_number_ciphertext !== null || row.visa_number_last4 !== null,
     visaIssuingCountry: visa.visaIssuingCountry !== undefined ? visa.visaIssuingCountry : trimmed(row.visa_issuing_country),
     visaIssueDate: visa.visaIssueDate !== undefined ? visa.visaIssueDate : row.visa_issue_date,
     visaExpiryDate: visa.visaExpiryDate !== undefined ? visa.visaExpiryDate : row.visa_expiry_date,
+    passportIssueDate: visa.passportIssueDate !== undefined ? visa.passportIssueDate : row.passport_issue_date,
+    passportExpiryDate: visa.passportExpiryDate !== undefined ? visa.passportExpiryDate : row.passport_expiry_date,
   };
   issues.push(...visaRuleIssues(merged));
-  for (const [field, value] of Object.entries({ homeCountry: visa.homeCountry, hostCountry: visa.hostCountry, taxResidencyCountry: visa.taxResidencyCountry, visaIssuingCountry: visa.visaIssuingCountry })) {
+  for (const [field, value] of Object.entries({ homeCountry: visa.homeCountry, hostCountry: visa.hostCountry, taxResidencyCountry: visa.taxResidencyCountry, visaIssuingCountry: visa.visaIssuingCountry, passportIssuingCountry: visa.passportIssuingCountry })) {
     if (value && !ISO_COUNTRY.test(value)) issues.push({ field: `visa.${field}`, issue: "Use a 2-letter ISO 3166 country code." });
   }
-  for (const [field, value] of Object.entries({ baseCurrency: input.currency?.baseCurrency, payrollCurrency: input.currency?.payrollCurrency })) {
+  for (const [field, value] of Object.entries({ baseCurrency: input.currency?.baseCurrency, payrollCurrency: input.currency?.payrollCurrency, payoutBankCurrency: input.currency?.payoutBankCurrency })) {
     if (value && !ISO_CURRENCY.test(value)) issues.push({ field: `currency.${field}`, issue: "Use a 3-letter ISO 4217 currency code." });
   }
   const byKey = new Map(definitions.map((definition) => [definition.key, definition]));
@@ -166,20 +198,26 @@ const COLUMN: Record<string, string> = {
   isExpatriate: "is_expatriate", homeCountry: "home_country", hostCountry: "host_country", taxResidencyCountry: "tax_residency_country", sponsorEntityId: "sponsor_entity_id",
   visaType: "visa_type", visaIssuingCountry: "visa_issuing_country", visaIssueDate: "visa_issue_date", visaExpiryDate: "visa_expiry_date", visaEntryType: "visa_entry_type",
   workPermitNumber: "work_permit_number", workPermitExpiryDate: "work_permit_expiry_date",
+  payoutBankCurrency: "payout_bank_currency", passportIssuingCountry: "passport_issuing_country", passportIssueDate: "passport_issue_date",
+  passportExpiryDate: "passport_expiry_date", dependentVisaCount: "dependent_visa_count",
 };
 
 /** Build the parameterised UPDATE from a fixed column allow-list (never from client keys). */
-export function buildEmployeeUpdate(tenantId: string, employeeId: string, input: PatchEmployeeMaster, visaCipher: { bytes: Buffer | null; last4: string | null } | undefined) {
+type NumberCipher = { bytes: Buffer | null; last4: string | null } | undefined;
+
+export function buildEmployeeUpdate(tenantId: string, employeeId: string, input: PatchEmployeeMaster, visaCipher: NumberCipher, passportCipher?: NumberCipher) {
   const sets: string[] = [];
   const values: unknown[] = [];
   const push = (column: string, value: unknown) => { values.push(value); sets.push(`${column} = $${values.length}`); };
-  const { visaNumber: _visaNumber, ...visaRest } = input.visa ?? {};
+  const { visaNumber: _visaNumber, passportNumber: _passportNumber, ...visaRest } = input.visa ?? {};
   void _visaNumber;
+  void _passportNumber;
   for (const [key, value] of Object.entries({ ...(input.core ?? {}), ...(input.currency ?? {}), ...visaRest })) {
     const column = COLUMN[key];
     if (column && value !== undefined) push(column, value);
   }
   if (visaCipher) { push("visa_number_ciphertext", visaCipher.bytes); push("visa_number_last4", visaCipher.last4); }
+  if (passportCipher) { push("passport_number_ciphertext", passportCipher.bytes); push("passport_number_last4", passportCipher.last4); }
   values.push(tenantId, employeeId);
   const text = `update employees set ${[...sets, "version = version + 1", "updated_at = now()"].join(", ")}
     where tenant_id = $${values.length - 1} and id = $${values.length} returning id, version`;
@@ -210,7 +248,11 @@ export async function patchEmployeeMaster(access: Access, id: string, input: Pat
   const visaCipher = visaNumber === undefined ? undefined
     : visaNumber === null ? { bytes: null, last4: null }
     : { bytes: encryptToBytes(visaNumber, visaContext(access.tenantId, id)), last4: visaNumber.slice(-4) };
-  const update = buildEmployeeUpdate(access.tenantId, id, input, visaCipher);
+  const passportNumber = input.visa?.passportNumber;
+  const passportCipher = passportNumber === undefined ? undefined
+    : passportNumber === null ? { bytes: null, last4: null }
+    : { bytes: encryptToBytes(passportNumber, passportContext(access.tenantId, id)), last4: passportNumber.slice(-4) };
+  const update = buildEmployeeUpdate(access.tenantId, id, input, visaCipher, passportCipher);
 
   const changedFields = [
     ...Object.keys(input.core ?? {}).map((key) => `core.${key}`),

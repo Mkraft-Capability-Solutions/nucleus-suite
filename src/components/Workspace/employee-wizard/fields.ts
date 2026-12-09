@@ -111,7 +111,7 @@ export const SECTIONS: readonly SectionDef[] = [
     { key: "spouseName", labelKey: "f_spouse_name", fallback: "Spouse name", type: "text", maxLength: 120, requiredWhen: married },
   ] },
   { id: "contact", titleKey: "sec_contact", fallback: "Contact and emergency", fields: [
-    { key: "mobile", labelKey: "f_mobile", fallback: "Primary mobile", type: "tel", required: true, format: "phone", hintKey: "h_mobile", hintFallback: "10-digit Indian mobile number." },
+    { key: "mobile", labelKey: "f_mobile", fallback: "Primary mobile", type: "tel", required: true, format: "phone", hintKey: "h_mobile", hintFallback: "With country code, for example +91 98765 43210." },
     { key: "altMobile", labelKey: "f_alt_mobile", fallback: "Alternate mobile", type: "tel", format: "phone" },
     { key: "personalEmail", labelKey: "f_personal_email", fallback: "Personal email", type: "email", required: true, maxLength: 254 },
     { key: "officialEmail", labelKey: "f_official_email", fallback: "Official email", type: "email", maxLength: 254 },

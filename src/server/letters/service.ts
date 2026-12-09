@@ -464,18 +464,23 @@ export async function renderHrLetterPdf(access: Access, id: string): Promise<{ b
   if (!row) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
   const visible = await activityVisibility(access);
   if (!visible.employeeIds.includes(row.employee_id)) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The requested record was not found." });
-  const emp = await fetchEmployee(access, row.employee_id);
-  const identity = await loadCompanyIdentity(access, { legalEntityId: row.legal_entity_id });
-  const issuedOn = (row.generated_at ?? new Date().toISOString()).slice(0, 10);
-  const attributes = row.attributes ?? {};
-  const parts = hrLetterParts({ employee: emp, letterType: row.letter_type, attributes, employerName: identity.legalName || emp.employer_name, issuedOn, formatMoney: pdfMoney, seed: row.id });
+  return renderEmployeeLetterPdf(access, { employeeId: row.employee_id, legalEntityId: row.legal_entity_id, letterType: row.letter_type, attributes: row.attributes ?? {}, issuedAt: row.generated_at, seed: row.id });
+}
+
+/** An HR letter of one type for one employee, drawn on its company's letterhead from the employee record (also used by the document library at view time). */
+export async function renderEmployeeLetterPdf(access: Access, input: { employeeId: string; legalEntityId: string | null; letterType: HrLetterType; attributes: Record<string, unknown>; issuedAt: string | null; seed: string }): Promise<{ bytes: Uint8Array; fileName: string }> {
+  const emp = await fetchEmployee(access, input.employeeId);
+  const identity = await loadCompanyIdentity(access, { legalEntityId: input.legalEntityId });
+  const issuedOn = (input.issuedAt ?? new Date().toISOString()).slice(0, 10);
+  const attributes = input.attributes;
+  const parts = hrLetterParts({ employee: emp, letterType: input.letterType, attributes, employerName: identity.legalName || emp.employer_name, issuedOn, formatMoney: pdfMoney, seed: input.seed });
   const signatoryText = typeof attributes.signatory === "string" ? attributes.signatory.trim() : "";
   const [signatoryName, ...designation] = signatoryText ? signatoryText.split(/\s*,\s*/) : [null];
   const bytes = renderLetterPdf({
     identity,
     dateText: letterDate(parts.eventDate) ?? parts.eventDate,
     generatedOn: letterDate(issuedOn) ?? issuedOn,
-    reference: `${row.letter_type.toUpperCase().slice(0, 3)}/${parts.eventDate.slice(0, 4)}/${row.id.slice(0, 8).toUpperCase()}`,
+    reference: `${input.letterType.toUpperCase().slice(0, 3)}/${parts.eventDate.slice(0, 4)}/${input.seed.slice(0, 8).toUpperCase()}`,
     addressee: [parts.name + (parts.code ? ` (${parts.code})` : ""), parts.designation, parts.department].filter((part) => part && part !== "[not recorded]"),
     subject: parts.subject,
     salutationName: parts.name,
@@ -483,5 +488,5 @@ export async function renderHrLetterPdf(access: Access, id: string): Promise<{ b
     signatoryName: signatoryName ?? null,
     signatoryDesignation: designation.join(", ") || null,
   });
-  return { bytes, fileName: `${row.letter_type}-${emp.employee_code ?? row.id.slice(0, 8)}.pdf` };
+  return { bytes, fileName: `${input.letterType}-${emp.employee_code ?? input.seed.slice(0, 8)}.pdf` };
 }

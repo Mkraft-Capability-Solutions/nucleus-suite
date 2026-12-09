@@ -12,11 +12,12 @@ function view(overrides: Partial<EmployeeMasterView["visa"]> = {}, customFields:
   return {
     id: ID, version: 7,
     core: { employeeCode: "E-1", firstName: "Test", lastName: "Person", workEmail: null, designation: "D", department: "Dep", location: "L", status: "active", joiningDate: "2024-01-01", legalEntityId: null },
-    currency: { baseCurrency: "INR", payrollCurrency: null, fxRateOverride: null, legacyCurrency: "INR" },
+    currency: { baseCurrency: "INR", payrollCurrency: null, fxRateOverride: null, payoutBankCurrency: null, legacyCurrency: "INR" },
     visa: {
       isExpatriate: false, homeCountry: null, hostCountry: null, taxResidencyCountry: null, sponsorEntityId: null, visaType: null,
       visaNumber: null, visaNumberLast4: null, visaNumberMasked: true, visaIssuingCountry: null, visaIssueDate: null, visaExpiryDate: null,
-      visaEntryType: null, workPermitNumber: null, workPermitExpiryDate: null, ...overrides,
+      visaEntryType: null, workPermitNumber: null, workPermitExpiryDate: null,
+      passportNumber: null, passportNumberLast4: null, passportNumberMasked: true, passportIssuingCountry: null, passportIssueDate: null, passportExpiryDate: null, dependentVisaCount: null, ...overrides,
     },
     customFields,
   };

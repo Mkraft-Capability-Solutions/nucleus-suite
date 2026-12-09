@@ -470,7 +470,16 @@
     "issue_invalid": "এই মানটি বৈধ নয়।",
     "issue_reasonShort": "পরিবর্তনের অন্তত 10 অক্ষরের একটি কারণ দিন।",
     "reason_label": "পরিবর্তনের কারণ",
-    "reason_hint": "এই সম্পাদনার সাথে অডিট ইতিহাসে লিপিবদ্ধ হয়।"
+    "reason_hint": "এই সম্পাদনার সাথে অডিট ইতিহাসে লিপিবদ্ধ হয়।",
+    "field_payoutBankCurrency": "পেআউট ব্যাংক মুদ্রা",
+    "field_passportNumber": "পাসপোর্ট নম্বর",
+    "field_passportIssuingCountry": "পাসপোর্ট প্রদানকারী দেশ",
+    "field_passportIssueDate": "পাসপোর্ট প্রদানের তারিখ",
+    "field_passportExpiryDate": "পাসপোর্টের মেয়াদ শেষের তারিখ",
+    "field_dependentVisaCount": "ভিসায় নির্ভরশীল",
+    "visa_not_required": "কোনো ভিসা বা পাসপোর্ট নথিভুক্ত নেই: এই কর্মী নিজ দেশে কাজ করেন এবং তাঁর এগুলোর প্রয়োজন নেই।",
+    "reveal_label_passport": "সম্পূর্ণ পাসপোর্ট নম্বর দেখান",
+    "hide_label_passport": "পাসপোর্ট নম্বর লুকান"
   },
   "components.Notifications.Drawer": {
     "bell_label": "বিজ্ঞপ্তি",
@@ -1128,7 +1137,7 @@
     "f_spouse_name": "স্বামী/স্ত্রীর নাম",
     "sec_contact": "যোগাযোগ ও জরুরি যোগাযোগ",
     "f_mobile": "প্রাথমিক মোবাইল",
-    "h_mobile": "১০ সংখ্যার ভারতীয় মোবাইল নম্বর।",
+    "h_mobile": "দেশের কোড সহ, যেমন +91 98765 43210।",
     "f_alt_mobile": "বিকল্প মোবাইল",
     "f_personal_email": "ব্যক্তিগত ইমেল",
     "f_official_email": "অফিসিয়াল ইমেল",
@@ -1275,7 +1284,7 @@
     "err_required": "এই ঘরটি আবশ্যক।",
     "err_min_length": "কমপক্ষে {min}টি অক্ষর লিখুন।",
     "err_max_length": "সর্বোচ্চ {max}টি অক্ষরের মধ্যে রাখুন।",
-    "err_phone": "৬ থেকে ৯ দিয়ে শুরু হওয়া ১০ সংখ্যার ভারতীয় মোবাইল নম্বর লিখুন।",
+    "err_phone": "একটি বৈধ ফোন নম্বর লিখুন। ভারতের বাইরের নম্বরের জন্য দেশের কোড যোগ করুন, যেমন +971 50 123 4567।",
     "err_pan": "AAAAA9999A ফরম্যাটে PAN লিখুন।",
     "err_ifsc": "১১ অক্ষরের IFSC ফরম্যাট ব্যবহার করুন, যেমন ABCD0123456।",
     "err_aadhaar": "আধার নম্বর ১২ সংখ্যার হয়।",
@@ -1894,7 +1903,12 @@
     "text_designation": "পদবি",
     "text_at_a_glance": "এক নজরে",
     "text_tenure": "প্রতিষ্ঠানে কর্মকাল",
-    "text_tenure_unit": "{years, plural, one {বছর} other {বছর}}, {months, plural, one {# মাস} other {# মাস}}"
+    "text_tenure_unit": "{years, plural, one {বছর} other {বছর}}, {months, plural, one {# মাস} other {# মাস}}",
+    "text_rest_days_yes": "সাপ্তাহিক বিশ্রাম দিবস প্রযোজ্য",
+    "text_rest_days_no": "সাপ্তাহিক বিশ্রাম দিবস নেই (অবিরাম কার্যক্রম)",
+    "text_salary_masked": "আপনার ভূমিকার জন্য লুকানো",
+    "text_salary_visible": "আপনার ভূমিকায় দৃশ্যমান",
+    "text_bank_transfer": "ব্যাংক ট্রান্সফার"
   },
   "components.PhotoEditor": {
     "title": "ছবি সম্পাদনা করুন",
@@ -12955,5 +12969,12 @@
     "foot_danger": "এগোনোর আগে উপরের বিবরণ যাচাই করুন।",
     "foot_confirm": "চালিয়ে যেতে নিশ্চিত করুন, অথবা ফিরে যেতে বাতিল করুন।",
     "cancel": "বাতিল"
+  },
+  "components.AI.ChatTable": {
+    "label_export": "রপ্তানি",
+    "button_csv": "CSV",
+    "button_excel": "Excel",
+    "button_pdf": "PDF",
+    "label_source": "উৎস"
   }
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchAllPeople } from "@/lib/http/people-pages";
+
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { GitBranch, History, Plus } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
@@ -238,11 +240,10 @@ function MoveForm({ data, form, onCancel, onSaved }: { data: CareerPayload; form
 
   useEffect(() => {
     let active = true;
-    fetch("/api/v1/people?pageSize=200", { cache: "no-store" })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((json) => {
-        if (!active || !Array.isArray(json?.data)) return;
-        setPeople(json.data
+    fetchAllPeople<{ id: string; firstName?: string; lastName?: string; employeeCode?: string }>({ cache: "no-store" })
+      .then((result) => {
+        if (!active || !result.ok) return;
+        setPeople(result.rows
           .filter((item: { id: string }) => item.id !== data.employee.id)
           .map((item: { id: string; firstName?: string; lastName?: string; employeeCode?: string }) => ({ id: item.id, name: `${item.firstName ?? ""} ${item.lastName ?? ""}`.trim(), code: item.employeeCode ?? "" })));
       })

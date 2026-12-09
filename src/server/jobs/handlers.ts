@@ -183,7 +183,7 @@ export async function dispatchTask(access: Access, taskType: string, payload: Re
     }
     case "knowledge.sync": {
       const { syncKnowledge } = await import("@/server/ai/nucleus/knowledge-sync");
-      const { withoutEmbedding, ...summary } = await syncKnowledge({ tenantId: access.tenantId, scope: "tenant" });
+      const { withoutEmbedding, ...summary } = await syncKnowledge({ tenantId: access.tenantId, scope: "runtime" });
       return { ...summary, withoutEmbedding };
     }
   }

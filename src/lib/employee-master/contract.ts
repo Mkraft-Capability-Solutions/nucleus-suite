@@ -9,6 +9,8 @@ export const CUSTOM_FIELD_MODULE = "EMPLOYEE_MASTER" as const;
 export const CUSTOM_FIELD_TYPES = ["TEXT", "NUMBER", "DATE", "SELECT", "BOOLEAN"] as const;
 export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number];
 export const VISA_ENTRY_TYPES = ["SINGLE", "MULTIPLE"] as const;
+/** Upper bound on dependants travelling on the employee's visa (matches the database check). */
+export const DEPENDENT_VISA_MAX = 20;
 
 const nullableIso = (length: 2 | 3, message: string) =>
   z.preprocess(
@@ -35,6 +37,8 @@ export const currencySchema = z.object({
     (value) => (value === "" || value === undefined ? null : typeof value === "string" ? Number(value) : value),
     z.number().positive("The exchange rate must be greater than zero.").max(999_999_999_999).nullable(),
   ),
+  /** Currency of the bank account the pay is credited to (may differ from the payroll currency). */
+  payoutBankCurrency: nullableIso(3, "Use a 3-letter ISO 4217 currency code."),
 }).partial();
 
 export const visaSchema = z.object({
@@ -52,6 +56,15 @@ export const visaSchema = z.object({
   visaEntryType: z.preprocess(blankToNull, z.enum(VISA_ENTRY_TYPES).nullable()),
   workPermitNumber: nullableText(60),
   workPermitExpiryDate: nullableDate,
+  /** Write-only, like the visa number. Omit to keep the stored number; null clears it. */
+  passportNumber: z.preprocess(blankToNull, z.string().trim().min(4, "Enter at least 4 characters.").max(40).regex(/^[A-Za-z0-9-]+$/, "Use letters, digits and hyphens.").nullable()),
+  passportIssuingCountry: nullableIso(2, "Use a 2-letter ISO 3166 country code."),
+  passportIssueDate: nullableDate,
+  passportExpiryDate: nullableDate,
+  dependentVisaCount: z.preprocess(
+    (value) => (value === "" || value === undefined ? null : typeof value === "string" ? Number(value) : value),
+    z.number().int("Enter a whole number.").min(0, "Enter a whole number.").max(DEPENDENT_VISA_MAX, "Enter a whole number.").nullable(),
+  ),
 }).partial();
 
 export const customValueSchema = z.union([z.string().max(2000), z.number(), z.boolean(), z.null()]);
@@ -83,6 +96,8 @@ export type VisaState = {
   visaIssuingCountry: string | null;
   visaIssueDate: string | null;
   visaExpiryDate: string | null;
+  passportIssueDate?: string | null;
+  passportExpiryDate?: string | null;
 };
 
 /** Cross-field rules. Runs on the merged state so a partial patch cannot leave an expatriate incomplete. */
@@ -90,6 +105,9 @@ export function visaRuleIssues(state: VisaState): FieldIssue[] {
   const issues: FieldIssue[] = [];
   if (state.visaIssueDate && state.visaExpiryDate && state.visaExpiryDate <= state.visaIssueDate) {
     issues.push({ field: "visa.visaExpiryDate", issue: "The expiry date must be after the issue date." });
+  }
+  if (state.passportIssueDate && state.passportExpiryDate && state.passportExpiryDate <= state.passportIssueDate) {
+    issues.push({ field: "visa.passportExpiryDate", issue: "The expiry date must be after the issue date." });
   }
   if (state.isExpatriate) {
     if (!state.hostCountry) issues.push({ field: "visa.hostCountry", issue: "Host country is required for an expatriate." });
@@ -138,12 +156,14 @@ export type EmployeeMasterView = {
   id: string;
   version: number;
   core: { employeeCode: string; firstName: string; lastName: string; workEmail: string | null; designation: string; department: string; location: string; status: string; joiningDate: string; legalEntityId: string | null };
-  currency: { baseCurrency: string | null; payrollCurrency: string | null; fxRateOverride: number | null; legacyCurrency: string };
+  currency: { baseCurrency: string | null; payrollCurrency: string | null; fxRateOverride: number | null; payoutBankCurrency: string | null; legacyCurrency: string };
   visa: {
     isExpatriate: boolean; homeCountry: string | null; hostCountry: string | null; taxResidencyCountry: string | null; sponsorEntityId: string | null;
     visaType: string | null; visaNumber: string | null; visaNumberLast4: string | null; visaNumberMasked: boolean;
     visaIssuingCountry: string | null; visaIssueDate: string | null; visaExpiryDate: string | null; visaEntryType: (typeof VISA_ENTRY_TYPES)[number] | null;
     workPermitNumber: string | null; workPermitExpiryDate: string | null;
+    passportNumber: string | null; passportNumberLast4: string | null; passportNumberMasked: boolean;
+    passportIssuingCountry: string | null; passportIssueDate: string | null; passportExpiryDate: string | null; dependentVisaCount: number | null;
   };
   customFields: Array<CustomFieldDefinition & { value: CustomFieldValue }>;
 };

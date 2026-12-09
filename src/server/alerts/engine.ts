@@ -27,17 +27,18 @@ export type ScanSummary = { tenantId: string; today: string; candidates: number;
 const INACTIVE = ["separated", "exited", "relieved", "archived", "inactive"];
 const DATE_RE = "^\\d{4}-\\d{2}-\\d{2}";
 
-let columnCache: { visa: boolean; permit: boolean } | null = null;
+type ExpiryColumns = { visa: boolean; permit: boolean; passport?: boolean };
+let columnCache: ExpiryColumns | null = null;
 
 /** Whether the 0037 columns exist (guarded so the engine runs before and after that migration). */
-async function expiryColumns(access: Access): Promise<{ visa: boolean; permit: boolean }> {
-  if (columnCache?.visa && columnCache.permit) return columnCache;
+async function expiryColumns(access: Access): Promise<ExpiryColumns> {
+  if (columnCache?.visa && columnCache.permit && columnCache.passport) return columnCache;
   const [rows] = await tenantTx(access, [
     sqlClient`select column_name from information_schema.columns
-              where table_schema = 'public' and table_name = 'employees' and column_name in ('visa_expiry_date', 'work_permit_expiry_date')`,
+              where table_schema = 'public' and table_name = 'employees' and column_name in ('visa_expiry_date', 'work_permit_expiry_date', 'passport_expiry_date')`,
   ]);
   const names = new Set((rows as Array<{ column_name: string }>).map((row) => row.column_name));
-  columnCache = { visa: names.has("visa_expiry_date"), permit: names.has("work_permit_expiry_date") };
+  columnCache = { visa: names.has("visa_expiry_date"), permit: names.has("work_permit_expiry_date"), passport: names.has("passport_expiry_date") };
   return columnCache;
 }
 
@@ -59,7 +60,12 @@ async function todayFor(access: Access): Promise<string> {
 }
 
 /** One statement returning every candidate date for the tenant (or one employee). */
-export function candidateQuery(tenantId: string, columns: { visa: boolean; permit: boolean }, scope: Scope) {
+export function candidateQuery(tenantId: string, columns: ExpiryColumns, scope: Scope) {
+  // Passport expiry (0084) is a document expiry of the employee: same thresholds, its own source reference.
+  const passport = columns.passport
+    ? `union all
+      select e.id, e.legal_entity_id, e.root_group_id, 'DOCUMENT_EXPIRY', 'passport', 'Passport expiry', e.passport_expiry_date::text from emp e`
+    : "";
   const visa = columns.visa ? "coalesce(e.visa_expiry_date::text, e.metadata->>'visaExpiry')" : "(e.metadata->>'visaExpiry')";
   const permit = columns.permit ? "coalesce(e.work_permit_expiry_date::text, e.metadata->>'workPermitExpiry')" : "(e.metadata->>'workPermitExpiry')";
   const text = `
@@ -79,6 +85,7 @@ export function candidateQuery(tenantId: string, columns: { visa: boolean; permi
              'Visa expiry' as title, ${visa} as trigger_date from emp e
       union all
       select e.id, e.legal_entity_id, e.root_group_id, 'WORK_PERMIT_EXPIRY', 'work_permit', 'Work permit expiry', ${permit} from emp e
+      ${passport}
       union all
       select e.id, e.legal_entity_id, e.root_group_id, 'DOCUMENT_EXPIRY', 'document:' || d.id::text,
              coalesce(nullif(d.attributes->>'title', ''), dt.attributes->>'name', 'Document'),

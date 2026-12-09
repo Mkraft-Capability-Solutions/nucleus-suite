@@ -1,4 +1,5 @@
 import { NUCLEUS_ACTIONS, nucleusActionsFor, type NucleusAction } from "@/lib/ai/nucleus-catalog";
+import { REPORT_DIMENSIONS, REPORT_SUBJECTS } from "@/lib/ai/report-catalog";
 import englishAssistant from "@/locales/en/assistant.json";
 
 /**
@@ -39,6 +40,9 @@ export const SERVER_TOOLS = [
   "loan_ledger",
   "payslip_list",
   "search_knowledge",
+  "custom_report",
+  "report_options",
+  "query_module_records",
   "navigate_to_page",
 ] as const;
 
@@ -196,6 +200,47 @@ export const ANALYSIS_DECLARATIONS: FunctionDeclaration[] = [
     name: "payslip_list",
     description: "Payslips as a table (employee, period, gross, deductions, net, state). Payroll readers see everyone; others only their own payslips.",
     parameters: { type: "OBJECT", properties: { employeeId: { type: "STRING", description: "Employee id from find_employee (optional)." }, period: { type: "STRING", description: "YYYY-MM (optional)." }, limit: { type: "NUMBER", description: "Rows to return, at most 50." } } },
+  },
+  {
+    name: "custom_report",
+    description: "Build a report as a table with an executive summary (total, change against the previous period, highest and lowest group). Choose one subject and slice it by one dimension over a time window. Use it whenever the person asks for a report, a breakdown, a comparison or figures \"by\" entity, cost centre, project, department, location, currency or month. It is not limited to the standard reports: combine any subject with any figures, one or two slices, a window and filters to build the report the person describes. Call it again with different values when the person asks to change the report. Its result lists what was included (figures, slices, filters, rows) and what can still be added: tell the person and ask whether the report holds what they need. Quote the summary; the table is shown to the person with CSV, Excel and PDF export.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        subject: { type: "STRING", enum: ["workforce", "payroll", "attendance", "leave", "expatriate", "movement", "documents", "recruitment"], description: "What to report on. expatriate covers visas and work permits; movement covers joins, promotions and transfers; documents is the document vault; recruitment is requisitions and applications." },
+        groupBy: { type: "STRING", enum: ["legal_entity", "parent_entity", "cost_centre", "project", "department", "location", "currency", "month"], description: "The slice. parent_entity rolls child companies up to their parent. Default department." },
+        months: { type: "INTEGER", description: "Window length in months back from today, 1 to 36. Default 6." },
+        from: { type: "STRING", description: "Window start, YYYY-MM-DD (optional; overrides months)." },
+        to: { type: "STRING", description: "Window end, YYYY-MM-DD (optional; default today)." },
+        legalEntity: { type: "STRING", description: "Limit to one company or to a parent and its child companies: its name or id (optional)." },
+        thenBy: { type: "STRING", enum: [...REPORT_DIMENSIONS], description: "A second slice inside the first, for example department then month (optional)." },
+        measures: { type: "ARRAY", items: { type: "STRING" }, description: "The figures (columns) to show, by key or label from report_options. Omit for every figure of the subject." },
+        department: { type: "STRING", description: "Only this department, by name (optional)." },
+        location: { type: "STRING", description: "Only this location, by name (optional)." },
+        costCentre: { type: "STRING", description: "Only this cost centre, by name (optional)." },
+        project: { type: "STRING", description: "Only this project, by name (optional)." },
+        currency: { type: "STRING", description: "Only this pay currency, ISO code such as INR or USD (optional)." },
+      },
+      required: ["subject"],
+    },
+  },
+  {
+    name: "report_options",
+    description: "What a report can contain: every subject with its figures, slices and filters, plus this organisation's own companies, parent companies, departments, locations, cost centres, projects and pay currencies. Call it before custom_report whenever the request leaves the subject, the figures, the slice, the period or a filter value open, or names a value you have not seen, then ask the person to choose from what it returns.",
+    parameters: { type: "OBJECT", properties: { subject: { type: "STRING", enum: [...REPORT_SUBJECTS], description: "Limit the answer to one subject (optional)." } } },
+  },
+  {
+    name: "query_module_records",
+    description: "Live rows of any operational register (gate passes, helpdesk tickets, shift master, assets, statutory registers, travel requests and every other register in the application map) as a table. Pass the register id from search_knowledge or the register's name. The person's own permissions apply.",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        moduleId: { type: "STRING", description: "Register id (for example gate_passes, helpdesk_ticket, shift_master) or its name." },
+        search: { type: "STRING", description: "Text to find in the rows (optional)." },
+        limit: { type: "NUMBER", description: "Rows to return, at most 50." },
+      },
+      required: ["moduleId"],
+    },
   },
   {
     name: "search_knowledge",

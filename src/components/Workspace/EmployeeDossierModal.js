@@ -13,7 +13,8 @@ import DossierDocuments from './DossierDocuments';
 import EmployeeMasterBadges from '@/components/People/EmployeeMasterBadges';
 import { durationLabel, MOVEMENT_LABELS } from '@/lib/career';
 import { useAuth } from '@/context/AuthContext';
-import { BankPanel, ContactPanel, OverviewPanel, PlacementPanel } from './DossierPanels';
+import { BankPanel, ContactPanel, OverviewPanel, PlacementPanel, bankItems, contactItems, overviewItems, placementItems } from './DossierPanels';
+import { useDossierRecord } from './useDossierRecord';
 import { DossierLeaves } from './DossierLeaves';
 import { DossierSummary } from './DossierSummary';
 
@@ -28,16 +29,17 @@ function escapeHtml(text) {
  * the band under it, one section at a time in the body, and Close / Print / Edit in the footer. Read-only: every value
  * comes from the loaded employee record or its own API (career, master data, leave, documents).
  */
-export default function EmployeeDossierModal({ employee, onClose, onEdit, showToast, initialTab = 'overview' }) {
+export default function EmployeeDossierModal({ employee: row, onClose, onEdit, showToast, initialTab = 'overview' }) {
     const { t, locale } = useTranslation();
     const [activeTab, setActiveTab] = useState(initialTab); // overview, contact, placement, career, bank, master, leaves, docs
     const { isEntitled, tenantAccess } = useAuth();
     const showCareer = isEntitled ? isEntitled('people.records.career_history') : true;
+    // Database id when the employee is saved in the organisation's records; the employee code otherwise.
+    const employeeRef = row ? (row.details?.id || row.dbId || row.employeeCode || row.id || null) : null;
+    // The directory row carries only the list columns: the full record (identity, contact, bank, placement) is loaded here.
+    const employee = useDossierRecord(row, employeeRef, t, locale);
 
     if (!employee) return null;
-
-    // Database id when the employee is saved in the organisation's records; the employee code otherwise.
-    const employeeRef = employee.details?.id || employee.dbId || employee.employeeCode || employee.id || null;
     const employeeDbId = employee.details?.id || employee.dbId || null;
     const notRecorded = t(`${NS}.text_not_recorded`, "Not recorded");
     const value = (...candidates) => {
@@ -47,19 +49,13 @@ export default function EmployeeDossierModal({ employee, onClose, onEdit, showTo
 
     const handlePrint = async () => {
         const details = employee.details || {};
-        const meta = employee.metadata || details.metadata || {};
-        const profile = Object.fromEntries(Object.entries({
-            'Employee code': value(employee.employeeCode, details.employeeCode, employee.id),
-            'Full name': value(employee.name),
-            'Designation': value(employee.role, employee.designation, details.designation),
-            'Department': value(employee.dept, employee.department, details.department),
-            'Location': value(employee.location, details.location),
-            'Status': value(employee.status, details.status),
-            'Work email': value(employee.email, employee.workEmail, details.workEmail),
-            'Joining date': value(employee.joiningDate, details.joiningDate, meta.joiningDate),
-            'Reporting manager': value(employee.manager),
-            'Worker class': value(employee.band, details.category),
-        }).map(([key, text]) => [key, escapeHtml(text)]));
+        // Every field of the dossier's sections, in the order the tabs show them.
+        const sections = [overviewItems, contactItems, placementItems, bankItems].flatMap((items) => items(employee, t, locale));
+        const profile = Object.fromEntries([
+            ...sections.map((item) => [item.label, value(item.value)]),
+            [t(`${NS}.text_status`, "Status"), value(employee.status, details.status)],
+            [t(`${NS}.text_reporting_manager`, "Reporting Manager"), value(employee.manager, details.managerName)],
+        ].map(([key, text]) => [key, escapeHtml(text)]));
         const career = employeeRef && showCareer ? await fetchCareer(employeeRef) : null;
         const stints = career && career.ok ? [...career.data.view.stints].reverse() : [];
         const rows = stints.length
@@ -74,7 +70,7 @@ export default function EmployeeDossierModal({ employee, onClose, onEdit, showTo
             : [[escapeHtml(career && !career.ok ? career.message : 'No job history recorded'), '', '', '', '', '']];
         if (career && career.ok) {
             const currentPosition = career.data.view.stints[career.data.view.stints.length - 1];
-            if (currentPosition?.managerName) profile['Reporting manager'] = escapeHtml(currentPosition.managerName);
+            if (currentPosition?.managerName) profile[t(`${NS}.text_reporting_manager`, "Reporting Manager")] = escapeHtml(currentPosition.managerName);
             if (currentPosition?.companyPath?.length) profile['Company'] = escapeHtml(currentPosition.companyPath.join(' › '));
             profile['Time in the group'] = escapeHtml(durationLabel(career.data.view.totals.months));
             if (career.data.employee.exitedOn) profile['Left the group'] = escapeHtml(formatDay(career.data.employee.exitedOn));

@@ -470,7 +470,16 @@
     "issue_invalid": "हे मूल्य वैध नाही.",
     "issue_reasonShort": "बदलाचे किमान 10 अक्षरांचे कारण द्या.",
     "reason_label": "बदलाचे कारण",
-    "reason_hint": "हे कारण या संपादनासोबत ऑडिट इतिहासात नोंदवले जाते."
+    "reason_hint": "हे कारण या संपादनासोबत ऑडिट इतिहासात नोंदवले जाते.",
+    "field_payoutBankCurrency": "पेआउट बँक चलन",
+    "field_passportNumber": "पासपोर्ट क्रमांक",
+    "field_passportIssuingCountry": "पासपोर्ट जारी करणारा देश",
+    "field_passportIssueDate": "पासपोर्ट जारी दिनांक",
+    "field_passportExpiryDate": "पासपोर्ट समाप्ती दिनांक",
+    "field_dependentVisaCount": "व्हिसावरील अवलंबित",
+    "visa_not_required": "व्हिसा किंवा पासपोर्ट नोंदलेला नाही: हा कर्मचारी स्वतःच्या देशात काम करतो आणि त्याला त्याची गरज नाही.",
+    "reveal_label_passport": "पूर्ण पासपोर्ट क्रमांक दाखवा",
+    "hide_label_passport": "पासपोर्ट क्रमांक लपवा"
   },
   "components.Notifications.Drawer": {
     "bell_label": "सूचना",
@@ -1128,7 +1137,7 @@
     "f_spouse_name": "जोडीदाराचे नाव",
     "sec_contact": "संपर्क आणि आपत्कालीन माहिती",
     "f_mobile": "प्राथमिक मोबाइल",
-    "h_mobile": "10 अंकी भारतीय मोबाइल क्रमांक.",
+    "h_mobile": "देश कोडसह, उदाहरणार्थ +91 98765 43210.",
     "f_alt_mobile": "पर्यायी मोबाइल",
     "f_personal_email": "वैयक्तिक ईमेल",
     "f_official_email": "अधिकृत ईमेल",
@@ -1275,7 +1284,7 @@
     "err_required": "हे फील्ड आवश्यक आहे.",
     "err_min_length": "किमान {min} अक्षरे प्रविष्ट करा.",
     "err_max_length": "हे जास्तीत जास्त {max} अक्षरांपर्यंत मर्यादित ठेवा.",
-    "err_phone": "6 ते 9 पैकी एका अंकाने सुरू होणारा 10 अंकी भारतीय मोबाइल क्रमांक प्रविष्ट करा.",
+    "err_phone": "वैध फोन क्रमांक प्रविष्ट करा. भारताबाहेरील क्रमांकासाठी देश कोड जोडा, उदाहरणार्थ +971 50 123 4567.",
     "err_pan": "AAAAA9999A या स्वरूपात PAN प्रविष्ट करा.",
     "err_ifsc": "IFSC 11 वर्णांच्या स्वरूपात प्रविष्ट करा, उदा. ABCD0123456.",
     "err_aadhaar": "आधार क्रमांक 12 अंकांचा असतो.",
@@ -1894,7 +1903,12 @@
     "text_designation": "पदनाम",
     "text_at_a_glance": "एका दृष्टिक्षेपात",
     "text_tenure": "संस्थेतील कार्यकाळ",
-    "text_tenure_unit": "{years, plural, one {वर्ष} other {वर्षे}}, {months, plural, one {# महिना} other {# महिने}}"
+    "text_tenure_unit": "{years, plural, one {वर्ष} other {वर्षे}}, {months, plural, one {# महिना} other {# महिने}}",
+    "text_rest_days_yes": "साप्ताहिक विश्रांती दिवस लागू",
+    "text_rest_days_no": "साप्ताहिक विश्रांती दिवस नाही (सतत कामकाज)",
+    "text_salary_masked": "तुमच्या भूमिकेसाठी लपवलेले",
+    "text_salary_visible": "तुमच्या भूमिकेला दिसते",
+    "text_bank_transfer": "बँक हस्तांतरण"
   },
   "components.PhotoEditor": {
     "title": "फोटो संपादित करा",
@@ -12955,5 +12969,12 @@
     "foot_danger": "पुढे जाण्यापूर्वी वरील तपशील तपासा.",
     "foot_confirm": "पुढे जाण्यासाठी पुष्टी करा, किंवा मागे जाण्यासाठी रद्द करा.",
     "cancel": "रद्द करा"
+  },
+  "components.AI.ChatTable": {
+    "label_export": "निर्यात",
+    "button_csv": "CSV",
+    "button_excel": "Excel",
+    "button_pdf": "PDF",
+    "label_source": "स्रोत"
   }
 }

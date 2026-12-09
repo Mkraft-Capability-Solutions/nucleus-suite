@@ -22,8 +22,9 @@ export default function ChatPanel({ onClose }: { onClose: () => void }) {
   const { t } = useT();
   const closeRef = useRef<HTMLButtonElement>(null);
 
+  // Focus moves to the close button once, on open; the key handler follows the latest onClose.
+  useEffect(() => { closeRef.current?.focus(); }, []);
   useEffect(() => {
-    closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };

@@ -314,7 +314,7 @@ export const MENU_IA: readonly MenuDefinition[] = [
             "icon": "document-vault",
             "items": [
               {
-                "domain": "documents",
+                "domain": "core_hr",
                 "id": "document_vault"
               }
             ]

@@ -47,7 +47,7 @@ describe("getPayslipDocument", () => {
       declaration: { taxRegime: "new_regime" }, has_disbursement: true,
     }]]);
     const doc = await getPayslipDocument(access, "slip-1");
-    expect(doc.employer).toEqual({ name: "Acme Industries Pvt Ltd", location: "Bengaluru" });
+    expect(doc.employer).toEqual({ name: "Acme Industries Pvt Ltd", location: "Bengaluru", logoUrl: null });
     expect(doc.employee).toEqual({ code: "E0001", name: "Asha Rao", department: "Finance", designation: "Analyst" });
     expect(doc).toMatchObject({ paidDays: 31, lopDays: 0, taxRegime: "new_regime", financialYear: "2026-27", paymentMode: "bank_transfer", netMinor: 30_620_000 });
     expect(doc.earnings[1]).toEqual({ code: "hra", label: "House Rent Allowance", amountMinor: 8_800_000, method: "percentage_of_component", percentageOf: "basic", percentageValue: 40 });

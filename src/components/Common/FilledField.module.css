@@ -127,6 +127,23 @@ textarea.control {
   color: var(--ff-muted);
 }
 
+/* Country of a phone number: flag and calling code inside the field. */
+.phoneFlag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 4px 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ff-muted);
+  white-space: nowrap;
+}
+
+.phoneFlagGlyph {
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
 .helper,
 .error {
   margin: 0;

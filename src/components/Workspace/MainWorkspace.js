@@ -116,6 +116,7 @@ const MainWorkspace = ({
         isAccessControlOpen,
         closeAccessControl,
         openAccessControl,
+        tenantAccess,
     } = useAuth();
     const platformOperator = isPlatformOperator(user, tenantAccess);
     const currentRole = authUser?.role || ROLES.SUPER_ADMIN;

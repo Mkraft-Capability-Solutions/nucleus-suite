@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
+import { activeCompanyFilter } from "@/server/organization/active-entity";
 import { departmentNameSql } from "@/server/organization/org-labels";
 import { picklistValues } from "@/lib/picklists";
 import { SALARY_CURRENCY_CODES } from "@/lib/currencies";
@@ -38,6 +39,32 @@ export type EmployeeRow = {
   /** True while an open offboarding case has a last working day today or later. */
   serving_notice?: boolean;
   version: number;
+  /** Statutory and contact columns of the employee record; national IDs and account numbers are reduced to their last four characters. */
+  date_of_birth?: string | null;
+  pan_last4?: string | null;
+  aadhaar_last4?: string | null;
+  uan?: string | null;
+  esic_number?: string | null;
+  bank_name?: string | null;
+  bank_ifsc?: string | null;
+  bank_account_last4?: string | null;
+  emergency_contact_name?: string | null;
+  emergency_contact_phone?: string | null;
+  emergency_contact_relation?: string | null;
+  worker_category?: string | null;
+  ot_eligibility?: string | null;
+  has_rest_days?: boolean | null;
+  probation_end_date?: string | null;
+  cost_center?: string | null;
+  gender?: string | null;
+  nationality?: string | null;
+  blood_group?: string | null;
+  marital_status?: string | null;
+  legal_entity_name?: string | null;
+  shift_name?: string | null;
+  /** Latest active value per contact type (mobile, personal_email, current_address, permanent_address, …). */
+  contacts?: Record<string, string> | null;
+  active_loans?: number | null;
 };
 
 export type EmployeeView = Omit<EmployeeRow, "basic_salary_minor"> & { basic_salary_minor: number | null; salaryMasked: boolean };
@@ -74,10 +101,13 @@ export async function listEmployees(
   const compensated = canSeeCompensation(access);
   const like = `%${args.search.replace(/[%_]/g, "")}%`;
   const offset = (args.page - 1) * args.pageSize;
+  // The company chosen in the header switcher (and the companies below it) limits the directory.
+  const companies = await activeCompanyFilter(access);
   const [countRows, rows] = await tenantTx(access, [
     sqlClient`
       select count(*)::int as total from employees
       where tenant_id = ${access.tenantId}
+        and (${companies}::uuid[] is null or legal_entity_id = any(${companies}::uuid[]))
         and (${args.search} = '' or (first_name || ' ' || last_name || ' ' || employee_code || ' ' || coalesce(work_email, '')) ilike ${like})
     `,
     sqlClient`
@@ -93,6 +123,7 @@ export async function listEmployees(
                   and o.attributes->>'last_working_day' ~ '^\\d{4}-\\d{2}-\\d{2}$' and (o.attributes->>'last_working_day')::date >= current_date) as serving_notice
       from employees e
       where e.tenant_id = ${access.tenantId}
+        and (${companies}::uuid[] is null or e.legal_entity_id = any(${companies}::uuid[]))
         and (${args.search} = '' or (e.first_name || ' ' || e.last_name || ' ' || e.employee_code || ' ' || coalesce(e.work_email, '')) ilike ${like})
       order by e.employee_code asc
       limit ${args.pageSize} offset ${offset}
@@ -109,6 +140,20 @@ export async function getEmployee(access: Access, id: string): Promise<EmployeeV
     sqlClient`
       select e.id, e.employee_code, e.first_name, e.last_name, e.work_email, e.designation, e.department, e.location,
              e.category, e.status, e.joining_date::text, e.basic_salary_minor, e.currency, e.version, e.metadata,
+             e.date_of_birth::text, right(e.pan_number, 4) as pan_last4, e.aadhaar_last4, e.uan, e.esic_number,
+             e.bank_name, e.bank_ifsc, right(e.bank_account_no, 4) as bank_account_last4,
+             e.emergency_contact_name, e.emergency_contact_phone, e.emergency_contact_relation,
+             coalesce((select w.attributes->>'name' from worker_categories w where w.tenant_id = e.tenant_id and w.attributes->>'code' = e.worker_category limit 1), e.worker_category) as worker_category,
+             e.ot_eligibility, e.has_rest_days, e.probation_end_date::text, e.cost_center,
+             nullif(e.metadata->>'gender', '') as gender, coalesce(nullif(e.metadata->>'nationality', ''), nullif(trim(e.home_country), '')) as nationality,
+             nullif(e.metadata->>'bloodGroup', '') as blood_group, nullif(e.metadata->>'maritalStatus', '') as marital_status,
+             (select le.legal_name from legal_entities le where le.tenant_id = e.tenant_id and le.id = e.legal_entity_id) as legal_entity_name,
+             (select coalesce(s.attributes->>'name', s.attributes->>'title') from shifts s where s.tenant_id = e.tenant_id and s.attributes->>'code' = e.metadata->>'shift' limit 1) as shift_name,
+             (select jsonb_object_agg(c.kind, c.value) from (
+                select distinct on (ec.attributes->>'contactType') ec.attributes->>'contactType' as kind, ec.attributes->>'value' as value
+                from employee_contacts ec where ec.tenant_id = e.tenant_id and ec.employee_id = e.id and ec.record_status = 'active' and nullif(ec.attributes->>'value', '') is not null
+                order by ec.attributes->>'contactType', ec.updated_at desc) c) as contacts,
+             (select count(*)::int from loans l where l.tenant_id = e.tenant_id and l.employee_id = e.id and l.status in ('active', 'approved', 'disbursed')) as active_loans,
             (select d.attributes->>'name' from departments d where d.tenant_id = e.tenant_id and d.attributes->>'code' = e.department limit 1) as department_name,
               (select j.attributes->>'name' from job_profiles j where j.tenant_id = e.tenant_id and j.attributes->>'code' = e.designation limit 1) as designation_name,
               (select l.attributes->>'name' from locations l where l.tenant_id = e.tenant_id and l.attributes->>'code' = e.location limit 1) as location_name,

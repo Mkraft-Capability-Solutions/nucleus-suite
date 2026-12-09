@@ -169,6 +169,16 @@ export async function activeCompanyScope(access: Access): Promise<CompanyScope> 
   return (await getActiveEntity(access)).scope;
 }
 
+/**
+ * The company filter for a list or count of employees: null when the caller works across every company, else the
+ * ids of the company chosen in the header switcher and the companies below it. Use it as
+ * `($n::uuid[] is null or e.legal_entity_id = any($n::uuid[]))`.
+ */
+export async function activeCompanyFilter(access: Access): Promise<string[] | null> {
+  const scope = await activeCompanyScope(access);
+  return scope.companyIds === "ALL" ? null : scope.companyIds;
+}
+
 export async function getActiveEntity(access: Access): Promise<ActiveEntity> {
   const [{ entities, accessible }, stored] = await Promise.all([accessibleCompanies(access), getPreference(access, "active_entity")]);
   const selection = parseStored(stored);

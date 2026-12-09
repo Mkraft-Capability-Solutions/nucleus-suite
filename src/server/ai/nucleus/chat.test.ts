@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 const runNucleusTool = vi.fn();
 vi.mock("@/server/ai/nucleus/analysis", () => ({ runNucleusTool: (...args: unknown[]) => runNucleusTool(...args) }));
 
-const { runChat, buildChatInstruction } = await import("@/server/ai/nucleus/chat");
+const { runChat, buildChatInstruction, resultForModel } = await import("@/server/ai/nucleus/chat");
 const { APP_SCREENS } = await import("@/server/ai/nucleus/app-knowledge");
 
 const access: Access = {
@@ -32,6 +32,12 @@ describe("nucleus chat", () => {
     expect(runNucleusTool).toHaveBeenCalledWith(access, "workforce_analysis", { months: 3 }, undefined);
     expect(reply.answer).toBe("Headcount is 120.");
     expect(reply.data).toEqual([{ tool: "workforce_analysis", args: { months: 3 }, result: { activeHeadcount: { available: true, value: 120 } } }]);
+  });
+
+  it("asks_the_model_again_after_an_empty_turn_and_never_returns_a_blank_answer", async () => {
+    const recovered = await runChat(access, { message: "headcount?", history: [], context: {} }, { fetcher: modelReplies([], [{ text: "Headcount is 120." }]) });
+    expect(recovered.answer).toBe("Headcount is 120.");
+    await expect(runChat(access, { message: "headcount?", history: [], context: {} }, { fetcher: modelReplies([], []) })).rejects.toMatchObject({ status: 502, code: "AI_UPSTREAM" });
   });
 
   it("turns open_screen into a navigation target from the application map", async () => {
@@ -113,5 +119,27 @@ describe("nucleus chat", () => {
     const instruction = buildChatInstruction(access, { activeTab: "leave" }, "2026-11-23");
     expect(instruction).toContain('"leave"');
     expect(instruction).toContain(APP_SCREENS[0].id);
+  });
+});
+
+describe("resultForModel", () => {
+  it("gives_the_model_major_units_and_leaves_the_panel_copy_untouched", () => {
+    const result = { available: true, table: { currency: "INR", columns: [{ key: "group", label: "Cost centre" }, { key: "net", label: "Net pay", kind: "money" }, { key: "payslips", label: "Payslips", kind: "number" }], rows: [{ group: "Finance", net: 137702036, payslips: 33 }] } };
+    const copy = resultForModel(result) as typeof result & { table: { amounts: string } };
+    expect(copy.table.rows[0]).toEqual({ group: "Finance", net: 1377020.36, payslips: 33 });
+    expect(copy.table.amounts).toContain("INR");
+    expect(result.table.rows[0]!.net).toBe(137702036);
+  });
+
+  it("returns_results_without_money_columns_as_they_are", () => {
+    const plain = { table: { columns: [{ key: "group", label: "Department" }], rows: [{ group: "HR" }] } };
+    expect(resultForModel(plain)).toBe(plain);
+    expect(resultForModel(null)).toBeNull();
+  });
+
+  it("tells_the_model_to_confirm_report_contents_and_ask_when_unclear", () => {
+    const instruction = buildChatInstruction(access, {}, "2026-11-23");
+    expect(instruction).toContain("report_options");
+    expect(instruction).toContain("Ask whether the report holds what they need");
   });
 });

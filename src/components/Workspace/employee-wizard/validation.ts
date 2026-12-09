@@ -1,3 +1,4 @@
+import { isValidPhone } from "@/lib/phone";
 import type { Translate } from "../onboarding/api";
 import { ALL_FIELDS, ROW_GROUPS, WIZARD_NS as NS, rowIsBlank, type FieldDef, type FormValues, type RowGroupId, type Rows, type SectionId } from "./fields";
 
@@ -11,7 +12,6 @@ import { ALL_FIELDS, ROW_GROUPS, WIZARD_NS as NS, rowIsBlank, type FieldDef, typ
  */
 
 const FORMATS = {
-  phone: /^[6-9]\d{9}$/,
   pan: /^[A-Z]{5}\d{4}[A-Z]$/,
   ifsc: /^[A-Z]{4}0[A-Z0-9]{6}$/,
   aadhaar: /^\d{12}$/,
@@ -68,7 +68,7 @@ export function fieldError(field: FieldDef, values: FormValues, t: Translate, to
   if (field.maxLength && value.length > field.maxLength) return t(`${NS}.err_max_length`, "Keep this to {max} characters or fewer.", { max: field.maxLength });
 
   switch (field.format) {
-    case "phone": if (!FORMATS.phone.test(value)) return t(`${NS}.err_phone`, "Enter a 10-digit Indian mobile number starting with 6 to 9."); break;
+    case "phone": if (!isValidPhone(value)) return t(`${NS}.err_phone`, "Enter a valid phone number. Add the country code for a number outside India, for example +971 50 123 4567."); break;
     case "pan": if (!FORMATS.pan.test(value)) return t(`${NS}.err_pan`, "Use the PAN format AAAAA9999A."); break;
     case "ifsc": if (!FORMATS.ifsc.test(value)) return t(`${NS}.err_ifsc`, "Use the 11-character IFSC format, like ABCD0123456."); break;
     case "aadhaar": if (!FORMATS.aadhaar.test(value)) return t(`${NS}.err_aadhaar`, "Aadhaar is 12 digits."); break;

@@ -158,9 +158,12 @@ export default function EmployeeCreationWizard({ isOpen, onClose, onSave, mode =
     if (!isOpen) return;
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") requestClose(); };
     window.addEventListener("keydown", onKey);
-    dialogRef.current?.focus();
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen, requestClose]);
+
+  // Focus moves to the dialog once, when it opens. It must not depend on requestClose: that changes with every
+  // keystroke (it closes over the form snapshot), and refocusing the dialog then takes the caret out of the field.
+  useEffect(() => { if (isOpen) dialogRef.current?.focus(); }, [isOpen]);
 
   // A new page starts at its top, so Back/Next never leave the reader mid-page. Declared before the
   // focus effect so a jump to a field scrolls to that field afterwards.

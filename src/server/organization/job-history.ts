@@ -8,6 +8,7 @@ import { assertEmployeeActivityVisible } from "@/server/identity/visibility";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 import { listCompanies } from "./group";
+import { masterLabelSql } from "./org-labels";
 
 /**
  * Employee job history (employee_job_history, db/migrations/0031).
@@ -66,11 +67,18 @@ async function loadEmployee(access: Access, idOrCode: string): Promise<EmployeeH
   return employee;
 }
 
-async function loadEntries(access: Access, employeeId: string): Promise<CareerEntry[]> {
+/**
+ * History rows of one employee. `labels` resolves the stored location and department codes to the names in the
+ * tenant's masters, for display; the write paths read the stored values so a move never copies a name over a code.
+ */
+async function loadEntries(access: Access, employeeId: string, labels = false): Promise<CareerEntry[]> {
+  const location = labels ? masterLabelSql("locations", "h.tenant_id", "h.location") : "h.location";
+  const department = labels ? masterLabelSql("departments", "h.tenant_id", "h.department") : "h.department";
   const [rows] = await tenantTx(access, [
     sqlClient`
       select h.id, h.movement_type, to_char(h.effective_from, 'YYYY-MM-DD') as effective_from, h.legal_entity_id, h.legal_entity_name,
-        h.location, h.department, h.designation, h.grade, h.category, h.manager_employee_id, h.manager_name, h.reason, h.source,
+        ${sqlClient.unsafe(location)} as location, ${sqlClient.unsafe(department)} as department,
+        h.designation, h.grade, h.category, h.manager_employee_id, h.manager_name, h.reason, h.source,
         h.supersedes_id, h.recorded_at::text as recorded_at,
         (select u.name from "user" u where u.id = h.recorded_by_user_id) as recorded_by
       from employee_job_history h
@@ -93,7 +101,7 @@ export async function getCareer(access: Access, idOrCode: string): Promise<Caree
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
   const employee = await loadEmployee(access, idOrCode);
   await assertEmployeeActivityVisible(access, employee.id);
-  const [entries, companies] = await Promise.all([loadEntries(access, employee.id), listCompanies(access)]);
+  const [entries, companies] = await Promise.all([loadEntries(access, employee.id, true), listCompanies(access)]);
   return {
     employee: { id: employee.id, employeeCode: employee.employee_code, name: employee.name, designation: employee.designation, status: employee.status, exitedOn: employee.exit_date },
     entries,
@@ -131,21 +139,28 @@ async function resolvePosition(
   const companyId = pick("companyId", base.companyId);
   const managerId = pick("managerId", base.managerId);
   if (managerId && managerId === employee.id) throw new HttpError({ status: 422, code: "POLICY_VIOLATION", message: "An employee cannot report to themselves." });
+  // The screen shows department and location names; a name that matches a master is stored as that master's code.
+  const department = pick("department", base.department);
+  const location = pick("location", base.location);
   const [rows] = await tenantTx(access, [
     sqlClient`
       select (select legal_name from legal_entities where tenant_id = ${access.tenantId} and id = ${companyId}::uuid) as company_name,
         (select nullif(trim(coalesce(first_name, '') || ' ' || coalesce(last_name, '')), '') from employees
-          where tenant_id = ${access.tenantId} and id = ${managerId}::uuid) as manager_name`,
+          where tenant_id = ${access.tenantId} and id = ${managerId}::uuid) as manager_name,
+        (select d.attributes->>'code' from departments d where d.tenant_id = ${access.tenantId} and lower(d.attributes->>'name') = lower(${department})
+          and nullif(d.attributes->>'code', '') is not null order by d.created_at asc limit 1) as department_code,
+        (select l.attributes->>'code' from locations l where l.tenant_id = ${access.tenantId} and lower(l.attributes->>'name') = lower(${location})
+          and nullif(l.attributes->>'code', '') is not null order by l.created_at asc limit 1) as location_code`,
   ]);
-  const names = (rows as Array<{ company_name: string | null; manager_name: string | null }>)[0];
+  const names = (rows as Array<{ company_name: string | null; manager_name: string | null; department_code: string | null; location_code: string | null }>)[0];
   if (companyId && !names?.company_name) throw new HttpError({ status: 422, code: "POLICY_VIOLATION", message: "The company is not part of this organisation's group structure." });
   if (managerId && !names?.manager_name) throw new HttpError({ status: 422, code: "POLICY_VIOLATION", message: "The manager is not an employee of this organisation." });
   return {
     companyId,
     companyName: companyId ? names!.company_name : null,
     designation: pick("designation", base.designation),
-    department: pick("department", base.department),
-    location: pick("location", base.location),
+    department: names?.department_code ?? department,
+    location: names?.location_code ?? location,
     grade: pick("grade", base.grade),
     category: base.category,
     managerId,

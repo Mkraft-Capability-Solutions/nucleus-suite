@@ -20,6 +20,7 @@ import { launchAction } from '@/lib/action-launcher';
 import { getWorkbookRowsForModule, recordCellValue } from '@/lib/demo-workbook-adapter.mjs';
 import EmployeeCreationWizard from './EmployeeCreationWizard';
 import EmployeeDossierModal from './EmployeeDossierModal';
+import { fetchAllPeople } from '@/lib/http/people-pages';
 import { useEmployeeOpenRequests } from './useComplianceAlerts';
 import GroupStructurePanel from '@/components/People/GroupStructurePanel';
 import BulkOnboardingModal from './BulkOnboardingModal';
@@ -119,11 +120,12 @@ const PeopleCoreView = ({ onNavigate, onSelectConsole, activeSubFeature }) => {
         let active = true;
         async function fetchDbEmployees() {
             try {
-                const res = await fetch('/api/v1/people?pageSize=200');
-                if (!res.ok) { if (active) setDirectoryFailed(true); return; }
-                const json = await res.json();
-                if (active && Array.isArray(json.data) && json.data.length > 0) {
-                    const dbPeople = json.data.map(item => ({
+                // Every page of the directory (the API caps a page at 100), so no employee is left out.
+                const result = await fetchAllPeople();
+                if (!result.ok) { if (active) setDirectoryFailed(true); return; }
+                const rows = result.rows;
+                if (active && rows.length > 0) {
+                    const dbPeople = rows.map(item => ({
                         id: item.employeeCode || item.id,
                         name: `${item.firstName || ''} ${item.lastName || ''}`.trim() || 'Employee',
                         role: item.designationName || item.designation || '',
@@ -258,7 +260,10 @@ const PeopleCoreView = ({ onNavigate, onSelectConsole, activeSubFeature }) => {
     // Deduplicate workbook entries against custom/database employees and sort alphabetically by name
     const directoryEmployees = useMemo(() => {
         const customIds = new Set(customEmployees.map(e => e.id));
-        const workbookUnique = workbookEmployees
+        // Sample-workbook people have no database record (their dossier, documents and master would all be empty):
+        // once the organisation's own directory has loaded, only its real employees are listed.
+        const hasDatabaseDirectory = directoryLoaded && !directoryFailed && customEmployees.some((e) => e.details?.id);
+        const workbookUnique = (hasDatabaseDirectory ? [] : workbookEmployees)
             .filter(e => !customIds.has(e.id))
             .map(employee => ({
                 ...employee,
@@ -266,7 +271,7 @@ const PeopleCoreView = ({ onNavigate, onSelectConsole, activeSubFeature }) => {
             }));
         const combined = [...customEmployees, ...workbookUnique];
         return combined.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
-    }, [customEmployees, workbookEmployees, managerOverrides]);
+    }, [customEmployees, workbookEmployees, managerOverrides, directoryLoaded, directoryFailed]);
     // Manager choices: employees read from the people API (they carry the database id the PATCH needs).
     const managerOptions = useMemo(() => directoryEmployees.filter((employee) => employee.details?.id), [directoryEmployees]);
 

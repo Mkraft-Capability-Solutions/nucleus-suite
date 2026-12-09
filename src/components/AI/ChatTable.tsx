@@ -3,6 +3,7 @@
 import { PagedRows } from "@/components/Common/usePagedRows";
 import { useMemo, useState } from "react";
 import { useTranslation } from "@/context/I18nContext";
+import { downloadCSV, downloadPrintableDocument, downloadXLSX } from "@/utils/exportUtils";
 import styles from "./ChatTable.module.css";
 
 /** The table shape the assistant's ledger tools return (see src/server/ai/nucleus/ledger-tools.ts). */
@@ -53,6 +54,22 @@ export function ChatTable({ table }: { table: ChatTableData }) {
     return String(value);
   };
 
+  /** Export exactly what the table shows: every row, formatted values, in the current sort order. */
+  const exportAs = (format: "csv" | "xlsx" | "pdf") => {
+    const headers = table.columns.map(label);
+    const data = rows.map((row) => table.columns.map((column) => {
+      const value = row[column.key];
+      if (value === null || value === undefined || value === "") return "";
+      if (column.kind === "money" && typeof value === "number") return format === "pdf" ? money.format(value / 100) : value / 100;
+      if (column.kind === "status") return String(value).replace(/_/g, " ");
+      return format === "pdf" && typeof value === "number" ? number.format(value) : (value as string | number);
+    }));
+    const file = title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 80) || "report";
+    if (format === "csv") downloadCSV(file, headers, data);
+    else if (format === "xlsx") downloadXLSX(`${file}.xlsx`, headers, data, title.slice(0, 31));
+    else downloadPrintableDocument(title, { [t("components.AI.ChatTable.label_source", "Source")]: table.origin }, headers, data);
+  };
+
   return (
     <figure className={styles.wrap}>
       <figcaption className={styles.caption}>
@@ -86,6 +103,14 @@ export function ChatTable({ table }: { table: ChatTableData }) {
             </tbody>
           </table>
         </div>{pager}</>)}</PagedRows>
+      )}
+      {rows.length > 0 && (
+        <div className={styles.exports} role="group" aria-label={t("components.AI.ChatTable.label_export", "Export")}>
+          <span className={styles.exportLabel}>{t("components.AI.ChatTable.label_export", "Export")}</span>
+          <button type="button" className={styles.exportButton} onClick={() => exportAs("csv")}>{t("components.AI.ChatTable.button_csv", "CSV")}</button>
+          <button type="button" className={styles.exportButton} onClick={() => exportAs("xlsx")}>{t("components.AI.ChatTable.button_excel", "Excel")}</button>
+          <button type="button" className={styles.exportButton} onClick={() => exportAs("pdf")}>{t("components.AI.ChatTable.button_pdf", "PDF")}</button>
+        </div>
       )}
       <p className={styles.origin}>{t("components.AI.ChatTable.text_origin", "Source: {origin}", { origin: table.origin })}</p>
     </figure>

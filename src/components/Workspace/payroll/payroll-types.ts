@@ -201,7 +201,7 @@ export type PayslipDocument = {
   currency: string;
   state: string;
   generatedAt: string | null;
-  employer: { name: string; location: string | null };
+  employer: { name: string; location: string | null; logoUrl?: string | null };
   employee: { code: string; name: string; department: string | null; designation: string | null };
   payDate: string | null;
   paidDays: number | null;

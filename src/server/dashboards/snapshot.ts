@@ -1,5 +1,8 @@
-import { hasFailedSource } from "@/server/cockpits/source";
 import "server-only";
+
+import { createHash } from "node:crypto";
+import { hasFailedSource } from "@/server/cockpits/source";
+import { activeCompanyFilter } from "@/server/organization/active-entity";
 
 import { after } from "next/server";
 import { sqlClient } from "@/lib/db";
@@ -46,7 +49,11 @@ export async function readDashboard<T>(
   dashboard: DashboardId,
   compute: (access: Access) => Promise<T>,
 ): Promise<SnapshotResult<T>> {
-  const scopeKey = snapshotScopeKey(dashboard, { tenantId: access.tenantId, membershipId: access.context.membershipId, day: new Date().toISOString().slice(0, 10) });
+  // A snapshot is for one company selection: the company chosen in the header switcher is part of its key, so a
+  // dashboard computed for the whole organisation is never served after a company is chosen (and the reverse).
+  const companies = await activeCompanyFilter(access).catch(() => null);
+  const companyKey = companies ? `:co:${createHash("sha256").update([...companies].sort().join(",")).digest("hex").slice(0, 16)}` : "";
+  const scopeKey = `${snapshotScopeKey(dashboard, { tenantId: access.tenantId, membershipId: access.context.membershipId, day: new Date().toISOString().slice(0, 10) })}${companyKey}`;
   if (Date.now() < unavailableUntil) return { payload: await compute(access), snapshot: "live" };
 
   let row: SnapshotRow | undefined;

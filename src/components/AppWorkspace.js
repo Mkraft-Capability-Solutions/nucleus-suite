@@ -16,6 +16,8 @@ import menuStyles from '@/components/Workspace/menu/Menu.module.css';
 import { useMenuModel, locateScreen } from '@/components/Workspace/menu/useMenuModel';
 import dynamic from 'next/dynamic';
 const DocumentsModal = dynamic(() => import('@/modules/documents/DocumentsModal'));
+// Menu ids that open the document library modal instead of a screen.
+const DOCUMENT_LIBRARY_IDS = new Set(['documents', 'document_vault', 'my_documents']);
 import TopNav from '@/components/Workspace/TopNav';
 import TopBar from '@/modules/shell/TopBar';
 import FlagNotices from '@/modules/shell/FlagNotices';
@@ -30,7 +32,6 @@ import { entitlementForNavItem, entitlementForTab } from '@/lib/entitlements/rou
 import { entitlementLabel } from '@/lib/entitlements/tree';
 import QuantumCopilot from '@/components/AI/QuantumCopilot';
 import AssistantDock from '@/modules/assistant/AssistantDock';
-import DocumentsModal from '@/modules/documents/DocumentsModal';
 import { openDocuments } from '@/modules/documents/launcher';
 import ChatPanel from '@/components/Workspace/ChatPanel';
 import LoginView from '@/components/Workspace/LoginView';
@@ -711,7 +712,6 @@ const AppContent = () => {
       />}
 
       {/* The document library (Core HR menu, employee profiles, quick actions) */}
-      <DocumentsModal />
 
       {/* Talent CTC Exception Approval Modal */}
       <CtcExceptionModal

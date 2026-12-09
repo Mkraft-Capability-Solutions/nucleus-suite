@@ -46,6 +46,12 @@ const ONLY_IDS = list('SWEEP_IDS', '');
 const OUT = process.env.SWEEP_OUT || 'test-results/full-sweep';
 const FORBIDDEN_TEXT = /\b(DEP|LOC|SCR)-[A-Z0-9]{2,}\b|\bHTTP \d{3}\b|\bundefined\b|\bNaN\b|\[object Object\]/;
 
+/**
+ * SWEEP_MISSING=1 also lists every screen that shows a missing-data marker ("Not recorded", "Not available", "N/A",
+ * or a cell holding only a dash), with the label next to it, as `missing-data` findings.
+ */
+const MISSING_TEXT = process.env.SWEEP_MISSING ? '(?:^|\\n)([^\\n]{0,60})\\n?(Not recorded|Not available|N/A|[-—–])(?=\\n|$)' : '';
+
 // Never persist a typed password: no traces, videos or failure snapshots for this spec.
 test.use({ trace: 'off', video: 'off', screenshot: 'off' });
 
@@ -81,7 +87,7 @@ async function setTheme(page: Page, theme: string) {
 }
 
 async function inspect(page: Page): Promise<Array<{ kind: string; detail: string }>> {
-  return page.evaluate((forbiddenSource) => {
+  return page.evaluate(([forbiddenSource, missingSource]) => {
     const issues: Array<{ kind: string; detail: string }> = [];
     const root = document.querySelector('[data-workspace-module]') as HTMLElement | null;
     const doc = document.documentElement;
@@ -119,17 +125,27 @@ async function inspect(page: Page): Promise<Array<{ kind: string; detail: string
       const forbidden = new RegExp(forbiddenSource, 'g');
       const hits = [...new Set(text.match(forbidden) ?? [])].slice(0, 6);
       if (hits.length) issues.push({ kind: 'forbidden-text', detail: hits.join(' | ') });
+      if (missingSource) {
+        const found = [...text.matchAll(new RegExp(missingSource, 'g'))].map((match) => `${(match[1] ?? '').trim()} → ${match[2]}`);
+        const distinct = [...new Set(found)];
+        if (distinct.length) issues.push({ kind: 'missing-data', detail: `${distinct.length} markers: ${distinct.slice(0, 12).join(' | ')}`.slice(0, 600) });
+      }
     } else {
       issues.push({ kind: 'no-workspace', detail: 'workspace root not rendered' });
     }
     return issues;
-  }, FORBIDDEN_TEXT.source);
+  }, [FORBIDDEN_TEXT.source, MISSING_TEXT] as const);
 }
 
 test('full workspace sweep: every navigation entry, role, width and theme', async ({ page }) => {
   test.setTimeout(6 * 60 * 60 * 1000);
   test.skip(!process.env.N_DEFAULT_PASSWORD, 'N_DEFAULT_PASSWORD is not set in .env.local');
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Headless Chromium has no on-device speech service and kills the renderer when the wake word asks for it,
+  // so the sweep runs without the speech-recognition API (the assistant then shows its typed-input state).
+  await page.addInitScript(() => {
+    for (const name of ['SpeechRecognition', 'webkitSpeechRecognition']) Reflect.deleteProperty(window, name);
+  });
   mkdirSync(OUT, { recursive: true });
   const ids = navigationIds().filter((id) => !ONLY_IDS.length || ONLY_IDS.includes(id)).slice(0, LIMIT || undefined);
   const findings: Finding[] = [];

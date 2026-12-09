@@ -470,7 +470,16 @@
     "issue_invalid": "هذه القيمة غير صالحة.",
     "issue_reasonShort": "أدخل سببًا للتغيير لا يقل عن 10 أحرف.",
     "reason_label": "سبب التغيير",
-    "reason_hint": "يُسجَّل في سجل التدقيق مع هذا التعديل."
+    "reason_hint": "يُسجَّل في سجل التدقيق مع هذا التعديل.",
+    "field_payoutBankCurrency": "عملة بنك الصرف",
+    "field_passportNumber": "رقم جواز السفر",
+    "field_passportIssuingCountry": "بلد إصدار جواز السفر",
+    "field_passportIssueDate": "تاريخ إصدار جواز السفر",
+    "field_passportExpiryDate": "تاريخ انتهاء جواز السفر",
+    "field_dependentVisaCount": "المُعالون على التأشيرة",
+    "visa_not_required": "لا توجد تأشيرة أو جواز سفر مسجَّل: هذا الموظف يعمل في بلده ولا يحتاج إليهما.",
+    "reveal_label_passport": "إظهار رقم جواز السفر كاملاً",
+    "hide_label_passport": "إخفاء رقم جواز السفر"
   },
   "components.Notifications.Drawer": {
     "bell_label": "الإشعارات",
@@ -1128,7 +1137,7 @@
     "f_spouse_name": "اسم الزوج/الزوجة",
     "sec_contact": "الاتصال والطوارئ",
     "f_mobile": "الهاتف المحمول الأساسي",
-    "h_mobile": "رقم هاتف محمول هندي من 10 أرقام.",
+    "h_mobile": "مع رمز البلد، مثل ‎+91 98765 43210.",
     "f_alt_mobile": "الهاتف المحمول البديل",
     "f_personal_email": "البريد الإلكتروني الشخصي",
     "f_official_email": "البريد الإلكتروني الرسمي",
@@ -1275,7 +1284,7 @@
     "err_required": "هذا الحقل مطلوب.",
     "err_min_length": "يجب ألا يقل عدد الأحرف عن {min}.",
     "err_max_length": "يجب ألا يزيد عدد الأحرف على {max}.",
-    "err_phone": "أدخل رقم هاتف محمول هندي من 10 أرقام يبدأ بأحد الأرقام من 6 إلى 9.",
+    "err_phone": "أدخل رقم هاتف صالحًا. أضف رمز البلد للرقم خارج الهند، مثل ‎+971 50 123 4567.",
     "err_pan": "استخدم صيغة PAN: AAAAA9999A.",
     "err_ifsc": "استخدم صيغة IFSC المكوّنة من 11 حرفًا، مثل ABCD0123456.",
     "err_aadhaar": "يتكون رقم Aadhaar من 12 رقمًا.",
@@ -1894,7 +1903,12 @@
     "text_designation": "المسمى الوظيفي",
     "text_at_a_glance": "لمحة سريعة",
     "text_tenure": "مدة الخدمة في المؤسسة",
-    "text_tenure_unit": "{years, plural, zero {سنة} one {سنة} two {سنة} few {سنوات} many {سنة} other {سنة}}، {months, plural, zero {# شهر} one {# شهر} two {# شهر} few {# أشهر} many {# شهرًا} other {# شهر}}"
+    "text_tenure_unit": "{years, plural, zero {سنة} one {سنة} two {سنة} few {سنوات} many {سنة} other {سنة}}، {months, plural, zero {# شهر} one {# شهر} two {# شهر} few {# أشهر} many {# شهرًا} other {# شهر}}",
+    "text_rest_days_yes": "يُطبَّق يوم راحة أسبوعي",
+    "text_rest_days_no": "لا يوجد يوم راحة أسبوعي (تشغيل مستمر)",
+    "text_salary_masked": "مخفي لدورك",
+    "text_salary_visible": "مرئي لدورك",
+    "text_bank_transfer": "تحويل مصرفي"
   },
   "components.PhotoEditor": {
     "title": "تعديل الصورة",
@@ -12955,5 +12969,12 @@
     "foot_danger": "تحقق من التفاصيل أعلاه قبل المتابعة.",
     "foot_confirm": "أكّد للمتابعة، أو ألغِ للعودة.",
     "cancel": "إلغاء"
+  },
+  "components.AI.ChatTable": {
+    "label_export": "تصدير",
+    "button_csv": "CSV",
+    "button_excel": "Excel",
+    "button_pdf": "PDF",
+    "label_source": "المصدر"
   }
 }

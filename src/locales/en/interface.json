@@ -8005,7 +8005,7 @@
     "f_spouse_name": "Spouse name",
     "sec_contact": "Contact and emergency",
     "f_mobile": "Primary mobile",
-    "h_mobile": "10-digit Indian mobile number.",
+    "h_mobile": "With country code, for example +91 98765 43210.",
     "f_alt_mobile": "Alternate mobile",
     "f_personal_email": "Personal email",
     "f_official_email": "Official email",
@@ -8152,7 +8152,7 @@
     "err_required": "This field is required.",
     "err_min_length": "Enter at least {min} characters.",
     "err_max_length": "Keep this to {max} characters or fewer.",
-    "err_phone": "Enter a 10-digit Indian mobile number starting with 6 to 9.",
+    "err_phone": "Enter a valid phone number. Add the country code for a number outside India, for example +971 50 123 4567.",
     "err_pan": "Use the PAN format AAAAA9999A.",
     "err_ifsc": "Use the 11-character IFSC format, like ABCD0123456.",
     "err_aadhaar": "Aadhaar is 12 digits.",
@@ -8303,7 +8303,12 @@
     "text_designation": "Designation",
     "text_at_a_glance": "At a glance",
     "text_tenure": "Time with the organisation",
-    "text_tenure_unit": "{years, plural, one {year} other {years}}, {months, plural, one {# month} other {# months}}"
+    "text_tenure_unit": "{years, plural, one {year} other {years}}, {months, plural, one {# month} other {# months}}",
+    "text_rest_days_yes": "Weekly rest day applies",
+    "text_rest_days_no": "No weekly rest day (continuous operations)",
+    "text_salary_masked": "Masked for your role",
+    "text_salary_visible": "Visible to your role",
+    "text_bank_transfer": "Bank transfer"
   },
   "components.Workspace.LegalEntityModal": {
     "text_legal_entity_master_frm-plt-01": "Legal Entity Master (FRM-PLT-01)",
@@ -9546,7 +9551,16 @@
     "issue_invalid": "This value is not valid.",
     "issue_reasonShort": "Give a reason for the change of at least 10 characters.",
     "reason_label": "Reason for change",
-    "reason_hint": "Recorded in the audit history with this edit."
+    "reason_hint": "Recorded in the audit history with this edit.",
+    "field_payoutBankCurrency": "Payout bank currency",
+    "field_passportNumber": "Passport number",
+    "field_passportIssuingCountry": "Passport issuing country",
+    "field_passportIssueDate": "Passport issue date",
+    "field_passportExpiryDate": "Passport expiry date",
+    "field_dependentVisaCount": "Dependants on visa",
+    "visa_not_required": "No visa or passport is on record: this employee works in their home country and needs none.",
+    "reveal_label_passport": "Show the full passport number",
+    "hide_label_passport": "Hide the passport number"
   },
   "components.Notifications.Drawer": {
     "bell_label": "Notifications",
@@ -13590,5 +13604,12 @@
     "foot_danger": "Check the details above before you continue.",
     "foot_confirm": "Confirm to continue, or cancel to go back.",
     "cancel": "Cancel"
+  },
+  "components.AI.ChatTable": {
+    "label_export": "Export",
+    "button_csv": "CSV",
+    "button_excel": "Excel",
+    "button_pdf": "PDF",
+    "label_source": "Source"
   }
 }

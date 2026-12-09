@@ -135,5 +135,23 @@
     "reference": "Referenz",
     "coverNote": "Diese Richtlinie wird von {company} herausgegeben und gilt für alle Mitarbeitenden des Unternehmens. Maßgeblich ist das bei der Personalabteilung geführte Exemplar.",
     "active": "In Kraft"
+  },
+  "resume": {
+    "profile": "Profil",
+    "contact": "Kontakt",
+    "experience": "Berufserfahrung",
+    "education": "Ausbildung",
+    "current": "Heute",
+    "summary": "{designation}, {department}, {location}. Bei {company} seit {joined}.",
+    "personal": "Persönliche Angaben",
+    "dob": "Geburtsdatum",
+    "nationality": "Staatsangehörigkeit",
+    "reasonForLeaving": "Austrittsgrund: {reason}",
+    "highest": "Höchster Abschluss",
+    "cvOf": "Lebenslauf"
+  },
+  "acknowledgement": {
+    "subject": "Bestätigung der Unternehmensrichtlinien",
+    "body": "Hiermit wird bestätigt, dass Sie den Verhaltenskodex und die am {date} geltenden Arbeitsrichtlinien von {company} erhalten, gelesen und verstanden haben und sich verpflichten, sie einzuhalten.\n\nDie Richtlinien umfassen Verhalten und Ethik, Anwesenheit und Urlaub, Informationssicherheit, Schutz vor sexueller Belästigung am Arbeitsplatz und die Nutzung von Firmeneigentum.\n\nBitte bewahren Sie dieses Schreiben bei Ihren Personalunterlagen auf."
   }
 }

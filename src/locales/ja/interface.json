@@ -470,7 +470,16 @@
     "issue_invalid": "この値は無効です。",
     "issue_reasonShort": "変更理由を10文字以上で入力してください。",
     "reason_label": "変更理由",
-    "reason_hint": "この編集とともに監査履歴に記録されます。"
+    "reason_hint": "この編集とともに監査履歴に記録されます。",
+    "field_payoutBankCurrency": "支払銀行の通貨",
+    "field_passportNumber": "パスポート番号",
+    "field_passportIssuingCountry": "パスポート発行国",
+    "field_passportIssueDate": "パスポート発行日",
+    "field_passportExpiryDate": "パスポート有効期限",
+    "field_dependentVisaCount": "ビザの帯同家族数",
+    "visa_not_required": "ビザやパスポートの登録はありません。この従業員は自国で勤務しており、必要ありません。",
+    "reveal_label_passport": "パスポート番号をすべて表示",
+    "hide_label_passport": "パスポート番号を隠す"
   },
   "components.Notifications.Drawer": {
     "bell_label": "通知",
@@ -1128,7 +1137,7 @@
     "f_spouse_name": "配偶者の氏名",
     "sec_contact": "連絡先と緊急連絡先",
     "f_mobile": "主な携帯電話番号",
-    "h_mobile": "10桁のインドの携帯電話番号です。",
+    "h_mobile": "国番号付きで入力します（例: +91 98765 43210）。",
     "f_alt_mobile": "予備の携帯電話番号",
     "f_personal_email": "個人のメールアドレス",
     "f_official_email": "会社のメールアドレス",
@@ -1275,7 +1284,7 @@
     "err_required": "この項目は必須です。",
     "err_min_length": "{min}文字以上で入力してください。",
     "err_max_length": "{max}文字以内で入力してください。",
-    "err_phone": "6〜9で始まる10桁のインドの携帯電話番号を入力してください。",
+    "err_phone": "有効な電話番号を入力してください。インド国外の番号には国番号を付けます（例: +971 50 123 4567）。",
     "err_pan": "PANはAAAAA9999Aの形式で入力してください。",
     "err_ifsc": "IFSCは11文字の形式（例：ABCD0123456）で入力してください。",
     "err_aadhaar": "Aadhaar番号は12桁です。",
@@ -1894,7 +1903,12 @@
     "text_designation": "役職",
     "text_at_a_glance": "概要",
     "text_tenure": "在籍期間",
-    "text_tenure_unit": "{years, plural, other {年}}、{months, plural, other {#か月}}"
+    "text_tenure_unit": "{years, plural, other {年}}、{months, plural, other {#か月}}",
+    "text_rest_days_yes": "週休日あり",
+    "text_rest_days_no": "週休日なし（連続操業）",
+    "text_salary_masked": "あなたのロールでは非表示",
+    "text_salary_visible": "あなたのロールで表示",
+    "text_bank_transfer": "銀行振込"
   },
   "components.PhotoEditor": {
     "title": "写真を編集",
@@ -12955,5 +12969,12 @@
     "foot_danger": "続行する前に上記の内容を確認してください。",
     "foot_confirm": "続行するには確認を、戻るにはキャンセルを押してください。",
     "cancel": "キャンセル"
+  },
+  "components.AI.ChatTable": {
+    "label_export": "エクスポート",
+    "button_csv": "CSV",
+    "button_excel": "Excel",
+    "button_pdf": "PDF",
+    "label_source": "出典"
   }
 }

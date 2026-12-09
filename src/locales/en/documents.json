@@ -135,5 +135,23 @@
     "reference": "Reference",
     "coverNote": "This policy is issued by {company} and applies to all employees of the company. The controlled copy is the one held by Human Resources.",
     "active": "In force"
+  },
+  "resume": {
+    "profile": "Profile",
+    "contact": "Contact",
+    "experience": "Professional experience",
+    "education": "Education",
+    "current": "Present",
+    "summary": "{designation} in {department}, {location}. With {company} since {joined}.",
+    "personal": "Personal details",
+    "dob": "Date of birth",
+    "nationality": "Nationality",
+    "reasonForLeaving": "Reason for leaving: {reason}",
+    "highest": "Highest qualification",
+    "cvOf": "Curriculum vitae"
+  },
+  "acknowledgement": {
+    "subject": "Acknowledgement of company policies",
+    "body": "This confirms that you have received, read and understood the code of conduct and the workplace policies of {company} in force on {date}, and that you agree to comply with them.\n\nThe policies cover conduct and ethics, attendance and leave, information security, prevention of sexual harassment at the workplace, and the use of company assets.\n\nPlease keep this letter with your employment records."
   }
 }

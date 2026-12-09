@@ -7,12 +7,15 @@ import { useTranslation } from "@/context/I18nContext";
 import { useApiRead } from "@/lib/http/use-api-read";
 import { fileUrl } from "@/modules/documents/data";
 import styles from "./EmployeeDossierModal.module.css";
+import PayslipDocumentView from "./payroll/PayslipDocumentView";
+import { usePayslipViewer } from "./payroll/payslip-print";
+import { usePayrollT } from "./payroll/PayrollParts";
 
 /**
  * The person's real documents (People > Documents folder, GET /api/v1/employees/{id}/documents), shown in the
  * profile window with View and Download. Replaces a static list of statutory forms that was not the person's data.
  */
-type FolderDocument = { id: string; documentId: string; title: string; category: string; fileName: string; expiryDate: string | null; createdAt: string };
+type FolderDocument = { id: string; documentId: string; title: string; category: string; fileName: string; expiryDate: string | null; createdAt: string; payslipId?: string | null };
 type Folder = { documents: FolderDocument[] };
 
 const NS = "components.Workspace.DossierDocuments";
@@ -23,6 +26,13 @@ export default function DossierDocuments({ employeeRef }: { employeeRef: string 
   const folder = useApiRead<Folder>(employeeRef ? `/api/v1/employees/${encodeURIComponent(employeeRef)}/documents` : null);
   // Read once per mount: expiry countdowns are by the day, so this need not tick.
   const [today] = useState(() => Date.now());
+  // Payslips open in the same view as Payroll > Payslips (and print from it), not as a separate file.
+  const viewer = usePayslipViewer();
+  const payroll = usePayrollT();
+  const [viewerError, setViewerError] = useState<string | null>(null);
+  const openPayslip = async (payslipId: string, download: boolean) => {
+    setViewerError(await viewer.open(payslipId, { download }));
+  };
   const date = new Intl.DateTimeFormat(locale || undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
   if (!employeeRef) return <p className={styles.emptyNote}>{t(NS, "not_saved", "This person is not saved in the records yet, so there is no document folder.")}</p>;
@@ -39,6 +49,9 @@ export default function DossierDocuments({ employeeRef }: { employeeRef: string 
   if (documents.length === 0) return <p className={styles.emptyNote}>{t(NS, "empty", "No documents are filed for this person yet.")}</p>;
 
   return (
+    <>
+    {viewerError && <p className={styles.emptyNote} role="alert">{viewerError}</p>}
+    {viewer.document && <PayslipDocumentView document={viewer.document} t={payroll.t} locale={payroll.locale} onClose={viewer.close} autoPrint={viewer.autoPrint} />}
     <PagedRows rows={documents}>{(pageRows, pager) => (<><div className={styles.tableWrap}>
       <table className={styles.table}>
         <thead>
@@ -64,8 +77,17 @@ export default function DossierDocuments({ employeeRef }: { employeeRef: string 
                 </td>
                 <td>
                   <span className={styles.docActions}>
-                    <a className={styles.btnPrint} href={fileUrl(doc.documentId)} target="_blank" rel="noreferrer"><Eye size={14} aria-hidden="true" />{t(NS, "view", "View")}</a>
-                    <a className={styles.btnPrint} href={fileUrl(doc.documentId, true)}><Download size={14} aria-hidden="true" />{t(NS, "download", "Download")}</a>
+                    {doc.payslipId ? (
+                      <>
+                        <button type="button" className={styles.btnPrint} onClick={() => openPayslip(doc.payslipId as string, false)}><Eye size={14} aria-hidden="true" />{t(NS, "view", "View")}</button>
+                        <button type="button" className={styles.btnPrint} onClick={() => openPayslip(doc.payslipId as string, true)}><Download size={14} aria-hidden="true" />{t(NS, "download", "Download")}</button>
+                      </>
+                    ) : (
+                      <>
+                        <a className={styles.btnPrint} href={fileUrl(doc.documentId)} target="_blank" rel="noreferrer"><Eye size={14} aria-hidden="true" />{t(NS, "view", "View")}</a>
+                        <a className={styles.btnPrint} href={fileUrl(doc.documentId, true)}><Download size={14} aria-hidden="true" />{t(NS, "download", "Download")}</a>
+                      </>
+                    )}
                   </span>
                 </td>
               </tr>
@@ -74,5 +96,6 @@ export default function DossierDocuments({ employeeRef }: { employeeRef: string 
         </tbody>
       </table>
     </div>{pager}</>)}</PagedRows>
+    </>
   );
 }

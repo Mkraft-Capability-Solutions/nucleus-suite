@@ -1,4 +1,5 @@
 "use client";
+import { fetchAllPeople } from '@/lib/http/people-pages';
 import { readData } from '../services/workspace-data.mjs';
 
 import { workbookLeaveReferences, workbookCompOffCredits } from '@/services/leave-reference';
@@ -680,7 +681,7 @@ const HRMS_SYNC_TTL_MS = 30000;
             hrmsSync.promise = (async () => {
                 try {
                     return await Promise.allSettled([
-                        fetch('/api/v1/people?pageSize=200'),
+                        fetchAllPeople(),
                         fetch('/api/v1/leave-requests?pageSize=100'),
                         fetch('/api/v1/requisitions'),
                         canReadPayroll ? fetch('/api/v1/loans?pageSize=100') : Promise.resolve(null),
@@ -737,8 +738,8 @@ const HRMS_SYNC_TTL_MS = 30000;
 
                 // 1. Employees from Database
                 if (empRes.status === 'fulfilled' && empRes.value.ok) {
-                    const json = await empRes.value.json().catch(() => null);
-                    const empList = Array.isArray(json?.items) ? json.items : (Array.isArray(json?.data) ? json.data : []);
+                    // Every page of the directory (fetchAllPeople follows the API's 100-row pages).
+                    const empList = empRes.value.rows;
                     if (empList.length > 0) {
                         const dbPeople = empList.map(item => ({
                             id: item.employeeCode || item.id,

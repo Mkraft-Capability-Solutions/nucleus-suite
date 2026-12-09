@@ -13,6 +13,7 @@ import {
   isEntityPan,
   jurisdictionCodeFor,
 } from "@/server/modules/org-scopes/entity-identifiers";
+import { enqueueKnowledgeSync } from "@/server/jobs/enqueue";
 import { enforce, tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
 
@@ -304,6 +305,8 @@ export async function createLegalEntity(access: Access, input: LegalEntityInput,
       values (${access.tenantId}, ${access.context.actorUserId}, ${access.context.membershipId}, 'organization.legal_entity_create', 'legal_entity', ${id}, 'Legal entity created',
         ${JSON.stringify(after)}::jsonb, ${uuidOrNull(requestId)}::uuid)`,
   ]);
+  // The assistant's knowledge of the organisation's companies is refreshed for the new entity.
+  await enqueueKnowledgeSync(access.tenantId, "structure_changed");
   return { id, code: input.entityCode, legalName: input.registeredName };
 }
 

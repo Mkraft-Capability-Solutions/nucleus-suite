@@ -17,3 +17,8 @@
 .flag { background: var(--flag-wash, var(--card-2)); color: var(--flag); }
 .neutral { }
 .empty, .origin { margin: 0; font-size: 12.5px; color: var(--text-3); }
+.exports { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.exportLabel { font-size: 12.5px; color: var(--text-3); }
+.exportButton { min-height: 28px; padding: 2px 12px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--card); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.exportButton:hover { border-color: var(--signal); color: var(--signal); }
+.exportButton:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }

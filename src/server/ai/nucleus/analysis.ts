@@ -1,4 +1,5 @@
 import "server-only";
+import { runReportTool } from "./report-tools";
 import { runLedgerTool } from "@/server/ai/nucleus/ledger-tools";
 import { runMobilityTool } from "@/server/ai/nucleus/mobility-tools";
 import { searchKnowledgeTool } from "@/server/ai/nucleus/knowledge";
@@ -534,6 +535,10 @@ export async function runNucleusTool(access: Access, tool: string, args: unknown
       return runMobilityTool(access, named, args, scope);
     case "search_knowledge":
       return searchKnowledgeTool(access, args);
+    case "custom_report":
+    case "report_options":
+    case "query_module_records":
+      return runReportTool(access, named, args);
     case "navigate_to_page":
       return navigateToPage(access, args);
   }

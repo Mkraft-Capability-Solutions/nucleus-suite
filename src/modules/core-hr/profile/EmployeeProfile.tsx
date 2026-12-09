@@ -13,7 +13,7 @@ import { openDocuments } from "@/modules/documents/launcher";
 import { Alert, Avatar, Badge, Button, Details, EmptyState, ErrorState, Panel, SkeletonRows, cx, ui } from "@/design/redesign/ui";
 import {
   apiMessage, formatDate, formatDateTime, humanise, STATUS_LABELS, statusLabel, tenure, useDocuments, useDossier, useEmployee, useTimeline,
-  type ApiError, type EmployeeRecord,
+  type ApiError, type EmployeeIdentity, type EmployeeRecord,
 } from "../data";
 import { DocumentsTable } from "../sections/Registers";
 import type { PersonRow } from "../sections/Directory";
@@ -51,6 +51,20 @@ type Props = {
 
 const text = (value: unknown): string | null => (value === null || value === undefined || String(value).trim() === "" ? null : String(value));
 
+/** Overlays the employee record's typed columns on its form metadata, so the screen shows what the record holds. */
+function withIdentity(meta: Record<string, unknown>, identity: EmployeeIdentity | undefined): Record<string, unknown> {
+  if (!identity) return meta;
+  const pairs: Array<[string, unknown]> = [
+    ["dateOfBirth", identity.dateOfBirth], ["uan", identity.uan], ["esiIp", identity.esicNumber], ["aadhaarLast4", identity.aadhaarLast4],
+    ["bankName", identity.bankName], ["ifsc", identity.bankIfsc], ["emergencyName", identity.emergencyContactName],
+    ["emergencyPhone", identity.emergencyContactPhone], ["emergencyRelation", identity.emergencyContactRelation],
+    ["workerCategory", identity.workerCategory], ["otEligibility", identity.otEligibility], ["hasRestDays", identity.hasRestDays],
+  ];
+  const merged = { ...meta };
+  for (const [key, value] of pairs) if (text(value) !== null) merged[key] = value;
+  return merged;
+}
+
 export default function EmployeeProfile({ person, organisation, canEdit, showCareer, onBack, onEdit, onOpenManager, initialSection }: Props) {
   const { t, locale } = useTranslation();
   const [section, setSection] = useState<SectionId>(initialSection ?? "summary");
@@ -60,7 +74,8 @@ export default function EmployeeProfile({ person, organisation, canEdit, showCar
   const statusText = statusLabel(t, person.status);
   const notRecorded = t(NS, "not_recorded");
   const sections = SECTIONS.filter((item) => showCareer || item.id !== "career");
-  const meta = (record.data?.metadata ?? {}) as Record<string, unknown>;
+  // Typed columns of the employee record win over the free-form form metadata.
+  const meta = withIdentity((record.data?.metadata ?? {}) as Record<string, unknown>, record.data?.identity);
   const refreshRecord = record.mutate;
   useEffect(() => {
     const onChanged = (event: Event) => {
@@ -155,7 +170,7 @@ export default function EmployeeProfile({ person, organisation, canEdit, showCar
               {section === "statutory" && <Statutory employeeId={person.id} />}
               {(section === "currency" || section === "visa" || section === "custom") && <EmployeeMasterTabs employeeId={person.id} tab={section} canEdit={canEdit} />}
               {section === "family" && <Family employeeId={person.id} meta={meta} />}
-              {section === "documents" && <EmployeeDocuments employeeId={person.id} code={person.employee_code} />}
+              {section === "documents" && <EmployeeDocuments code={person.employee_code} />}
               {section === "activity" && <Activity employeeId={person.id} />}
             </>
           )}
@@ -226,7 +241,7 @@ function Job({ person, record, meta, onOpenManager }: { person: PersonRow; recor
         <Details items={[
           { label: t(NS, "l_shift"), value: text(meta.assignedShift) },
           { label: t(NS, "l_overtime"), value: humanise(text(meta.otEligibility)) },
-          { label: t(NS, "l_rest_days"), value: meta.hasRestDays === undefined ? null : t(NS, meta.hasRestDays ? "yes" : "no") },
+          { label: t(NS, "l_rest_days"), value: meta.hasRestDays === undefined || meta.hasRestDays === null ? null : t(NS, meta.hasRestDays ? "yes" : "no") },
           { label: t(NS, "l_salary_scope"), value: text(meta.salaryLocationScope) },
           { label: t(NS, "l_basic_salary"), value: record.salaryMasked ? `${t(NS, "restricted")}${record.currency ? ` · ${t(NS, "paid_in", { currency: record.currency })}` : ""}` : record.basicSalary ? t(NS, "per_month", { amount: formatMoney(record.basicSalary.minor ?? Math.round(Number(record.basicSalary.amount) * MONTHLY_DIGITS_BASE ** currencyDigits(record.basicSalary.currency)), record.basicSalary.currency) }) : null },
         ]} />

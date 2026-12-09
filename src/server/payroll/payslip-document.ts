@@ -1,4 +1,5 @@
 import "server-only";
+import { tenantLogoPath } from "@/server/documents/tenant-logo";
 
 import { sqlClient } from "@/lib/db";
 import { tenantTx, type Access } from "@/server/platform/access";
@@ -26,7 +27,7 @@ export type PayslipDocument = {
   currency: string;
   state: PayslipDetail["state"];
   generatedAt: string | null;
-  employer: { name: string; location: string | null };
+  employer: { name: string; location: string | null; logoUrl?: string | null };
   employee: { code: string; name: string; department: string | null; designation: string | null };
   payDate: string | null;
   paidDays: number | null;
@@ -57,6 +58,8 @@ function numberOrNull(value: unknown): number | null {
 
 type HeaderRow = {
   tenant_name: string | null;
+  logo_path: string | null;
+  tenant_slug?: string | null;
   legal_name: string | null;
   location_name: string | null;
   department_name: string | null;
@@ -65,6 +68,7 @@ type HeaderRow = {
   run_attributes: Record<string, unknown> | null;
   declaration: Record<string, unknown> | null;
   has_disbursement: boolean;
+  has_bank_account: boolean;
 };
 
 /**
@@ -78,7 +82,13 @@ export async function getPayslipDocument(access: Access, payslipId: string): Pro
     tenantTx(access, [
       sqlClient`
         select t.name as tenant_name,
-               (select le.legal_name from legal_entities le where le.tenant_id = t.id and le.status = 'active' order by le.created_at limit 1) as legal_name,
+               t.slug as tenant_slug, (select nullif(ts.settings->'branding'->>'logoLight', '') from tenant_settings ts where ts.tenant_id = t.id) as logo_path,
+               coalesce(
+                 (select le.legal_name from legal_entities le where le.tenant_id = t.id and le.id = emp.legal_entity_id),
+                 (select le.legal_name from legal_entities le join employments em on em.legal_entity_id = le.id and em.tenant_id = le.tenant_id
+                    where le.tenant_id = t.id and em.employee_id = emp.id order by em.created_at desc limit 1),
+                 (select le.legal_name from legal_entities le where le.tenant_id = t.id and le.status = 'active' order by le.created_at desc limit 1)
+               ) as legal_name,
                ${sqlClient.unsafe(locationNameSql("emp"))} as location_name,
                ${sqlClient.unsafe(departmentNameSql("emp"))} as department_name,
                emp.designation,
@@ -89,7 +99,8 @@ export async function getPayslipDocument(access: Access, payslipId: string): Pro
                     and d.employee_id = e.employee_id and d.data->>'financialYear' = ${financialYear}
                   order by d.created_at desc limit 1) as declaration,
                exists (select 1 from disbursement_items di
-                  where di.tenant_id = e.tenant_id and di.payroll_run_employee_id = e.id) as has_disbursement
+                  where di.tenant_id = e.tenant_id and di.payroll_run_employee_id = e.id) as has_disbursement,
+               (emp.bank_account_no is not null and emp.bank_ifsc is not null) as has_bank_account
         from payroll_run_employees e
         join payroll_runs r on r.id = e.payroll_run_id and r.tenant_id = e.tenant_id
         join tenants t on t.id = e.tenant_id
@@ -122,7 +133,7 @@ export async function getPayslipDocument(access: Access, payslipId: string): Pro
     currency: detail.currency,
     state: detail.state,
     generatedAt: detail.generatedAt,
-    employer: { name: header?.legal_name ?? header?.tenant_name ?? "", location: header?.location_name ?? null },
+    employer: { name: header?.legal_name ?? header?.tenant_name ?? "", location: header?.location_name ?? null, logoUrl: tenantLogoPath(header?.logo_path, header?.tenant_slug) },
     employee: {
       code: detail.employeeCode,
       name: detail.employeeName,
@@ -134,7 +145,7 @@ export async function getPayslipDocument(access: Access, payslipId: string): Pro
     lopDays: numberOrNull(runAttributes.lop_days),
     taxRegime: header?.declaration ? declaredRegime(header.declaration) : null,
     financialYear,
-    paymentMode: header?.has_disbursement ? "bank_transfer" : null,
+    paymentMode: header?.has_disbursement || header?.has_bank_account ? "bank_transfer" : null,
     earnings: detail.lines.earnings.map(toLine),
     deductions: detail.lines.deductions.map(toLine),
     grossMinor: detail.lines.earningsMinor,

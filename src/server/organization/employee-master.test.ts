@@ -25,6 +25,7 @@ const baseRow = {
   status: "active", joining_date: "2024-01-01", legal_entity_id: null, currency: "INR", base_currency: null, payroll_currency: null, fx_rate_override: null,
   is_expatriate: false, home_country: null, host_country: null, tax_residency_country: null, sponsor_entity_id: null, visa_type: null, visa_number_ciphertext: null,
   visa_number_last4: null, visa_issuing_country: null, visa_issue_date: null, visa_expiry_date: null, visa_entry_type: null, work_permit_number: null, work_permit_expiry_date: null,
+  payout_bank_currency: null, passport_number_ciphertext: null, passport_number_last4: null, passport_issuing_country: null, passport_issue_date: null, passport_expiry_date: null, dependent_visa_count: null,
 };
 const defs = [
   { id: "d-1", key: "blood_bank_donor", label: "Donor", type: "BOOLEAN" as const, required: false, options: [], sortOrder: 1 },
@@ -83,6 +84,14 @@ describe("visa number protection", () => {
   it("decrypts for a permitted caller", () => {
     mocks.authorize.mockReturnValue({ allowed: true });
     expect(projectMaster(access, cipherRow, [], []).visa.visaNumber).toBe("P1234567");
+  });
+
+  it("masks instead of failing when the stored ciphertext cannot be decrypted", () => {
+    mocks.authorize.mockReturnValue({ allowed: true });
+    const view = projectMaster(access, { ...cipherRow, visa_number_ciphertext: Buffer.from("not-a-ciphertext-written-by-this-key") }, [], []);
+    expect(view.visa.visaNumber).toBeNull();
+    expect(view.visa.visaNumberMasked).toBe(true);
+    expect(view.visa.visaNumberLast4).toBe("4567");
   });
 
   it("never puts the plain visa number in the update SQL", () => {

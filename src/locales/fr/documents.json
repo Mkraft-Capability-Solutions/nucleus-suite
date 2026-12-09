@@ -135,5 +135,23 @@
     "reference": "Référence",
     "coverNote": "Cette politique est émise par {company} et s'applique à tous les salariés de l'entreprise. L'exemplaire de référence est celui détenu par les Ressources humaines.",
     "active": "En vigueur"
+  },
+  "resume": {
+    "profile": "Profil",
+    "contact": "Coordonnées",
+    "experience": "Expérience professionnelle",
+    "education": "Formation",
+    "current": "Aujourd'hui",
+    "summary": "{designation}, {department}, {location}. Chez {company} depuis le {joined}.",
+    "personal": "Informations personnelles",
+    "dob": "Date de naissance",
+    "nationality": "Nationalité",
+    "reasonForLeaving": "Motif du départ : {reason}",
+    "highest": "Diplôme le plus élevé",
+    "cvOf": "Curriculum vitae"
+  },
+  "acknowledgement": {
+    "subject": "Accusé de réception des politiques de l'entreprise",
+    "body": "Nous confirmons que vous avez reçu, lu et compris le code de conduite et les politiques internes de {company} en vigueur au {date}, et que vous acceptez de les respecter.\n\nCes politiques couvrent la conduite et l'éthique, la présence et les congés, la sécurité de l'information, la prévention du harcèlement sexuel au travail et l'utilisation des biens de l'entreprise.\n\nVeuillez conserver cette lettre avec votre dossier."
   }
 }

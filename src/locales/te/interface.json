@@ -470,7 +470,16 @@
     "issue_invalid": "ఈ విలువ చెల్లదు.",
     "issue_reasonShort": "మార్పుకు కనీసం 10 అక్షరాల కారణం ఇవ్వండి.",
     "reason_label": "మార్పుకు కారణం",
-    "reason_hint": "ఈ సవరణతో ఆడిట్ చరిత్రలో నమోదు అవుతుంది."
+    "reason_hint": "ఈ సవరణతో ఆడిట్ చరిత్రలో నమోదు అవుతుంది.",
+    "field_payoutBankCurrency": "చెల్లింపు బ్యాంక్ కరెన్సీ",
+    "field_passportNumber": "పాస్‌పోర్ట్ సంఖ్య",
+    "field_passportIssuingCountry": "పాస్‌పోర్ట్ జారీ చేసిన దేశం",
+    "field_passportIssueDate": "పాస్‌పోర్ట్ జారీ తేదీ",
+    "field_passportExpiryDate": "పాస్‌పోర్ట్ గడువు తేదీ",
+    "field_dependentVisaCount": "వీసాపై ఆధారితులు",
+    "visa_not_required": "వీసా లేదా పాస్‌పోర్ట్ నమోదు కాలేదు: ఈ ఉద్యోగి స్వదేశంలో పనిచేస్తున్నారు, అవి అవసరం లేదు.",
+    "reveal_label_passport": "పూర్తి పాస్‌పోర్ట్ సంఖ్యను చూపు",
+    "hide_label_passport": "పాస్‌పోర్ట్ సంఖ్యను దాచు"
   },
   "components.Notifications.Drawer": {
     "bell_label": "నోటిఫికేషన్‌లు",
@@ -1128,7 +1137,7 @@
     "f_spouse_name": "జీవిత భాగస్వామి పేరు",
     "sec_contact": "సంప్రదింపు మరియు అత్యవసర సంప్రదింపులు",
     "f_mobile": "ప్రాథమిక మొబైల్",
-    "h_mobile": "10 అంకెల భారతీయ మొబైల్ నంబర్.",
+    "h_mobile": "దేశ కోడ్‌తో, ఉదాహరణకు +91 98765 43210.",
     "f_alt_mobile": "ప్రత్యామ్నాయ మొబైల్",
     "f_personal_email": "వ్యక్తిగత ఇమెయిల్",
     "f_official_email": "అధికారిక ఇమెయిల్",
@@ -1275,7 +1284,7 @@
     "err_required": "ఈ ఫీల్డ్ తప్పనిసరి.",
     "err_min_length": "కనీసం {min} అక్షరాలు నమోదు చేయండి.",
     "err_max_length": "గరిష్ఠంగా {max} అక్షరాలు మాత్రమే నమోదు చేయండి.",
-    "err_phone": "6 నుండి 9 వరకు ఏదైనా అంకెతో ప్రారంభమయ్యే 10 అంకెల భారతీయ మొబైల్ నంబర్‌ను నమోదు చేయండి.",
+    "err_phone": "చెల్లుబాటు అయ్యే ఫోన్ నంబర్‌ను నమోదు చేయండి. భారతదేశం వెలుపలి నంబర్‌కు దేశ కోడ్‌ను జోడించండి, ఉదాహరణకు +971 50 123 4567.",
     "err_pan": "AAAAA9999A ఫార్మాట్‌లో PAN నమోదు చేయండి.",
     "err_ifsc": "ABCD0123456 వంటి 11 అక్షరాల IFSC ఫార్మాట్‌ను ఉపయోగించండి.",
     "err_aadhaar": "ఆధార్ నంబర్‌లో 12 అంకెలు ఉంటాయి.",
@@ -1894,7 +1903,12 @@
     "text_designation": "హోదా",
     "text_at_a_glance": "ఒక చూపులో",
     "text_tenure": "సంస్థలో సేవా కాలం",
-    "text_tenure_unit": "{years, plural, one {సంవత్సరం} other {సంవత్సరాలు}}, {months, plural, one {# నెల} other {# నెలలు}}"
+    "text_tenure_unit": "{years, plural, one {సంవత్సరం} other {సంవత్సరాలు}}, {months, plural, one {# నెల} other {# నెలలు}}",
+    "text_rest_days_yes": "వారపు విశ్రాంతి దినం వర్తిస్తుంది",
+    "text_rest_days_no": "వారపు విశ్రాంతి దినం లేదు (నిరంతర కార్యకలాపాలు)",
+    "text_salary_masked": "మీ పాత్రకు దాచబడింది",
+    "text_salary_visible": "మీ పాత్రకు కనిపిస్తుంది",
+    "text_bank_transfer": "బ్యాంక్ బదిలీ"
   },
   "components.PhotoEditor": {
     "title": "ఫోటోను సవరించండి",
@@ -12955,5 +12969,12 @@
     "foot_danger": "కొనసాగే ముందు పై వివరాలు తనిఖీ చేయండి.",
     "foot_confirm": "కొనసాగడానికి నిర్ధారించండి, లేదా వెనక్కి వెళ్లడానికి రద్దు చేయండి.",
     "cancel": "రద్దు చేయి"
+  },
+  "components.AI.ChatTable": {
+    "label_export": "ఎగుమతి",
+    "button_csv": "CSV",
+    "button_excel": "Excel",
+    "button_pdf": "PDF",
+    "label_source": "మూలం"
   }
 }

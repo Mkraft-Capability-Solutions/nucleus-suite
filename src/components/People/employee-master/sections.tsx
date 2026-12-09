@@ -40,7 +40,7 @@ export function useIsoText() {
   };
 }
 
-type IsoKey = Extract<CurrencyKey | VisaKey, "baseCurrency" | "payrollCurrency" | "homeCountry" | "hostCountry" | "taxResidencyCountry" | "visaIssuingCountry">;
+type IsoKey = Extract<CurrencyKey | VisaKey, "baseCurrency" | "payrollCurrency" | "payoutBankCurrency" | "homeCountry" | "hostCountry" | "taxResidencyCountry" | "visaIssuingCountry" | "passportIssuingCountry">;
 
 /** One ISO select bound to the draft. */
 export function IsoField({ edit, field, kind, required = false }: { edit: EditApi; field: IsoKey; kind: "region" | "currency"; required?: boolean }) {
@@ -67,6 +67,7 @@ export function PaySection({ view, edit }: { view: EmployeeMasterView; edit: Edi
         <div className={styles.grid}>
           <IsoField edit={edit} field="baseCurrency" kind="currency" />
           <IsoField edit={edit} field="payrollCurrency" kind="currency" />
+          <IsoField edit={edit} field="payoutBankCurrency" kind="currency" />
           <FormField path="currency.fxRateOverride" label={t(`${NS}.field_fxRateOverride`)} error={edit.errors["currency.fxRateOverride"]} hint={t(`${NS}.fx_hint`)}>
             {(aria) => <TextInput aria={aria} type="number" step="any" value={edit.draft.fxRateOverride} onChange={(value) => edit.update("fxRateOverride", value, "currency.fxRateOverride")} />}
           </FormField>
@@ -75,7 +76,8 @@ export function PaySection({ view, edit }: { view: EmployeeMasterView; edit: Edi
         <dl className={styles.dl}>
           <ViewItem label={t(`${NS}.field_baseCurrency`)} value={iso.currency(currency.baseCurrency)} />
           <ViewItem label={t(`${NS}.field_payrollCurrency`)} value={iso.currency(currency.payrollCurrency)} />
-          <ViewItem label={t(`${NS}.field_fxRateOverride`)} value={rate} />
+          <ViewItem label={t(`${NS}.field_payoutBankCurrency`)} value={iso.currency(currency.payoutBankCurrency)} hideEmpty />
+          <ViewItem label={t(`${NS}.field_fxRateOverride`)} value={rate} hideEmpty={currency.baseCurrency === currency.payrollCurrency} />
           <ViewItem label={t(`${NS}.legacy_currency`)} value={iso.currency(currency.legacyCurrency)} />
         </dl>
       )}
@@ -100,9 +102,9 @@ export function ExpatSection({ view, edit, entities }: { view: EmployeeMasterVie
         <dl className={styles.dl}>
           <ViewItem label={t(`${NS}.field_isExpatriate`)} value={visa.isExpatriate ? t(`${NS}.yes`) : t(`${NS}.no`)} />
           <ViewItem label={t(`${NS}.field_homeCountry`)} value={iso.country(visa.homeCountry)} />
-          <ViewItem label={t(`${NS}.field_hostCountry`)} value={iso.country(visa.hostCountry)} />
+          <ViewItem label={t(`${NS}.field_hostCountry`)} value={iso.country(visa.hostCountry)} hideEmpty={!visa.isExpatriate} />
           <ViewItem label={t(`${NS}.field_taxResidencyCountry`)} value={iso.country(visa.taxResidencyCountry)} />
-          <ViewItem label={t(`${NS}.field_sponsorEntityId`)} value={entityName(visa.sponsorEntityId)} />
+          <ViewItem label={t(`${NS}.field_sponsorEntityId`)} value={entityName(visa.sponsorEntityId)} hideEmpty={!visa.isExpatriate} />
         </dl>
       </Section>
     );

@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
+
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
-import BrandLogo from "@/components/BrandLogo";
 import { amountInWords } from "@/lib/format/amount-in-words";
 import { formatMoney, formatNumber, formatPeriod, type Translate } from "./payroll-client";
 import { NS } from "./PayrollParts";
@@ -31,11 +32,23 @@ function periodRange(period: string, locale: string): string | null {
   return format.formatRange(first, last);
 }
 
+/** Two-letter monogram of the employer's name for the letterhead (legal suffixes ignored). */
+function monogramOf(name: string): string {
+  const words = name.replace(/\b(pvt|private|ltd|limited|llp|inc|co)\b\.?/gi, "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return words.slice(0, 2).map((word) => word[0]!.toUpperCase()).join("");
+}
+
+/** Pay components store a rate as a fraction of their base (0.4 = 40 %); older rows may hold the percentage itself. */
+function asPercent(value: number): number {
+  const percent = Math.abs(value) <= 1 ? value * 100 : value;
+  return Math.round(percent * 100) / 100;
+}
+
 function lineNote(line: PayslipDocumentLine, t: Translate, labelOf: (code: string) => string): string | null {
   switch (line.method) {
     case "percentage_of_component":
       return line.percentageValue !== null && line.percentageOf
-        ? t(`${NS}.text_payslip_note_percentage`, "{percent}% of {base}", { percent: line.percentageValue, base: labelOf(line.percentageOf) })
+        ? t(`${NS}.text_payslip_note_percentage`, "{percent}% of {base}", { percent: asPercent(line.percentageValue), base: labelOf(line.percentageOf) })
         : null;
     case "fixed_amount": return t(`${NS}.text_payslip_note_fixed`, "Fixed monthly component");
     case "formula": return t(`${NS}.text_payslip_note_formula`, "Calculated by formula");
@@ -143,7 +156,14 @@ export default function PayslipDocumentView({ document: doc, t, locale, onClose,
   );
 
   return createPortal(
-    <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="payslip-document-title" onClose={onClose} onCancel={onClose}>
+    <dialog ref={dialogRef} className={styles.dialog} aria-labelledby="payslip-document-title"
+      // Opened over another popup (the employee dossier): its close, Escape and clicks stay with this view, so closing
+      // the payslip never closes the window underneath (React re-dispatches these events up the component tree).
+      onClose={(event) => { event.stopPropagation(); onClose(); }}
+      onCancel={(event) => event.stopPropagation()}
+      onKeyDown={(event) => { if (event.key === "Escape") event.stopPropagation(); }}
+      onClick={(event) => event.stopPropagation()}
+      onMouseDown={(event) => event.stopPropagation()}>
       <div className={styles.toolbar}>
         <div className={styles.toolbarMeta}>
           <span className={styles.statusDot} aria-hidden="true" />
@@ -168,25 +188,27 @@ export default function PayslipDocumentView({ document: doc, t, locale, onClose,
         <div className={styles.content}>
           <header className={styles.docHeader}>
             <div>
+              {/* Company letterhead: the employer's registered name and its monogram; the product is named only in the footer. */}
               <div className={styles.brandLockup}>
-                <BrandLogo size={46} className={styles.brandMark} />
+                {doc.employer.logoUrl
+                  // Loaded eagerly and unoptimised so the print snapshot always contains it.
+                  ? <Image className={styles.logo} src={doc.employer.logoUrl} alt="" aria-hidden="true" width={44} height={44} priority unoptimized />
+                  : <span className={styles.monogram} aria-hidden="true">{monogramOf(doc.employer.name)}</span>}
                 <div className={styles.brandWordmark}>
-                  <span className={styles.brandName}>{t(`${NS}.text_payslip_brand`, "Nucleus")}</span>
-                  <span className={styles.brandTagline}>{t(`${NS}.text_payslip_tagline`, "People at the core")}</span>
+                  <span className={styles.brandName}>{doc.employer.name || notAvailable}</span>
+                  {doc.employer.location && <span className={styles.brandTagline}>{doc.employer.location}</span>}
                 </div>
-              </div>
-              <div className={styles.companyAddress}>
-                {doc.employer.name || notAvailable}
-                {doc.employer.location && <><br />{doc.employer.location}</>}
               </div>
             </div>
             <div className={styles.titleBlock}>
-              <span className={styles.docBadge}>{t(`${NS}.text_payslip_badge`, "Salary advice · Payslip")}</span>
               <div id="payslip-document-title" className={styles.payPeriod}>{periodLabel}</div>
               <div className={styles.ref}>{t(`${NS}.text_payslip_id`, "Payslip ID")}: <strong>{doc.displayCode}</strong></div>
               <div className={styles.ref}>{t(`${NS}.text_payslip_file_ref`, "File ref")}: <strong>{fileName}</strong></div>
             </div>
           </header>
+
+          {/* Document title, centred under the letterhead. */}
+          <div className={styles.docTitleBand}><span className={styles.docBadge}>{t(`${NS}.text_payslip_badge`, "Salary advice · Payslip")}</span></div>
 
           <section className={styles.employeeStrip} aria-label={t(`${NS}.text_payslip_employee_details`, "Employee details")}>
             {meta.map((item) => (

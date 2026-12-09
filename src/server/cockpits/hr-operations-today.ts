@@ -3,6 +3,7 @@ import "server-only";
 import type { HrTodayView, PeopleMoment, RenewalItem } from "@/lib/cockpits/hr-operations-console-types";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 import { statement } from "@/server/ops-modules/records";
+import { activeCompanyFilter } from "@/server/organization/active-entity";
 
 /**
  * S2 · the operational "today" picture: who is in, who is on leave, who has no attendance record, who joins this
@@ -84,6 +85,9 @@ export function summariseToday(rows: readonly EmployeeFacts[], today: string): P
 export async function loadHrToday(access: Access, today: string): Promise<HrTodayView> {
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
   const filledExpression = COMPLETENESS_FIELDS.map((field) => `(case when e.${field} is null then 0 else 1 end)`).join(" + ");
+  // $3: the company chosen in the header switcher and the companies below it; null for the whole organisation.
+  const companies = await activeCompanyFilter(access);
+  const inScope = "($3::uuid[] is null or e.legal_entity_id = any($3::uuid[]))";
   const [employees, notice, renewals, anomalies] = await tenantTx(access, [
     statement(`
       select e.id::text as id, trim(coalesce(e.first_name, '') || ' ' || coalesce(e.last_name, '')) as name, coalesce(e.status, 'active') as status,
@@ -93,7 +97,7 @@ export async function loadHrToday(access: Access, today: string): Promise<HrToda
              exists (select 1 from leave_requests l where l.tenant_id = e.tenant_id and l.employee_id = e.id and l.status = 'approved' and $2::date between l.starts_on and l.ends_on) as on_leave,
              (select max(l.ends_on)::text from leave_requests l where l.tenant_id = e.tenant_id and l.employee_id = e.id and l.status = 'approved'
                and l.ends_on between $2::date - 1 and $2::date + 6) as leave_ends
-        from employees e where e.tenant_id = $1`, [access.tenantId, today]),
+        from employees e where e.tenant_id = $1 and ${inScope}`, [access.tenantId, today, companies]),
     statement(`
       select count(*)::int as n from offboarding_cases oc
        where oc.tenant_id = $1 and (oc.attributes->>'last_working_day')::date >= $2::date
@@ -101,10 +105,10 @@ export async function loadHrToday(access: Access, today: string): Promise<HrToda
     statement(`
       select * from (
         select 'visa' as kind, trim(e.first_name || ' ' || e.last_name) as subject, e.visa_type as detail, e.visa_expiry_date::text as expires_on
-          from employees e where e.tenant_id = $1 and e.visa_expiry_date is not null and coalesce(e.status, 'active') <> 'separated'
+          from employees e where e.tenant_id = $1 and ${inScope.replaceAll("$3", "$4")} and e.visa_expiry_date is not null and coalesce(e.status, 'active') <> 'separated'
         union all
         select 'work_permit', trim(e.first_name || ' ' || e.last_name), e.work_permit_number, e.work_permit_expiry_date::text
-          from employees e where e.tenant_id = $1 and e.work_permit_expiry_date is not null and coalesce(e.status, 'active') <> 'separated'
+          from employees e where e.tenant_id = $1 and ${inScope.replaceAll("$3", "$4")} and e.work_permit_expiry_date is not null and coalesce(e.status, 'active') <> 'separated'
         union all
         select 'document', coalesce(nullif(trim(coalesce(e.first_name, '') || ' ' || coalesce(e.last_name, '')), ''), d.attributes->>'title', d.attributes->>'name'),
                coalesce(d.attributes->>'document_type', d.attributes->>'category', d.attributes->>'title'), x.attributes->>'expires_on'
@@ -112,7 +116,7 @@ export async function loadHrToday(access: Access, today: string): Promise<HrToda
           join documents d on d.tenant_id = x.tenant_id and d.id = x.document_id
           left join employees e on e.tenant_id = d.tenant_id and e.id::text = d.attributes->>'employee_id'
          where x.tenant_id = $1 and x.attributes->>'expires_on' is not null
-      ) r where r.expires_on::date <= $2::date + $3::int order by r.expires_on limit 12`, [access.tenantId, today, RENEWAL_HORIZON_DAYS]),
+      ) r where r.expires_on::date <= $2::date + $3::int order by r.expires_on limit 12`, [access.tenantId, today, RENEWAL_HORIZON_DAYS, companies]),
     statement(`
       select
         (select count(*)::int from payroll_anomalies where tenant_id = $1 and status = 'open') as payroll_open,

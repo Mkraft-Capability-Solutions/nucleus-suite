@@ -116,6 +116,8 @@ export default function EntitySwitcher() {
       setOpen(false);
       setQuery("");
       window.dispatchEvent(new CustomEvent(ACTIVE_ENTITY_EVENT, { detail: { selection: next.selection, scope: next.scope } }));
+      // Every open screen was loaded for the previous company: reload so each one reads the new selection.
+      window.location.reload();
     } catch {
       setError(t("components.Workspace.EntitySwitcher.save_error", "The company could not be selected."));
     } finally {

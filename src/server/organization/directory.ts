@@ -2,6 +2,7 @@ import "server-only";
 
 import { sqlClient } from "@/lib/db";
 import { activityVisibility } from "@/server/identity/visibility";
+import { activeCompanyFilter } from "@/server/organization/active-entity";
 import { enforce, tenantTx, type Access } from "@/server/platform/access";
 
 export type DirectoryStatus = "active" | "on_leave" | "separated" | "archived";
@@ -110,15 +111,17 @@ function projectDirectoryRow(row: DirectoryQueryRow): DirectoryRow {
 export async function listPeopleDirectory(access: Access, search: string): Promise<DirectoryRow[]> {
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
   const like = `%${search.replace(/[%_]/g, "").slice(0, 80)}%`;
+  const companies = await activeCompanyFilter(access);
   const [rows] = await tenantTx(access, [
     sqlClient.query(
       `${DIRECTORY_SELECT}
        where e.tenant_id = $1
+         and ($3::uuid[] is null or e.legal_entity_id = any($3::uuid[]))
          and ($2 = '%%' or (e.first_name || ' ' || e.last_name || ' ' || e.employee_code || ' '
               || coalesce(e.designation, '') || ' ' || coalesce(e.department, '') || ' '
               || coalesce(dep.attributes->>'name', '') || ' ' || coalesce(jp.attributes->>'title', '')) ilike $2)
        order by e.employee_code asc limit 200`,
-      [access.tenantId, like],
+      [access.tenantId, like, companies],
     ),
   ]);
   return (rows as DirectoryQueryRow[]).map(projectDirectoryRow);
@@ -147,9 +150,11 @@ export async function getPeopleCoreSummary(access: Access): Promise<PeopleCoreSu
   enforce(access.context, "employee.read", { tenantId: access.tenantId });
   // The four figures are independent round trips: run them in parallel. Each optional source keeps its own
   // isolation (null on failure); the active-employee count still fails the call as before.
+  const companies = await activeCompanyFilter(access);
   const activeTask = tenantTx(access, [
     sqlClient`select count(*)::int as total from employees
-      where tenant_id = ${access.tenantId} and coalesce(status, '') not in ('separated', 'archived', 'inactive')`,
+      where tenant_id = ${access.tenantId} and coalesce(status, '') not in ('separated', 'archived', 'inactive')
+        and (${companies}::uuid[] is null or legal_entity_id = any(${companies}::uuid[]))`,
   ]);
   const openTask = tenantTx(access, [
     sqlClient`select coalesce(sum(case when attributes->>'open_requisitions' ~ '^[0-9]+$'

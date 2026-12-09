@@ -470,7 +470,16 @@
     "issue_invalid": "Cette valeur n'est pas valide.",
     "issue_reasonShort": "Indiquez un motif de modification d’au moins 10 caractères.",
     "reason_label": "Motif de la modification",
-    "reason_hint": "Enregistré dans l’historique d’audit avec cette modification."
+    "reason_hint": "Enregistré dans l’historique d’audit avec cette modification.",
+    "field_payoutBankCurrency": "Devise de la banque de paiement",
+    "field_passportNumber": "Numéro de passeport",
+    "field_passportIssuingCountry": "Pays de délivrance du passeport",
+    "field_passportIssueDate": "Date de délivrance du passeport",
+    "field_passportExpiryDate": "Date d'expiration du passeport",
+    "field_dependentVisaCount": "Personnes à charge sur le visa",
+    "visa_not_required": "Aucun visa ni passeport n'est enregistré : cet employé travaille dans son pays d'origine et n'en a pas besoin.",
+    "reveal_label_passport": "Afficher le numéro de passeport complet",
+    "hide_label_passport": "Masquer le numéro de passeport"
   },
   "components.Notifications.Drawer": {
     "bell_label": "Notifications",
@@ -1128,7 +1137,7 @@
     "f_spouse_name": "Nom du conjoint",
     "sec_contact": "Contact et urgence",
     "f_mobile": "Mobile principal",
-    "h_mobile": "Numéro de mobile indien à 10 chiffres.",
+    "h_mobile": "Avec l'indicatif du pays, par exemple +91 98765 43210.",
     "f_alt_mobile": "Mobile secondaire",
     "f_personal_email": "E-mail personnel",
     "f_official_email": "E-mail professionnel",
@@ -1275,7 +1284,7 @@
     "err_required": "Ce champ est obligatoire.",
     "err_min_length": "Saisissez au moins {min} caractères.",
     "err_max_length": "Ne dépassez pas {max} caractères.",
-    "err_phone": "Saisissez un numéro de mobile indien à 10 chiffres commençant par 6, 7, 8 ou 9.",
+    "err_phone": "Saisissez un numéro de téléphone valide. Ajoutez l'indicatif du pays pour un numéro hors de l'Inde, par exemple +971 50 123 4567.",
     "err_pan": "Utilisez le format PAN AAAAA9999A.",
     "err_ifsc": "Utilisez le format IFSC à 11 caractères, par exemple ABCD0123456.",
     "err_aadhaar": "Le numéro Aadhaar comporte 12 chiffres.",
@@ -1894,7 +1903,12 @@
     "text_designation": "Poste",
     "text_at_a_glance": "En un coup d'œil",
     "text_tenure": "Ancienneté dans l'organisation",
-    "text_tenure_unit": "{years, plural, one {an} other {ans}}, {months, plural, one {# mois} other {# mois}}"
+    "text_tenure_unit": "{years, plural, one {an} other {ans}}, {months, plural, one {# mois} other {# mois}}",
+    "text_rest_days_yes": "Jour de repos hebdomadaire applicable",
+    "text_rest_days_no": "Pas de jour de repos hebdomadaire (activité continue)",
+    "text_salary_masked": "Masqué pour votre rôle",
+    "text_salary_visible": "Visible pour votre rôle",
+    "text_bank_transfer": "Virement bancaire"
   },
   "components.PhotoEditor": {
     "title": "Modifier la photo",
@@ -12955,5 +12969,12 @@
     "foot_danger": "Vérifiez les informations ci-dessus avant de continuer.",
     "foot_confirm": "Confirmez pour continuer, ou annulez pour revenir.",
     "cancel": "Annuler"
+  },
+  "components.AI.ChatTable": {
+    "label_export": "Exporter",
+    "button_csv": "CSV",
+    "button_excel": "Excel",
+    "button_pdf": "PDF",
+    "label_source": "Source"
   }
 }

@@ -470,7 +470,16 @@
     "issue_invalid": "Dieser Wert ist ungültig.",
     "issue_reasonShort": "Geben Sie einen Änderungsgrund mit mindestens 10 Zeichen an.",
     "reason_label": "Änderungsgrund",
-    "reason_hint": "Wird mit dieser Änderung im Prüfprotokoll gespeichert."
+    "reason_hint": "Wird mit dieser Änderung im Prüfprotokoll gespeichert.",
+    "field_payoutBankCurrency": "Währung der Auszahlungsbank",
+    "field_passportNumber": "Reisepassnummer",
+    "field_passportIssuingCountry": "Ausstellungsland des Reisepasses",
+    "field_passportIssueDate": "Ausstellungsdatum des Reisepasses",
+    "field_passportExpiryDate": "Ablaufdatum des Reisepasses",
+    "field_dependentVisaCount": "Angehörige im Visum",
+    "visa_not_required": "Kein Visum oder Reisepass erfasst: Diese Person arbeitet im Heimatland und benötigt keines.",
+    "reveal_label_passport": "Vollständige Reisepassnummer anzeigen",
+    "hide_label_passport": "Reisepassnummer ausblenden"
   },
   "components.Notifications.Drawer": {
     "bell_label": "Benachrichtigungen",
@@ -1128,7 +1137,7 @@
     "f_spouse_name": "Name des Ehepartners",
     "sec_contact": "Kontakt und Notfall",
     "f_mobile": "Haupt-Handynummer",
-    "h_mobile": "10-stellige indische Handynummer.",
+    "h_mobile": "Mit Ländervorwahl, zum Beispiel +91 98765 43210.",
     "f_alt_mobile": "Alternative Handynummer",
     "f_personal_email": "Private E-Mail",
     "f_official_email": "Geschäftliche E-Mail",
@@ -1275,7 +1284,7 @@
     "err_required": "Dieses Feld ist ein Pflichtfeld.",
     "err_min_length": "Geben Sie mindestens {min} Zeichen ein.",
     "err_max_length": "Geben Sie höchstens {max} Zeichen ein.",
-    "err_phone": "Geben Sie eine 10-stellige indische Handynummer ein, die mit 6 bis 9 beginnt.",
+    "err_phone": "Geben Sie eine gültige Telefonnummer ein. Fügen Sie für eine Nummer außerhalb Indiens die Ländervorwahl hinzu, zum Beispiel +971 50 123 4567.",
     "err_pan": "Verwenden Sie das PAN-Format AAAAA9999A.",
     "err_ifsc": "Verwenden Sie das IFSC-Format mit 11 Zeichen, z. B. ABCD0123456.",
     "err_aadhaar": "Die Aadhaar-Nummer hat 12 Ziffern.",
@@ -1894,7 +1903,12 @@
     "text_designation": "Position",
     "text_at_a_glance": "Auf einen Blick",
     "text_tenure": "Betriebszugehörigkeit",
-    "text_tenure_unit": "{years, plural, one {Jahr} other {Jahre}}, {months, plural, one {# Monat} other {# Monate}}"
+    "text_tenure_unit": "{years, plural, one {Jahr} other {Jahre}}, {months, plural, one {# Monat} other {# Monate}}",
+    "text_rest_days_yes": "Wöchentlicher Ruhetag gilt",
+    "text_rest_days_no": "Kein wöchentlicher Ruhetag (Dauerbetrieb)",
+    "text_salary_masked": "Für Ihre Rolle maskiert",
+    "text_salary_visible": "Für Ihre Rolle sichtbar",
+    "text_bank_transfer": "Banküberweisung"
   },
   "components.PhotoEditor": {
     "title": "Foto bearbeiten",
@@ -12955,5 +12969,12 @@
     "foot_danger": "Prüfen Sie die Angaben oben, bevor Sie fortfahren.",
     "foot_confirm": "Bestätigen Sie zum Fortfahren oder brechen Sie ab, um zurückzugehen.",
     "cancel": "Abbrechen"
+  },
+  "components.AI.ChatTable": {
+    "label_export": "Exportieren",
+    "button_csv": "CSV",
+    "button_excel": "Excel",
+    "button_pdf": "PDF",
+    "label_source": "Quelle"
   }
 }

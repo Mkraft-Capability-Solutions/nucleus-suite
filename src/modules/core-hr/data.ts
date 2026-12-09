@@ -116,7 +116,23 @@ export type EmployeeRecord = {
   id: string; version: number; employeeCode: string; firstName: string; lastName: string; workEmail: string | null; designation: string | null;
   department: string | null; location: string | null; category: string | null; status: string | null; joiningDate: string | null;
   basicSalary: { amount: string; minor?: number; currency: string } | null; salaryMasked?: boolean; currency?: string; metadata: Record<string, unknown>;
+  identity?: EmployeeIdentity;
 };
+
+/** Statutory and contact columns of the employee record (national IDs and account numbers reduced to the last four characters). */
+export type EmployeeIdentity = {
+  dateOfBirth: string | null; panLast4: string | null; aadhaarLast4: string | null; uan: string | null; esicNumber: string | null;
+  bankName: string | null; bankIfsc: string | null; bankAccountLast4: string | null;
+  emergencyContactName: string | null; emergencyContactPhone: string | null; emergencyContactRelation: string | null;
+  workerCategory: string | null; otEligibility: string | null; hasRestDays: boolean | null;
+  probationEndDate?: string | null; costCenter?: string | null; gender?: string | null; nationality?: string | null;
+  bloodGroup?: string | null; maritalStatus?: string | null; legalEntityName?: string | null; shiftName?: string | null;
+  personalEmail?: string | null; mobile?: string | null; alternateMobile?: string | null;
+  presentAddress?: string | null; permanentAddress?: string | null; activeLoans?: number | null;
+};
+
+export type LeaveBalancesPayload = { employeeId: string; balances: Record<string, number>; used: Record<string, number> };
+export type LoanRow = { id: string; employee_id: string; principal_minor: number; outstanding_minor: number; status?: string };
 
 export type TimelinePayload = { employee: Record<string, unknown>; state: string; onLeave: boolean | null; auditTrail: AuditRow[] };
 
@@ -155,6 +171,20 @@ export function useOrgChart(enabled = true) {
 
 export function useEmployee(id: string | null) {
   return useSWR(id ? `/api/v1/people/${encodeURIComponent(id)}` : null, (url: string) => getJson<{ data: EmployeeRecord }>(url).then((body) => body.data), options);
+}
+
+export function useLeaveBalances(employeeId: string | null) {
+  return useSWR(employeeId ? `/api/v1/leave-balances?employeeId=${encodeURIComponent(employeeId)}` : null, (url: string) => getJson<{ data: LeaveBalancesPayload }>(url).then((body) => body.data), options);
+}
+
+export function useEmployeeLoans(employeeId: string | null) {
+  return useSWR(employeeId ? `/api/v1/loans?employeeId=${encodeURIComponent(employeeId)}` : null, (url: string) => getJson<{ data: LoanRow[] }>(url).then((body) => body.data ?? []), options);
+}
+
+export type LeaveRequestRow = { id: string; leave_type: string; starts_on: string; ends_on: string; requested_days: number; status: string; reason: string | null };
+
+export function useEmployeeLeaveRequests(employeeId: string | null) {
+  return useSWR(employeeId ? `/api/v1/leave-requests?employeeId=${encodeURIComponent(employeeId)}` : null, (url: string) => getJson<{ data: LeaveRequestRow[] }>(url).then((body) => body.data ?? []), options);
 }
 
 export function useTimeline(id: string | null) {
