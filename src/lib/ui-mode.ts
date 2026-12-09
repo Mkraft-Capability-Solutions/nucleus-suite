@@ -21,6 +21,9 @@ export const REDESIGNED_MODULES: Record<string, RedesignedModule> = {
   leave: { label: "Leave — balances, requests, register, comp-off and rules", status: "under_testing", tabs: ["leaves"] },
   lifecycle: { label: "Lifecycle — joiners, exits and onboarding templates", status: "under_testing", tabs: ["onboarding"] },
   shell: { label: "Shell — top bar, navigation, quick actions", status: "completed", tabs: [] },
+  attendance: { label: "Time & attendance — my attendance, team, requests, exceptions, overtime, rules", status: "completed", tabs: ["attendance"] },
+  leave: { label: "Leave — my leave, approvals, who's away, all requests, comp-off, policies", status: "completed", tabs: ["leaves"] },
+  lifecycle: { label: "Onboarding & exit — joiners, exits, checklists", status: "completed", tabs: ["onboarding"] },
 };
 
 /** The redesigned module that owns a workspace tab, if its redesign is complete. */

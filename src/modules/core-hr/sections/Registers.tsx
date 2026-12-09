@@ -300,8 +300,11 @@ export function Documents({ onOpenEmployee }: { onOpenEmployee: (code: string) =
   );
 }
 
-export function DocumentsTable({ rows, loading, error, onRetry, total, onOpenEmployee, showEmployee = true }: {
-  rows: DocumentRow[]; loading: boolean; error: string | null; onRetry: () => void; total: number; onOpenEmployee?: (code: string) => void; showEmployee?: boolean;
+export function DocumentsTable({ rows, loading, error, onRetry, total, onOpenEmployee, onOpenDocument, showEmployee = true }: {
+  rows: DocumentRow[]; loading: boolean; error: string | null; onRetry: () => void; total: number; onOpenEmployee?: (code: string) => void;
+  /** Makes each row open its document (the employee profile opens it in the document library). */
+  onOpenDocument?: (row: DocumentRow) => void;
+  showEmployee?: boolean;
 }) {
   const { t, locale } = useTranslation();
   if (error) return <div className={own.dynPadding} ><ErrorState message={error} onRetry={onRetry} /></div>;

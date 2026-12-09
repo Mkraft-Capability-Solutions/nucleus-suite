@@ -453,17 +453,10 @@
               "icon": "ExitToAppOutlined"
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "documents",
-      "label": "Documents",
-      "icon": "FolderSharedOutlined",
-      "badge": "Library",
-      "groups": [
+        },
         {
-          "heading": "Document library",
+          "heading": "Documents",
+          "standalone": true,
           "items": [
             {
               "id": "document_vault",

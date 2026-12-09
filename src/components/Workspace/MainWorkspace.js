@@ -116,7 +116,6 @@ const MainWorkspace = ({
         isAccessControlOpen,
         closeAccessControl,
         openAccessControl,
-        tenantAccess
     } = useAuth();
     const platformOperator = isPlatformOperator(user, tenantAccess);
     const currentRole = authUser?.role || ROLES.SUPER_ADMIN;
@@ -389,9 +388,6 @@ const MainWorkspace = ({
                         />
                     )}
                     {activeTab === 'dashboard' && !useBoardView && <>{supportsPersonalDashboard && !personalDashboard && <button className={styles.dynMarginPadding} onClick={() => setPersonalDashboard(true)}>{translateText("modules.dashboards.DashboardWorkspace","viewWidgets")}</button>}{renderDashboard()}</>}
-
-            {/* Documents: the library by company, department and person (access decided by the API) */}
-            {activeTab === 'documents' && <DocumentsWorkspace organisation={tenantAccess?.tenant?.name} />}
 
             {/* Module 1: People Core */}
             {activeTab === 'people_core' && (

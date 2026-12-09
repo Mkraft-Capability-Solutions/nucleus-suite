@@ -9,6 +9,7 @@ import { useTranslation } from "@/context/I18nContext";
 import { launchAction } from "@/lib/action-launcher";
 import { currencyDigits, formatMoney } from "@/lib/currencies";
 import { downloadPrintableDocument } from "@/utils/exportUtils";
+import { openDocuments } from "@/modules/documents/launcher";
 import { Alert, Avatar, Badge, Button, Details, EmptyState, ErrorState, Panel, SkeletonRows, cx, ui } from "@/design/redesign/ui";
 import {
   apiMessage, formatDate, formatDateTime, humanise, STATUS_LABELS, statusLabel, tenure, useDocuments, useDossier, useEmployee, useTimeline,
@@ -154,7 +155,7 @@ export default function EmployeeProfile({ person, organisation, canEdit, showCar
               {section === "statutory" && <Statutory employeeId={person.id} />}
               {(section === "currency" || section === "visa" || section === "custom") && <EmployeeMasterTabs employeeId={person.id} tab={section} canEdit={canEdit} />}
               {section === "family" && <Family employeeId={person.id} meta={meta} />}
-              {section === "documents" && <EmployeeDocuments code={person.employee_code} />}
+              {section === "documents" && <EmployeeDocuments employeeId={person.id} code={person.employee_code} />}
               {section === "activity" && <Activity employeeId={person.id} />}
             </>
           )}

@@ -108,6 +108,9 @@ export default function DocumentsWorkspace({ organisation, initialEmployee, init
       onChanged={() => void library.mutate()} notify={notify} />
   ) : null;
 
+  const description = selfOnly ? "Your documents: add your own, open or download any of them." : "Every employee document, filed by company, department and person.";
+  const uploadButton = canUploadHere && section === "library" ? <Button icon={Upload} variant="primary" onClick={() => setUploading(true)}>Upload</Button> : undefined;
+
   return (
     <Scope module="documents" className={ui.fit}>
       <div className={cx(ui.page, ui.fit, styles.vaultPage)}>

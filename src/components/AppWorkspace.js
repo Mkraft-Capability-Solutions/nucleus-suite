@@ -30,6 +30,8 @@ import { entitlementForNavItem, entitlementForTab } from '@/lib/entitlements/rou
 import { entitlementLabel } from '@/lib/entitlements/tree';
 import QuantumCopilot from '@/components/AI/QuantumCopilot';
 import AssistantDock from '@/modules/assistant/AssistantDock';
+import DocumentsModal from '@/modules/documents/DocumentsModal';
+import { openDocuments } from '@/modules/documents/launcher';
 import ChatPanel from '@/components/Workspace/ChatPanel';
 import LoginView from '@/components/Workspace/LoginView';
 import DualPaneNav from '@/components/Navigation/DualPaneNav';
@@ -156,9 +158,15 @@ const AppContent = () => {
   const [activeSubFeature, setActiveSubFeature] = useState(
     initialMapped?.sub ?? savedNav?.activeSubFeature ?? (user?.defaultConsole?.toLowerCase() || readData("components.AppWorkspace", "initialState_2"))
   );
-  const [activeTab, setActiveTab] = useState(
-    initialMapped?.tab ?? savedNav?.activeTab ?? readData("components.AppWorkspace", "initialState_3")
-  );
+  // The document library is a modal, not a screen: a request for its old screen (a /documents link,
+  // a saved session, the assistant, a menu) opens the modal over the current screen instead.
+  const requestedTab = initialMapped?.tab ?? savedNav?.activeTab ?? readData("components.AppWorkspace", "initialState_3");
+  const startsInLibrary = useRef(requestedTab === 'documents');
+  const [activeTab, setActiveTabState] = useState(requestedTab === 'documents' ? 'people_core' : requestedTab);
+  const setActiveTab = (tab) => {
+    if (tab === 'documents') { openDocuments(); return; }
+    setActiveTabState(tab);
+  };
   const [showCatalog, setShowCatalog] = useState(false);
   const [isRightNavOpen, setIsRightNavOpen] = useState(() => window.matchMedia('(min-width: 961px)').matches);
   const [searchQuery, setSearchQuery] = useState('');
@@ -203,6 +211,11 @@ const AppContent = () => {
       }
     }
   }
+
+  // Opened on an old /documents link (or a session saved on that screen): Core HR with the library over it.
+  useEffect(() => {
+    if (startsInLibrary.current) openDocuments();
+  }, []);
 
   // Persist nav state to sessionStorage on every navigation change
   useEffect(() => {
@@ -376,6 +389,11 @@ const AppContent = () => {
 
   // Handle selecting a domain (header modules launcher, catalog, deep links)
   const handleSelectDomain = (domainId) => {
+    if (domainId === 'documents') {
+      setShowCatalog(false);
+      openDocuments();
+      return;
+    }
     setActiveDomain(domainId);
     if (domainId === 'dashboard') {
       setShowCatalog(false);
@@ -418,15 +436,15 @@ const AppContent = () => {
 
   // Handle selecting a catalog screen (new menu, search, deep links)
   const handleSelectSubFeature = (subFeatureId) => {
-    setActiveSubFeature(subFeatureId);
-    setShowCatalog(false);
-
-    // The document library: one screen of its own
-    if (['documents', 'document_vault', 'my_documents'].includes(subFeatureId)) {
-      setActiveTab('documents');
-      setActiveDomain('documents');
+    // The document library opens as a modal over whatever screen is open.
+    if (DOCUMENT_LIBRARY_IDS.has(subFeatureId)) {
+      setShowCatalog(false);
+      openDocuments();
       return;
     }
+
+    setActiveSubFeature(subFeatureId);
+    setShowCatalog(false);
 
     // AI Copilot special action
     if (subFeatureId === 'analytics_copilot') {
@@ -489,13 +507,15 @@ const AppContent = () => {
 
   const isDashboard = activeTab === 'dashboard';
   // Screens that stand alone: no list of screens beside them.
-  const isSingleScreen = isDashboard || activeTab === 'documents';
+  const isSingleScreen = isDashboard;
   // Redesigned modules laid out to fit the viewport: their tables scroll, the page does not.
   const workspaceNavModule = WORKSPACE_NAV_MODULES[activeSubFeature];
   const fitsViewport = Boolean(workspaceNavModule && FIT_MODULES.has(workspaceNavModule) && !showCatalog);
 
   // Opens a navigation item (navigation.catalog.json id) the same way the menus do.
   const openNavItem = (navId) => {
+    // The document library opens over the current screen and leaves the menu where it is.
+    if (DOCUMENT_LIBRARY_IDS.has(navId)) { handleSelectSubFeature(navId); return; }
     const target = navTarget(navId);
     handleSelectSubFeature(navId);
     if (target) setActiveDomain(target.domain);
@@ -646,7 +666,7 @@ const AppContent = () => {
         onSelectConsole={handleSelectConsole}
         onSelectTab={(targetTab, domainId, subId) => {
           handleSelectSubFeature(subId || targetTab);
-          if (domainId) setActiveDomain(domainId);
+          if (domainId && !DOCUMENT_LIBRARY_IDS.has(subId || targetTab)) setActiveDomain(domainId);
           setShowCatalog(false);
           setIsModulesOpen(false);
         }}
@@ -689,6 +709,9 @@ const AppContent = () => {
           setShowCatalog(false);
         }}
       />}
+
+      {/* The document library (Core HR menu, employee profiles, quick actions) */}
+      <DocumentsModal />
 
       {/* Talent CTC Exception Approval Modal */}
       <CtcExceptionModal

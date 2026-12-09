@@ -30,8 +30,19 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
-# Node/npm from common install locations (nvm, Homebrew).
-export PATH="/usr/local/bin:/opt/homebrew/bin:$HOME/.nvm/versions/node/$(ls "$HOME/.nvm/versions/node" 2>/dev/null | tail -n 1)/bin:$PATH"
+# Ensure common Node/NPM paths are in PATH
+# Load nvm if available and respect .nvmrc / active Node version
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+    \. "$NVM_DIR/nvm.sh"
+    [ -f .nvmrc ] && nvm use --silent >/dev/null 2>&1 || true
+fi
+
+# Fallback paths only if node is still not found
+if ! command -v node >/dev/null 2>&1; then
+    LATEST_NVM_NODE="$(ls -v "$HOME/.nvm/versions/node" 2>/dev/null | tail -n 1)"
+    export PATH="$HOME/.nvm/versions/node/${LATEST_NVM_NODE}/bin:/usr/local/bin:/opt/homebrew/bin:$PATH"
+fi
 
 CYAN='\033[0;36m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; RED='\033[0;31m'; NC='\033[0m'
 info()  { echo -e "${BLUE}▶${NC} $*"; }

@@ -2,7 +2,7 @@
 
 
 import { useTranslation } from '@/context/I18nContext';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useNucleusSession } from '@/context/NucleusSessionProvider';
 import { NucleusOrb } from './NucleusOrb';
 import Check from '@mui/icons-material/Check';

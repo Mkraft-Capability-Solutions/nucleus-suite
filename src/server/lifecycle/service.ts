@@ -305,9 +305,11 @@ export async function settleFullAndFinal(access: Access, caseId: string, request
   const [itemRows] = await tenantTx(access, [
     sqlClient`select attributes from clearance_items where tenant_id = ${access.tenantId} and offboarding_case_id = ${caseId}`,
   ]);
-  const pending = (itemRows as Array<{ attributes: { status: string; owner: string } }>).filter((item) => item.attributes.status !== "cleared");
+  // A waived item (clearance-board.ts stores "Waived") settles the same as a cleared one.
+  const pending = (itemRows as Array<{ attributes: { status: string; owner?: string; item_name?: string; title?: string } }>)
+    .filter((item) => !["cleared", "waived"].includes(String(item.attributes.status ?? "").toLowerCase()));
   if (pending.length > 0) {
-    throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: `No-dues pending from: ${pending.map((item) => item.attributes.owner).join(", ")}.` });
+    throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: `No-dues pending from: ${pending.map((item) => item.attributes.owner ?? item.attributes.item_name ?? item.attributes.title ?? "an owner").join(", ")}.` });
   }
   const [employmentRows] = await tenantTx(access, [
     sqlClient`
