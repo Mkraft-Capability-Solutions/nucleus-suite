@@ -15,4 +15,17 @@ describe("resume layout", () => {
     expect(text).toContain("Asha Rao");
     expect(text.match(/\/Type \/Page\b/g)?.length).toBe(1);
   });
+
+  it("continues_a_long_career_onto_a_second_page_and_never_a_third", () => {
+    const role = (n: number) => ({ from: `Jan ${2000 + n}`, to: `Dec ${2000 + n}`, employer: `Employer ${n}`, designation: `Role ${n}`, detail: "Department · Location" });
+    const pages = (count: number) => {
+      const bytes = renderResumePdf({
+        identity: emptyIdentity("Example Industries Pvt. Ltd."), name: "Asha Rao", headline: null, summary: null, contact: [], personal: [],
+        experience: Array.from({ length: count }, (_, n) => role(n)), education: [], generatedOn: "1 Jan 2026",
+      });
+      return Buffer.from(bytes).toString("latin1").match(/\/Type \/Page\b/g)?.length;
+    };
+    expect(pages(14)).toBe(2);
+    expect(pages(60)).toBe(2);
+  });
 });

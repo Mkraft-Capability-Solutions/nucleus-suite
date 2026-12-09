@@ -47,6 +47,26 @@ describe("HR letter rendering", () => {
     expect(render("relieving")).toContain("[not recorded]");
   });
 
+  it("UT: hr-letter offer and appointment are full letters with every section and the pay structure", () => {
+    const detailed = { manager_name: "Anita Rao", manager_designation: "Plant Head", worker_category: "Permanent", cost_centre: "Packaging Line 2",
+      pay_components: [{ label: "Basic salary", minor: 4_250_000 }, { label: "House rent allowance", minor: 1_700_000 }] };
+    for (const type of ["offer", "appointment"] as const) {
+      const text = render(type, {}, detailed);
+      for (const heading of ["1. Position and place of work", "2. Compensation", "3. Probation and confirmation", "4. Working hours, attendance and leave", "5. Notice period and separation", "6. Conduct, confidentiality and intellectual property", "7. Documents and verification", "Acceptance"]) expect(text).toContain(heading);
+      expect(text).toContain("Reporting to: Anita Rao, Plant Head");
+      expect(text).toContain("Gross monthly pay: ₹59,500.00");
+      expect(text).toContain("Annual gross pay: ₹7,14,000.00");
+      expect(text).not.toContain("## ");
+      expect(text.split("\n").length).toBeGreaterThan(40);
+    }
+  });
+
+  it("UT: hr-letter leaves out clauses whose detail is not on record", () => {
+    const text = render("appointment");
+    expect(text).not.toMatch(/Reporting to|Employment category|Cost centre|Gross monthly pay/);
+    expect(text).not.toMatch(/undefined|null|NaN/);
+  });
+
   it("UT: hr-letter never prints null for missing employee fields", () => {
     const text = render("experience", {}, { last_name: null, designation: null, joining_date: null, basic_salary_minor: null });
     expect(text).not.toMatch(/undefined|null|NaN/);

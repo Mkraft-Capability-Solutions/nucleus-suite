@@ -22,6 +22,8 @@ export type LetterPdfInput = {
 };
 
 const FOOTER_HEIGHT = 46;
+/** Marks a section heading inside a letter body (same marker as LETTER_HEADING in the letter text builder). */
+const HEADING_MARK = "## ";
 
 /** A letter on the company's letterhead: header on every page, registered office / CIN / page number in the footer. */
 export function renderLetterPdf(input: LetterPdfInput): Uint8Array {
@@ -48,8 +50,11 @@ export function renderLetterPdf(input: LetterPdfInput): Uint8Array {
     ensure(Math.min(lineCount, 3) * 14 + 8);
     // A paragraph may split across pages: draw line by line.
     for (const line of text.split(/\n/)) {
-      let cursor = y;
-      for (const wrapped of wrapForBody(line)) { ensure(14); cursor = y; page.text(PDF_MARGIN, cursor + 10, wrapped, { size: 10 }); y += 14; }
+      // A line opened by "## " is a section heading: bold, kept with at least two lines of what follows.
+      const heading = line.startsWith(HEADING_MARK);
+      const content = heading ? line.slice(HEADING_MARK.length) : line;
+      if (heading) { ensure(14 * 3 + 6); y += 4; }
+      for (const wrapped of wrapForBody(content)) { ensure(14); page.text(PDF_MARGIN, y + 10, wrapped, { size: heading ? 10.5 : 10, font: heading ? "bold" : "regular" }); y += 14; }
     }
     y += 8;
   }

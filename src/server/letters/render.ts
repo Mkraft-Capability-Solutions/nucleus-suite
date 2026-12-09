@@ -21,7 +21,19 @@ export type HrLetterEmployee = {
   basic_salary_minor: number | string | null;
   currency: string | null;
   probation_end_date: string | null;
+  /** Optional detail used by the full-length letters; each clause is printed only when its value is on record. */
+  manager_name?: string | null;
+  manager_designation?: string | null;
+  worker_category?: string | null;
+  cost_centre?: string | null;
+  /** Monthly pay components from the employee's active salary assignment, in minor units. */
+  pay_components?: Array<{ label: string; minor: number }> | null;
 };
+
+/** Lines that open a section are marked so the PDF layout can set them as headings. */
+export const LETTER_HEADING = "## ";
+/** Notice period when none is recorded, in days. */
+export const NOTICE_DAYS_DEFAULT = { probation: 15, confirmed: 60 } as const;
 
 export type HrLetterContext = {
   employee: HrLetterEmployee;
@@ -147,17 +159,58 @@ export function hrLetterParts(context: HrLetterContext): HrLetterParts {
   switch (context.letterType) {
     case "offer":
     case "appointment": {
-      const verb = context.letterType === "offer" ? "pleased to offer you" : "pleased to appoint you to";
-      body.push(`We are ${verb} the position of ${designation} in the ${department} department at ${location}, with effect from ${joined}.`);
-      if (basic !== null) body.push(`Your monthly basic salary will be ${money(basic)}. The full compensation structure is set out in the annexure issued with this letter.`);
+      const offer = context.letterType === "offer";
+      const verb = offer ? "pleased to offer you" : "pleased to appoint you to";
       const probation = letterDate(probationEnd(employee), locale);
+      const manager = clean(employee.manager_name);
+      const managerRole = clean(employee.manager_designation);
+      const category = clean(employee.worker_category);
+      const components = (employee.pay_components ?? []).filter((c) => Number.isSafeInteger(c.minor) && c.minor > 0);
+      body.push(`We are ${verb} the position of ${designation} in the ${department} department at ${location}, with effect from ${joined}.`);
+      body.push(offer
+        ? `This letter sets out the principal terms on which ${employer} offers you employment. A detailed letter of appointment will be issued on the day you join.`
+        : `Further to the offer of employment made to you and your acceptance of it, this letter records the terms and conditions of your appointment with ${employer}.`);
+      body.push(`${LETTER_HEADING}1. Position and place of work`);
+      body.push([
+        `Designation: ${designation}`, `Department: ${department}`, `Location: ${location}`,
+        manager ? `Reporting to: ${manager}${managerRole ? `, ${managerRole}` : ""}` : null,
+        category ? `Employment category: ${category}` : null,
+        clean(employee.cost_centre) ? `Cost centre: ${clean(employee.cost_centre)}` : null,
+        `Date of joining: ${joined}`,
+      ].filter(Boolean).join("\n"));
+      body.push(`The Company may, in the interest of its business, assign you to another department, location or company of the group. Any such change will be confirmed to you in writing, and your service will be treated as continuous.`);
+      body.push(`${LETTER_HEADING}2. Compensation`);
+      if (basic !== null) body.push(`Your monthly basic salary will be ${money(basic)}. The full compensation structure is set out in the annexure issued with this letter.`);
+      if (components.length) {
+        const total = components.reduce((sum, c) => sum + c.minor, 0);
+        body.push(["Monthly pay structure:", ...components.map((c) => `   ${c.label}: ${money(c.minor)}`), `   Gross monthly pay: ${money(total)}`, `   Annual gross pay: ${money(total * 12)}`].join("\n"));
+      }
+      body.push("Salary is paid monthly by bank transfer after statutory deductions (provident fund, employees' state insurance, professional tax and income tax, as applicable). Your compensation is personal and confidential and must not be discussed with others.");
+      body.push(`${LETTER_HEADING}3. Probation and confirmation`);
       if (probation) body.push(`You will be on probation until ${probation}.`);
+      body.push(`On satisfactory completion of probation your employment will be confirmed in writing. The Company may extend the probation period once, by up to ${PROBATION_MONTHS_DEFAULT} months, if your performance requires it.`);
+      body.push(`${LETTER_HEADING}4. Working hours, attendance and leave`);
+      body.push("Your working hours, weekly off and shift will follow the attendance policy that applies at your location. You are required to record your attendance through the Company's attendance system every working day.");
+      body.push("You are entitled to leave and public holidays under the Company's leave policy, as applied to your location and employment category. Leave balances are shown in your self-service account.");
+      body.push(`${LETTER_HEADING}5. Notice period and separation`);
+      body.push(`During probation either party may end the employment with ${NOTICE_DAYS_DEFAULT.probation} days' written notice; after confirmation the notice period is ${NOTICE_DAYS_DEFAULT.confirmed} days, or salary in lieu of notice at the Company's discretion. On leaving, you will return all Company property and complete the clearance process before your full and final settlement.`);
+      body.push(`${LETTER_HEADING}6. Conduct, confidentiality and intellectual property`);
+      body.push("You will comply with the Company's code of conduct and all policies in force from time to time, including those on information security, anti-bribery, prevention of sexual harassment and acceptable use of IT systems.");
+      body.push("You will keep confidential all information about the Company, its clients and its employees, during and after your employment. All work you produce in the course of your employment belongs to the Company.");
+      body.push(`${LETTER_HEADING}7. Documents and verification`);
+      body.push("This appointment is subject to satisfactory verification of your identity, educational qualifications, previous employment and references. Please submit the documents listed in your onboarding checklist through the employee portal.");
       body.push("Your employment is governed by the Company's policies and the terms of your employment contract.");
+      body.push(offer
+        ? `${LETTER_HEADING}Acceptance\nPlease sign and return a copy of this letter to confirm your acceptance. This offer lapses if it is not accepted before your date of joining.`
+        : `${LETTER_HEADING}Acceptance\nPlease sign the duplicate copy of this letter as a token of your acceptance of these terms.\n\nI accept the terms and conditions set out above.\n\nSignature: ____________________     Date: ____________`);
       break;
     }
     case "confirmation": {
       const effective = letterDate(attributes.confirmation_date, locale) ?? letterDate(probationEnd(employee), locale) ?? issued;
+      const manager = clean(employee.manager_name);
       body.push(`Further to your appointment as ${designation} on ${joined}, we are pleased to confirm your employment with effect from ${effective}.`);
+      body.push(`This confirmation follows a review of your performance during probation${manager ? ` with your reporting manager, ${manager}` : ""}. We appreciate your contribution to the ${department} department.`);
+      body.push(`From the date of confirmation your notice period is ${NOTICE_DAYS_DEFAULT.confirmed} days, and you are eligible for all benefits that apply to confirmed employees under the Company's policies.`);
       body.push("All other terms and conditions of your employment remain unchanged.");
       break;
     }
@@ -175,12 +228,16 @@ export function hrLetterParts(context: HrLetterContext): HrLetterParts {
     case "relieving": {
       const relieved = letterDate(attributes.relieving_date, locale) ?? NOT_RECORDED;
       body.push(`This is to confirm that you have been relieved of your duties as ${designation} in the ${department} department with effect from the close of business on ${relieved}.`);
+      body.push(`Your tenure with ${employer} was from ${joined} to ${relieved}. Your full and final settlement, including salary up to your last working day, leave encashment where applicable and any other dues, will be processed under the Company's policy after your clearance is complete.`);
+      body.push("You remain bound by the confidentiality obligations of your employment after you leave the Company.");
       body.push("We thank you for your contribution and wish you success in the future.");
       break;
     }
     case "experience": {
       const until = letterDate(attributes.relieving_date ?? attributes.last_working_date, locale);
       body.push(`This is to certify that ${name}${code ? ` (${code})` : ""} has been employed with ${employer} from ${joined}${until ? ` to ${until}` : " to date"}, most recently as ${designation} in the ${department} department.`);
+      body.push(`During this period ${name} worked at our ${location} location. We found ${name} to be sincere and diligent in the discharge of the responsibilities entrusted.`);
+      body.push("We wish them every success in their future endeavours.");
       body.push("This certificate is issued on request.");
       break;
     }
@@ -191,6 +248,7 @@ export function hrLetterParts(context: HrLetterContext): HrLetterParts {
       const to = clean(attributes.new_location) ?? clean(attributes.transfer_to) ?? NOT_RECORDED;
       const effective = letterDate(attributes.effective_date, locale) ?? issued;
       body.push(`You are transferred from ${location} to ${to} in your present capacity as ${designation}, with effect from ${effective}.`);
+      body.push("Your service will be treated as continuous, and your seniority, leave balance and benefits carry over. Please complete the handover of your current responsibilities before you are relieved from your present location.");
       body.push("All other terms and conditions of your employment remain unchanged.");
       break;
     }
@@ -219,7 +277,7 @@ export function renderHrLetter(context: HrLetterContext): string {
     "",
     `Dear ${name},`,
     "",
-    ...body.flatMap((paragraph) => [paragraph, ""]),
+    ...body.flatMap((paragraph) => [paragraph.split("\n").map((line) => (line.startsWith(LETTER_HEADING) ? line.slice(LETTER_HEADING.length) : line)).join("\n"), ""]),
     "Yours sincerely,",
     `For ${employer}`,
     "",

@@ -152,7 +152,10 @@
   },
   "acknowledgement": {
     "subject": "Acknowledgement of company policies",
-    "body": "This confirms that you have received, read and understood the code of conduct and the workplace policies of {company} in force on {date}, and that you agree to comply with them.\n\nThe policies cover conduct and ethics, attendance and leave, information security, prevention of sexual harassment at the workplace, and the use of company assets.\n\nPlease keep this letter with your employment records."
+    "body": "This confirms that you have received, read and understood the code of conduct and the workplace policies of {company} in force on {date}, and that you agree to comply with them.\n\nThe policies cover conduct and ethics, attendance and leave, information security, prevention of sexual harassment at the workplace, and the use of company assets.\n\nPlease keep this letter with your employment records.",
+    "policiesIntro": "The policies in force for you on {date}:",
+    "declaration": "Declaration: I have received, read and understood the policies listed above and agree to comply with them. I understand that a breach of these policies may lead to disciplinary action.",
+    "signatureLine": "Employee signature: ____________________     Date: ____________"
   },
   "record": {
     "heading": "Document record",

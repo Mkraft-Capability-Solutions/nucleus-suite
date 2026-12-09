@@ -25,6 +25,9 @@ const FOOTER_TOP = PAGE_HEIGHT - PDF_MARGIN - 30;
  * A curriculum vitae from the employee record: name band in the company accent, a side column (contact, personal
  * details, education) and the professional experience in date order. Only values on record are printed.
  */
+/** A resume is one page, or two when the career history needs the room. */
+const MAX_PAGES = 2;
+
 export function renderResumePdf(input: ResumePdfInput): Uint8Array {
   const labels = documentLabels(input.locale ?? "en-IN");
   const t = labels.resume;
@@ -91,7 +94,11 @@ export function renderResumePdf(input: ResumePdfInput): Uint8Array {
   if (input.experience.length) {
     heading(t.experience);
     for (const role of input.experience) {
-      if (y > FOOTER_TOP - 60) break;
+      if (y > FOOTER_TOP - 60) {
+        // A resume runs to at most two pages: the experience continues at the top of page two, then stops.
+        if (page.pageCount >= MAX_PAGES) break;
+        y = page.addPage() + 16;
+      }
       const period = [role.from, role.to ?? t.current].filter(Boolean).join(" – ");
       page.text(mainX, y, role.designation ?? role.employer, { size: 10.5, font: "bold" });
       page.text(mainX + mainWidth, y, period, { size: 8.5, fill: PDF_MUTED, align: "right" });
@@ -101,8 +108,13 @@ export function renderResumePdf(input: ResumePdfInput): Uint8Array {
     }
   }
 
-  drawFooterRule(page, FOOTER_TOP);
-  page.paragraph(PDF_MARGIN, FOOTER_TOP + 4, [identity.legalName, fill(labels.letter.generatedOn, { date: input.generatedOn })].filter(Boolean).join("   |   "),
-    CONTENT_WIDTH, { size: 8, fill: PDF_MUTED, leading: 10.5 });
+  const total = page.pageCount;
+  for (let index = 0; index < total; index += 1) {
+    page.onPage(index, () => {
+      drawFooterRule(page, FOOTER_TOP);
+      page.paragraph(PDF_MARGIN, FOOTER_TOP + 4, [identity.legalName, fill(labels.letter.generatedOn, { date: input.generatedOn }), total > 1 ? fill(labels.letter.page, { page: index + 1, total }) : null].filter(Boolean).join("   |   "),
+        CONTENT_WIDTH, { size: 8, fill: PDF_MUTED, leading: 10.5 });
+    });
+  }
   return page.render();
 }

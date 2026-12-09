@@ -152,7 +152,10 @@
   },
   "acknowledgement": {
     "subject": "Bestätigung der Unternehmensrichtlinien",
-    "body": "Hiermit wird bestätigt, dass Sie den Verhaltenskodex und die am {date} geltenden Arbeitsrichtlinien von {company} erhalten, gelesen und verstanden haben und sich verpflichten, sie einzuhalten.\n\nDie Richtlinien umfassen Verhalten und Ethik, Anwesenheit und Urlaub, Informationssicherheit, Schutz vor sexueller Belästigung am Arbeitsplatz und die Nutzung von Firmeneigentum.\n\nBitte bewahren Sie dieses Schreiben bei Ihren Personalunterlagen auf."
+    "body": "Hiermit wird bestätigt, dass Sie den Verhaltenskodex und die am {date} geltenden Arbeitsrichtlinien von {company} erhalten, gelesen und verstanden haben und sich verpflichten, sie einzuhalten.\n\nDie Richtlinien umfassen Verhalten und Ethik, Anwesenheit und Urlaub, Informationssicherheit, Schutz vor sexueller Belästigung am Arbeitsplatz und die Nutzung von Firmeneigentum.\n\nBitte bewahren Sie dieses Schreiben bei Ihren Personalunterlagen auf.",
+    "policiesIntro": "Für Sie geltende Richtlinien am {date}:",
+    "declaration": "Erklärung: Ich habe die oben genannten Richtlinien erhalten, gelesen und verstanden und verpflichte mich, sie einzuhalten. Mir ist bewusst, dass Verstöße disziplinarische Maßnahmen nach sich ziehen können.",
+    "signatureLine": "Unterschrift des Mitarbeiters: ____________________     Datum: ____________"
   },
   "record": {
     "heading": "Dokumentnachweis",

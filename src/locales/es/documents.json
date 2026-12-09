@@ -152,7 +152,10 @@
   },
   "acknowledgement": {
     "subject": "Acuse de recibo de las políticas de la empresa",
-    "body": "Se confirma que ha recibido, leído y comprendido el código de conducta y las políticas laborales de {company} vigentes el {date}, y que acepta cumplirlas.\n\nLas políticas abarcan conducta y ética, asistencia y permisos, seguridad de la información, prevención del acoso sexual en el trabajo y uso de los bienes de la empresa.\n\nConserve esta carta junto con su expediente laboral."
+    "body": "Se confirma que ha recibido, leído y comprendido el código de conducta y las políticas laborales de {company} vigentes el {date}, y que acepta cumplirlas.\n\nLas políticas abarcan conducta y ética, asistencia y permisos, seguridad de la información, prevención del acoso sexual en el trabajo y uso de los bienes de la empresa.\n\nConserve esta carta junto con su expediente laboral.",
+    "policiesIntro": "Políticas vigentes para usted al {date}:",
+    "declaration": "Declaración: He recibido, leído y comprendido las políticas indicadas y acepto cumplirlas. Entiendo que su incumplimiento puede dar lugar a medidas disciplinarias.",
+    "signatureLine": "Firma del empleado: ____________________     Fecha: ____________"
   },
   "record": {
     "heading": "Registro de documento",

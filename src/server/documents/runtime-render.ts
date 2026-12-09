@@ -65,8 +65,14 @@ async function renderResume(access: Access, employee: EmployeeRow, locale: strin
   const t = documentLabels(locale).resume;
   const identity = await loadCompanyIdentity(access, { legalEntityId: employee.legal_entity_id, locale });
   const [historyRows] = await tenantTx(access, [sqlClient`
-    select effective_from::text as effective_from, legal_entity_name, designation, department, location, movement_type
-    from employee_job_history where tenant_id = ${access.tenantId} and employee_id = ${employee.id} order by effective_from desc limit 12`]);
+    select h.effective_from::text as effective_from, h.legal_entity_name, h.designation, h.movement_type,
+      -- names, never internal codes: a code with no name on record is left out
+      coalesce(dp.attributes->>'name', case when h.department ~ '^[A-Z]{2,}-[A-Z0-9-]+$' then null else h.department end) as department,
+      coalesce(lc.attributes->>'name', case when h.location ~ '^[A-Z]{2,}-[A-Z0-9-]+$' then null else h.location end) as location
+    from employee_job_history h
+    left join departments dp on dp.tenant_id = h.tenant_id and dp.attributes->>'code' = h.department
+    left join locations lc on lc.tenant_id = h.tenant_id and lc.attributes->>'code' = h.location
+    where h.tenant_id = ${access.tenantId} and h.employee_id = ${employee.id} order by h.effective_from desc limit 12`]);
   const history = historyRows as HistoryRow[];
   const employer = employee.employer ?? identity.legalName;
   const roles: ResumeRole[] = history.length
@@ -106,19 +112,38 @@ async function renderResume(access: Access, employee: EmployeeRow, locale: strin
   });
 }
 
+/** Names of the organisation's active workplace policies (leave, attendance, overtime, gate pass), for the acknowledgement. */
+async function policiesInForce(access: Access): Promise<string[]> {
+  const [rows] = await tenantTx(access, [
+    sqlClient`select distinct name from (
+        select attributes->>'name' as name from leave_policies where tenant_id = ${access.tenantId} and coalesce(attributes->>'status', 'active') = 'active'
+        union all select attributes->>'name' from attendance_policies where tenant_id = ${access.tenantId} and coalesce(attributes->>'status', 'active') = 'active'
+        union all select attributes->>'name' from overtime_policies where tenant_id = ${access.tenantId} and coalesce(attributes->>'status', 'active') = 'active'
+        union all select attributes->>'name' from gate_pass_policies where tenant_id = ${access.tenantId} and coalesce(attributes->>'status', 'active') = 'active'
+      ) p where nullif(trim(name), '') is not null and name !~ '[A-Z]{2,}-[A-Z0-9]+' order by name limit 14`,
+  ]);
+  return (rows as Array<{ name: string }>).map((row) => row.name.trim());
+}
+
 async function renderAcknowledgement(access: Access, employee: EmployeeRow, issuedAt: string | null, documentId: string, locale: string): Promise<Uint8Array> {
   const labels = documentLabels(locale);
   const identity = await loadCompanyIdentity(access, { legalEntityId: employee.legal_entity_id, locale });
   const issued = issuedAt ?? employee.joining_date ?? new Date().toISOString();
   const date = dateText(issued, locale) ?? issued.slice(0, 10);
   const name = [employee.first_name, employee.last_name].filter(Boolean).join(" ");
+  const policies = await policiesInForce(access);
   return renderLetterPdf({
     identity, locale, dateText: date, generatedOn: dateText(new Date().toISOString(), locale),
     reference: `POL/${issued.slice(0, 4)}/${documentId.slice(0, 8).toUpperCase()}`,
     addressee: [name + (employee.employee_code ? ` (${employee.employee_code})` : ""), employee.designation, employee.department].filter((part): part is string => Boolean(text(part))),
     subject: labels.acknowledgement.subject,
     salutationName: name || null,
-    body: fill(labels.acknowledgement.body, { company: identity.legalName || employee.employer || "", date }),
+    body: [
+      fill(labels.acknowledgement.body, { company: identity.legalName || employee.employer || "", date }),
+      ...(policies.length ? [[fill(labels.acknowledgement.policiesIntro, { date }), ...policies.map((name) => `   •  ${name}`)].join("\n")] : []),
+      labels.acknowledgement.declaration,
+      labels.acknowledgement.signatureLine,
+    ].join("\n\n"),
     signatoryName: null, signatoryDesignation: null,
   });
 }

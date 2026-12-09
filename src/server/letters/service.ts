@@ -348,13 +348,28 @@ type EmployeeData = HrLetterEmployee & {
   employer_name: string | null;
 };
 
+/** Monthly pay components of a salary assignment, in a fixed order; derived totals and rates are left out. */
+const PAY_COMPONENT_KEYS: Array<[string, string]> = [["basic_minor", "Basic salary"], ["hra_minor", "House rent allowance"], ["da_minor", "Dearness allowance"], ["conveyance_minor", "Conveyance allowance"], ["special_allowance_minor", "Special allowance"]];
+export function payComponents(assignment: Record<string, unknown> | null, basicSalaryMinor: number | string | null): Array<{ label: string; minor: number }> {
+  // The breakdown is printed only when the assignment agrees with the employee's own basic salary; otherwise the letter states the basic alone.
+  if (!assignment || basicSalaryMinor === null || Number(assignment.basic_minor) !== Number(basicSalaryMinor)) return [];
+  return PAY_COMPONENT_KEYS.flatMap(([key, label]) => { const minor = Number(assignment[key]); return Number.isSafeInteger(minor) && minor > 0 ? [{ label, minor }] : []; });
+}
+
 async function fetchEmployee(access: Access, employeeId: string): Promise<EmployeeData> {
   const [rows] = await tenantTx(access, [
     sqlClient`
       select e.id, e.first_name, e.last_name, e.employee_code, e.designation, coalesce(dp.attributes->>'name', e.department) as department, coalesce(lc.attributes->>'name', e.location) as location,
              e.joining_date::text as joining_date, e.basic_salary_minor, e.currency, e.probation_end_date::text as probation_end_date,
-             coalesce(le.legal_name, t.name) as employer_name
+             coalesce(le.legal_name, t.name) as employer_name,
+             nullif(trim(coalesce(m.first_name, '') || ' ' || coalesce(m.last_name, '')), '') as manager_name, nullif(trim(m.designation), '') as manager_designation,
+             wc.attributes->>'name' as worker_category, cc.attributes->>'name' as cost_centre,
+             sa.attributes as salary_assignment
       from employees e
+      left join employees m on m.tenant_id = e.tenant_id and m.id = e.manager_employee_id
+      left join worker_categories wc on wc.tenant_id = e.tenant_id and wc.attributes->>'code' = e.worker_category
+      left join cost_centers cc on cc.tenant_id = e.tenant_id and cc.attributes->>'code' = e.cost_center
+      left join lateral (select x.attributes from employee_salary_assignments x where x.tenant_id = e.tenant_id and x.employee_id = e.id order by x.created_at desc limit 1) sa on true
       join tenants t on t.id = e.tenant_id
       left join legal_entities le on le.tenant_id = e.tenant_id and le.id = e.legal_entity_id
       left join departments dp on dp.tenant_id = e.tenant_id and dp.attributes->>'code' = e.department
@@ -362,9 +377,10 @@ async function fetchEmployee(access: Access, employeeId: string): Promise<Employ
       where e.tenant_id = ${access.tenantId} and e.id = ${employeeId} limit 1
     `,
   ]);
-  const emp = (rows as EmployeeData[])[0];
-  if (!emp) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "Employee not found." });
-  return emp;
+  const row = (rows as Array<EmployeeData & { salary_assignment: Record<string, unknown> | null }>)[0];
+  if (!row) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "Employee not found." });
+  const { salary_assignment: assignment, ...emp } = row;
+  return { ...emp, pay_components: payComponents(assignment, emp.basic_salary_minor) };
 }
 
 export const generateLetterSchema = z.object({
