@@ -153,5 +153,22 @@
   "acknowledgement": {
     "subject": "Acknowledgement of company policies",
     "body": "This confirms that you have received, read and understood the code of conduct and the workplace policies of {company} in force on {date}, and that you agree to comply with them.\n\nThe policies cover conduct and ethics, attendance and leave, information security, prevention of sexual harassment at the workplace, and the use of company assets.\n\nPlease keep this letter with your employment records."
+  },
+  "record": {
+    "heading": "Document record",
+    "documentType": "Document type",
+    "title": "Document",
+    "company": "Company",
+    "number": "Document number",
+    "issuedOn": "Issued on",
+    "validUntil": "Valid until",
+    "issuedBy": "Issued by",
+    "verification": "Verification",
+    "verified": "Verified",
+    "pending": "Awaiting verification",
+    "rejected": "Rejected",
+    "recordedOn": "Recorded on",
+    "note": "This sheet states what {company} holds on record for this document. It is produced from the HR record and is not a copy of the original document.",
+    "maskNote": "Identifying numbers are shown by their last four characters only."
   }
 }

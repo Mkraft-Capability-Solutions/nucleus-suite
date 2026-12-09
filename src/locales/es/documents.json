@@ -153,5 +153,22 @@
   "acknowledgement": {
     "subject": "Acuse de recibo de las políticas de la empresa",
     "body": "Se confirma que ha recibido, leído y comprendido el código de conducta y las políticas laborales de {company} vigentes el {date}, y que acepta cumplirlas.\n\nLas políticas abarcan conducta y ética, asistencia y permisos, seguridad de la información, prevención del acoso sexual en el trabajo y uso de los bienes de la empresa.\n\nConserve esta carta junto con su expediente laboral."
+  },
+  "record": {
+    "heading": "Registro de documento",
+    "documentType": "Tipo de documento",
+    "title": "Documento",
+    "company": "Empresa",
+    "number": "Número de documento",
+    "issuedOn": "Fecha de emisión",
+    "validUntil": "Válido hasta",
+    "issuedBy": "Emitido por",
+    "verification": "Verificación",
+    "verified": "Verificado",
+    "pending": "Pendiente de verificación",
+    "rejected": "Rechazado",
+    "recordedOn": "Fecha de registro",
+    "note": "Esta hoja indica lo que {company} tiene registrado sobre este documento. Se elabora a partir del registro de RR. HH. y no es una copia del documento original.",
+    "maskNote": "Los números de identificación se muestran solo con sus cuatro últimos caracteres."
   }
 }

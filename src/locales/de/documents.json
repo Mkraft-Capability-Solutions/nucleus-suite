@@ -153,5 +153,22 @@
   "acknowledgement": {
     "subject": "Bestätigung der Unternehmensrichtlinien",
     "body": "Hiermit wird bestätigt, dass Sie den Verhaltenskodex und die am {date} geltenden Arbeitsrichtlinien von {company} erhalten, gelesen und verstanden haben und sich verpflichten, sie einzuhalten.\n\nDie Richtlinien umfassen Verhalten und Ethik, Anwesenheit und Urlaub, Informationssicherheit, Schutz vor sexueller Belästigung am Arbeitsplatz und die Nutzung von Firmeneigentum.\n\nBitte bewahren Sie dieses Schreiben bei Ihren Personalunterlagen auf."
+  },
+  "record": {
+    "heading": "Dokumentnachweis",
+    "documentType": "Dokumenttyp",
+    "title": "Dokument",
+    "company": "Unternehmen",
+    "number": "Dokumentnummer",
+    "issuedOn": "Ausgestellt am",
+    "validUntil": "Gültig bis",
+    "issuedBy": "Ausgestellt von",
+    "verification": "Prüfung",
+    "verified": "Geprüft",
+    "pending": "Prüfung ausstehend",
+    "rejected": "Abgelehnt",
+    "recordedOn": "Erfasst am",
+    "note": "Dieses Blatt gibt an, was {company} zu diesem Dokument in den Akten führt. Es wird aus der Personalakte erstellt und ist keine Kopie des Originaldokuments.",
+    "maskNote": "Kennnummern werden nur mit ihren letzten vier Zeichen angegeben."
   }
 }

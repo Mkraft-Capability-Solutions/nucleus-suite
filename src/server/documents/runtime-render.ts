@@ -1,34 +1,26 @@
 import "server-only";
 
 import { sqlClient } from "@/lib/db";
+import { runtimeKind, type RuntimeKind } from "@/lib/documents/file-plan";
 import { documentLabels, fill } from "@/lib/documents/labels";
 import { renderLetterPdf } from "@/lib/documents/letter-layout";
+import { recordFacts, recordKind, renderRecordPdf } from "@/lib/documents/record-layout";
 import { renderResumePdf, type ResumeEducation, type ResumeRole } from "@/lib/documents/resume-layout";
 import { loadCompanyIdentity } from "@/server/documents/company-identity";
 import { renderEmployeeLetterPdf } from "@/server/letters/service";
-import type { HrLetterType } from "@/server/letters/render";
 import { tenantTx, type Access } from "@/server/platform/access";
 
-/** What a library record is, read from its title: the document is drawn from the database at view time in that template. */
-export type RuntimeKind = { kind: "letter"; letterType: HrLetterType } | { kind: "acknowledgement" } | { kind: "resume" };
-
-const LETTER_TITLES: Array<[RegExp, HrLetterType]> = [
-  [/\boffer\b/i, "offer"], [/\bappointment\b/i, "appointment"], [/\bconfirmation\b/i, "confirmation"], [/\bexperience\b/i, "experience"],
-  [/\breliev/i, "relieving"], [/\btransfer\b/i, "transfer"], [/increment|salary revision|promotion/i, "increment"], [/no[\s-]?dues/i, "no_dues"],
-];
-
-export function runtimeKind(title: string): RuntimeKind | null {
-  if (/resume|curriculum|\bcv\b/i.test(title)) return { kind: "resume" };
-  if (/policy|acknowledg|code of conduct/i.test(title)) return { kind: "acknowledgement" };
-  for (const [pattern, letterType] of LETTER_TITLES) if (pattern.test(title)) return { kind: "letter", letterType };
-  return null;
-}
+/** What a library record is, read from its title (see `src/lib/documents/file-plan.ts`): drawn from the database at view time in that template. */
+export { runtimeKind, type RuntimeKind };
 
 type EmployeeRow = {
   id: string; first_name: string | null; last_name: string | null; employee_code: string | null; designation: string | null;
   department: string | null; location: string | null; joining_date: string | null; date_of_birth: string | null; nationality: string | null;
   work_email: string | null; legal_entity_id: string | null; employer: string | null; metadata: Record<string, unknown> | null;
   mobile: string | null; personal_email: string | null;
+  pan_number: string | null; aadhaar_last4: string | null; passport_number_last4: string | null; visa_number_last4: string | null; work_permit_number: string | null;
+  passport_issue_date: string | null; passport_expiry_date: string | null; passport_issuing_country: string | null;
+  visa_issue_date: string | null; visa_expiry_date: string | null; visa_issuing_country: string | null; work_permit_expiry_date: string | null;
 };
 type HistoryRow = { effective_from: string; legal_entity_name: string | null; designation: string | null; department: string | null; location: string | null; movement_type: string | null };
 
@@ -54,6 +46,10 @@ async function loadEmployee(access: Access, employeeId: string): Promise<Employe
            e.joining_date::text as joining_date, e.date_of_birth::text as date_of_birth,
            coalesce(nullif(trim(e.home_country), ''), e.metadata->>'nationality') as nationality, e.work_email, e.legal_entity_id,
            coalesce(le.legal_name, t.name) as employer, e.metadata,
+           e.pan_number, e.aadhaar_last4, e.passport_number_last4, e.visa_number_last4, e.work_permit_number,
+           e.passport_issue_date::text as passport_issue_date, e.passport_expiry_date::text as passport_expiry_date, e.passport_issuing_country,
+           e.visa_issue_date::text as visa_issue_date, e.visa_expiry_date::text as visa_expiry_date, e.visa_issuing_country,
+           e.work_permit_expiry_date::text as work_permit_expiry_date,
            (select c.attributes->>'value' from employee_contacts c where c.tenant_id = e.tenant_id and c.employee_id = e.id and c.attributes->>'contactType' = 'mobile' order by c.updated_at desc limit 1) as mobile,
            (select c.attributes->>'value' from employee_contacts c where c.tenant_id = e.tenant_id and c.employee_id = e.id and c.attributes->>'contactType' = 'personal_email' order by c.updated_at desc limit 1) as personal_email
     from employees e join tenants t on t.id = e.tenant_id
@@ -127,8 +123,10 @@ async function renderAcknowledgement(access: Access, employee: EmployeeRow, issu
   });
 }
 
+export type RuntimeDocumentInput = { id: string; title: string; employeeId: string; issuedOn: string | null; uploadedAt: string | null; locale?: string };
+
 /** The document drawn now from the database in its template, or null when the record is not one generated from data. */
-export async function renderLibraryDocument(access: Access, input: { id: string; title: string; employeeId: string; issuedOn: string | null; uploadedAt: string | null; locale?: string }): Promise<{ bytes: Uint8Array; fileName: string } | null> {
+export async function renderLibraryDocument(access: Access, input: RuntimeDocumentInput): Promise<{ bytes: Uint8Array; fileName: string } | null> {
   const kind = runtimeKind(input.title);
   if (!kind) return null;
   const locale = input.locale ?? "en-IN";
@@ -142,4 +140,55 @@ export async function renderLibraryDocument(access: Access, input: { id: string;
     return { bytes: await renderAcknowledgement(access, employee, input.issuedOn ?? input.uploadedAt, input.id, locale), fileName: `policy-acknowledgement-${code}.pdf` };
   }
   return { bytes: await renderResume(access, employee, locale), fileName: `resume-${code}.pdf` };
+}
+
+export type RecordDocumentInput = RuntimeDocumentInput & { type: string | null; code: string | null; expiresOn: string | null; verification: string | null };
+
+/** Verification values the record carries, by the label printed for each; any other value is not printed. */
+const VERIFICATION_LABEL: Record<string, "verified" | "pending" | "rejected"> = { verified: "verified", available: "verified", pending: "pending", rejected: "rejected" };
+
+/** A file name from the document's title: letters, digits and dots, with single dashes between the words. */
+export function recordFileName(title: string): string {
+  const stem = title.replace(/[^\w.]+/g, "-").replace(/^-+|-+$/g, "");
+  return `${stem || "document-record"}.pdf`;
+}
+
+/**
+ * The document record sheet for a record the system holds that has no template of its own (identity and immigration
+ * documents, education and medical certificates, contracts and the like): what is on record, on the company
+ * letterhead. Null when the employee is not found.
+ */
+export async function renderDocumentRecord(access: Access, input: RecordDocumentInput): Promise<{ bytes: Uint8Array; fileName: string } | null> {
+  const locale = input.locale ?? "en-IN";
+  const employee = await loadEmployee(access, input.employeeId);
+  if (!employee) return null;
+  const labels = documentLabels(locale);
+  const t = labels.record;
+  const identity = await loadCompanyIdentity(access, { legalEntityId: employee.legal_entity_id, locale });
+  const education = Array.isArray(employee.metadata?.education) ? (employee.metadata.education as Array<Record<string, unknown>>) : [];
+  const institute = text((education.find((item) => item.isHighest === true) ?? education[0])?.institute);
+  const facts = recordFacts(recordKind(input.title), { code: input.code, issuedOn: input.issuedOn, expiresOn: input.expiresOn }, {
+    panNumber: text(employee.pan_number), aadhaarLast4: text(employee.aadhaar_last4), passportLast4: text(employee.passport_number_last4),
+    visaLast4: text(employee.visa_number_last4), workPermitNumber: text(employee.work_permit_number),
+    passportIssuedOn: employee.passport_issue_date, passportExpiresOn: employee.passport_expiry_date, passportCountry: country(text(employee.passport_issuing_country), locale),
+    visaIssuedOn: employee.visa_issue_date, visaExpiresOn: employee.visa_expiry_date, visaCountry: country(text(employee.visa_issuing_country), locale),
+    workPermitExpiresOn: employee.work_permit_expiry_date, institute,
+  });
+  const verification = VERIFICATION_LABEL[(input.verification ?? "").toLowerCase()];
+  const name = [employee.first_name, employee.last_name].filter(Boolean).join(" ");
+  const rows = [
+    { label: t.documentType, value: text(input.type) },
+    { label: t.title, value: text(input.title) },
+    { label: labels.payslip.employeeName, value: text(name) },
+    { label: labels.payslip.employeeCode, value: text(employee.employee_code) },
+    { label: t.company, value: text(identity.legalName) ?? text(employee.employer) },
+    { label: t.number, value: facts.number },
+    { label: t.issuedOn, value: dateText(facts.issuedOn, locale) },
+    { label: t.validUntil, value: dateText(facts.expiresOn, locale) },
+    { label: t.issuedBy, value: facts.issuer },
+    { label: t.verification, value: verification ? t[verification] : null },
+    { label: t.recordedOn, value: dateText(input.uploadedAt, locale) },
+  ].filter((row): row is { label: string; value: string } => Boolean(row.value));
+  const bytes = renderRecordPdf({ identity, title: input.title, rows, masked: Boolean(facts.number), generatedOn: dateText(new Date().toISOString(), locale), locale });
+  return { bytes, fileName: recordFileName(input.title) };
 }

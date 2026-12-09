@@ -3,16 +3,13 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sqlClient } from "@/lib/db";
-import { MAX_DOCUMENT_BYTES, detectFileKind } from "@/lib/documents/file-types";
-import { maskTail, renderBrandedPayslip } from "@/lib/documents/payslip-layout";
-import { renderLibraryDocument } from "@/server/documents/runtime-render";
-import { loadCompanyIdentity } from "@/server/documents/company-identity";
+import { MAX_DOCUMENT_BYTES, detectFileKind, storedFileName } from "@/lib/documents/file-types";
+import { canProduceFile, isUploadSource } from "@/lib/documents/file-plan";
+import { GENERATED_COPY_LATERAL, ISSUED_LETTER_COLUMN, PAYSLIP_LATERAL, SOURCE_COLUMN, STORED_UPLOAD_LATERAL, UPLOAD_SOURCE_LIST, planFor, produceDocumentFile, type DocumentFile, type FileSubject } from "@/server/documents/document-file";
 import { authorize } from "@/server/identity/authorization";
 import { tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
-import { listComponents } from "@/server/payroll/components";
-import { buildPayslipLines } from "@/server/payroll/payslips";
-import { discardFile, deleteVersionFile, fileStore, putVersionFile, readVersionFile, storageLimits } from "@/server/storage";
+import { discardFile, deleteVersionFile, fileStore, putVersionFile, storageLimits } from "@/server/storage";
 import { assertWithinQuota } from "@/server/storage/quota";
 import { loadUsage, usageReport } from "@/server/storage/usage";
 import { classify, documentAccess, mayDelete, type DocumentAccess, type Reach } from "@/lib/documents/access";
@@ -27,6 +24,7 @@ export { classify, documentAccess, mayDelete, type DocumentAccess, type Reach };
  *   document.self.read / write / delete       one's own documents only (needs a linked employee record)
  * A person may delete only documents they uploaded themselves; payslips stay with their payroll run.
  * Files are checked by their bytes on upload (see file-types.ts) and served only to those who may read them.
+ * A file a person uploaded is kept and served as stored; everything else is drawn when it is opened (document-file.ts).
  */
 
 function accessOf(access: Access): DocumentAccess {
@@ -80,11 +78,13 @@ const LIBRARY_SELECT = `
     e.id as employee_id, e.employee_code, trim(coalesce(e.first_name, '') || ' ' || coalesce(e.last_name, '')) as employee_name,
     nullif(trim(e.designation), '') as designation, coalesce(nullif(trim(e.department), ''), '${NO_DEPARTMENT}') as department,
     coalesce(le.id::text, 'none') as company_id, coalesce(le.legal_name, '${NO_COMPANY}') as company, ${FORMER} as former,
-    v.attributes->>'mime' as mime, case when v.attributes->>'size_bytes' ~ '^[0-9]+$' then (v.attributes->>'size_bytes')::bigint end as size_bytes,
-    v.attributes->>'file_name' as file_name, coalesce(v.attributes ? 'content_base64' or v.attributes ? 'object_key', false) or p.id is not null as has_file,
+    -- The file of a person's upload, described from the version that holds it; a drawn file has no stored size or name.
+    sv.mime as stored_mime, sv.size_bytes as stored_size, sv.file_name as stored_file_name, coalesce(sv.found, false) as has_stored,
+    -- What tells a person's upload that carries no source from a record the system holds.
+    ${SOURCE_COLUMN} as raw_source, coalesce(gc.found, false) as has_generated, ${ISSUED_LETTER_COLUMN} as is_letter,
     coalesce(v.created_at, d.created_at)::text as uploaded_at,
     case when ue.id is not null then trim(coalesce(ue.first_name, '') || ' ' || coalesce(ue.last_name, '')) else d.attributes->>'uploaded_by_name' end as uploaded_by,
-    case when p.id is not null then 'system' else coalesce(d.attributes->>'source', 'record') end as source,
+    case when p.id is not null then 'system' when d.attributes->>'source' in (${UPLOAD_SOURCE_LIST}) then d.attributes->>'source' else 'record' end as source,
     d.attributes->>'uploaded_by_employee' as uploaded_by_employee,
     coalesce(d.attributes->>'verification', d.attributes->>'scan', 'pending') as verification,
     coalesce(d.attributes->>'issued_on', d.attributes->>'issued_at') as issued_on,
@@ -96,24 +96,41 @@ const LIBRARY_SELECT = `
   left join document_types dt on dt.tenant_id = d.tenant_id and dt.id = d.document_type_id
   left join lateral (select x.created_at, x.attributes from document_versions x where x.tenant_id = d.tenant_id and x.document_id = d.id order by x.created_at desc limit 1) v on true
   left join lateral (select x.attributes->>'expires_on' as expires_on from document_expiries x where x.tenant_id = d.tenant_id and x.document_id = d.id order by x.created_at desc limit 1) ex on true
-  -- The payslip this record is: linked by document id, or (records titled "Payslip …" without a link) the employee's latest payslip.
-  left join lateral (select x.id from payslips x left join payroll_run_employees xr on xr.tenant_id = x.tenant_id and xr.id = x.payroll_run_employee_id
-    where x.tenant_id = d.tenant_id and (x.document_id = d.id or (d.attributes->>'title' ~* '^payslip' and xr.employee_id = d.employee_id))
-    order by (x.document_id = d.id) desc nulls last, x.created_at desc limit 1) p on true
+  ${STORED_UPLOAD_LATERAL}
+  ${GENERATED_COPY_LATERAL}
+  ${PAYSLIP_LATERAL}
   left join employees ue on ue.tenant_id = d.tenant_id and ue.id::text = d.attributes->>'uploaded_by_employee'
   where d.tenant_id = $1::uuid and d.record_status <> 'deleted'`;
 
 type Row = Record<string, unknown>;
 const str = (value: unknown) => (value === null || value === undefined || value === "" ? null : String(value));
 
+/** What the file endpoints produce the file from: the row's own facts, with the source exactly as stored. */
+function toSubject(row: Row): FileSubject {
+  return {
+    id: String(row.id), title: String(row.title), code: str(row.code), type: row.type_id ? String(row.type) : null, source: str(row.raw_source),
+    employeeId: String(row.employee_id), employeeCode: String(row.employee_code), employeeName: String(row.employee_name), designation: str(row.designation),
+    department: String(row.department), issuedOn: str(row.issued_on), expiresOn: str(row.expires_on), uploadedAt: String(row.uploaded_at),
+    verification: String(row.verification), isPayslip: Boolean(row.is_payslip), hasStoredUpload: Boolean(row.has_stored),
+    hasGeneratedCopy: Boolean(row.has_generated), isIssuedLetter: Boolean(row.is_letter),
+  };
+}
+
 function toDocument(row: Row, rights: DocumentAccess): LibraryDocument {
+  // One rule decides the file for the list and for the file endpoint: a list never offers what cannot be produced.
+  const plan = planFor(toSubject(row));
+  const stored = plan.via === "stored";
+  const source = str(row.source);
   const document = {
     id: String(row.id), title: String(row.title), code: str(row.code), type: String(row.type), typeId: str(row.type_id), classification: str(row.classification),
     employeeId: String(row.employee_id), employeeCode: String(row.employee_code), employeeName: String(row.employee_name), designation: str(row.designation),
     department: String(row.department), companyId: String(row.company_id), company: String(row.company), former: Boolean(row.former),
-    // A payslip without a stored file is served as a PDF rendered from its payroll run.
-    mime: str(row.mime) ?? (row.is_payslip ? "application/pdf" : null), sizeBytes: row.size_bytes === null || row.size_bytes === undefined ? null : Number(row.size_bytes), fileName: str(row.file_name), hasFile: Boolean(row.has_file),
-    uploadedAt: String(row.uploaded_at), uploadedBy: str(row.uploaded_by), source: (str(row.source) ?? "record") as LibraryDocument["source"],
+    // A stored upload is described by its own version; a drawn file is a PDF with no stored size or name.
+    mime: stored ? str(row.stored_mime) : canProduceFile(plan) ? "application/pdf" : null,
+    sizeBytes: stored && row.stored_size !== null && row.stored_size !== undefined ? Number(row.stored_size) : null,
+    // A stored file always has a name to show (its own, or the title it is served under), so it is never taken for a drawn copy.
+    fileName: stored ? storedFileName(str(row.stored_file_name), String(row.title), str(row.stored_mime)) : null, hasFile: canProduceFile(plan),
+    uploadedAt: String(row.uploaded_at), uploadedBy: str(row.uploaded_by), source: (source === "system" || isUploadSource(source) ? source : "record") as LibraryDocument["source"],
     verification: String(row.verification), issuedOn: str(row.issued_on), expiresOn: str(row.expires_on), isPayslip: Boolean(row.is_payslip),
   };
   return { ...document, canDelete: mayDelete(rights.delete, { employeeId: document.employeeId, source: document.source, uploadedBy: str(row.uploaded_by_employee), isPayslip: document.isPayslip }, rights.employeeId) };
@@ -279,102 +296,30 @@ async function loadOne(access: Access, id: string, rights: DocumentAccess) {
   const row = (rows as Row[])[0];
   if (!row) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The document was not found." });
   const document = toDocument(row, rights);
-  return { document, uploadedBy: str(row.uploaded_by_employee) };
+  return { document, uploadedBy: str(row.uploaded_by_employee), subject: toSubject(row) };
 }
 
-export async function readLibraryFile(access: Access, id: string, intent: "view" | "download", requestId: string): Promise<{ bytes: Uint8Array; mime: string; fileName: string }> {
+/** The facts a document's file is produced from, for a caller that has already checked who may read it (the employee vault's signed link). */
+export async function loadFileSubject(access: Access, documentId: string): Promise<FileSubject | null> {
+  const [rows] = await tenantTx(access, [sqlClient.query(`${LIBRARY_SELECT} and d.id = $2::uuid limit 1`, [access.tenantId, documentId])]);
+  const row = (rows as Row[])[0];
+  return row ? toSubject(row) : null;
+}
+
+export async function readLibraryFile(access: Access, id: string, intent: "view" | "download", requestId: string): Promise<DocumentFile> {
   const rights = accessOf(access);
   if (!rights.read) forbidden("Your role cannot open documents.");
-  const { document } = await loadOne(access, id, rights);
+  const { document, subject } = await loadOne(access, id, rights);
   if (rights.read === "self" && document.employeeId !== rights.employeeId) forbidden("You can open your own documents only.");
 
-  let file: { bytes: Uint8Array; mime: string; fileName: string } | null = null;
-  // Letters, policy acknowledgements and résumés the system holds are drawn now from the employee record on the
-  // company's templates; files a person uploaded ("hr" / "self") are always served exactly as stored.
-  if (!document.isPayslip && document.source !== "hr" && document.source !== "self") {
-    const drawn = await renderLibraryDocument(access, { id, title: document.title, employeeId: document.employeeId, issuedOn: document.issuedOn, uploadedAt: document.uploadedAt });
-    if (drawn) file = { bytes: drawn.bytes, mime: "application/pdf", fileName: drawn.fileName };
-  }
-  const [versions] = await tenantTx(access, [
-    sqlClient`select attributes->>'content_base64' as content, attributes->>'object_key' as object_key, attributes->>'mime' as mime, attributes->>'file_name' as file_name, attributes->>'scan' as scan
-      from document_versions where tenant_id = ${access.tenantId} and document_id = ${id} order by created_at desc limit 1`,
-  ]);
-  const version = (versions as Row[])[0];
-  // A payslip is always drawn fresh from its payroll run on the current company template.
-  const stored = !file && !document.isPayslip && version && (version.content || version.object_key)
-    ? await readVersionFile(fileStore(), access.tenantId, { object_key: str(version.object_key), content_base64: str(version.content) })
-    : null;
-  if (stored) {
-    if (version?.scan && version.scan !== "available") throw new HttpError({ status: 409, code: "VERSION_CONFLICT", message: "This file has not passed its check yet." });
-    file = { bytes: stored, mime: String(version?.mime ?? "application/octet-stream"), fileName: String(version?.file_name ?? `${document.title}.pdf`) };
-  } else if (!file && document.isPayslip) {
-    file = await renderPayslipForDocument(access, id, document);
-  }
-  if (!file) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "No file is stored for this record." });
+  // A person's upload is served exactly as stored; everything the system holds is drawn now from the database.
+  const file = await produceDocumentFile(access, subject);
   await tenantTx(access, [
     sqlClient`insert into audit_events (tenant_id, actor_user_id, membership_id, action, entity_type, entity_id, reason, request_id)
       values (${access.tenantId}, ${access.context.actorUserId}, ${access.context.membershipId}, ${intent === "download" ? "document.download" : "document.view"}, 'document', ${id},
         ${intent === "download" ? "Downloaded from the document library" : "Opened in the document library"}, ${uuidOrNull(requestId)}::uuid)`,
   ]);
   return file;
-}
-
-/** A payslip is generated from its payroll run, so its copy is rendered from the run's figures on the company's own template. */
-export async function renderPayslipForDocument(access: Access, id: string, document: LibraryDocument) {
-  const [rows] = await tenantTx(access, [
-    sqlClient`select p.attributes as slip, p.payroll_run_employee_id as run_employee_id,
-        coalesce(r.currency, s.currency, t.default_currency, 'INR') as currency, coalesce(s.locale, 'en-IN') as locale,
-        e.legal_entity_id as legal_entity_id, coalesce(lc.attributes->>'name', e.location) as location, coalesce(dp.attributes->>'name', e.department) as department_name, e.joining_date::text as joining_date, e.bank_name, e.bank_account_no, e.pan_number, e.uan, e.esic_number,
-        pre.attributes->>'pay_days' as pay_days, pre.attributes->>'lop_days' as lop_days
-      from payslips p join tenants t on t.id = p.tenant_id left join tenant_settings s on s.tenant_id = t.id
-      left join payroll_run_employees pre on pre.id = p.payroll_run_employee_id and pre.tenant_id = p.tenant_id
-      left join employees e on e.id = pre.employee_id and e.tenant_id = p.tenant_id
-      left join departments dp on dp.tenant_id = e.tenant_id and dp.attributes->>'code' = e.department
-      left join locations lc on lc.tenant_id = e.tenant_id and lc.attributes->>'code' = e.location
-      left join payroll_runs r on r.id = pre.payroll_run_id and r.tenant_id = p.tenant_id
-      where p.tenant_id = ${access.tenantId}
-        and (p.document_id = ${id} or (${document.title} ~* '^payslip' and pre.employee_id = ${document.employeeId}))
-      order by (p.document_id = ${id}) desc nulls last, p.created_at desc limit 1`,
-  ]);
-  const row = (rows as Array<{ slip: { period?: string; totals?: Record<string, number>; generated_at?: string }; run_employee_id: string | null; currency: string; locale: string; legal_entity_id: string | null; location: string | null; department_name: string | null; joining_date: string | null; bank_name: string | null; bank_account_no: string | null; pan_number: string | null; uan: string | null; esic_number: string | null; pay_days: string | null; lop_days: string | null }>)[0];
-  if (!row) return null;
-  // The component lines the run recorded, labelled and ordered by the pay component master.
-  const breakdown = row.run_employee_id
-    ? await (async () => {
-        const [lineRows] = await tenantTx(access, [
-          sqlClient`select pay_component_id, (attributes->>'code') as code, (attributes->>'kind') as kind, (attributes->>'amount_minor')::bigint as amount
-            from payroll_lines where tenant_id = ${access.tenantId} and payroll_run_employee_id = ${row.run_employee_id} order by created_at`,
-        ]);
-        return buildPayslipLines(
-          (lineRows as Array<{ pay_component_id: string | null; code: string | null; kind: string | null; amount: number | string | null }>).map((line) => ({
-            componentId: line.pay_component_id, code: line.code ?? "", kind: line.kind ?? "earning", amountMinor: Number(line.amount ?? 0),
-          })),
-          await listComponents(access),
-        );
-      })()
-    : null;
-  const toLine = (line: { label: string; amountMinor: number }) => ({ label: line.label, amountMinor: line.amountMinor });
-  const identity = await loadCompanyIdentity(access, { legalEntityId: row.legal_entity_id, locale: row.locale });
-  const days = (value: string | null) => (value !== null && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null);
-  const bytes = renderBrandedPayslip({
-    identity,
-    period: row.slip.period ?? null,
-    employee: {
-      name: document.employeeName, code: document.employeeCode, designation: document.designation, department: row.department_name ?? document.department, location: row.location,
-      joiningDate: row.joining_date, bankName: row.bank_name, bankAccountMasked: maskTail(row.bank_account_no), panMasked: maskTail(row.pan_number), uan: row.uan, esiNumber: row.esic_number,
-    },
-    payDays: days(row.pay_days),
-    lopDays: days(row.lop_days),
-    currency: (row.currency || "INR").toUpperCase(),
-    earnings: (breakdown?.earnings ?? []).map(toLine),
-    deductions: (breakdown?.deductions ?? []).map(toLine),
-    employerContributions: (breakdown?.informational ?? []).map(toLine),
-    totals: { grossMinor: row.slip.totals?.gross_minor ?? null, deductionsMinor: row.slip.totals?.deductions_minor ?? null, netMinor: row.slip.totals?.net_minor ?? null },
-    generatedAt: row.slip.generated_at ?? null,
-    documentRef: document.code ?? id,
-    locale: row.locale,
-  });
-  return { bytes, mime: "application/pdf", fileName: `${document.title.replace(/[^\w.-]+/g, "-")}.pdf` };
 }
 
 export const deleteSchema = z.object({ reason: z.string().trim().max(300).optional() });

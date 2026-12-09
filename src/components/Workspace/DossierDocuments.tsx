@@ -6,6 +6,7 @@ import { Download, Eye, FileText } from "lucide-react";
 import { useTranslation } from "@/context/I18nContext";
 import { useApiRead } from "@/lib/http/use-api-read";
 import { fileUrl } from "@/modules/documents/data";
+import { VAULT_NS } from "@/modules/documents/vault-i18n";
 import styles from "./EmployeeDossierModal.module.css";
 import PayslipDocumentView from "./payroll/PayslipDocumentView";
 import { usePayslipViewer } from "./payroll/payslip-print";
@@ -15,7 +16,7 @@ import { usePayrollT } from "./payroll/PayrollParts";
  * The person's real documents (People > Documents folder, GET /api/v1/employees/{id}/documents), shown in the
  * profile window with View and Download. Replaces a static list of statutory forms that was not the person's data.
  */
-type FolderDocument = { id: string; documentId: string; title: string; category: string; fileName: string; expiryDate: string | null; createdAt: string; payslipId?: string | null };
+type FolderDocument = { id: string; documentId: string; title: string; category: string; fileName: string; expiryDate: string | null; createdAt: string; payslipId?: string | null; canOpen?: boolean };
 type Folder = { documents: FolderDocument[] };
 
 const NS = "components.Workspace.DossierDocuments";
@@ -82,6 +83,9 @@ export default function DossierDocuments({ employeeRef }: { employeeRef: string 
                         <button type="button" className={styles.btnPrint} onClick={() => openPayslip(doc.payslipId as string, false)}><Eye size={14} aria-hidden="true" />{t(NS, "view", "View")}</button>
                         <button type="button" className={styles.btnPrint} onClick={() => openPayslip(doc.payslipId as string, true)}><Download size={14} aria-hidden="true" />{t(NS, "download", "Download")}</button>
                       </>
+                    ) : doc.canOpen === false ? (
+                      // Nothing can be produced for this record (an upload whose file is gone, a payslip record with no payroll run).
+                      <span>{t(VAULT_NS, "no_file")}</span>
                     ) : (
                       <>
                         <a className={styles.btnPrint} href={fileUrl(doc.documentId)} target="_blank" rel="noreferrer"><Eye size={14} aria-hidden="true" />{t(NS, "view", "View")}</a>

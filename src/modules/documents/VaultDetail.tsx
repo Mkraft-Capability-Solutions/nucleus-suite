@@ -110,7 +110,8 @@ export default function VaultDetail({ document, departmentName, today, canVerify
         { label: tx("field_expires"), value: document.expiresOn ? date(document.expiresOn) : null },
         { label: tx("field_added"), value: document.uploadedBy ? tx("added_by", { date: date(document.uploadedAt), name: document.uploadedBy }) : date(document.uploadedAt) },
         { label: tx("field_source"), value: tx(`source_${document.source}`) },
-        { label: tx("field_file"), value: document.fileName ? `${document.fileName}${document.sizeBytes ? ` · ${formatBytes(document.sizeBytes)}` : ""}` : null },
+        // A stored upload shows its file name and size; a document drawn when opened has neither and says what it is.
+        { label: tx("field_file"), value: document.fileName ? `${document.fileName}${document.sizeBytes ? ` · ${formatBytes(document.sizeBytes)}` : ""}` : document.hasFile ? tx("generated_copy") : null },
         { label: tx("field_rejection"), value: record.data?.rejection_reason ?? null },
       ]} />
 

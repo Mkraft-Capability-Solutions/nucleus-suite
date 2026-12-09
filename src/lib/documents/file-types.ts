@@ -59,6 +59,13 @@ function isPlainText(bytes: Uint8Array): boolean {
   try { new TextDecoder("utf-8", { fatal: true }).decode(sample); return true; } catch { return false; }
 }
 
+/** The name a stored file is shown and served under: its own, or the document's title with the extension of its type. */
+export function storedFileName(fileName: string | null, title: string, mime: string | null): string {
+  if (fileName) return fileName;
+  const kind = Object.values(FILE_KINDS).find((entry) => entry.mime === mime);
+  return kind ? `${title}.${kind.extension}` : title;
+}
+
 /** "1.2 MB", "340 KB". */
 export function formatBytes(size: number | null | undefined): string {
   if (!size || size < 0) return missingText();

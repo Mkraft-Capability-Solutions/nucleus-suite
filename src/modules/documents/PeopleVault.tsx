@@ -9,6 +9,7 @@ import { formatBytes } from "@/lib/documents/file-types";
 import { PEOPLE_CHANGED, VaultError, accessLink, useEmployeeFolder, usePeople, type EmployeeDocument } from "./people-data";
 import VaultUploadModal from "./VaultUploadModal";
 import VaultPreview from "./VaultPreview";
+import { VAULT_NS } from "./vault-i18n";
 import styles from "./Documents.module.css";
 import { notAvailableText } from "@/lib/not-available";
 import { userErrorMessage } from "@/lib/errors/user-message";
@@ -138,11 +139,16 @@ function PersonDocuments({ employeeId, name, date }: { employeeId: string; name:
                 <td>{document.title}</td>
                 <td>{t(`documents.category_${document.category.toLowerCase()}`, document.category.replace("_", " "))}</td>
                 <td>{document.expiryDate ? <Badge tone={document.expiryDate < new Date().toISOString().slice(0, 10) ? "danger" : "neutral"}>{date(document.expiryDate)}</Badge> : notAvailableText(locale)}</td>
-                <td>{formatBytes(document.fileSizeBytes)}</td>
+                {/* A document drawn when opened has no stored size; one with no file says so rather than showing 0. */}
+                <td>{!document.canOpen ? notAvailableText(locale) : document.fileSizeBytes === null ? t(VAULT_NS, "generated_copy") : formatBytes(document.fileSizeBytes)}</td>
                 <td>{date(document.createdAt)}{document.uploadedBy ? ` · ${document.uploadedBy}` : ""}</td>
                 <td className={ui.actions}>
-                  <Button size="sm" variant="ghost" icon={Eye} onClick={() => setPreviewing(document)}>{t("documents.vault_view", "View")}</Button>
-                  <Button size="sm" variant="ghost" icon={Download} onClick={() => void download(document)}>{t("documents.vault_download", "Download")}</Button>
+                  {document.canOpen ? (
+                    <>
+                      <Button size="sm" variant="ghost" icon={Eye} onClick={() => setPreviewing(document)}>{t("documents.vault_view", "View")}</Button>
+                      <Button size="sm" variant="ghost" icon={Download} onClick={() => void download(document)}>{t("documents.vault_download", "Download")}</Button>
+                    </>
+                  ) : <span>{t(VAULT_NS, "no_file")}</span>}
                 </td>
               </tr>
             ))}

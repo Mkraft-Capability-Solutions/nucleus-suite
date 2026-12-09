@@ -5,12 +5,15 @@ import { z } from "zod";
 import { sqlClient } from "@/lib/db";
 import { MAX_DOCUMENT_BYTES, detectFileKind } from "@/lib/documents/file-types";
 import { documentAccess, type DocumentAccess } from "@/lib/documents/access";
+import { canProduceFile, isDrawnFile } from "@/lib/documents/file-plan";
 import { signToken, signingSecret, verifyToken, type AccessMode } from "@/lib/documents/signed-url";
 import { authorize } from "@/server/identity/authorization";
 import { recomputeEmployeeAlerts } from "@/server/alerts/engine";
+import { GENERATED_COPY_LATERAL, ISSUED_LETTER_COLUMN, PAYSLIP_LATERAL, SOURCE_COLUMN, STORED_UPLOAD_LATERAL, planFor, produceDocumentFile } from "@/server/documents/document-file";
+import { loadFileSubject } from "@/server/documents/library";
 import { tenantTx, uuidOrNull, type Access } from "@/server/platform/access";
 import { HttpError } from "@/server/platform/http";
-import { discardFile, fileStore, putVersionFile, readVersionFile, storageLimits } from "@/server/storage";
+import { discardFile, fileStore, putVersionFile, storageLimits } from "@/server/storage";
 import { assertWithinQuota } from "@/server/storage/quota";
 import { loadUsage } from "@/server/storage/usage";
 
@@ -20,7 +23,8 @@ import { loadUsage } from "@/server/storage/usage";
  * stored once, in v2's storage layer) plus an employee_documents row with the category, expiry and
  * the scoped storage key group/{groupId}/company/{companyId}/employees/{employeeId}/{uuid}.
  * Files are opened only through a 5-minute HMAC-signed link; every link issued is logged in the
- * append-only document_access_log.
+ * append-only document_access_log. The file behind a link follows the library's rule (document-file.ts):
+ * a person's upload is served as stored, everything the system holds is drawn when it is opened.
  *
  * Who may do what follows the library: document.read/write (everyone in the tenant) or
  * document.self.read/write (one's own folder only, needs a linked employee record).
@@ -121,7 +125,13 @@ export async function listPeopleFolders(access: Access, query: PeopleQuery): Pro
 /* ------------------------------------------------------------------ */
 
 export type EmployeeDocument = {
-  id: string; documentId: string; title: string; category: DocumentCategory; fileName: string; mimeType: string; fileSizeBytes: number;
+  id: string; documentId: string; title: string; category: DocumentCategory; fileName: string; mimeType: string;
+  /** Size of the stored upload; null for a file that is drawn when opened (nothing is stored to measure). */
+  fileSizeBytes: number | null;
+  /** Whether View and Download can produce a file (a stored upload, or a document the server draws). */
+  canOpen: boolean;
+  /** The file is drawn from the records when opened, not read from storage. */
+  generated: boolean;
   expiryDate: string | null; uploadedBy: string | null; createdAt: string;
   /** The payslip this record is, when it is one: opened in the payroll payslip view. */
   payslipId: string | null;
@@ -143,6 +153,25 @@ async function loadEmployee(access: Access, employeeId: string) {
   return { id: String(row.id), code: String(row.employee_code), name: String(row.name), companyId: str(row.company_id), company: str(row.company) };
 }
 
+/**
+ * One person's vault rows ($1 tenant, $2 employee) with the facts their file is planned from. The list and the
+ * signed link both read it, so a link is issued only for what the list offers.
+ */
+const VAULT_ROW_SELECT = `select ed.id, ed.document_id, ed.company_id, coalesce(nullif(d.attributes->>'title', ''), ed.file_name) as title, ed.document_category, ed.file_name, ed.mime_type,
+    ed.file_size_bytes, ed.expiry_date::text as expiry_date, ed.created_at::text as created_at, d.attributes->>'uploaded_by_name' as uploaded_by,
+    coalesce(nullif(d.attributes->>'title', ''), d.attributes->>'code', 'Untitled document') as file_title,
+    ${SOURCE_COLUMN} as source, coalesce(sv.found, false) as has_stored, sv.mime as stored_mime, sv.size_bytes as stored_size, sv.file_name as stored_file_name,
+    coalesce(gc.found, false) as has_generated, ${ISSUED_LETTER_COLUMN} as is_letter,
+    -- The document belongs to another person than the folder this row is filed in.
+    (d.employee_id is distinct from ed.employee_id) as misfiled,
+    p.id as payslip_id
+  from employee_documents ed join documents d on d.tenant_id = ed.tenant_id and d.id = ed.document_id
+  ${STORED_UPLOAD_LATERAL}
+  ${GENERATED_COPY_LATERAL}
+  -- The payslip this record is (linked by document, or a "Payslip ..." record: the employee's latest), opened in the payroll payslip view.
+  ${PAYSLIP_LATERAL}
+  where ed.tenant_id = $1::uuid and ed.employee_id = $2::uuid and d.record_status <> 'deleted'`;
+
 export async function listEmployeeDocuments(access: Access, employeeId: string): Promise<EmployeeFolder> {
   const rights = rightsOf(access);
   // A person outside the caller's reach is reported as not found, so existence is not leaked.
@@ -150,25 +179,35 @@ export async function listEmployeeDocuments(access: Access, employeeId: string):
   if (!mayReach(rights.read, rights.employeeId, employeeId)) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "That employee was not found." });
   const employee = await loadEmployee(access, employeeId);
   const [rows] = await tenantTx(access, [
-    sqlClient`select ed.id, ed.document_id, coalesce(nullif(d.attributes->>'title', ''), ed.file_name) as title, ed.document_category, ed.file_name, ed.mime_type,
-        ed.file_size_bytes, ed.expiry_date::text as expiry_date, ed.created_at::text as created_at, d.attributes->>'uploaded_by_name' as uploaded_by,
-        p.id as payslip_id
-      from employee_documents ed join documents d on d.tenant_id = ed.tenant_id and d.id = ed.document_id
-      -- The payslip this record is (linked by document, or a "Payslip …" record: the employee's latest), opened in the payroll payslip view.
-      left join lateral (select x.id from payslips x left join payroll_run_employees xr on xr.tenant_id = x.tenant_id and xr.id = x.payroll_run_employee_id
-        where x.tenant_id = d.tenant_id and (x.document_id = d.id or (d.attributes->>'title' ~* '^payslip' and xr.employee_id = ed.employee_id))
-        order by (x.document_id = d.id) desc nulls last, x.created_at desc limit 1) p on true
-      where ed.tenant_id = ${access.tenantId} and ed.employee_id = ${employeeId} and d.record_status <> 'deleted'
-      order by ed.created_at desc, ed.id limit 500`,
+    sqlClient.query(`${VAULT_ROW_SELECT} order by ed.created_at desc, ed.id limit 500`, [access.tenantId, employeeId]),
   ]);
   return {
     employee,
     canUpload: mayReach(rights.write, rights.employeeId, employeeId),
-    documents: (rows as Row[]).map((row) => ({
-      id: String(row.id), documentId: String(row.document_id), title: String(row.title), category: String(row.document_category) as DocumentCategory,
-      fileName: String(row.file_name), mimeType: String(row.mime_type), fileSizeBytes: Number(row.file_size_bytes), expiryDate: str(row.expiry_date),
-      uploadedBy: str(row.uploaded_by), createdAt: String(row.created_at), payslipId: str(row.payslip_id),
-    })),
+    documents: (rows as Row[]).map(toEmployeeDocument),
+  };
+}
+
+/** One vault row as the screens show it: the file is described by the same rule that serves it. */
+function toEmployeeDocument(row: Row): EmployeeDocument {
+  const title = String(row.title);
+  // Planned from the title the file endpoint reads (the library's), so the list and the link always agree.
+  const plan = planFor({
+    source: str(row.source), title: String(row.file_title ?? title), isPayslip: Boolean(row.payslip_id),
+    hasStoredUpload: Boolean(row.has_stored), hasGeneratedCopy: Boolean(row.has_generated), isIssuedLetter: Boolean(row.is_letter),
+  });
+  // A document that belongs to another person is never opened from this folder: the signed link refuses it, so the list does not offer it.
+  const canOpen = !row.misfiled && canProduceFile(plan);
+  const stored = plan.via === "stored";
+  const storedSize = row.stored_size ?? row.file_size_bytes;
+  return {
+    id: String(row.id), documentId: String(row.document_id), title, category: String(row.document_category) as DocumentCategory,
+    fileName: (stored ? str(row.stored_file_name) : null) ?? String(row.file_name),
+    mimeType: stored ? str(row.stored_mime) ?? String(row.mime_type) : isDrawnFile(plan) ? "application/pdf" : String(row.mime_type),
+    // A drawn file has no stored size: the size on the vault row belongs to a copy that is no longer kept.
+    fileSizeBytes: stored && storedSize !== null && storedSize !== undefined ? Number(storedSize) : null,
+    canOpen, generated: canOpen && isDrawnFile(plan),
+    expiryDate: str(row.expiry_date), uploadedBy: str(row.uploaded_by), createdAt: String(row.created_at), payslipId: str(row.payslip_id),
   };
 }
 
@@ -270,6 +309,7 @@ export async function uploadEmployeeDocument(access: Access, employeeId: string,
   return {
     alertsRecomputed,
     id: vaultId, documentId, title, category: input.category, fileName: input.fileName, mimeType: mime, fileSizeBytes: bytes.length, payslipId: null,
+    canOpen: true, generated: false,
     expiryDate: input.expiryDate ?? null, uploadedBy: uploadedByName, createdAt: new Date().toISOString(),
   };
 }
@@ -279,18 +319,18 @@ export async function uploadEmployeeDocument(access: Access, employeeId: string,
 /* ------------------------------------------------------------------ */
 
 export const SIGNED_FILE_PATH = "/api/v1/documents/people/file";
+const NO_FILE = "No file is stored for this document.";
 
 export async function issueAccessLink(access: Access, employeeId: string, vaultId: string, mode: AccessMode, requestId: string): Promise<{ url: string; expiresAt: string; mode: AccessMode }> {
   const secret = signingSecret();
   const rights = rightsOf(access);
   if (!rights.read) forbidden("Your role cannot open documents.");
   if (!mayReach(rights.read, rights.employeeId, employeeId)) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The document was not found." });
-  const [rows] = await tenantTx(access, [
-    sqlClient`select ed.id, ed.company_id from employee_documents ed join documents d on d.tenant_id = ed.tenant_id and d.id = ed.document_id
-      where ed.tenant_id = ${access.tenantId} and ed.employee_id = ${employeeId} and ed.id = ${vaultId} and d.record_status <> 'deleted' limit 1`,
-  ]);
+  const [rows] = await tenantTx(access, [sqlClient.query(`${VAULT_ROW_SELECT} and ed.id = $3::uuid limit 1`, [access.tenantId, employeeId, vaultId])]);
   const row = (rows as Row[])[0];
   if (!row) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "The document was not found." });
+  // No link (and no access log or audit entry) for a row the list does not offer: there is no file the link could open.
+  if (!toEmployeeDocument(row).canOpen) throw new HttpError({ status: 404, code: "NOT_FOUND", message: NO_FILE });
   const signed = signToken({ t: access.tenantId, d: vaultId, e: employeeId, m: mode }, secret);
   await tenantTx(access, [
     sqlClient`insert into document_access_log (tenant_id, employee_document_id, employee_id, company_id, actor_user_id, membership_id, access_mode, request_id)
@@ -311,13 +351,14 @@ export async function readSignedFile(access: Access, token: string): Promise<{ b
   const payload = verified.payload;
   if (payload.t !== access.tenantId) forbidden("This link is not valid.");
   const [rows] = await tenantTx(access, [
-    sqlClient`select ed.file_name, ed.mime_type, v.attributes->>'content_base64' as content, v.attributes->>'object_key' as object_key
-      from employee_documents ed join documents d on d.tenant_id = ed.tenant_id and d.id = ed.document_id
-      left join lateral (select x.attributes from document_versions x where x.tenant_id = d.tenant_id and x.document_id = d.id order by x.created_at desc limit 1) v on true
+    sqlClient`select ed.document_id from employee_documents ed join documents d on d.tenant_id = ed.tenant_id and d.id = ed.document_id
       where ed.tenant_id = ${access.tenantId} and ed.id = ${payload.d} and ed.employee_id = ${payload.e} and d.record_status <> 'deleted' limit 1`,
   ]);
   const row = (rows as Row[])[0];
-  const bytes = row ? await readVersionFile(fileStore(), access.tenantId, { object_key: row.object_key ? String(row.object_key) : null, content_base64: row.content ? String(row.content) : null }) : null;
-  if (!row || !bytes) throw new HttpError({ status: 404, code: "NOT_FOUND", message: "No file is stored for this document." });
-  return { bytes, mime: String(row.mime_type), fileName: String(row.file_name), mode: payload.m };
+  // The same rule as the library: the person's upload as stored, or the document drawn now from the records.
+  const subject = row ? await loadFileSubject(access, String(row.document_id)) : null;
+  // The document must belong to the person whose folder the link was issued for (the list and the link apply the same test).
+  if (!subject || subject.employeeId !== payload.e) throw new HttpError({ status: 404, code: "NOT_FOUND", message: NO_FILE });
+  const file = await produceDocumentFile(access, subject);
+  return { ...file, mode: payload.m };
 }
