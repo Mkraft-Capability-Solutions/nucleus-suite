@@ -17,6 +17,9 @@ npm-debug.log*
 
 # Agent Definitions
 INTERNAL*.*
+# ...but never application source or assets (the pattern also matches on case-insensitive checkouts)
+!/src/**/[Ii]nternal*.*
+!/public/**/[Ii]nternal*.*
 
 # TypeScript & Next.js Type Caches
 *.tsbuildinfo
